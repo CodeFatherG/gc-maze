@@ -1,0 +1,65 @@
+# Claude Code sandbox for this repo. Easiest launch: ./claude.sh (see --help).
+#
+#   docker compose build
+#   docker compose run --rm claude                    # start Claude in the repo
+#   docker compose run --rm --service-ports claude    # same, with dev ports published
+#   docker compose run --rm claude bash               # a shell in the sandbox
+#
+# Host paths mounted: this repo and your ~/.claude (skills, agents, plugins,
+# settings, login, memory). Both sit at the same absolute paths as on the host,
+# so plugin paths, hooks using $HOME/.claude and per-project memory all line up.
+# Nothing else from the host is visible. Run compose from the repo root (or use
+# claude.sh, which does) so ${PWD} is the repo.
+
+services:
+  claude:
+    build:
+      context: ./sandbox
+      args:
+        USER_UID: ${SANDBOX_UID:-1000}
+        USER_GID: ${SANDBOX_GID:-1000}
+        USER_HOME: ${HOME}
+    image: gc-maze-claude-sandbox
+    working_dir: ${PWD}
+    stdin_open: true
+    tty: true
+    init: true
+
+    volumes:
+      - .:${PWD}                            # the repo, read-write, at its host path
+      - ${HOME}/.claude:${HOME}/.claude     # your Claude environment, read-write
+      - tool-cache:${HOME}/.cache           # pip / misc caches
+      - npm-cache:${HOME}/.npm              # npm cache
+      - tool-config:${HOME}/.config         # wrangler and other tool config
+
+    environment:
+      # Passed through from your shell or a root .env (gitignored) only when set.
+      # Login normally comes from ~/.claude/.credentials.json; a key overrides it.
+      - ANTHROPIC_API_KEY
+      # Wrangler can't do its browser OAuth flow from a container: use an API token.
+      - CLOUDFLARE_API_TOKEN
+      - CLOUDFLARE_ACCOUNT_ID
+      - GIT_AUTHOR_NAME
+      - GIT_AUTHOR_EMAIL
+      - GIT_COMMITTER_NAME
+      - GIT_COMMITTER_EMAIL
+
+    # Dev servers, bound to localhost on the host only. Published only with
+    # `--service-ports`. Inside, start them on 0.0.0.0, e.g.
+    #   npx wrangler dev --ip 0.0.0.0     /     npx vite --host
+    ports:
+      - "127.0.0.1:8787:8787"   # wrangler dev
+      - "127.0.0.1:5173:5173"   # vite
+
+    # Hardening: unprivileged user, no Linux capabilities, no privilege escalation.
+    user: node
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:exec,mode=1777
+
+volumes:
+  tool-cache:
+  npm-cache:
+  tool-config:

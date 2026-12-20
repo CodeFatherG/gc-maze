@@ -1,0 +1,14 @@
+# CAD / geometry stack used by Secret_Present_Box (generator, design source, STL test suite)
+numpy
+trimesh
+manifold3d
+shapely
+pillow
+pytest
+
+# trimesh extras: 3MF load/export (lxml, networkx), mesh queries and repair
+lxml
+networkx
+scipy
+rtree
+mapbox-earcut

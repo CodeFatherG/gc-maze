@@ -1,0 +1,165 @@
+# Secret Present Box maze generator website: delivery slices
+
+Model: docs/domain/plans/maze-generator-website/ · Glossary: docs/domain/glossary.md · Context map: docs/domain/context-map.md
+Source spec: `Secret_Present_Box/05_Website_scope/SPEC.md` (reference generator, golden mazes, fixed parts, acceptance suite).
+
+## Epic outcome
+
+At the moment only someone who can run the Python reference generator can make a new hidden maze for the Secret Present Box.
+When this epic is done, any Maker with a 3D printer can open a free website, turn a seed into a maze identical to the reference,
+and get a drawer that is guaranteed to fit the box, plus its solution sheet and the fixed parts. All of it happens on their own device,
+with no contact with any other site. Every slice must be live before Christmas 2026.
+
+## GitHub issues
+
+Epic: #1 · S1 #2 · S2 #4 · S3 #5 · S4 #6 · S5 #7 · S6 #8 · S7 #3 · S8 #9 (CodeFatherG/gc-maze)
+
+## Dependency map
+
+```mermaid
+flowchart TD
+  S1[S1 Seed → accepted maze, live site]
+  S2[S2 Download a drawer that passed every fit test]
+  S3[S3 Solution sheet and hidden-route map]
+  S4[S4 Choose the difficulty]
+  S5[S5 Hex and decimal seed labels]
+  S6[S6 Shareable link and random seed]
+  S7[S7 Fixed parts, bow picker and print notes]
+  S8[S8 Release verified on phones, desktops and the acceptance suite]
+  S1 --> S2
+  S1 --> S3
+  S1 --> S4
+  S2 --> S5
+  S4 --> S6
+  S5 --> S6
+  S2 --> S8
+  S3 --> S8
+  S4 --> S8
+  S5 --> S8
+  S6 --> S8
+  S7 --> S8
+```
+
+Arrows point from the blocker to the slice it blocks. S2, S3, S4 and S7 can run in parallel once S1 is done (S7 needs nothing).
+
+---
+
+## Slice S1 (#2): Maker turns a seed into an accepted maze on the live site
+**Story:** As a Maker, I want to enter a seed and get an accepted maze identical to the reference generator's, so that I know
+the puzzle I give is fair, solvable and starts with the pull that reveals its number.
+**Business rules made true:** BR-1, BR-2, BR-3, BR-4, BR-5, BR-6, BR-8, BR-9, BR-10, BR-20, BR-21, BR-24
+**Acceptance criteria:**
+- AC-1 Given any seed listed in the golden mazes, When the maze is laid out, Then its exit column, moves, push-backs, turns, dead ends, move sequence and openings all equal the golden values.
+- AC-2 Given seed 11893 at Normal difficulty, When the Maker generates, Then the maze is accepted and shows 58 moves, 11 push-backs and 9 dead ends.
+- AC-3 Given seed 70 at Normal with search off, When the Maker generates, Then the maze is accepted.
+- AC-4 Given seed 2 at Normal with search off, When the Maker generates, Then it is rejected with "Seed 2's first move isn't a pull, so its number couldn't be seen. Turn on search or pick another seed."
+- AC-5 Given seed 22 at Normal with search off, When the Maker generates, Then it is rejected because its first move isn't a pull.
+- AC-6 Given a seed that is too easy with search off, When the Maker generates, Then it is rejected with a message that says it is too easy and suggests turning on search or picking another seed.
+- AC-7 Given seed 2 at Normal with search on, When the Maker generates, Then seed 70 is used and the result says "Seed 2 didn't pass, so I used seed 70".
+- AC-8 Given a starting seed with no acceptable seed between it and 65535, When the Maker generates with search on, Then the run ends with a plain-language error and no maze, and search does not wrap around to 0.
+- AC-9 Given a seed below 0, above 65535 or not a whole number, When the Maker generates, Then it is refused and the seed range is explained.
+- AC-10 Given a run is in progress, Then Generate can't be pressed again and progress text is shown.
+- AC-11 Given the site is open, When it is used end to end, Then it makes no requests to any other site.
+- AC-12 Given the site is published, Then it is reachable on its public address and costs nothing to host.
+**Out of scope:** drawer download (S2), solution sheet and map (S3), difficulty choice other than Normal (S4), label styles (S5), link and random seed (S6), fixed parts (S7).
+**Relationships:** None (first slice).
+**Open questions:** Who owns the hosting account and the public address (H5)?
+
+## Slice S2 (#4): Maker downloads a drawer only after it passes every fit test
+**Story:** As a Maker, I want to download the drawer for my accepted maze only once it has been proven to fit and work in the box,
+so that I never waste a print or give a present that can't be opened.
+**Business rules made true:** BR-11 (binary label), BR-12, BR-13, BR-18, BR-22
+**Acceptance criteria:**
+- AC-1 Given an accepted maze, When the drawer is made, Then the progress text shows "Building maze…", "Modelling drawer…", "Testing fit…", "Done" in that order, and the page stays responsive.
+- AC-2 Given every fit test passes, Then the result shows "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear", and the drawer can be downloaded.
+- AC-3 Given any fit test fails, Then every download is blocked and the failed test is named.
+- AC-4 Given seed 11893, When the drawer is downloaded, Then the file is named `3_Card_drawer_seed11893.stl`, measures 97.0 × 99.5 × 5.0 mm, and its volume is within ±0.5% of 17094.1 mm³.
+- AC-5 Given seed 70, When the drawer is downloaded, Then its volume is within ±0.5% of 17106.2 mm³ and its geometry matches the reference generator's seed 70 drawer.
+- AC-6 Given seed 11893, Then the result shows the label as engraved, `0010 1110 0111 0101`, and the engraving behind the front panel reads 11893 in binary dots (big = 1, small = 0, most significant bit on the left).
+- AC-7 Given a released drawer, Then its seed label is hidden when the drawer is closed and visible after the first one-step pull.
+- AC-8 Given a downloaded seed 70 drawer, When it is opened in the slicer, Then it slices with no errors.
+- AC-9 Given a mid-range phone, When the Maker generates, Then the maze, drawer and fit tests complete in under 3 s (under 1 s on a desktop).
+- AC-10 Given the result, Then it shows the seed used and the stats: moves, push-backs, turns and dead ends.
+**Out of scope:** hex and decimal labels (S5), solution sheet (S3), the 50-generation endurance check (S8).
+**Relationships:** Blocked by S1 (an accepted maze is needed to make a drawer).
+
+## Slice S3 (#5): Maker gets the solution sheet and a map that hides the route
+**Story:** As a Maker, I want a printable solution sheet and an on-page map that doesn't spoil the route by accident,
+so that I can load and test the box without the Recipient seeing the solution.
+**Business rules made true:** BR-15, BR-16, BR-18
+**Acceptance criteria:**
+- AC-1 Given an accepted maze, Then a map preview is shown with walls, the exit gap and the start dot, but no route.
+- AC-2 Given the map preview, When the Maker chooses "Show solution", Then the route appears in red.
+- AC-3 Given seed 70, When the Maker downloads the solution sheet, Then the file is `Solution_sheet_seed70.png`, and its title, stats, map, loading note, "To open" and "To close" steps match the reference sheet for seed 70.
+- AC-4 Given consecutive identical moves, Then they are merged on the sheet (for example "Pull out 3 steps").
+- AC-5 Given the opening steps, Then "To close (for you)" is the opening list reversed with each direction inverted, and it ends with "Pull the drawer all the way out" and "Closed: drawer is flush with the front".
+- AC-6 Given an exit two columns right of centre, Then the loading note tells the Maker to slide the drawer 2 steps right before inserting it.
+- AC-7 Given the sheet, When the Maker chooses Print, Then a print-friendly view fits the sheet on one page.
+- AC-8 Given any fit test failed, Then the solution sheet can't be downloaded either.
+**Out of scope:** 3D viewer.
+**Relationships:** Blocked by S1 (needs an accepted maze). AC-8 is verified once S2 exists.
+
+## Slice S4 (#6): Maker chooses how hard the maze is
+**Story:** As a Maker, I want to choose Easy, Normal or Hard, or set my own minimums, so that the puzzle suits the Recipient.
+**Business rules made true:** BR-7, BR-19
+**Acceptance criteria:**
+- AC-1 Given no choice, Then Normal (45 moves, 5 push-backs) is selected.
+- AC-2 Given Easy, Hard or Normal is chosen, Then the Advanced fields show 30/0, 50/7 or 45/5.
+- AC-3 Given Advanced minimum moves below 30 or minimum push-backs below 0, When the Maker generates, Then it is refused, with the Easy floor explained.
+- AC-4 Given an Advanced demand no seed can meet up to 65535, When the Maker generates with search on, Then the run ends with a plain-language error that explains no seed passed.
+- AC-5 Given Easy, When the Maker generates, Then the maze is accepted if it has at least 30 moves and a first pull, even with 0 push-backs.
+- AC-6 Given Hard, When the Maker generates, Then every accepted maze has at least 50 moves and 7 push-backs.
+- AC-7 Given an Easy drawer, When it is checked by the acceptance suite at Easy's thresholds, Then it passes.
+**Out of scope:** difficulty in the shared link (S6).
+**Relationships:** Blocked by S1. AC-7 needs S2 (a downloadable drawer).
+
+## Slice S5 (#7): Maker chooses how the seed is engraved
+**Story:** As a Maker, I want the seed engraved as binary dots, hex or decimal, so that the clue suits the Recipient.
+**Business rules made true:** BR-11
+**Acceptance criteria:**
+- AC-1 Given no choice, Then binary dots are selected.
+- AC-2 Given Hex and seed 11893, Then the label reads `2E75h`. B and D are shown as lower-case b and d.
+- AC-3 Given Decimal and seed 11893, Then the label reads `11893` in seven-segment digits.
+- AC-4 Given any style, Then the label is hidden when the drawer is closed, visible after the first pull, and at least 1.2 mm behind the panel front.
+- AC-5 Given a hex or decimal drawer for seeds 70 and 11893, When it is checked by the acceptance suite, Then the label decodes to the seed and every test passes.
+**Out of scope:** label styles other than these three.
+**Relationships:** Blocked by S2 (the drawer and its binary label).
+
+## Slice S6 (#8): Maker shares a maze request by link, or picks a random seed
+**Story:** As a Maker, I want a link that restores my maze request, and a Random button, so that I can reproduce a maze later or try seeds quickly.
+**Business rules made true:** BR-17, BR-1
+**Acceptance criteria:**
+- AC-1 Given the Maker changes the seed, difficulty, search or label style, Then the link updates to match (for example `?seed=70&d=normal&search=1&label=binary`).
+- AC-2 Given the Maker opens a link with `seed=70&d=hard&search=0&label=hex`, Then those inputs are restored and nothing is generated until Generate is pressed.
+- AC-3 Given the same link opened twice, When the Maker generates each time, Then the mazes and drawers are identical.
+- AC-4 Given a link with an invalid seed or unknown values, Then the defaults are used for those inputs, and nothing is generated.
+- AC-5 Given the Maker presses Random, Then the seed becomes a whole number from 0 to 65535.
+**Out of scope:** saving mazes on a server.
+**Relationships:** Blocked by S4 (difficulty choice) and S5 (label style choice).
+
+## Slice S7 (#3): Maker downloads the fixed parts, picks a bow and reads the print notes
+**Story:** As a Maker, I want the box, ribbons and my chosen bow with clear print and assembly notes, so that I can build the whole present.
+**Business rules made true:** BR-14, BR-23
+**Acceptance criteria:**
+- AC-1 Given the page, Then the box top, box base, ribbon cross, side ribbon and short front ribbon can each be downloaded, with what each part is.
+- AC-2 Given the side ribbon, Then the notes say to print 3 copies.
+- AC-3 Given the bow picker, Then ten bow options are shown, each with a thumbnail: A rosette, B classic, C pom-pom, D flat, E curling ribbon, F star, G big floppy, H twisted loops, I snowflake, J holly.
+- AC-4 Given the Maker chooses holly, Then both files are offered: the leaves (green) and the berries (red).
+- AC-5 Given the Maker chooses B classic or H twisted loops, Then the notes say a 5 mm brim is needed (and that H is the most delicate to print).
+- AC-6 Given the print notes, Then they state: a 180 mm bed or bigger, 0.4 mm nozzle, PLA, no supports, no AMS, print each part in the orientation it loads in; the colours per part; test the drawer in the base before gluing; the gluing order; and that reprinting only the drawer gives a new maze in the same box.
+- AC-7 Given any fixed part downloaded, Then it is identical to the supplied fixed part.
+**Out of scope:** changing box dimensions.
+**Relationships:** None.
+
+## Slice S8 (#9): Release verified on phones, desktops and the acceptance suite
+**Story:** As a Maker, I want the site to work reliably on my phone or computer, with drawers that pass the independent acceptance checks,
+so that I can trust it for a real present.
+**Business rules made true:** BR-12, BR-19, BR-20, BR-22 (verification across the whole product)
+**Acceptance criteria:**
+- AC-1 Given several downloaded drawers (binary, hex and decimal; Easy, Normal and Hard), When the acceptance suite checks them at each drawer's chosen difficulty, Then every test passes.
+- AC-2 Given 50 generations in a row in one visit, Then the page doesn't slow down or keep growing in memory.
+- AC-3 Given current Chrome, Safari (including iOS) and Firefox on desktop and mobile, When the Maker generates and downloads, Then the drawer and sheet download and open correctly.
+- AC-4 Given a full session, Then no request goes to any other site.
+- AC-5 Given the published site, Then it needs no server-side work and stays on a free hosting plan.
+**Out of scope:** new features.
+**Relationships:** Blocked by S2, S3, S4, S5, S6, S7.

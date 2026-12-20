@@ -1,0 +1,27 @@
+# Print Kit
+
+**Purpose:** Provides everything that never changes between mazes (box top, base, ribbons and the ten bow options) with the print and assembly notes, so a Maker can build the whole present.
+
+## Strategic classification
+- Domain: generic
+- Business model: engagement
+- Evolution: commodity (static files and notes)
+
+## Domain roles
+Gateway (catalogue of fixed parts).
+
+## Inbound / outbound communication
+| Collaborator | Message | Type |
+|---|---|---|
+| Maker | Choose Bow · Download Fixed Part | command |
+| Maker Session | Fixed parts, bow options, print notes | query |
+
+## Ubiquitous language
+| Term | Meaning in this context |
+|---|---|
+| Fixed part | Box top, box base, ribbon cross, side ribbon (print 3), short front ribbon |
+| Bow option | One of ten bows (A rosette … J holly). Print only one |
+| Print notes | Printer, material, colours, orientation, brim needs, the test-fit-before-gluing order |
+
+## Business decisions (rules owned here)
+BR-14, BR-23

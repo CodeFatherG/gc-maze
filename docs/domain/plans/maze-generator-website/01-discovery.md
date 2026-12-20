@@ -1,0 +1,104 @@
+# Discovery: Secret Present Box maze generator website
+
+Source material: `Secret_Present_Box/.../05_Website_scope/SPEC.md` (the spec), `README.md`,
+`A1 mini print settings.md`, the reference generator `maze_drawer.py` and the STL test suite README.
+
+## Problem and why it matters
+
+The Secret Present Box is a 3D-printed present that hides a gift card in a drawer. The drawer only comes out
+once the recipient solves a hidden maze by feel. Today a new maze can only be made by someone who can run the
+Python reference generator and install its geometry libraries. As a result each box has one fixed solution and
+can't easily be reused or given again.
+
+**Value after:** anyone with a 3D printer can turn a seed into a new maze that has been checked and is ready to print,
+for free, in the browser. Reprinting only the drawer gives a new maze in the same box.
+
+## Actors
+
+| Actor | Goal |
+|---|---|
+| **Maker** (the gift-giver; uses the site) | Get a drawer for a new maze that is guaranteed to fit, plus the solution, without installing anything. |
+| **Recipient** (solves the box; never uses the site) | Solve the maze by feel. The seed number shows after the first pull. Never sees the solution. |
+| **Reference generator** (external, source of truth) | Defines the correct maze, geometry and solution for every seed. The site must match it exactly. |
+| **Acceptance suite** (external) | Checks the downloaded drawers from their geometry alone. |
+
+## Business outcomes (observably true when done)
+
+1. A Maker enters a seed (or picks one at random) and a difficulty, and gets a maze that passes the gate. The site states which seed was actually used.
+2. For any seed, the maze, its stats and its drawer are identical to the reference generator's.
+3. A drawer can only be downloaded after every fit test has passed. A failure names the test and blocks all downloads.
+4. The Maker can download the drawer and the solution sheet, and print the sheet. Each file name includes the seed used.
+5. A link reproduces the same request (seed, difficulty, search, label style).
+6. The fixed parts (box, ribbons, ten bows) and the print notes are available on the same page.
+7. The site costs nothing to run, keeps all work on the visitor's device and contacts no other site.
+8. Generating and testing a maze takes under 3 s on a mid-range phone and under 1 s on a desktop, and the page never freezes.
+
+**Deadline:** every capability in the spec is live before Christmas 2026 (about 5 days from 2026-12-20).
+
+## Out of scope
+
+Accounts, saving mazes on a server, a 3D viewer (an optional extra later), changing box dimensions or grid size,
+payment, and changes to the physical box, the reference generator or the acceptance suite.
+
+## Event storm (happy path, then failures)
+
+| # | Domain event | Triggered by | Rules | Info needed | Notes |
+|---|---|---|---|---|---|
+| 1 | Maze Request Composed | Set seed / difficulty / search / label ← Maker, or Open shared link ← Maker | BR-1, BR-7, BR-17 | Link inputs | Opening a link doesn't generate (BR-17) |
+| 2 | Random Seed Picked | Pick random seed ← Maker | BR-1 | | |
+| 3 | Maze Generation Requested | Generate ← Maker | BR-1 | Request | Generate is unavailable while a run is in progress |
+| 4 | Maze Laid Out | Policy: whenever generation is requested, lay out the maze for the current seed | BR-2, BR-3, BR-4 | Seed | Deterministic |
+| 5 | Exit Chosen | Policy: whenever a maze is laid out | BR-5, BR-6 | Maze | |
+| 6a | Maze Accepted | Policy: gate | BR-8, BR-19 | Stats, difficulty, first move | |
+| 6b | Seed Skipped | Policy: gate fails and search is on → try the next seed | BR-9 | | Repeats 4–6 |
+| 6c | Seed Rejected | Gate fails and search is off | BR-10 | Reason | Plain-language reason |
+| 6d | Search Exhausted | No seed passes before 65535 | BR-9 | | Error. No wrap-around (Maker decision) |
+| 7 | Drawer Modelled | Policy: whenever a maze is accepted | BR-11, BR-14 | Maze, exit, label style | |
+| 8a | Fit Test Passed | Policy: whenever a drawer is modelled, run every fit test | BR-12, BR-13 | Drawer, box shell | Reports the count of blocking walls (56) |
+| 8b | Fit Test Failed | Same | BR-12 | Which test | Blocks every download |
+| 9 | Drawer Released | Policy: whenever every fit test has passed | BR-12, BR-24 | | Results, stats, test summary, map preview |
+| 10 | Solution Revealed | Show solution ← Maker | BR-16 | | Preview only |
+| 11 | Drawer Downloaded | Download drawer ← Maker | BR-12, BR-18 | | |
+| 12 | Solution Sheet Downloaded / Printed | Download sheet / Print sheet ← Maker | BR-15, BR-18 | | |
+| 13 | Bow Chosen | Choose bow ← Maker | BR-23 | Ten bow options | Shows only the files for that bow |
+| 14 | Fixed Part Downloaded | Download fixed part ← Maker | BR-14 | | |
+
+## Business rules catalogue
+
+| ID | Rule | Example | Kind | Source |
+|---|---|---|---|---|
+| BR-1 | A seed is a whole number from 0 to 65535 (16 bits, so it fits the engraved label). | 70 ok. 70000 refused. | Constraint | Spec 3.1 |
+| BR-2 | The same seed always gives the same maze, exit, stats and drawer as the reference generator. | Seed 11893 → 58 moves, 11 push-backs, 9 dead ends | Invariant | Spec 1, 4.5 |
+| BR-3 | A maze is perfect: on a 5 × 15 grid every position can be reached, and there is exactly one route between any two positions (74 openings, 56 walls between neighbours). | | Invariant | Spec 4.2, 6 |
+| BR-4 | The route starts at the closed position: centre column, not pulled out. | Start (2,0) | Invariant | Spec 4 |
+| BR-5 | The exit is in the last row and never straight ahead (column 0, 1, 3 or 4). The exit with the highest score wins, where score = moves + 3 × push-backs + turns. A tie goes to the lowest column. | | Calculation | Spec 4.3 |
+| BR-6 | Stats: moves = steps on the route; push-backs = steps that push the drawer back in; turns = changes of direction; dead ends = positions with one opening, excluding the start and the exit. | | Calculation | Spec 4.3 |
+| BR-7 | Difficulty presets: Easy (30 moves, 0 push-backs), Normal (45, 5; the default), Hard (50, 7). Under Advanced the Maker can edit the two numbers, but never below Easy (moves ≥ 30, push-backs ≥ 0). There is no upper limit: a demand no seed can meet ends in Search Exhausted. | Advanced 25 moves → refused. 70 moves → allowed, may exhaust | Constraint | Spec 3.1; Maker decision on limits |
+| BR-8 | A maze is accepted only if it meets the chosen moves and push-backs **and** its first move is a one-step pull from closed, which reveals the seed. | Seeds 2 and 22 rejected (first move isn't a pull). 70 and 11893 accepted. | Invariant | Spec 4.4 |
+| BR-9 | With search on, the site tries the entered seed, then each next seed, and uses the first acceptable one. If none passes by 65535, the run fails with an error. There is no wrap-around. | Search from 2 lands on 70 | Policy | Spec 4.4; Maker confirmed no wrap |
+| BR-10 | With search off, an unacceptable seed is rejected with the reason in plain language. | "Seed 42 is too easy. Turn on search or pick another seed." | Policy | Spec 3.1 |
+| BR-11 | The seed is engraved behind the drawer's front panel in the chosen style (binary dots by default, hex or decimal). It is hidden when the drawer is closed, shows after the first pull, and must read back as the seed used. | 11893 binary → `0010 1110 0111 0101`; hex → `2E75h` | Invariant | Spec 5.2 |
+| BR-12 | A drawer is released for download only if every fit test passes: logic, route clear, exit clear, walls block, no sideways escape, no second exit, no over-push, first pull clear, no lift, closed mesh. A failure blocks every download and names the failed test. | | Invariant | Spec 3.1, 6 |
+| BR-13 | The test summary reports how many walls blocked. For a correct drawer that is always 56. | | Calculation | Spec 6 |
+| BR-14 | Only the drawer changes between mazes. The box, ribbons and bows are the same for every maze. | | Invariant | Spec 9 |
+| BR-15 | The solution sheet shows the map, the route, the stats, a loading note (direction and steps from the exit column's distance to the centre), "To open" steps with repeated moves merged, and "To close" (the opening steps reversed and inverted). | "Pull out 3 steps" | Calculation | Spec 8 |
+| BR-16 | The on-page map hides the solution route until the Maker asks to show it. | | Policy | Spec 3.1 |
+| BR-17 | The request (seed, difficulty, search, label style) is kept in the link. Opening a link restores the request but doesn't generate until the Maker presses Generate. | `?seed=70&d=normal&search=1&label=binary` | Policy | Spec 3.2 |
+| BR-18 | Downloaded files are named after the seed actually used. | `3_Card_drawer_seed70.stl`, `Solution_sheet_seed70.png` | Constraint | Spec 3.3 |
+| BR-19 | A drawer is acceptable at the difficulty the Maker chose. Easy drawers are checked against Easy's thresholds, not Normal's. | Easy seed with 32 moves, 0 push-backs → acceptable | Invariant | Maker decision 2026-12-20 |
+| BR-20 | Nothing leaves the visitor's device and the site contacts no other site. | | Constraint | Spec 1 |
+| BR-21 | The site costs nothing to host and does all its work on the visitor's device. | | Constraint | Spec 1, 10 |
+| BR-22 | Generating and testing takes under 3 s on a mid-range phone and under 1 s on a desktop. The page stays responsive and shows progress. 50 generations in a row don't degrade it. | | Constraint | Spec 5, 11 |
+| BR-23 | There are ten bow options and the Maker prints only one. Every bow fits the same box. Holly is two files (green leaves, red berries). Bows B and H need a 5 mm brim. | | Constraint | Spec 9 |
+| BR-24 | When search moves past the entered seed, the result says so. | "Seed 42 didn't pass, so I used seed 70" | Policy | Spec 3.1 |
+
+## Hotspots / open questions
+
+| # | Question | Affects | Status |
+|---|---|---|---|
+| H1 | The acceptance suite defaults to ≥45/≥5, but the site offers Easy | BR-19 | Answered: test at the chosen level |
+| H2 | Should search wrap past 65535? | BR-9 | Answered: no, stop as in the spec |
+| H3 | Can Advanced values go below Easy or above what any seed can reach? | BR-7, BR-9 | Answered: Easy floor, no ceiling → BR-7 |
+| H4 | What is the minimum release before Christmas? | Slicing | Answered: the full spec (core, solution sheet, fixed parts + bows, options & sharing) |
+| H5 | Who owns the hosting account and the address the site lives at? | Outcome 7 | Open (parked to the release slice) |
+| H6 | Should the `Secret_Present_Box/` source folder be committed to this repo as reference material? | Traceability | Answered: yes, flattened (ask before committing) |
