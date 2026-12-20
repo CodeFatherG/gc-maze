@@ -4,25 +4,8 @@ import {
   layOutMaze, judge, requestMaze, COLS, ROWS, START, NORMAL, MAX_SEED,
 } from '../../site/maze/maze.js';
 
-// The reference mulberry32 (SPEC §4.1), used to cross-check the port's random stream indirectly
-// through mazes, and directly via the exported constants below.
-function mulberry32(a) {
-  return function () {
-    a |= 0; a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const neighbours = ([c, r]) => [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]];
 const onGrid = ([c, r]) => c >= 0 && c < COLS && r >= 0 && r < ROWS;
-
-test('reference PRNG sanity (seed 0 and 1 first values)', () => {
-  // Pinned values from the reference algorithm; guards the copy above.
-  assert.equal(mulberry32(0)(), 0.26642920868471265);
-  assert.equal(mulberry32(1)(), 0.6270739405881613);
-});
 
 test('constants', () => {
   assert.equal(COLS, 5);
@@ -142,6 +125,7 @@ test('requestMaze: search walks upward and does not wrap', () => {
 });
 
 test('requestMaze: worst Normal gap is fast (NFR-2)', () => {
+  // 45581 is accepted; the next acceptable seed is 46042, so starting at 45582 walks the whole 460-seed gap.
   const t = performance.now();
   const o = requestMaze({ seed: 45582, search: true });
   const ms = performance.now() - t;
