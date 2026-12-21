@@ -63,6 +63,8 @@ a:hover { color: var(--primary-hover); }
 
 /* One focus ring for every control: 3 px pine, 2 px gap. */
 button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+/* A heading that takes focus when its toggle goes away (accordion.js) shows the same ring. */
+.sub h3[tabindex="-1"]:focus { outline: 3px solid var(--primary); outline-offset: 2px; }
 
 /* Top bar ------------------------------------------------------------------------------------ */
 .topbar { background: var(--surface); border-bottom: 1px solid var(--border); }

@@ -28,12 +28,22 @@ function fold(heading, body) {
     button.setAttribute('aria-expanded', String(open));
     body.hidden = !open;
   });
+  const hadFocus = body.contains(document.activeElement);
   heading.replaceChildren(button);
   body.hidden = true;
+  // Never leave keyboard focus on something that just disappeared.
+  if (hadFocus) button.focus();
 }
 
 function unfold(heading, body) {
   const button = heading.querySelector('button');
-  if (button) heading.replaceChildren(...button.childNodes);
+  if (button) {
+    const hadFocus = button === document.activeElement;
+    heading.replaceChildren(...button.childNodes);
+    if (hadFocus) {
+      heading.tabIndex = -1;
+      heading.focus();
+    }
+  }
   body.hidden = false;
 }
