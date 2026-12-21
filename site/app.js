@@ -45,6 +45,7 @@ function showAlert(text) {
 }
 
 function clearOutput() {
+  status.textContent = '';
   showAlert(null);
   result.hidden = true;
   note.hidden = true;
@@ -65,6 +66,8 @@ function finish(outcome) {
     note.textContent = noteText || '';
     note.hidden = !noteText;
     result.hidden = false;
+    // The status region is the live region: tell assistive tech the run finished and which seed it used.
+    status.textContent = `Done. Using seed ${outcome.seedUsed}.`;
   }
   showAlert(alert);
 }
