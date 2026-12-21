@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { parseSeed, describeOutcome, INVALID_SEED_MESSAGE } from '../../site/session/session.js';
 
 test('parseSeed accepts plain whole numbers 0..65535', () => {
-  for (const [text, n] of [['70', 70], [' 70 ', 70], ['007', 7], ['0', 0], ['65535', 65535], ['\t11893\n', 11893]]) {
+  for (const [text, n] of [['70', 70], [' 70 ', 70], ['007', 7], ['0', 0], ['65535', 65535], ['\t11893\n', 11893], ['00000000070', 70], ['0'.repeat(40) + '65535', 65535], ['000', 0]]) {
     assert.equal(parseSeed(text), n, JSON.stringify(text));
   }
 });
 
 test('parseSeed refuses anything else', () => {
-  for (const text of ['65536', '-1', '-0', '+5', '1e3', '12.5', '12.', 'abc', '', '  ', '0x10', '1 2', '٣', '99999999999999999999', undefined, null]) {
+  for (const text of ['65536', '-1', '-0', '+5', '1e3', '12.5', '12.', 'abc', '', '  ', '0x10', '1 2', '٣', '99999999999999999999', '0'.repeat(30) + '65536', '1' + '0'.repeat(30), undefined, null]) {
     assert.equal(parseSeed(text), null, JSON.stringify(text));
   }
 });

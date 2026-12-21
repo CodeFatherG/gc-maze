@@ -8,8 +8,12 @@ const SUGGESTION = 'Turn on search or pick another seed.';
 export function parseSeed(text) {
   if (typeof text !== 'string') return null;
   const t = text.trim();
-  if (!/^[0-9]{1,10}$/.test(t)) return null;
-  const n = Number(t);
+  if (!/^[0-9]+$/.test(t)) return null;
+  // Leading zeros are allowed in any number; compare the significant digits so a long but
+  // zero-padded seed is accepted and a huge number never loses precision.
+  const digits = t.replace(/^0+(?=\d)/, '');
+  if (digits.length > String(MAX_SEED).length) return null;
+  const n = Number(digits);
   return n <= MAX_SEED ? n : null;
 }
 
