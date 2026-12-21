@@ -69,13 +69,13 @@ test('the five fixed parts are offered without generating a maze', async ({ page
     const a = region.getByRole('link', { name: link, exact: true });
     await expect(a).toBeVisible();
     await expect(a).toHaveAttribute('download');
-    const item = region.getByRole('listitem').filter({ has: a });
+    const item = region.getByRole('listitem').filter({ has: page.getByRole('link', { name: link, exact: true }) });
     await expect(item).toHaveCount(1);
     // The item says what the part is, beyond the link's own name.
     const text = (await item.innerText()).replace(link, '').trim();
     expect(text.length, `${link} has a line on what it is`).toBeGreaterThan(10);
   }
-  const side = region.getByRole('listitem').filter({ has: region.getByRole('link', { name: 'Side ribbon', exact: true }) });
+  const side = region.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Side ribbon', exact: true }) });
   await expect(side).toContainText(/print 3 copies/i);
   await expect(page.getByTestId('result')).toBeHidden();
 });
@@ -93,7 +93,7 @@ test('the bow picker shows ten bows, each with a thumbnail', async ({ page }) =>
   await expect(radios).toHaveCount(10);
   for (const [i, { name }] of BOWS.entries()) {
     await expect(radios.nth(i)).toHaveAccessibleName(name);
-    const img = picker(page).locator('label', { has: bowRadio(page, name) }).locator('img');
+    const img = picker(page).locator('label', { has: page.getByRole('radio', { name }) }).locator('img');
     await expect(img).toHaveCount(1);
     await img.scrollIntoViewIfNeeded();
     await expect
