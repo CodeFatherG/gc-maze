@@ -368,8 +368,17 @@ button {
     border-top: 1px solid var(--border);
     box-shadow: 0 -4px 12px var(--shadow);
   }
-  .seed-echo { display: block; flex: 1; font-size: 0.875rem; font-weight: 700; }
-  #generate { width: auto; min-height: 52px; }
+  .seed-echo {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  #generate { flex: none; width: auto; min-height: 52px; }
 
   .bow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .notes-grid { grid-template-columns: 1fr; gap: 1.25rem; }
