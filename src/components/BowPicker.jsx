@@ -15,12 +15,12 @@ export default function BowPicker({ letter, announced, onChoose }) {
   return (
     <>
       <FormControl component="fieldset" sx={{ border: 0, p: 0, m: 0, minWidth: 0, display: 'block' }}>
-        <FormLabel component="legend"
+        <FormLabel component="legend" id="bow-legend"
           sx={{ fontWeight: 600, mb: '0.75rem', p: 0, color: 'text.primary', fontSize: '1rem', lineHeight: 1.45,
             '&.Mui-focused': { color: 'text.primary' } }}>
           Choose a bow
         </FormLabel>
-        <RadioGroup name="bow" value={letter} onChange={(e) => onChoose(e.target.value)}
+        <RadioGroup name="bow" aria-labelledby="bow-legend" value={letter} onChange={(e) => onChoose(e.target.value)}
           sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '0.625rem',
             [PHONE]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' } }}>
           {BOWS.map((b) => (
