@@ -11,5 +11,8 @@
   },
   "devDependencies": {
     "@playwright/test": "1.66.1"
+  },
+  "dependencies": {
+    "manifold-3d": "4.0.0"
   }
 }
