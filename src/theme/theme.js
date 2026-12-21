@@ -42,13 +42,16 @@ export function buildTheme(tokens = TOKENS) {
     components: {
       MuiButtonBase: { defaultProps: { disableRipple: true } },
       MuiPaper: { defaultProps: { elevation: 0 } },
+      // MUI's own input style removes the outline on focus; put the ring back.
+      MuiInputBase: { styleOverrides: { input: ({ theme }) => ({ '&:focus-visible': ring(theme) }) } },
       MuiCollapse: { defaultProps: { timeout: 0 } },
       MuiAccordion: { defaultProps: { slotProps: { transition: { timeout: 0 } } } },
       MuiCssBaseline: {
         styleOverrides: (theme) => ({
           body: { lineHeight: 1.45 },
           // One focus ring for every control; an input drawn by its label rings the label instead.
-          'a:focus-visible, button:focus-visible, input:focus-visible, .Mui-focusVisible': ring(theme),
+          'a:focus-visible, button:focus-visible, input:focus-visible, .Mui-focusVisible:not(.MuiCheckbox-root):not(.MuiRadio-root)':
+            ring(theme),
           'input[type="checkbox"], input[type="radio"]': { '&:focus-visible': { outline: 'none' } },
           '[hidden]': { display: 'none !important' },
         }),

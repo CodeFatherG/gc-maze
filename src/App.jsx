@@ -1,0 +1,38 @@
+// The gift box page in four steps.
+import Box from '@mui/material/Box';
+import TopBar from './components/TopBar.jsx';
+import MazeStep from './components/MazeStep.jsx';
+import CheckStep from './components/CheckStep.jsx';
+import BoxStep from './components/BoxStep.jsx';
+import DownloadStep from './components/DownloadStep.jsx';
+import { useMazeRun } from './run/useMazeRun.js';
+import { PHONE, BAR_HEIGHT } from './components/styles.js';
+
+export default function App() {
+  const [run, request] = useMazeRun();
+  return (
+    <>
+      <TopBar />
+      <Box component="main" sx={{ maxWidth: '75rem', mx: 'auto', p: '2.5rem 2rem 4rem',
+        [PHONE]: { p: `1.25rem 1rem calc(${BAR_HEIGHT} + 1.5rem)` } }}>
+        <Box sx={{ mb: '2rem', [PHONE]: { mb: '1rem' } }}>
+          <Box component="h1" sx={{ m: 0, fontSize: '2.25rem', lineHeight: 1.15, letterSpacing: '-0.01em', fontWeight: 700,
+            [PHONE]: { fontSize: '1.75rem' } }}>
+            Hide a gift card behind a maze
+          </Box>
+          <Box component="p" sx={{ m: '0.625rem 0 0', fontSize: '1.0625rem', color: 'text.secondary', maxWidth: '42.5rem',
+            lineHeight: 1.5, [PHONE]: { fontSize: '0.9375rem' } }}>
+            Pick a seed and the site checks that its maze is a fair puzzle. The box and bow are the same every time, so a
+            new maze needs only a new drawer.
+          </Box>
+        </Box>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'flex-start', [PHONE]: { gap: '1rem' } }}>
+          <MazeStep running={run.running} onRequest={request} />
+          <CheckStep run={run} />
+        </Box>
+        <BoxStep />
+        <DownloadStep />
+      </Box>
+    </>
+  );
+}

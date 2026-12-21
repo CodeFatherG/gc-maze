@@ -1,0 +1,32 @@
+// Shared sx pieces: colours come from the theme's CSS variables, so light and dark follow the device.
+export const PHONE = '@media (max-width: 40rem)';
+export const BAR_HEIGHT = '5.5rem';
+
+/** A palette colour by path, e.g. c('pine.text2'), as a CSS variable. */
+export const c = (path) => (theme) => path.split('.').reduce((o, k) => o[k], theme.vars.palette);
+
+export const card = {
+  bgcolor: 'background.paper',
+  border: '1px solid',
+  borderColor: c('pine.border'),
+  borderRadius: '16px',
+  p: '1.5rem',
+  overflow: 'visible',
+  [PHONE]: { p: '1.125rem' },
+};
+
+export const hint = { m: '0.375rem 0 0', fontSize: '0.8125rem', lineHeight: 1.45, color: 'text.secondary' };
+
+export const stepHeading = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0.625rem',
+  m: '0 0 1.25rem',
+  fontSize: '1.25rem',
+  fontWeight: 700,
+  lineHeight: 1.45,
+};
+
+export const visuallyHidden = {
+  position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap',
+};
