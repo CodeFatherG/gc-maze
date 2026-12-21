@@ -48,7 +48,7 @@ test('describeOutcome: unknown outcome is a plain failure, not a crash', () => {
 
 test('files are named after the seed used', () => {
   assert.equal(drawerFileName(11893), '3_Card_drawer_seed11893.stl');
-  assert.equal(bundleFileName(70), 'Secret_Present_Box_seed70.zip');
+  assert.equal(bundleFileName(70), 'Gift_Card_Slide_and_Seek_seed70.zip');
 });
 
 test('the fit summary reports the walls that blocked', () => {

@@ -11,7 +11,7 @@ export function toBinaryStl(M, manifold, seed) {
   const count = triVerts.length / 3;
 
   const bytes = new Uint8Array(84 + 50 * count);
-  const header = `Secret Present Box drawer seed ${seed}`.padEnd(80, ' ');
+  const header = `Gift Card Slide & Seek drawer seed ${seed}`.padEnd(80, ' ');
   bytes.set(new TextEncoder().encode(header), 0);
   const out = new DataView(bytes.buffer);
   out.setUint32(80, count, true);

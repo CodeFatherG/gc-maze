@@ -17,7 +17,7 @@ test('a released drawer reports its phases, label, walls and file', () => {
   assert.equal(result.label, '0000 0000 0100 0110');
   assert.equal(result.wallsBlocked, 56);
   assert.ok(result.stl instanceof Uint8Array);
-  assert.match(new TextDecoder().decode(result.stl.subarray(0, 80)), /^Secret Present Box drawer seed 70 /);
+  assert.match(new TextDecoder().decode(result.stl.subarray(0, 80)), /^Gift Card Slide & Seek drawer seed 70 /);
 });
 
 test('a box without its pin fails "Walls block" and gives no file', () => {

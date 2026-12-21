@@ -16,7 +16,7 @@ const view = () => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength
 
 test('header names the seed and is 80 bytes of text', () => {
   const header = new TextDecoder().decode(bytes.subarray(0, 80));
-  assert.equal(header.trimEnd(), 'Secret Present Box drawer seed 70');
+  assert.equal(header.trimEnd(), 'Gift Card Slide & Seek drawer seed 70');
   assert.equal(header.length, 80);
 });
 

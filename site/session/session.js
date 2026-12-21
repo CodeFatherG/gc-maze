@@ -19,7 +19,7 @@ export function parseSeed(text) {
 
 /** Downloaded files are named after the seed actually used (BR-18). */
 export const drawerFileName = (seed) => `3_Card_drawer_seed${seed}.stl`;
-export const bundleFileName = (seed) => `Secret_Present_Box_seed${seed}.zip`;
+export const bundleFileName = (seed) => `Gift_Card_Slide_and_Seek_seed${seed}.zip`;
 
 /** The fit tests a released drawer passed, in the Maker's words. */
 export function fitSummary(wallsBlocked) {
