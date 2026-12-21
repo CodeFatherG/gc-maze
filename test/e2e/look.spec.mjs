@@ -1,4 +1,5 @@
-// Issue #17: the page moves to React and Material UI and looks and reads exactly as the #15 page did.
+// Issue #17: the page moves to React and Material UI and keeps the #15 page's colours, arrangement and words.
+// (Amended 2026-12-21: the owner relaxed "exactly"; sizes, spacing, fonts and control shapes may differ.)
 // Each scene is reached on the #15 page (frozen copy, test/fixtures/look-baseline/) and on the site, in the
 // same browser, viewport and colour mode, then compared item by item (test/support/look.mjs).
 import { test, expect } from '@playwright/test';

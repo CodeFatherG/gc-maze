@@ -1,4 +1,6 @@
-// #17: measure how the page looks so the rebuilt page can be compared with the #15 page side by side.
+// #17: measure how the page looks so the rebuilt page can be compared with the #15 page side by side:
+// the same parts, in the same colours, in the same arrangement. (Amended 2026-12-21: the owner relaxed
+// "exactly", so sizes, spacing, fonts, corners and control shapes may differ.)
 // The #15 page is served from test/fixtures/look-baseline/ by a small server like serve.mjs (same headers),
 // so both pages are measured in the same browser with the same fonts.
 // Items are found by role, label, test id or text, so they work on both pages' markup.
@@ -11,7 +13,7 @@ import { parseHeaders } from './serve.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BASELINE = path.resolve(HERE, '..', 'fixtures', 'look-baseline');
 const SITE = path.resolve(HERE, '..', '..', 'site');
-const TOLERANCE = 3;
+const EDGE = 2; // px of overlap still counted as "above" / "beside"
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -139,11 +141,10 @@ function measure(el, border) {
     fixed,
     // Page coordinates, so scrolling doesn't count; fixed items keep screen coordinates.
     x: r.x + (fixed ? 0 : window.scrollX), y: r.y + (fixed ? 0 : window.scrollY), w: r.width, h: r.height,
-    color: s.color, background: bgOf(el), fontSize: s.fontSize, fontWeight: s.fontWeight,
+    color: s.color, background: bgOf(el),
   };
   if (border) {
     out.borderColor = s.borderTopColor;
-    out.borderWidth = s.borderTopWidth;
     out.backgroundImage = s.backgroundImage;
   }
   return out;
@@ -168,19 +169,22 @@ export async function collect(page) {
   return { items: out, texts, parents: Object.fromEntries(items(page).map((i) => [i.key, i.parent])) };
 }
 
+/** Where a sits relative to b: inside, contains, above, below, left or right. */
+function relation(a, b) {
+  const inside = (p, q) => p.x >= q.x - EDGE && p.y >= q.y - EDGE &&
+    p.x + p.w <= q.x + q.w + EDGE && p.y + p.h <= q.y + q.h + EDGE;
+  if (inside(a, b)) return 'inside';
+  if (inside(b, a)) return 'contains';
+  if (a.y + a.h <= b.y + EDGE) return 'above';
+  if (b.y + b.h <= a.y + EDGE) return 'below';
+  return a.x + a.w / 2 < b.x + b.w / 2 ? 'left of' : 'right of';
+}
+
 /** Readable differences between the #15 page (base) and the new page (next). */
 export function compareLook(base, next) {
   const out = [];
-  const rel = (set, key, axis) => {
-    const m = set[key];
-    if (m.fixed) return m[axis];
-    const parent = base.parents[key];
-    if (!parent || !set[parent] || set[parent].fixed) {
-      return m[axis];
-    }
-    return m[axis] - set[parent][axis];
-  };
-  for (const key of Object.keys(base.items)) {
+  const keys = Object.keys(base.items);
+  for (const key of keys) {
     const a = base.items[key];
     const b = next.items[key];
     if (!a && !b) continue;
@@ -188,16 +192,19 @@ export function compareLook(base, next) {
       out.push(`${key}: ${a ? 'shown on #15, missing now' : 'hidden on #15, shown now'}`);
       continue;
     }
-    for (const prop of ['color', 'background', 'fontSize', 'fontWeight', 'borderColor', 'borderWidth', 'backgroundImage']) {
+    for (const prop of ['color', 'background', 'borderColor', 'backgroundImage']) {
       if (a[prop] !== b[prop]) out.push(`${key} ${prop}: #15 ${a[prop]}, now ${b[prop]}`);
     }
-    for (const prop of ['w', 'h']) {
-      if (Math.abs(a[prop] - b[prop]) > TOLERANCE) out.push(`${key} ${prop}: #15 ${a[prop].toFixed(1)}, now ${b[prop].toFixed(1)}`);
-    }
-    for (const axis of ['x', 'y']) {
-      const pa = rel(base.items, key, axis);
-      const pb = rel(next.items, key, axis);
-      if (Math.abs(pa - pb) > TOLERANCE) out.push(`${key} ${axis} (in ${base.parents[key] ?? 'page'}): #15 ${pa.toFixed(1)}, now ${pb.toFixed(1)}`);
+    if (a.fixed !== b.fixed) out.push(`${key}: ${a.fixed ? 'fixed to the screen on #15, not now' : 'fixed to the screen now, not on #15'}`);
+  }
+  // Arrangement: every pair of parts with the same parent keeps its relation (fixed parts excluded).
+  const shown = keys.filter((k) => base.items[k] && next.items[k] && !base.items[k].fixed && !next.items[k].fixed);
+  for (const [i, k1] of shown.entries()) {
+    for (const k2 of shown.slice(i + 1)) {
+      if (base.parents[k1] !== base.parents[k2]) continue;
+      const was = relation(base.items[k1], base.items[k2]);
+      const now = relation(next.items[k1], next.items[k2]);
+      if (was !== now) out.push(`${k1} ${was} ${k2} on #15, now ${now}`);
     }
   }
   return out;
