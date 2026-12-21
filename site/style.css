@@ -4,7 +4,9 @@
   --ink: #1d1d1f;
   --muted: #5f6368;
   --paper: #fbfaf7;
-  --line: #d9d6cf;
+  --line: #d9d6cf;           /* decorative borders only */
+  --control-border: #7a756c; /* form controls: >= 3:1 on page and field (WCAG 1.4.11) */
+  --focus: #1a5fb4;          /* focus ring: >= 3:1 on the page */
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -35,7 +37,8 @@ input[type="text"] {
   width: 100%;
   max-width: 12rem;
   padding: 0.5rem 0.6rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
+  background: #fff;
   border-radius: 6px;
 }
 input[type="checkbox"] { width: 1.2rem; height: 1.2rem; }
@@ -51,7 +54,7 @@ button {
   cursor: pointer;
 }
 button:disabled { opacity: 0.55; cursor: progress; }
-button:focus-visible, input:focus-visible { outline: 3px solid #8ab4f8; outline-offset: 2px; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .status { min-height: 1.5em; color: var(--muted); }
 
