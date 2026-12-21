@@ -81,5 +81,11 @@ form.addEventListener('submit', (event) => {
   running = true;
   button.disabled = true;
   status.textContent = BUILDING;
-  getWorker().postMessage({ seed, search: searchBox.checked });
+  try {
+    getWorker().postMessage({ seed, search: searchBox.checked });
+  } catch {
+    // Creating or messaging the worker can throw (e.g. workers blocked); onerror never sees that.
+    worker = null;
+    finish({ kind: 'error' });
+  }
 });
