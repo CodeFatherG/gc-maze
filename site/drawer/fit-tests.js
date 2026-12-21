@@ -55,7 +55,10 @@ function logic(maze) {
   return true;
 }
 
-/** Every edge of the STL's mesh is shared by exactly two triangles, and no coordinate is NaN. */
+/**
+ * The STL's mesh is closed and consistently wound: every edge is used once in each direction (so it is
+ * shared by exactly two triangles that face the same way), and no coordinate is NaN.
+ */
 function closedMesh(stl) {
   const view = new DataView(stl.buffer, stl.byteOffset, stl.byteLength);
   if (stl.byteLength < 84) return false;
@@ -74,11 +77,14 @@ function closedMesh(stl) {
       corner.push(ids.get(key));
     }
     for (const [a, b] of [[corner[0], corner[1]], [corner[1], corner[2]], [corner[2], corner[0]]]) {
-      const edge = a < b ? `${a}-${b}` : `${b}-${a}`;
+      const edge = `${a}>${b}`;
       edges.set(edge, (edges.get(edge) || 0) + 1);
     }
   }
-  for (const n of edges.values()) if (n !== 2) return false;
+  for (const [edge, n] of edges) {
+    const [a, b] = edge.split('>');
+    if (n !== 1 || edges.get(`${b}>${a}`) !== 1) return false;
+  }
   return true;
 }
 
