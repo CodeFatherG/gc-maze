@@ -34,12 +34,14 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ type: 'progress', seed });
     }
   };
-  const outcome = requestMaze({ seed: data.seed, search: data.search }, { onTry });
-  if (outcome.kind !== 'accepted') {
-    self.postMessage({ type: 'done', outcome: toPlain(outcome) });
-    return;
-  }
+  // Anything that throws in an async handler never reaches the page's onerror, so every failure in a run
+  // is answered here; otherwise the page would wait forever with Generate disabled.
   try {
+    const outcome = requestMaze({ seed: data.seed, search: data.search }, { onTry });
+    if (outcome.kind !== 'accepted') {
+      self.postMessage({ type: 'done', outcome: toPlain(outcome) });
+      return;
+    }
     const { M, box } = await warmUp();
     const onPhase = (phase) => self.postMessage({ type: 'phase', phase });
     const drawer = makeDrawer(M, outcome.maze, { onPhase, box, fault: data.fault });
