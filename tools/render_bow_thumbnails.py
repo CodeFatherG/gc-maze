@@ -46,17 +46,16 @@ def read_stl(path):
     """Binary STL -> (n, 3, 3) float array of triangle vertices."""
     data = path.read_bytes()
     count = int.from_bytes(data[80:84], "little")
-    rec = np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("attr", "<u2")])
-    tris = np.frombuffer(data, rec, count, offset=84)["v"].astype(float)
-    if len(data) != 84 + 50 * count:
+    if len(data) < 84 or len(data) != 84 + 50 * count:
         raise ValueError(f"{path.name} is not a binary STL")
-    return tris
+    rec = np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("attr", "<u2")])
+    return np.frombuffer(data, rec, count, offset=84)["v"].astype(float)
 
 
-def centre_on_bed(tris):
-    """Centre in x/y on the bounding box, bottom on z = 0 (as the design source does)."""
+def bed_offset(tris):
+    """Shift that centres x/y on the bounding box and puts the bottom on z = 0."""
     lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)
-    return tris - np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
+    return np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
 
 
 def render(parts, elev=32, azim=-70, size=SIZE, bg=255):
@@ -120,9 +119,10 @@ def main():
     OUT.mkdir(exist_ok=True)
     big = (SIZE[0] * SUPERSAMPLE, SIZE[1] * SUPERSAMPLE)
     for letter, files in BOWS.items():
-        parts = []
-        for name, colour, lift in files:
-            parts.append((centre_on_bed(read_stl(PARTS / name)) + [0, 0, lift], colour))
+        meshes = [(read_stl(PARTS / name), colour, lift) for name, colour, lift in files]
+        # Every part of a bow moves with the first one (holly: berries keep their place on the leaves).
+        offset = bed_offset(meshes[0][0])
+        parts = [(tris - offset + [0, 0, lift], colour) for tris, colour, lift in meshes]
         img = Image.fromarray(render(parts, size=big)).resize(SIZE, Image.LANCZOS)
         img = img.quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
         target = OUT / f"bow-{letter}.png"

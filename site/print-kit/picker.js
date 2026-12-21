@@ -23,6 +23,10 @@ function renderPanel(panel, bow) {
 
 /** Fill the fieldset with the bow options and keep the panel in step with the choice. */
 export function mountBowPicker(fieldset, panel) {
+  // Announce only the choice, after the Maker makes one; not the whole panel, and not on load.
+  const announce = el('p', { className: 'visually-hidden' });
+  announce.setAttribute('aria-live', 'polite');
+  fieldset.after(announce);
   const grid = el('div', { className: 'bow-grid' });
   for (const bow of BOWS) {
     const radio = el('input', { type: 'radio', name: 'bow', value: bow.letter, checked: bow.letter === DEFAULT_BOW });
@@ -32,7 +36,9 @@ export function mountBowPicker(fieldset, panel) {
   fieldset.append(grid);
   fieldset.addEventListener('change', (e) => {
     const bow = bowByLetter(e.target.value);
-    if (bow) renderPanel(panel, bow);
+    if (!bow) return;
+    renderPanel(panel, bow);
+    announce.textContent = `${bow.label} chosen. Colour: ${bow.colour}.`;
   });
   renderPanel(panel, bowByLetter(DEFAULT_BOW));
 }

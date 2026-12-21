@@ -84,7 +84,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); out
 
 /* Print Kit: fixed parts, bow picker, print notes */
 .kit { margin-top: 2rem; }
-h3 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem; }
+.kit h3 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem; }
 .parts { padding-left: 1.2rem; }
 .parts li { margin-bottom: 0.6rem; }
 .parts a { font-weight: 600; color: var(--green); }
@@ -118,5 +118,10 @@ h3 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem; }
 .chosen { font-weight: 600; margin: 0 0 0.5rem; }
 .bow-notes { color: var(--red); font-weight: 600; padding-left: 1.2rem; margin: 0.5rem 0 0; }
 .bow-notes:empty { display: none; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
 
 [hidden] { display: none !important; }
