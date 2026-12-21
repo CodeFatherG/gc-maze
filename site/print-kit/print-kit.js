@@ -12,7 +12,7 @@ function bow(letter, name, { colour = 'red', files, notes = [], best = '' }) {
     label: `${letter} ${name}${best ? ` (${best})` : ''}`,
     colour,
     thumbnail: `${PARTS_DIR}thumbs/bow-${letter.toLowerCase()}.png`,
-    files: Object.freeze(files.map((f) => Object.freeze({ colour, what: `${name} bow`, ...f }))),
+    files: Object.freeze(files.map((f) => Object.freeze({ colour, what: `${letter} ${name} bow`, ...f }))),
     notes: Object.freeze([...notes]),
   });
 }
