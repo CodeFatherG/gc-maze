@@ -88,6 +88,8 @@ export default function MazeStep({ running, onRequest }) {
           className="generate-bar"
           sx={(theme) => ({
             display: 'flex', alignItems: 'center', gap: '0.75rem',
+            // A disabled MUI button ignores the pointer, so the bar shows the busy cursor during a run.
+            cursor: running ? 'progress' : 'auto',
             [PHONE]: {
               position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 10, minHeight: BAR_HEIGHT,
               p: '0.75rem 1rem 1.25rem', bgcolor: 'background.paper', borderTop: '1px solid',
@@ -113,7 +115,7 @@ export default function MazeStep({ running, onRequest }) {
               minHeight: 56, px: '1.5rem', borderRadius: '12px', fontSize: '1.0625rem', fontWeight: 700,
               lineHeight: 1.45, transition: 'none',
               '&:hover': { bgcolor: 'primary.dark' },
-              '&.Mui-disabled': { bgcolor: 'primary.main', color: 'primary.contrastText', opacity: 0.6, cursor: 'progress' },
+              '&.Mui-disabled': { bgcolor: 'primary.main', color: 'primary.contrastText', opacity: 0.6 },
               [PHONE]: { flex: 'none', width: 'auto', minHeight: 52 },
             }}
           >

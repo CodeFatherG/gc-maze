@@ -1,5 +1,7 @@
 // Shared sx pieces: colours come from the theme's CSS variables, so light and dark follow the device.
-export const PHONE = '@media (max-width: 40rem)';
+/** The phone breakpoint: one definition, as a media query and as an sx key. */
+export const PHONE_QUERY = '(max-width: 40rem)';
+export const PHONE = `@media ${PHONE_QUERY}`;
 export const BAR_HEIGHT = '5.5rem';
 
 /** A palette colour by path, e.g. c('pine.text2'), as a CSS variable. */

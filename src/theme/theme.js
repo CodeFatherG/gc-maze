@@ -4,7 +4,6 @@
 import { createTheme } from '@mui/material/styles';
 import { TOKENS, ROLES } from './tokens.js';
 
-export const PHONE = '(max-width: 40rem)';
 export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 const PINE_KEYS = ['sunken', 'border', 'borderControl', 'text2', 'okBg', 'okText', 'ribbon', 'shadow'];

@@ -6,9 +6,8 @@ import Accordion from '@mui/material/Accordion';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { PHONE, card } from './styles.js';
+import { PHONE_QUERY, card } from './styles.js';
 
-const QUERY = '(max-width: 40rem)';
 const heading = { m: '0 0 0.75rem', fontSize: '1rem', fontWeight: 700, lineHeight: 1.45 };
 
 function Chevron() {
@@ -51,7 +50,7 @@ function PhoneFold({ id, title, sx, children }) {
 }
 
 export default function Fold({ id, title, sx, bodySx, children }) {
-  const phone = useMediaQuery(QUERY, { noSsr: true });
+  const phone = useMediaQuery(PHONE_QUERY, { noSsr: true });
   if (phone) {
     return <PhoneFold id={id} title={title} sx={sx}><Box sx={bodySx}>{children}</Box></PhoneFold>;
   }
@@ -63,4 +62,3 @@ export default function Fold({ id, title, sx, bodySx, children }) {
   );
 }
 
-export { PHONE };

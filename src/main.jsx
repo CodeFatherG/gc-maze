@@ -6,12 +6,12 @@ import CssBaseline from '@mui/material/CssBaseline';
 import GlobalStyles from '@mui/material/GlobalStyles';
 import App from './App.jsx';
 import { buildTheme } from './theme/theme.js';
-import { BAR_HEIGHT } from './components/styles.js';
+import { BAR_HEIGHT, PHONE } from './components/styles.js';
 
 const theme = buildTheme();
 const global = {
   // Keyboard focus and in-page links scroll controls clear of the fixed Generate bar (WCAG 2.4.11).
-  '@media (max-width: 40rem)': { html: { scrollPaddingBottom: `calc(${BAR_HEIGHT} + 0.75rem)` } },
+  [PHONE]: { html: { scrollPaddingBottom: `calc(${BAR_HEIGHT} + 0.75rem)` } },
 };
 
 const root = createRoot(document.getElementById('root'));
