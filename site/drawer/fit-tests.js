@@ -97,7 +97,8 @@ function closedMesh(stl) {
 export function runFitTests(M, { maze, drawer, shell, stl }, { stopAtFirstFailure = true, shellTiles } = {}) {
   const tiles = shellTiles ?? tileShell(M, shell);
   const collider = tiledCollider(M, tiles, drawer);
-  const overlapAt = (c, r, z = FLOOR) => collider.volumeAt((c - 2) * PITCH, -r * PITCH, z);
+  // Only "more than TOUCH or not" matters, so each check may stop summing once it passes TOUCH.
+  const overlapAt = (c, r, z = FLOOR) => collider.volumeAt((c - 2) * PITCH, -r * PITCH, z, { above: TOUCH });
   const hit = (c, r) => overlapAt(c, r) > TOUCH;
   let wallsBlocked = 0;
 

@@ -30,6 +30,8 @@ for (const seed of [70, 11893]) {
       const b = tiled.volumeAt(dx, dy, z);
       assert.ok(Math.abs(a - b) < 1e-6, `(${c}, ${r}, ${z}): ${a} vs ${b}`);
       assert.equal(a > 1e-3, b > 1e-3);
+      const early = tiled.volumeAt(dx, dy, z, { above: 1e-3 });
+      assert.equal(early > 1e-3, a > 1e-3, `stopping early changes the answer at (${c}, ${r}, ${z})`);
     }
     for (const x of [plain, tiled, tiles]) x.dispose();
     for (const m of Object.values(box)) dispose(m);

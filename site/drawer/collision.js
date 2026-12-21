@@ -8,25 +8,37 @@
 import { Scope } from './scope.js';
 import { DIMENSIONS } from './drawer.js';
 
-const { FLOOR, SLOT_TOP, BODY_T } = DIMENSIONS;
+const { FLOOR, SLOT_TOP, BODY_T, PIN_D, PIN_Y, PITCH, COLS } = DIMENSIONS;
 const TILE = 16; // mm; measured fastest of 6, 8, 12 and 16
 // Heights the drawer can occupy in the fit tests: resting on the floor, or lifted by 0.5 mm.
 const Z_LOW = FLOOR - 0.5;
 const Z_HIGH = SLOT_TOP + 1.5;
 // Shell tiles are split at the floor and the slot top, so a floor or lid tile never reaches into the slot.
 const SHELL_BANDS = [Z_LOW, FLOOR, SLOT_TOP, Z_HIGH];
+// Most checks only touch the pin, so the grids are placed to keep it in one tile on each side: the shell's
+// grid is centred on the pin, and the drawer's middle column is wide enough for every sideways position
+// the fit tests use (half a step past either edge column).
+const PIN_REACH = ((COLS - 1) / 2 + 0.5) * PITCH + PIN_D / 2 + 0.3;
 const EPS = 1e-9;
 
-/** Cut `solid` into tiles of TILE × TILE mm in plan, one layer per z band. */
-function cut(M, solid, bands) {
+/** Boundaries every `step` from `anchor`, covering lo…hi. */
+function grid(lo, hi, anchor, step) {
+  const first = anchor + Math.floor((lo - anchor) / step) * step;
+  const lines = [];
+  for (let v = first; v < hi; v += step) lines.push(v);
+  lines.push(lines[lines.length - 1] + step);
+  return lines;
+}
+
+/** Cut `solid` into one tile per cell of the xs × ys × zs boundaries; empty cells are dropped. */
+function cut(M, solid, xs, ys, zs) {
   const scope = new Scope();
-  const { min, max } = solid.boundingBox();
   const tiles = [];
-  for (let k = 0; k < bands.length - 1; k++) {
-    for (let x = min[0]; x < max[0]; x += TILE) {
-      for (let y = min[1]; y < max[1]; y += TILE) {
-        const block = M.Manifold.cube([TILE, TILE, bands[k + 1] - bands[k]]);
-        const placed = block.translate([x, y, bands[k]]);
+  for (let k = 0; k < zs.length - 1; k++) {
+    for (let i = 0; i < xs.length - 1; i++) {
+      for (let j = 0; j < ys.length - 1; j++) {
+        const block = M.Manifold.cube([xs[i + 1] - xs[i], ys[j + 1] - ys[j], zs[k + 1] - zs[k]]);
+        const placed = block.translate([xs[i], ys[j], zs[k]]);
         block.delete();
         const piece = solid.intersect(placed);
         placed.delete();
@@ -35,7 +47,7 @@ function cut(M, solid, bands) {
           continue;
         }
         const box = piece.boundingBox();
-        tiles.push({ solid: scope.keep(piece), min: box.min, max: box.max });
+        tiles.push({ solid: scope.keep(piece), min: box.min, max: box.max, triangles: piece.numTri() });
       }
     }
   }
@@ -44,16 +56,22 @@ function cut(M, solid, bands) {
 
 /** Shell tiles, reusable for every drawer tested in the same box. */
 export function tileShell(M, shell) {
-  return cut(M, shell, SHELL_BANDS);
+  const { min, max } = shell.boundingBox();
+  return cut(M, shell, grid(min[0], max[0], -TILE / 2, TILE), grid(min[1], max[1], PIN_Y - TILE / 2, TILE), SHELL_BANDS);
 }
 
 const overlaps = (a0, a1, b0, b1) => a0 < b1 - EPS && b0 < a1 - EPS;
 
-/** Overlap volume of the shell and the drawer moved by (dx, dy, dz), using tiles. */
+/**
+ * Overlap volume of the shell and the drawer moved by (dx, dy, dz), using tiles. With `above`, it stops
+ * as soon as the volume passes that amount (enough to tell a hit), and returns what it has summed.
+ */
 export function tiledCollider(M, shellTiles, drawer) {
-  const drawerTiles = cut(M, drawer, [-1, BODY_T + 1]);
+  const { min, max } = drawer.boundingBox();
+  const xs = [min[0], -PIN_REACH, PIN_REACH, max[0]];
+  const drawerTiles = cut(M, drawer, xs, grid(min[1], max[1], min[1], TILE), [-1, BODY_T + 1]);
   return {
-    volumeAt(dx, dy, dz) {
+    volumeAt(dx, dy, dz, { above = Infinity } = {}) {
       if (dz < Z_LOW || dz + BODY_T > Z_HIGH) {
         throw new Error(`height ${dz} is outside the tiled range`);
       }
@@ -61,17 +79,25 @@ export function tiledCollider(M, shellTiles, drawer) {
       for (const d of drawerTiles.tiles) {
         const lo = [d.min[0] + dx, d.min[1] + dy, d.min[2] + dz];
         const hi = [d.max[0] + dx, d.max[1] + dy, d.max[2] + dz];
-        let moved = null;
         for (const s of shellTiles.tiles) {
           if (!overlaps(lo[0], hi[0], s.min[0], s.max[0])) continue;
           if (!overlaps(lo[1], hi[1], s.min[1], s.max[1])) continue;
           if (!overlaps(lo[2], hi[2], s.min[2], s.max[2])) continue;
-          moved ??= d.solid.translate([dx, dy, dz]);
-          const both = s.solid.intersect(moved);
+          // Move whichever tile is smaller: cheaper, and the overlap volume is the same.
+          let both;
+          if (s.triangles < d.triangles) {
+            const moved = s.solid.translate([-dx, -dy, -dz]);
+            both = d.solid.intersect(moved);
+            moved.delete();
+          } else {
+            const moved = d.solid.translate([dx, dy, dz]);
+            both = s.solid.intersect(moved);
+            moved.delete();
+          }
           volume += both.volume();
           both.delete();
+          if (volume > above) return volume;
         }
-        moved?.delete();
       }
       return volume;
     },
