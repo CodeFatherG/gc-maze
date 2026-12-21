@@ -14,9 +14,13 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `site/maze/maze.js` | Maze Design: layout, exit choice, stats, the difficulty gate and search (pure, no DOM) |
 | `site/session/session.js` | Maker Session: reading the seed, plain-language messages |
 | `site/maze-worker.js` | Runs maze requests off the page's main thread |
+| `site/print-kit/` | Print Kit: the bow catalogue and the bow picker |
+| `site/fixed_parts/` | Box, ribbon and bow STLs, served unchanged; `thumbs/` holds the bow pictures |
+| `tools/render_bow_thumbnails.py` | Redraws `site/fixed_parts/thumbs/` from the bow STLs (numpy, Pillow). Rerun and commit the PNGs when a bow changes |
 | `site/_headers` | Response headers for the static host (Content-Security-Policy: own origin only) |
 | `test/` | `*.test.mjs`: Node tests (golden mazes, headers, unit). `e2e/*.spec.mjs`: Playwright browser tests |
 | `test/fixtures/golden-mazes.json` | Golden mazes from the reference generator |
+| `test/fixtures/fixed-parts.sha256.json` | Fingerprints of the supplied fixed parts and bows |
 | `docs/domain/` | Domain model, glossary, decisions and delivery plan |
 
 ## Run it locally
