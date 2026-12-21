@@ -38,3 +38,26 @@ npm run test:e2e
 Browser tests need Chromium's system libraries. The sandbox image (`sandbox/Dockerfile`) installs them.
 On another machine, use `npx playwright install --with-deps chromium`. CI runs everything in GitHub
 Actions (`.github/workflows/ci.yml`).
+
+## SHA-256 object IDs
+
+This repository uses SHA-256 commit and object IDs, not SHA-1. Tools that assume 40-character hashes
+can fail. `actions/checkout` can't fetch it, so CI checks out with plain git
+(see `.github/workflows/ci.yml`). Expect the same from other Actions and integrations, and test
+them before you rely on them.
+
+## Claude sandbox
+
+`./claude.sh` runs Claude Code in a container (`sandbox/Dockerfile`, `compose.yaml`; see `--help`).
+The container is removed on exit, so check what survives before you change settings inside it:
+
+| Inside the sandbox | Survives a restart? | Writable? |
+| --- | --- | --- |
+| This repo, including `.git/config` | Yes, it's the host folder | Yes |
+| `~/.claude/skills`, this repo's `~/.claude/projects` folder | Yes, host folders | Yes |
+| `~/.claude/agents`, `~/.claude/plugins`, `~/.claude/settings.json` | Yes, host files | No: edit them on the host |
+| The rest of `~/.claude` (login, history), `~/.cache`, `~/.npm`, `~/.config` | Yes, per-project volumes | Yes |
+| `~/.gitconfig`, other home files, installed packages | No | Yes, until restart |
+
+Put git settings in the repo (`git config --local`) or in `sandbox/Dockerfile` (`git config --system`),
+not `git config --global`.
