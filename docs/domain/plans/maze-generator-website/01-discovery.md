@@ -91,6 +91,8 @@ payment, and changes to the physical box, the reference generator or the accepta
 | BR-22 | Generating and testing takes under 3 s on a mid-range phone and under 1 s on a desktop. The page stays responsive and shows progress. 50 generations in a row don't degrade it. | | Constraint | Spec 5, 11 |
 | BR-23 | There are ten bow options and the Maker prints only one. Every bow fits the same box. Holly is two files (green leaves, red berries). Bows B and H need a 5 mm brim. | | Constraint | Spec 9 |
 | BR-24 | When search moves past the entered seed, the result says so. | "Seed 42 didn't pass, so I used seed 70" | Policy | Spec 3.1 |
+| BR-25 | The Maker downloads everything for the present as one zip named after the seed used, and can also download the drawer on its own. Later slices add their files (fixed parts and chosen bow, solution sheet) to the zip. | `Secret_Present_Box_seed70.zip` holds `3_Card_drawer_seed70.stl` | Policy | Maker decision 2026-12-21 (#4) |
+| BR-26 | Downloads belong to the latest run only: a failed fit test blocks both, and starting another run withdraws the previous ones until a new drawer is released. | | Invariant | Maker decision 2026-12-21 (#4) |
 
 ## Hotspots / open questions
 

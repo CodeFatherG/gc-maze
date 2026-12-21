@@ -33,7 +33,7 @@ Gateway (between the Maker and the core).
 | Run | One press of Generate through to release or failure. Only one run at a time |
 
 ## Business decisions (rules owned here)
-BR-10, BR-17, BR-18, BR-24
+BR-10, BR-17, BR-18, BR-24, BR-25, BR-26
 
 ## Verification metrics
 - A link reopens the same request. The same request gives the same maze.
