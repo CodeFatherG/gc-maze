@@ -17,12 +17,24 @@ export function parseSeed(text) {
   return n <= MAX_SEED ? n : null;
 }
 
+/** Downloaded files are named after the seed actually used (BR-18). */
+export const drawerFileName = (seed) => `3_Card_drawer_seed${seed}.stl`;
+export const bundleFileName = (seed) => `Secret_Present_Box_seed${seed}.zip`;
+
+/** The fit tests a released drawer passed, in the Maker's words. */
+export function fitSummary(wallsBlocked) {
+  return `Route clear · Exit clear · All ${wallsBlocked} walls block · No sideways escape · Can't lift or over-push · First pull clear`;
+}
+
 /** A maze outcome → { alert, note } for the page. */
 export function describeOutcome(outcome) {
   switch (outcome.kind) {
     case 'accepted':
       return {
-        alert: null,
+        alert:
+          outcome.drawer && !outcome.drawer.released
+            ? `Seed ${outcome.seedUsed}'s drawer failed the fit test '${outcome.drawer.failedTest}', so it can't be downloaded. Please try another seed.`
+            : null,
         note:
           outcome.seedUsed === outcome.seedEntered
             ? null

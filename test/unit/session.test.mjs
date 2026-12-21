@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSeed, describeOutcome, INVALID_SEED_MESSAGE } from '../../site/session/session.js';
+import {
+  parseSeed,
+  describeOutcome,
+  INVALID_SEED_MESSAGE,
+  drawerFileName,
+  bundleFileName,
+  fitSummary,
+} from '../../site/session/session.js';
 
 test('parseSeed accepts plain whole numbers 0..65535', () => {
   for (const [text, n] of [['70', 70], [' 70 ', 70], ['007', 7], ['0', 0], ['65535', 65535], ['\t11893\n', 11893], ['00000000070', 70], ['0'.repeat(40) + '65535', 65535], ['000', 0]]) {
@@ -37,4 +44,30 @@ test('describeOutcome: rejections, exhaustion and invalid seeds', () => {
 
 test('describeOutcome: unknown outcome is a plain failure, not a crash', () => {
   assert.match(describeOutcome({ kind: 'weird' }).alert, /went wrong/);
+});
+
+test('files are named after the seed used', () => {
+  assert.equal(drawerFileName(11893), '3_Card_drawer_seed11893.stl');
+  assert.equal(bundleFileName(70), 'Secret_Present_Box_seed70.zip');
+});
+
+test('the fit summary reports the walls that blocked', () => {
+  assert.equal(
+    fitSummary(56),
+    "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear",
+  );
+});
+
+test('describeOutcome: a drawer that failed a fit test names the test', () => {
+  assert.deepEqual(
+    describeOutcome({ kind: 'accepted', seedEntered: 2, seedUsed: 70, drawer: { released: false, failedTest: 'Walls block' } }),
+    {
+      alert: "Seed 70's drawer failed the fit test 'Walls block', so it can't be downloaded. Please try another seed.",
+      note: "Seed 2 didn't pass, so I used seed 70",
+    },
+  );
+  assert.deepEqual(
+    describeOutcome({ kind: 'accepted', seedEntered: 70, seedUsed: 70, drawer: { released: true, wallsBlocked: 56 } }),
+    { alert: null, note: null },
+  );
 });
