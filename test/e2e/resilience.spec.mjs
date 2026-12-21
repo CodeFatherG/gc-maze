@@ -5,7 +5,7 @@ const FAILED = 'Something went wrong while building the maze. Please try again.'
 
 async function generate(page, seed, search) {
   await page.getByLabel('Seed', { exact: true }).fill(String(seed));
-  await page.getByLabel('If too easy, find the next seed that passes').setChecked(search);
+  await page.getByLabel('Find the next seed if this one is too easy').setChecked(search);
   await page.getByRole('button', { name: 'Generate' }).click();
 }
 

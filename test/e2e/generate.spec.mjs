@@ -8,7 +8,7 @@ const INVALID = 'Seed must be a whole number from 0 to 65535.';
 
 const ui = (page) => ({
   seed: page.getByLabel('Seed', { exact: true }),
-  search: page.getByLabel('If too easy, find the next seed that passes'),
+  search: page.getByLabel('Find the next seed if this one is too easy'),
   generate: page.getByRole('button', { name: 'Generate' }),
   status: page.getByRole('status'),
   alert: page.getByRole('alert'),
@@ -42,7 +42,7 @@ async function expectStats(u, { moves, pushes, turns, deadEnds }) {
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Secret Present Box: maze generator',
+    'Hide a gift card behind a maze',
   );
 });
 
@@ -139,7 +139,7 @@ test('Generate is disabled with progress text while a run is in progress', async
 
   const seen = await page.evaluate(() => {
     const button = [...document.querySelectorAll('button')].find(
-      (b) => b.textContent.trim() === 'Generate',
+      (b) => b.textContent.trim() === 'Generate maze',
     );
     const status = document.querySelector('[role="status"]');
     const snap = () => ({ disabled: button.disabled, status: status ? status.textContent : null });

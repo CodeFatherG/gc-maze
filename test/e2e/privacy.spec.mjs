@@ -17,7 +17,7 @@ test('the page only requests its own origin', async ({ page, context, baseURL })
 
   await page.goto('/');
   const seed = page.getByLabel('Seed', { exact: true });
-  const search = page.getByLabel('If too easy, find the next seed that passes');
+  const search = page.getByLabel('Find the next seed if this one is too easy');
   const generate = page.getByRole('button', { name: 'Generate' });
 
   for (const [value, on] of [['11893', false], ['2', false], ['2', true]]) {
