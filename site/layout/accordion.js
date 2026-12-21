@@ -20,7 +20,7 @@ function fold(heading, body) {
   if (heading.querySelector('button')) return;
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = heading.textContent.trim();
+  button.append(...heading.childNodes);
   button.setAttribute('aria-controls', body.id);
   button.setAttribute('aria-expanded', 'false');
   button.addEventListener('click', () => {
@@ -34,6 +34,6 @@ function fold(heading, body) {
 
 function unfold(heading, body) {
   const button = heading.querySelector('button');
-  if (button) heading.replaceChildren(button.textContent);
+  if (button) heading.replaceChildren(...button.childNodes);
   body.hidden = false;
 }
