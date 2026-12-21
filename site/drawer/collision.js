@@ -2,7 +2,7 @@
 //
 // The plain collider intersects the whole shell with the whole moved drawer, as the reference does.
 // That costs ~3.5 ms per check and a fit test needs ~300, so the site uses the tiled collider: the shell
-// (once per visit) and the drawer (once per run) are cut into tiles, and each check only intersects tile
+// (as needed, kept for the visit) and the drawer (once per run) are cut into tiles, and each check only intersects tile
 // pairs whose bounding boxes overlap. The tiles of one solid don't overlap each other, so the summed
 // volume is the same; unit tests compare both on many positions.
 import { Scope } from './scope.js';
@@ -54,10 +54,54 @@ function cut(M, solid, xs, ys, zs) {
   return { tiles, dispose: () => scope.end() };
 }
 
-/** Shell tiles, reusable for every drawer tested in the same box. */
+/**
+ * Shell tiles, reusable for every drawer tested in the same box. Only a few are ever needed (most checks
+ * touch the pin and stop at the first overlap), so each tile is cut the first time a check reaches its
+ * cell and kept for later runs. Until then a tile's bounds are its whole cell.
+ */
 export function tileShell(M, shell) {
+  const scope = new Scope();
   const { min, max } = shell.boundingBox();
-  return cut(M, shell, grid(min[0], max[0], -TILE / 2, TILE), grid(min[1], max[1], PIN_Y - TILE / 2, TILE), SHELL_BANDS);
+  const xs = grid(min[0], max[0], -TILE / 2, TILE);
+  const ys = grid(min[1], max[1], PIN_Y - TILE / 2, TILE);
+  const zs = SHELL_BANDS;
+  const tiles = [];
+  for (let k = 0; k < zs.length - 1; k++) {
+    for (let i = 0; i < xs.length - 1; i++) {
+      for (let j = 0; j < ys.length - 1; j++) {
+        tiles.push({
+          cell: [[xs[i], ys[j], zs[k]], [xs[i + 1], ys[j + 1], zs[k + 1]]],
+          min: [xs[i], ys[j], zs[k]],
+          max: [xs[i + 1], ys[j + 1], zs[k + 1]],
+          solid: null,
+          cutDone: false,
+        });
+      }
+    }
+  }
+  /** Cut the tile's piece of the shell if not done yet. Returns false if the cell holds no shell. */
+  const ready = (tile) => {
+    if (!tile.cutDone) {
+      tile.cutDone = true;
+      const [lo, hi] = tile.cell;
+      const block = M.Manifold.cube([hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]]);
+      const placed = block.translate(lo);
+      block.delete();
+      const piece = shell.intersect(placed);
+      placed.delete();
+      if (piece.isEmpty()) {
+        piece.delete();
+      } else {
+        const box = piece.boundingBox();
+        tile.solid = scope.keep(piece);
+        tile.min = box.min;
+        tile.max = box.max;
+        tile.triangles = piece.numTri();
+      }
+    }
+    return tile.solid !== null;
+  };
+  return { tiles, ready, dispose: () => scope.end() };
 }
 
 const overlaps = (a0, a1, b0, b1) => a0 < b1 - EPS && b0 < a1 - EPS;
@@ -83,6 +127,14 @@ export function tiledCollider(M, shellTiles, drawer) {
           if (!overlaps(lo[0], hi[0], s.min[0], s.max[0])) continue;
           if (!overlaps(lo[1], hi[1], s.min[1], s.max[1])) continue;
           if (!overlaps(lo[2], hi[2], s.min[2], s.max[2])) continue;
+          if (!s.cutDone) {
+            // First use: cut the tile, then test again against its real (smaller) bounds.
+            if (!shellTiles.ready(s)) continue;
+            if (!overlaps(lo[0], hi[0], s.min[0], s.max[0])) continue;
+            if (!overlaps(lo[1], hi[1], s.min[1], s.max[1])) continue;
+            if (!overlaps(lo[2], hi[2], s.min[2], s.max[2])) continue;
+          }
+          if (!s.solid) continue;
           // Move whichever tile is smaller: cheaper, and the overlap volume is the same.
           let both;
           if (s.triangles < d.triangles) {

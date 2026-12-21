@@ -13,15 +13,19 @@ test('every kernel object made for a drawer is freed', async () => {
   const M = await loadEngine();
   const start = liveObjects();
   const box = prepareBox(M);
+  // The box keeps the tiles of itself that checks needed, cut on first use. A second run of the same
+  // drawers needs no new ones, so from then on nothing a run makes may stay alive.
+  for (const seed of [70, 11893]) makeDrawer(M, layOutMaze(seed), { box });
   const before = liveObjects();
   for (const seed of [70, 11893]) {
     makeDrawer(M, layOutMaze(seed), { box });
     assert.equal(liveObjects(), before, `after seed ${seed}`);
   }
+  const ownBoxBefore = liveObjects();
   makeDrawer(M, layOutMaze(70), { box, fault: 'no-pin' });
-  assert.equal(liveObjects(), before, 'after a failed drawer');
+  assert.equal(liveObjects(), ownBoxBefore, 'after a failed drawer (in a box of its own)');
   box.dispose();
-  assert.equal(liveObjects(), start, 'the box is freed too');
+  assert.equal(liveObjects(), start, 'the box and its tiles are freed too');
 });
 
 test('memory stays flat over 30 drawers', async () => {
