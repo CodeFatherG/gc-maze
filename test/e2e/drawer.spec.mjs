@@ -19,7 +19,7 @@ const fixture = (name) => fs.readFileSync(new URL(`../fixtures/reference/${name}
 
 const ui = (page) => ({
   seed: page.getByLabel('Seed', { exact: true }),
-  search: page.getByLabel('If too easy, find the next seed that passes'),
+  search: page.getByLabel('Find the next seed if this one is too easy'),
   generate: page.getByRole('button', { name: 'Generate' }),
   status: page.getByRole('status'),
   alert: page.getByRole('alert'),
@@ -230,7 +230,7 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   const during = await page.evaluate(() => {
     const byName = (name) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === name);
     const visible = (b) => !!b && !b.disabled && b.offsetParent !== null;
-    byName('Generate').click();
+    byName('Generate maze').click();
     return {
       zip: visible(byName('Download everything (.zip)')),
       stl: visible(byName('Download drawer only (.stl)')),
@@ -283,7 +283,7 @@ test('the first run after opening the page finishes within the phone budget', as
   await u.seed.fill('11893');
   await u.search.setChecked(false);
   const clickedAt = await page.evaluate(() => {
-    const button = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Generate');
+    const button = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Generate maze');
     const t = performance.now();
     button.click();
     return t;
