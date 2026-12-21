@@ -164,3 +164,6 @@ test-results/
 playwright-report/
 
 Secret_Present_Box/
+
+# Built page bundle (npm run build); the static host builds it
+site/build/
