@@ -1,5 +1,6 @@
 // The page: one maze request at a time, handed to a worker, with progress and plain-language results.
 import { parseSeed, describeOutcome } from './session/session.js';
+import { mountBowPicker } from './print-kit/picker.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('request');
@@ -92,3 +93,5 @@ form.addEventListener('submit', (event) => {
     finish({ kind: 'error' });
   }
 });
+
+mountBowPicker($('bow-picker'), $('bow-files'));

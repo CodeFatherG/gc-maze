@@ -1,0 +1,8 @@
+#!/bin/sh
+# Every commit must be reviewed: if the reviewer cannot run, the commit stops.
+reviewer="$HOME/.claude/skills/commit-review/scripts/review.mjs"
+if [ ! -f "$reviewer" ] || ! command -v node >/dev/null; then
+  echo "commit-review: reviewer not installed (needs node and $reviewer), commit stopped" >&2
+  exit 1
+fi
+exec node "$reviewer" "$1"

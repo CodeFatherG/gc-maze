@@ -1,0 +1,4 @@
+{
+  "failClosed": true,
+  "forbidden": ["Secret_Present_Box/**"]
+}

@@ -82,4 +82,46 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); out
 .stats dt { font-size: 0.85rem; color: var(--muted); }
 .stats dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
 
+/* Print Kit: fixed parts, bow picker, print notes */
+.kit { margin-top: 2rem; }
+.kit h3 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem; }
+.parts { padding-left: 1.2rem; }
+.parts li { margin-bottom: 0.6rem; }
+.parts a { font-weight: 600; color: var(--green); }
+.what, .file { display: block; font-size: 0.9rem; color: var(--muted); }
+
+.bows { border: 0; padding: 0; margin: 0; min-width: 0; }
+.bows legend { font-weight: 600; margin-bottom: 0.5rem; }
+.bow-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.5rem;
+}
+.bow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.4rem;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+.bow img { width: 100%; height: auto; }
+.bow span { display: flex; gap: 0.4rem; align-items: center; }
+.bow input[type="radio"] { width: 1.1rem; height: 1.1rem; margin: 0; flex: none; }
+.bow:has(:checked) { border-color: var(--green); }
+.bow:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.bow-files { margin-top: 1rem; }
+.chosen { font-weight: 600; margin: 0 0 0.5rem; }
+.bow-notes { color: var(--red); font-weight: 600; padding-left: 1.2rem; margin: 0.5rem 0 0; }
+.bow-notes:empty { display: none; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
 [hidden] { display: none !important; }
