@@ -67,7 +67,7 @@ while [[ $# -gt 0 ]]; do
     --yolo)    cmd=(claude --dangerously-skip-permissions); shift ;;
     --ports)   run_opts+=(--service-ports); shift ;;
     --rebuild) build=(docker compose build --no-cache); shift ;;
-    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)         break ;;
   esac
 done
