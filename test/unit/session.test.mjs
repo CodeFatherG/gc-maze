@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parseSeed,
   describeOutcome,
+  outcomeTone,
   INVALID_SEED_MESSAGE,
   drawerFileName,
   bundleFileName,
@@ -70,4 +71,28 @@ test('describeOutcome: a drawer that failed a fit test names the test', () => {
     describeOutcome({ kind: 'accepted', seedEntered: 70, seedUsed: 70, drawer: { released: true, wallsBlocked: 56 } }),
     { alert: null, note: null },
   );
+});
+
+test('outcomeTone: seeds that will not work are notices', () => {
+  assert.equal(outcomeTone({ kind: 'rejected', seedEntered: 42, reason: 'too-easy' }), 'notice');
+  assert.equal(outcomeTone({ kind: 'rejected', seedEntered: 2, reason: 'no-first-pull' }), 'notice');
+  assert.equal(outcomeTone({ kind: 'invalid-seed', seedEntered: 'abc' }), 'notice');
+});
+
+test('outcomeTone: no seed found and failed runs are problems', () => {
+  assert.equal(outcomeTone({ kind: 'exhausted', seedEntered: 65482 }), 'problem');
+  assert.equal(outcomeTone({ kind: 'error' }), 'problem');
+  assert.equal(outcomeTone({ kind: 'weird' }), 'problem');
+});
+
+test('outcomeTone: an accepted maze has no message tone', () => {
+  assert.equal(outcomeTone({ kind: 'accepted', seedEntered: 2, seedUsed: 70 }), null);
+});
+
+test('outcomeTone: a drawer that failed a fit test is a problem', () => {
+  assert.equal(
+    outcomeTone({ kind: 'accepted', seedEntered: 70, seedUsed: 70, drawer: { released: false, failedTest: 'Walls block' } }),
+    'problem',
+  );
+  assert.equal(outcomeTone({ kind: 'accepted', seedEntered: 70, seedUsed: 70, drawer: { released: true } }), null);
 });
