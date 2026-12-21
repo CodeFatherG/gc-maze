@@ -46,6 +46,49 @@
         <div><dt>Dead ends</dt><dd data-testid="stat-dead-ends"></dd></div>
       </dl>
     </section>
+
+    <section id="fixed-parts" class="kit" aria-labelledby="fixed-parts-title">
+      <h2 id="fixed-parts-title">Fixed parts</h2>
+      <p class="hint">These are the same for every maze. Print them once; a new maze needs only a new drawer.</p>
+      <ul class="parts">
+        <li><a href="fixed_parts/1_Box_top_glue_on.stl" download>Box top</a>
+          <span class="what">Green. Glues onto the base; print with 10–15% infill.</span></li>
+        <li><a href="fixed_parts/2_Box_base.stl" download>Box base</a>
+          <span class="what">Green. The drawer slides into it.</span></li>
+        <li><a href="fixed_parts/4_Ribbon_top_cross.stl" download>Ribbon cross</a>
+          <span class="what">Red. Glues into the groove on the top.</span></li>
+        <li><a href="fixed_parts/5_Ribbon_side_x3.stl" download>Side ribbon</a>
+          <span class="what">Red. Print 3 copies: they cross the joint between top and base.</span></li>
+        <li><a href="fixed_parts/6_Ribbon_front_short.stl" download>Short front ribbon</a>
+          <span class="what">Red. Sits above the drawer slot.</span></li>
+      </ul>
+
+      <h3>Bow</h3>
+      <fieldset id="bow-picker" class="bows">
+        <legend>Choose a bow</legend>
+      </fieldset>
+      <div id="bow-files" class="bow-files" data-testid="bow-files" aria-live="polite"></div>
+    </section>
+
+    <section id="print-notes" class="kit" aria-labelledby="print-notes-title">
+      <h2 id="print-notes-title">Print notes</h2>
+      <ul>
+        <li>A1 mini or any printer with a 180 mm bed or bigger, a 0.4 mm nozzle and PLA.</li>
+        <li>No supports and no AMS.</li>
+        <li>Print every part in the orientation it loads in.</li>
+        <li>Colours: green for the box top, box base and drawer; red for the ribbons and the bow
+          (white for the snowflake; holly is green leaves and red berries).</li>
+        <li>Every bow glues onto the centre of the ribbon cross, so none needs a different box.</li>
+        <li>Reprinting only the drawer gives a new maze in the same box.</li>
+      </ul>
+      <h3 id="assembly-title">Assembly order</h3>
+      <ol aria-labelledby="assembly-title">
+        <li>Test the drawer in the base before gluing anything.</li>
+        <li>Glue the top onto the base (the pegs line them up).</li>
+        <li>Glue the ribbons into their grooves (the side strips cross the joint).</li>
+        <li>Glue the bow to the middle of the ribbon cross.</li>
+      </ol>
+    </section>
   </main>
 </body>
 </html>
