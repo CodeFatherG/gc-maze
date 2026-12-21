@@ -1,0 +1,15 @@
+{
+  "name": "gc-maze",
+  "private": true,
+  "type": "module",
+  "description": "Secret Present Box maze generator: a static site that turns a seed into an accepted hidden maze.",
+  "scripts": {
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test \"test/**/*.test.mjs\"",
+    "test:e2e": "playwright test",
+    "serve": "node test/support/serve.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

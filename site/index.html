@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secret Present Box: maze generator</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Secret Present Box: maze generator</h1>
+      <p class="lede">A new maze needs only a new drawer print. Pick a seed and the site checks that its maze is a fair puzzle.</p>
+    </header>
+
+    <form id="request" novalidate>
+      <div class="field">
+        <label for="seed">Seed</label>
+        <input id="seed" name="seed" type="text" inputmode="numeric" autocomplete="off"
+               value="70" aria-describedby="seed-hint">
+        <p id="seed-hint" class="hint">A whole number from 0 to 65535. The same seed always gives the same maze.</p>
+      </div>
+
+      <div class="field check">
+        <input id="search" name="search" type="checkbox" checked>
+        <label for="search">If too easy, find the next seed that passes</label>
+      </div>
+
+      <p class="hint">Difficulty: Normal (at least 45 moves and 5 push-backs, and the first move is a pull).</p>
+
+      <button id="generate" type="submit">Generate</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </form>
+
+    <p id="alert" class="alert" role="alert" hidden></p>
+
+    <section id="result" class="result" data-testid="result" hidden aria-labelledby="result-title">
+      <h2 id="result-title">Your maze</h2>
+      <p id="search-note" class="note" data-testid="search-note" hidden></p>
+      <dl class="stats">
+        <div><dt>Seed used</dt><dd data-testid="seed-used"></dd></div>
+        <div><dt>Moves</dt><dd data-testid="stat-moves"></dd></div>
+        <div><dt>Push-backs</dt><dd data-testid="stat-pushes"></dd></div>
+        <div><dt>Turns</dt><dd data-testid="stat-turns"></dd></div>
+        <div><dt>Dead ends</dt><dd data-testid="stat-dead-ends"></dd></div>
+      </dl>
+    </section>
+  </main>
+</body>
+</html>
