@@ -11,7 +11,7 @@
   <main>
     <header>
       <h1>Secret Present Box: maze generator</h1>
-      <p class="lede">A new maze needs only a new drawer print. Pick a seed and the site checks that its maze is a fair puzzle.</p>
+      <p class="lede">A new maze needs only a new drawer print. Pick a seed and the site checks that its maze is a fair puzzle and that its drawer fits the box before you download it.</p>
     </header>
 
     <form id="request" novalidate>
@@ -44,7 +44,13 @@
         <div><dt>Push-backs</dt><dd data-testid="stat-pushes"></dd></div>
         <div><dt>Turns</dt><dd data-testid="stat-turns"></dd></div>
         <div><dt>Dead ends</dt><dd data-testid="stat-dead-ends"></dd></div>
+        <div class="wide"><dt>Seed label (big dot = 1)</dt><dd class="label" data-testid="seed-label"></dd></div>
       </dl>
+      <p id="fit-summary" class="summary" data-testid="fit-summary" hidden></p>
+      <div class="downloads">
+        <button id="download-zip" type="button" data-testid="download-zip" disabled>Download everything (.zip)</button>
+        <button id="download-stl" type="button" data-testid="download-stl" class="secondary" disabled>Download drawer only (.stl)</button>
+      </div>
     </section>
   </main>
 </body>
