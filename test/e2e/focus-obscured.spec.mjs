@@ -1,0 +1,35 @@
+// Not frozen: #15 code-review follow-up. WCAG 2.2 SC 2.4.11 Focus Not Obscured (Minimum): on a phone,
+// the fixed Generate bar must never hide the control keyboard focus has just moved to.
+import { test, expect } from '@playwright/test';
+
+test('tabbing down a phone page never hides the focused control under the Generate bar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  for (const name of ['Fixed parts', 'Bow', 'Print notes']) {
+    await page.getByRole('button', { name, exact: true }).click();
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+
+  const hidden = [];
+  let reached = 0;
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press('Tab');
+    const info = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      const bar = document.querySelector('.generate-bar');
+      if (bar.contains(el)) return { skip: true };
+      const target = el.matches('input[type="radio"]') ? el.closest('label') : el;
+      const r = target.getBoundingClientRect();
+      const points = [[r.left + 4, r.top + 4], [r.right - 4, r.top + 4], [r.left + 4, r.bottom - 4], [r.right - 4, r.bottom - 4]];
+      const covered = points.filter(([x, y]) => bar.contains(document.elementFromPoint(x, y))).length;
+      return { name: `${el.tagName.toLowerCase()} "${(el.textContent || el.value || '').trim().slice(0, 30)}"`, covered };
+    });
+    if (!info || info.skip) continue;
+    reached++;
+    // Minimum level: the focused control may be partly covered, never entirely.
+    if (info.covered === 4) hidden.push(info.name);
+  }
+  expect(reached).toBeGreaterThan(10);
+  expect(hidden).toEqual([]);
+});

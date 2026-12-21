@@ -326,6 +326,8 @@ button {
 
 /* Phone: one column, Generate always at hand ------------------------------------------------- */
 @media (max-width: 40rem) {
+  /* Keyboard focus and in-page links scroll controls clear of the fixed Generate bar (WCAG 2.4.11). */
+  html { scroll-padding-bottom: calc(var(--bar-height) + 0.75rem); }
   .topbar-inner { padding: 0.5rem 1rem; gap: 0.5rem; }
   .brand { flex: 1; font-size: 1rem; }
   .long { display: none; }
