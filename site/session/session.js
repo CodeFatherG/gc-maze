@@ -47,3 +47,16 @@ export function describeOutcome(outcome) {
       return { alert: 'Something went wrong while building the maze. Please try again.', note: null };
   }
 }
+
+/** How serious an outcome's message is: a seed that won't work is a notice; no seed or a failed run is a problem. */
+export function outcomeTone(outcome) {
+  switch (outcome.kind) {
+    case 'accepted':
+      return null;
+    case 'rejected':
+    case 'invalid-seed':
+      return 'notice';
+    default:
+      return 'problem';
+  }
+}

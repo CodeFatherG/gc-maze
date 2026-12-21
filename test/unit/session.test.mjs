@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSeed, describeOutcome, INVALID_SEED_MESSAGE } from '../../site/session/session.js';
+import { parseSeed, describeOutcome, outcomeTone, INVALID_SEED_MESSAGE } from '../../site/session/session.js';
 
 test('parseSeed accepts plain whole numbers 0..65535', () => {
   for (const [text, n] of [['70', 70], [' 70 ', 70], ['007', 7], ['0', 0], ['65535', 65535], ['\t11893\n', 11893], ['00000000070', 70], ['0'.repeat(40) + '65535', 65535], ['000', 0]]) {
@@ -37,4 +37,20 @@ test('describeOutcome: rejections, exhaustion and invalid seeds', () => {
 
 test('describeOutcome: unknown outcome is a plain failure, not a crash', () => {
   assert.match(describeOutcome({ kind: 'weird' }).alert, /went wrong/);
+});
+
+test('outcomeTone: seeds that will not work are notices', () => {
+  assert.equal(outcomeTone({ kind: 'rejected', seedEntered: 42, reason: 'too-easy' }), 'notice');
+  assert.equal(outcomeTone({ kind: 'rejected', seedEntered: 2, reason: 'no-first-pull' }), 'notice');
+  assert.equal(outcomeTone({ kind: 'invalid-seed', seedEntered: 'abc' }), 'notice');
+});
+
+test('outcomeTone: no seed found and failed runs are problems', () => {
+  assert.equal(outcomeTone({ kind: 'exhausted', seedEntered: 65482 }), 'problem');
+  assert.equal(outcomeTone({ kind: 'error' }), 'problem');
+  assert.equal(outcomeTone({ kind: 'weird' }), 'problem');
+});
+
+test('outcomeTone: an accepted maze has no message tone', () => {
+  assert.equal(outcomeTone({ kind: 'accepted', seedEntered: 2, seedUsed: 70 }), null);
 });
