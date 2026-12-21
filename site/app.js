@@ -1,6 +1,7 @@
 // The page: one maze request at a time, handed to a worker, with progress and plain-language results.
 // The drawer's files can be downloaded only when every fit test passed, and only for the latest run.
 import { parseSeed, describeOutcome, fitSummary } from './session/session.js';
+import { mountBowPicker } from './print-kit/picker.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('request');
@@ -134,6 +135,8 @@ form.addEventListener('submit', (event) => {
     finish({ kind: 'error' });
   }
 });
+
+mountBowPicker($('bow-picker'), $('bow-files'));
 
 // Start the worker now so the geometry kernel is ready by the time the Maker presses Generate.
 // If workers can't start, say nothing yet: Generate tries again and reports it.

@@ -162,3 +162,5 @@ vite.config.ts.timestamp-*
 # Playwright
 test-results/
 playwright-report/
+
+Secret_Present_Box/

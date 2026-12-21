@@ -1,15 +1,16 @@
-# Claude Code sandbox for this repo. Easiest launch: ./claude.sh (see --help).
+# Claude Code sandbox for this repo. Launch with ./claude.sh (see --help): it
+# sets the variables below (repo path, Claude project key, uid/gid).
 #
-#   docker compose build
-#   docker compose run --rm claude                    # start Claude in the repo
-#   docker compose run --rm --service-ports claude    # same, with dev ports published
-#   docker compose run --rm claude bash               # a shell in the sandbox
-#
-# Host paths mounted: this repo and your ~/.claude (skills, agents, plugins,
-# settings, login, memory). Both sit at the same absolute paths as on the host,
-# so plugin paths, hooks using $HOME/.claude and per-project memory all line up.
-# Nothing else from the host is visible. Run compose from the repo root (or use
-# claude.sh, which does) so ${PWD} is the repo.
+# Host paths mounted, all at the same absolute paths as on the host:
+#   - this repo (read-write)
+#   - ~/.claude/skills (read-write, so skills can be refined from here)
+#   - ~/.claude/agents, ~/.claude/plugins, ~/.claude/settings.json (read-only)
+#   - ~/.claude/projects/<this repo> (read-write: this repo's transcripts and
+#     memory, shared with host sessions in this repo)
+#   - a copy of your host MCP server definitions (read-only), made by claude.sh
+# Everything else under ~/.claude (login, prompt history, other repos'
+# transcripts, .claude.json) comes from a volume private to this compose project,
+# so each repo's sandbox sees only its own history. Log in once per project.
 
 services:
   claude:
@@ -27,15 +28,24 @@ services:
 
     volumes:
       - .:${PWD}                            # the repo, read-write, at its host path
-      - ${HOME}/.claude:${HOME}/.claude     # your Claude environment, read-write
+      # Claude config dir: per-project volume, with shared pieces from the host on top.
+      - claude-state:${HOME}/.claude
+      - ${HOME}/.claude/skills:${HOME}/.claude/skills
+      - ${HOME}/.claude/agents:${HOME}/.claude/agents:ro
+      - ${HOME}/.claude/plugins:${HOME}/.claude/plugins:ro
+      - ${HOME}/.claude/settings.json:${HOME}/.claude/settings.json:ro
+      - ${HOME}/.claude/projects/${CLAUDE_PROJECT_KEY:?run via ./claude.sh}:${HOME}/.claude/projects/${CLAUDE_PROJECT_KEY}
+      - ${SANDBOX_MCP_CONFIG:?run via ./claude.sh}:/etc/claude-sandbox/mcp.json:ro
+      # Tool caches, also per project.
       - tool-cache:${HOME}/.cache           # pip / misc caches
       - npm-cache:${HOME}/.npm              # npm cache
       - tool-config:${HOME}/.config         # wrangler and other tool config
 
     environment:
       # Passed through from your shell or a root .env (gitignored) only when set.
-      # Login normally comes from ~/.claude/.credentials.json; a key overrides it.
+      # Without either, run /login once; it's kept in this project's volume.
       - ANTHROPIC_API_KEY
+      - CLAUDE_CODE_OAUTH_TOKEN   # from `claude setup-token`
       # Wrangler can't do its browser OAuth flow from a container: use an API token.
       - CLOUDFLARE_API_TOKEN
       - CLOUDFLARE_ACCOUNT_ID
@@ -60,6 +70,7 @@ services:
       - /tmp:exec,mode=1777
 
 volumes:
+  claude-state:
   tool-cache:
   npm-cache:
   tool-config:

@@ -5,8 +5,8 @@
 #   - Node 22 LTS + TypeScript + Wrangler for the Cloudflare-deployed site/worker
 #   - Claude Code CLI
 #
-# Built and launched by ../compose.yaml, which mounts only the repo and the
-# host's ~/.claude.
+# Built and launched by ../compose.yaml, which mounts the repo and selected
+# parts of the host's ~/.claude.
 
 FROM node:22-bookworm
 
@@ -34,6 +34,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && ln -s /usr/bin/fdfind /usr/local/bin/fd \
     && rm -rf /var/lib/apt/lists/*
 
+# System libraries headless Chromium needs for the site's Playwright browser
+# tests (the browser binary itself is downloaded per user into ~/.cache by
+# `npx playwright install chromium`). Keep the version in step with
+# @playwright/test in ../package.json.
+RUN npx -y playwright@1.66.1 install-deps chromium \
+    && rm -rf /var/lib/apt/lists/* /root/.npm
+
 # Match the container user to the host user (uid, gid and home path) so files
 # written to the repo and ~/.claude keep the right owner and paths resolve.
 RUN groupmod -o -g ${USER_GID} node \
@@ -60,18 +67,32 @@ RUN python3 -m venv ${VIRTUAL_ENV} \
 ENV NPM_CONFIG_PREFIX=/opt/npm-global
 ENV PATH=${NPM_CONFIG_PREFIX}/bin:${PATH}
 RUN corepack enable \
-    && mkdir -p ${NPM_CONFIG_PREFIX} && chown node:node ${NPM_CONFIG_PREFIX}
+    && mkdir -p ${NPM_CONFIG_PREFIX} && chown node:node ${NPM_CONFIG_PREFIX} \
+    && printf 'export VIRTUAL_ENV=%s NPM_CONFIG_PREFIX=%s\nexport PATH="%s/bin:%s/bin:$PATH"\n' \
+         "${VIRTUAL_ENV}" "${NPM_CONFIG_PREFIX}" "${NPM_CONFIG_PREFIX}" "${VIRTUAL_ENV}" \
+         > /etc/profile.d/sandbox-path.sh
+# (Login shells reset PATH in /etc/profile; the profile.d script restores the
+# venv and npm globals so Claude's shell finds python, tsc, wrangler, claude.)
 
 # Git: the repo is mounted at its host path, which varies, and may be owned by
-# a different uid on some hosts.
+# a different uid on some hosts. SSH remotes are rewritten because no keys are mounted.
+# commit.cleanup=scissors keeps '#<ticket> - ' commit subjects (commit skill) from
+# being stripped as comments when a message is written in an editor.
+COPY --chmod=755 git-credential-mcp-github /usr/local/bin/
 RUN git config --system --add safe.directory '*' \
-    && git config --system init.defaultBranch main
+    && git config --system init.defaultBranch main \
+    && git config --system commit.cleanup scissors \
+    && git config --system url."https://github.com/".insteadOf git@github.com: \
+    && git config --system --add url."https://github.com/".insteadOf ssh://git@github.com/ \
+    && git config --system credential."https://github.com".helper mcp-github
 
 USER node
 
 # Directories that compose mounts over. Creating them here, owned by node,
 # means fresh volumes are initialised with the right ownership.
-RUN mkdir -p ${HOME}/.claude ${HOME}/.cache ${HOME}/.npm ${HOME}/.config
+RUN mkdir -p ${HOME}/.claude/projects ${HOME}/.claude/skills \
+             ${HOME}/.claude/agents ${HOME}/.claude/plugins \
+             ${HOME}/.cache ${HOME}/.npm ${HOME}/.config
 
 # Global tools live in the image, not a volume, so a rebuild picks up new
 # versions. Upgrade with: docker compose build --no-cache
@@ -82,10 +103,10 @@ RUN npm install -g \
         wrangler \
     && npm cache clean --force
 
-# ~/.claude is your host directory (skills, agents, plugins, settings, login).
-# Pointing CLAUDE_CONFIG_DIR at it also keeps the container's own .claude.json
-# there (as ~/.claude/.claude.json), so it persists without touching the
-# host's ~/.claude.json. Auto-update is off because the install is baked in.
+# ~/.claude is a per-project volume with host skills, agents, plugins, settings
+# and this repo's transcripts/memory mounted on top (see compose.yaml). Setting
+# CLAUDE_CONFIG_DIR keeps .claude.json inside it so it persists with the volume.
+# Auto-update is off because the install is baked into the image.
 ENV CLAUDE_CONFIG_DIR=${USER_HOME}/.claude \
     DISABLE_AUTOUPDATER=1 \
     WRANGLER_SEND_METRICS=false \

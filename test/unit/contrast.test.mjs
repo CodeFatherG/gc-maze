@@ -39,3 +39,19 @@ test('keyboard focus outline is distinguishable (>= 3:1 against the page)', () =
   assert.ok(contrast(outline, PAGE) >= 3, `vs page ${contrast(outline, PAGE).toFixed(2)}`);
   assert.ok(contrast(outline, WHITE) >= 3, `vs white ${contrast(outline, WHITE).toFixed(2)}`);
 });
+
+test('chosen bow card border is distinguishable (>= 3:1 against page and card)', () => {
+  const border = colourIn('.bow:has(:checked)', 'border-color');
+  assert.ok(contrast(border, PAGE) >= 3, `vs page ${contrast(border, PAGE).toFixed(2)}`);
+  assert.ok(contrast(border, WHITE) >= 3, `vs card ${contrast(border, WHITE).toFixed(2)}`);
+});
+
+test('bow card focus outline is distinguishable (>= 3:1 against the page)', () => {
+  const outline = colourIn('.bow:has(:focus-visible)', 'outline');
+  assert.ok(contrast(outline, PAGE) >= 3, `vs page ${contrast(outline, PAGE).toFixed(2)}`);
+});
+
+test('bow print warnings are readable text (>= 4.5:1 on the page)', () => {
+  const colour = colourIn('.bow-notes', 'color');
+  assert.ok(contrast(colour, PAGE) >= 4.5, `vs page ${contrast(colour, PAGE).toFixed(2)}`);
+});
