@@ -1,0 +1,195 @@
+// Maze Design: turns a seed into the hidden maze the reference generator makes, and decides
+// whether it is acceptable. Pure: no page, no geometry. Must match the reference exactly
+// (same random stream, same order of random calls), which the golden mazes prove.
+
+export const COLS = 5;
+export const ROWS = 15;
+export const MAX_SEED = 65535;
+export const START = Object.freeze([2, 0]);
+export const NORMAL = Object.freeze({ minMoves: 45, minPushes: 5 });
+
+const CELLS = COLS * ROWS;
+const START_CELL = cellOf(START[0], START[1]);
+// Neighbour order matters for the random calls: right, left, out (pull), in (push).
+const DIRS = [[1, 0, 'R'], [-1, 0, 'L'], [0, 1, 'O'], [0, -1, 'I']];
+const EXIT_COLUMNS = [0, 1, 3, 4]; // never straight ahead
+
+function cellOf(c, r) {
+  return r * COLS + c;
+}
+function onGrid(c, r) {
+  return c >= 0 && c < COLS && r >= 0 && r < ROWS;
+}
+
+/** mulberry32, bit-for-bit as in the reference. */
+function mulberry32(seed) {
+  let a = seed;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Openings as two bit arrays: right[cell] (cell ↔ cell to its right) and down[cell]
+ * (cell ↔ cell one row further out).
+ */
+function generate(seed) {
+  const rnd = mulberry32(seed);
+  const choice = (arr) => arr[Math.floor(rnd() * arr.length)];
+  const right = new Uint8Array(CELLS);
+  const down = new Uint8Array(CELLS);
+  const seen = new Uint8Array(CELLS);
+  seen[START_CELL] = 1;
+  const stack = [START_CELL];
+  const nb = [];
+  while (stack.length) {
+    const cur = rnd() < 0.75 ? stack[stack.length - 1] : choice(stack);
+    const c = cur % COLS;
+    const r = (cur - c) / COLS;
+    nb.length = 0;
+    for (const [dc, dr] of DIRS) {
+      const nc = c + dc;
+      const nr = r + dr;
+      if (onGrid(nc, nr) && !seen[cellOf(nc, nr)]) nb.push(cellOf(nc, nr));
+    }
+    if (!nb.length) {
+      stack.splice(stack.indexOf(cur), 1);
+      continue;
+    }
+    const n = choice(nb);
+    seen[n] = 1;
+    open(right, down, cur, n);
+    stack.push(n);
+  }
+  return { right, down };
+}
+
+function open(right, down, a, b) {
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  if (hi - lo === 1) right[lo] = 1;
+  else down[lo] = 1;
+}
+
+function makeIsOpen(right, down) {
+  return function isOpen(a, b) {
+    const [ac, ar] = a;
+    const [bc, br] = b;
+    if (!onGrid(ac, ar) || !onGrid(bc, br)) return false;
+    if (ar === br && Math.abs(ac - bc) === 1) return right[cellOf(Math.min(ac, bc), ar)] === 1;
+    if (ac === bc && Math.abs(ar - br) === 1) return down[cellOf(ac, Math.min(ar, br))] === 1;
+    return false;
+  };
+}
+
+/** Unique route from START to `goal` (breadth-first search over openings). */
+function solve(isOpen, goal) {
+  const prev = new Int16Array(CELLS).fill(-1);
+  prev[START_CELL] = START_CELL;
+  const queue = [START_CELL];
+  for (let i = 0; i < queue.length; i++) {
+    const x = queue[i];
+    const c = x % COLS;
+    const r = (x - c) / COLS;
+    for (const [dc, dr] of DIRS) {
+      const nc = c + dc;
+      const nr = r + dr;
+      if (!isOpen([c, r], [nc, nr])) continue;
+      const n = cellOf(nc, nr);
+      if (prev[n] === -1) {
+        prev[n] = x;
+        queue.push(n);
+      }
+    }
+  }
+  const route = [];
+  for (let x = goal; ; x = prev[x]) {
+    route.push([x % COLS, Math.floor(x / COLS)]);
+    if (x === START_CELL) break;
+  }
+  return route.reverse();
+}
+
+function routeStats(isOpen, route) {
+  let pushes = 0;
+  let turns = 0;
+  for (let i = 1; i < route.length; i++) if (route[i][1] < route[i - 1][1]) pushes++;
+  for (let i = 2; i < route.length; i++) {
+    const [a, b, c] = [route[i - 2], route[i - 1], route[i]];
+    if (b[0] - a[0] !== c[0] - b[0] || b[1] - a[1] !== c[1] - b[1]) turns++;
+  }
+  const [ec, er] = route[route.length - 1];
+  let deadEnds = 0;
+  for (let c = 0; c < COLS; c++) {
+    for (let r = 0; r < ROWS; r++) {
+      if ((c === START[0] && r === START[1]) || (c === ec && r === er)) continue;
+      let openings = 0;
+      for (const [dc, dr] of DIRS) if (isOpen([c, r], [c + dc, r + dr])) openings++;
+      if (openings === 1) deadEnds++;
+    }
+  }
+  return { moves: route.length - 1, pushes, turns, deadEnds };
+}
+
+function moveLetters(route) {
+  let s = '';
+  for (let i = 1; i < route.length; i++) {
+    const dc = route[i][0] - route[i - 1][0];
+    const dr = route[i][1] - route[i - 1][1];
+    s += DIRS.find(([x, y]) => x === dc && y === dr)[2];
+  }
+  return s;
+}
+
+/** Lay out the maze for a seed (assumed valid). Deterministic, identical to the reference. */
+export function layOutMaze(seed) {
+  const { right, down } = generate(seed);
+  const isOpen = makeIsOpen(right, down);
+  let best = null;
+  for (const ec of EXIT_COLUMNS) {
+    const route = solve(isOpen, cellOf(ec, ROWS - 1));
+    const stats = routeStats(isOpen, route);
+    const score = stats.moves + 3 * stats.pushes + stats.turns;
+    if (!best || score > best.score) best = { score, ec, route, stats };
+  }
+  return {
+    seed,
+    exitCol: best.ec,
+    route: best.route,
+    moveSequence: moveLetters(best.route),
+    stats: best.stats,
+    firstPull: isOpen(START, [START[0], START[1] + 1]),
+    isOpen,
+  };
+}
+
+/** Gate: difficulty first, then first pull. */
+export function judge(maze, difficulty = NORMAL) {
+  const { moves, pushes } = maze.stats;
+  if (moves < difficulty.minMoves || pushes < difficulty.minPushes) {
+    return { accepted: false, reason: 'too-easy' };
+  }
+  if (!maze.firstPull) return { accepted: false, reason: 'no-first-pull' };
+  return { accepted: true, reason: null };
+}
+
+export function isValidSeed(seed) {
+  return Number.isInteger(seed) && seed >= 0 && seed <= MAX_SEED;
+}
+
+/** One maze request: validate, lay out, gate, and (with search) try the next seeds up to 65535. */
+export function requestMaze({ seed, search }, { difficulty = NORMAL, onTry } = {}) {
+  if (!isValidSeed(seed)) return { kind: 'invalid-seed', seedEntered: seed };
+  for (let s = seed; s <= MAX_SEED; s++) {
+    if (onTry) onTry(s);
+    const maze = layOutMaze(s);
+    const verdict = judge(maze, difficulty);
+    if (verdict.accepted) return { kind: 'accepted', seedEntered: seed, seedUsed: s, maze };
+    if (!search) return { kind: 'rejected', seedEntered: seed, reason: verdict.reason };
+  }
+  return { kind: 'exhausted', seedEntered: seed };
+}

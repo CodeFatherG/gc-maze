@@ -1,0 +1,211 @@
+// #17: measure how the page looks so the rebuilt page can be compared with the #15 page side by side.
+// The #15 page is served from test/fixtures/look-baseline/ by a small server like serve.mjs (same headers),
+// so both pages are measured in the same browser with the same fonts.
+// Items are found by role, label, test id or text, so they work on both pages' markup.
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseHeaders } from './serve.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const BASELINE = path.resolve(HERE, '..', 'fixtures', 'look-baseline');
+const SITE = path.resolve(HERE, '..', '..', 'site');
+const TOLERANCE = 3;
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.png': 'image/png',
+  '.stl': 'model/stl',
+};
+
+/** Serve the #15 page (fixed_parts/ from the real site) under the site's own headers. */
+export async function startBaselineServer() {
+  const rules = parseHeaders(await fs.readFile(path.join(SITE, '_headers'), 'utf8'));
+  const headers = rules.filter((r) => r.pattern === '/*').flatMap((r) => r.headers);
+  const server = http.createServer(async (req, res) => {
+    const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const rel = urlPath.endsWith('/') ? urlPath + 'index.html' : urlPath;
+    const root = rel.startsWith('/fixed_parts/') ? SITE : BASELINE;
+    const file = path.resolve(root, '.' + rel);
+    if (!file.startsWith(root + path.sep)) return res.writeHead(404).end();
+    try {
+      const body = await fs.readFile(file);
+      for (const [name, value] of headers) res.setHeader(name, value);
+      res.setHeader('Content-Type', TYPES[path.extname(file)] || 'application/octet-stream');
+      res.writeHead(200).end(body);
+    } catch {
+      res.writeHead(404).end('Not found');
+    }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return { url: `http://127.0.0.1:${server.address().port}/`, close: () => new Promise((r) => server.close(r)) };
+}
+
+const STEPS = ['1 Your maze', '2 Check your maze', '3 Box & bow', '4 Download your gift box'];
+const BOWS = ['A rosette', 'B classic', 'C pom-pom', 'D flat', 'E curling ribbon', 'F star', 'G big floppy',
+  'H twisted loops', 'I snowflake', 'J holly'];
+
+/** [key, parent key or null, (page) => Locator, { border }] */
+function items(page) {
+  const banner = page.getByRole('banner');
+  const main = page.getByRole('main');
+  const nav = page.getByRole('navigation', { name: 'Steps' });
+  const step = (i) => page.getByRole('region', { name: STEPS[i], exact: true });
+  const fixed = page.getByRole('region', { name: 'Fixed parts', exact: true });
+  const bow = page.getByRole('region', { name: 'Bow', exact: true });
+  const notes = page.getByRole('region', { name: 'Print notes', exact: true });
+  const group = page.getByRole('group', { name: 'Choose a bow' });
+  const list = [
+    ['banner', null, banner],
+    ['brand', 'banner', banner.getByText('Gift Card Slide & Seek', { exact: true })],
+    ['nav', 'banner', nav],
+    ...[0, 1, 2, 3].map((i) => [`nav-${i + 1}`, 'nav', nav.getByRole('link').nth(i)]),
+    ['pill', 'banner', banner.getByText(/^(Runs on your device\. Nothing is uploaded\.|On your device)$/)],
+    ['main', null, main],
+    ['h1', 'main', page.getByRole('heading', { level: 1 })],
+    ['lede', 'main', main.getByText(/^Pick a seed and the site checks/)],
+    ...[0, 1, 2, 3].flatMap((i) => [
+      [`step-${i + 1}`, 'main', step(i), { border: true }],
+      [`step-${i + 1}-h2`, `step-${i + 1}`, step(i).getByRole('heading', { level: 2 })],
+    ]),
+    ['seed-label', 'step-1', step(0).getByText('Seed', { exact: true })],
+    ['seed', 'step-1', step(0).getByLabel('Seed', { exact: true })],
+    ['seed-hint', 'step-1', step(0).getByText(/^Any whole number from 0 to 65535/)],
+    ['difficulty', 'step-1', step(0).getByText(/^Difficulty: Normal/)],
+    ['search', 'step-1', step(0).getByText('Find the next seed if this one is too easy', { exact: true })],
+    ['search-hint', 'step-1', step(0).getByText(/^Off: you get exactly this seed/)],
+    ['seed-echo', 'step-1', page.getByText(/^Seed \S*$/)],
+    ['generate', 'step-1', page.getByRole('button', { name: 'Generate maze' })],
+    ['status', 'step-2', page.getByRole('status')],
+    ['check-hint', 'step-2', step(1).getByText(/press generate maze/i)],
+    ['alert', 'step-2', page.getByRole('alert')],
+    ['result', 'step-2', page.getByTestId('result')],
+    ['result-title', 'result', page.getByTestId('result').getByText('Your result', { exact: true })],
+    ['note', 'result', page.getByTestId('search-note')],
+    ['seed-used', 'result', page.getByTestId('seed-used')],
+    ...['moves', 'pushes', 'turns', 'dead-ends'].map((s) => [`stat-${s}`, 'result', page.getByTestId(`stat-${s}`)]),
+    ...['Moves', 'Push-backs', 'Turns', 'Dead ends'].map((s) => [`stat-label-${s}`, 'result',
+      page.getByTestId('result').getByText(s, { exact: true })]),
+    ['step-intro', 'step-3', step(2).getByText(/^The box parts are the same for every maze/)],
+    ['fixed', 'step-3', fixed, { border: true }],
+    ['fixed-h3', 'fixed', fixed.getByRole('heading', { level: 3 })],
+    ['fixed-hint', 'fixed', fixed.getByText(/^These are the same for every maze/)],
+    ...['Box top', 'Box base', 'Ribbon cross', 'Side ribbon', 'Short front ribbon'].map((n, i) =>
+      [`part-${i + 1}`, 'fixed', fixed.getByRole('link', { name: n, exact: true })]),
+    ['part-what-1', 'fixed', fixed.getByText(/^Green\. Glues onto the base/)],
+    ['bow', 'step-3', bow, { border: true }],
+    ['bow-h3', 'bow', bow.getByRole('heading', { level: 3 })],
+    ['bow-group', 'bow', group],
+    ['bow-legend', 'bow', group.getByText('Choose a bow', { exact: true })],
+    ...BOWS.map((n, i) => [`bow-card-${i + 1}`, 'bow',
+      group.locator('label').filter({ has: page.getByRole('radio', { name: new RegExp(`^${n}`) }) }), { border: true }]),
+    ['bow-img-1', 'bow', group.locator('label').filter({ has: page.getByRole('radio', { name: /^A rosette/ }) }).locator('img')],
+    ['bow-files', 'bow', page.getByTestId('bow-files')],
+    ['bow-chosen', 'bow-files', page.getByTestId('bow-files').getByText(/^Your bow:/)],
+    ['bow-link', 'bow-files', page.getByTestId('bow-files').getByRole('link').first()],
+    ['bow-notes', 'bow-files', page.getByTestId('bow-notes')],
+    ['notes', 'step-3', notes, { border: true }],
+    ['notes-h3', 'notes', notes.getByRole('heading', { level: 3 })],
+    ...[0, 1, 2].map((i) => [`notes-h4-${i + 1}`, 'notes', notes.getByRole('heading', { level: 4 }).nth(i)]),
+    ['assembly', 'notes', notes.getByRole('list', { name: 'Assembly order' })],
+    ['download-text', 'step-4', step(3).getByText(/^The full gift box download comes here/)],
+  ];
+  return list.map(([key, parent, locator, opts = {}]) => ({ key, parent, locator, border: !!opts.border }));
+}
+
+/** Measure one element (in page; must be self-contained). */
+function measure(el, border) {
+  const parse = (c) => {
+    const m = c.match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+    return p.length > 3 ? p[3] : 1;
+  };
+  const bgOf = (e) => {
+    for (let n = e; n; n = n.parentElement) {
+      const c = getComputedStyle(n).backgroundColor;
+      if ((parse(c) ?? 0) > 0.5) return c;
+    }
+    return 'rgb(255, 255, 255)';
+  };
+  let fixed = false;
+  for (let n = el; n; n = n.parentElement) if (getComputedStyle(n).position === 'fixed') fixed = true;
+  const r = el.getBoundingClientRect();
+  const s = getComputedStyle(el);
+  const out = {
+    fixed,
+    // Page coordinates, so scrolling doesn't count; fixed items keep screen coordinates.
+    x: r.x + (fixed ? 0 : window.scrollX), y: r.y + (fixed ? 0 : window.scrollY), w: r.width, h: r.height,
+    color: s.color, background: bgOf(el), fontSize: s.fontSize, fontWeight: s.fontWeight,
+  };
+  if (border) {
+    out.borderColor = s.borderTopColor;
+    out.borderWidth = s.borderTopWidth;
+    out.backgroundImage = s.backgroundImage;
+  }
+  return out;
+}
+
+const normalise = (t) => t.replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+
+/** Everything compared for one page in its current state: { items: { key: measures | null }, texts }. */
+export async function collect(page) {
+  const out = {};
+  for (const { key, locator, border } of items(page)) {
+    const visible = locator.filter({ visible: true });
+    out[key] = (await visible.count()) ? await visible.first().evaluate(measure, border) : null;
+  }
+  const texts = {};
+  const text = (l) => l.evaluate((el) => el.innerText).then(normalise);
+  texts.banner = await text(page.getByRole('banner'));
+  texts.main = await text(page.getByRole('main'));
+  for (const [i, name] of STEPS.entries()) {
+    texts[`step-${i + 1}`] = await text(page.getByRole('region', { name, exact: true }));
+  }
+  return { items: out, texts, parents: Object.fromEntries(items(page).map((i) => [i.key, i.parent])) };
+}
+
+/** Readable differences between the #15 page (base) and the new page (next). */
+export function compareLook(base, next) {
+  const out = [];
+  const rel = (set, key, axis) => {
+    const m = set[key];
+    if (m.fixed) return m[axis];
+    const parent = base.parents[key];
+    if (!parent || !set[parent] || set[parent].fixed) {
+      return m[axis];
+    }
+    return m[axis] - set[parent][axis];
+  };
+  for (const key of Object.keys(base.items)) {
+    const a = base.items[key];
+    const b = next.items[key];
+    if (!a && !b) continue;
+    if (!a || !b) {
+      out.push(`${key}: ${a ? 'shown on #15, missing now' : 'hidden on #15, shown now'}`);
+      continue;
+    }
+    for (const prop of ['color', 'background', 'fontSize', 'fontWeight', 'borderColor', 'borderWidth', 'backgroundImage']) {
+      if (a[prop] !== b[prop]) out.push(`${key} ${prop}: #15 ${a[prop]}, now ${b[prop]}`);
+    }
+    for (const prop of ['w', 'h']) {
+      if (Math.abs(a[prop] - b[prop]) > TOLERANCE) out.push(`${key} ${prop}: #15 ${a[prop].toFixed(1)}, now ${b[prop].toFixed(1)}`);
+    }
+    for (const axis of ['x', 'y']) {
+      const pa = rel(base.items, key, axis);
+      const pb = rel(next.items, key, axis);
+      if (Math.abs(pa - pb) > TOLERANCE) out.push(`${key} ${axis} (in ${base.parents[key] ?? 'page'}): #15 ${pa.toFixed(1)}, now ${pb.toFixed(1)}`);
+    }
+  }
+  return out;
+}
+
+/** Readable differences in visible wording. */
+export function compareText(base, next) {
+  return Object.keys(base.texts)
+    .filter((k) => base.texts[k] !== next.texts[k])
+    .map((k) => `${k}:\n  #15: ${base.texts[k]}\n  now: ${next.texts[k]}`);
+}

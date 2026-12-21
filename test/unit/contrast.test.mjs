@@ -1,18 +1,16 @@
 // WCAG 2.2 SC 1.4.11 (non-text contrast) and 1.4.3 (text contrast): form-control borders, focus
 // indicators and theme text colours need 3:1 / 4.5:1 against what they sit on, in light and dark mode.
-// Reads the real stylesheet so a colour change can't regress silently.
+// Reads the real theme tokens, and the role each themed part takes its colour from, so a colour change
+// can't regress silently. (#17: the colours moved from site/style.css to the JS theme; checks unchanged.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
+import { TOKENS, ROLES } from '../../src/theme/tokens.js';
 
-const css = fs.readFileSync(new URL('../../site/style.css', import.meta.url), 'utf8');
-const DARK_AT = css.indexOf('@media (prefers-color-scheme: dark)');
-assert.ok(DARK_AT > 0, 'the stylesheet has a dark-mode block');
-const tokens = (text) =>
-  Object.fromEntries([...text.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]));
-const LIGHT = tokens(css.slice(0, DARK_AT));
-const DARK = { ...LIGHT, ...tokens(css.slice(DARK_AT, css.indexOf('\n}\n', DARK_AT))) };
-const MODES = { light: LIGHT, dark: DARK };
+// Token names as the stylesheet spelled them (textMuted -> text-muted), so the pairs below read as before.
+const kebab = (k) => k.replace(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`);
+const hexOnly = (set) =>
+  Object.fromEntries(Object.entries(set).filter(([, v]) => /^#[0-9a-fA-F]{6}$/.test(v)).map(([k, v]) => [kebab(k), v]));
+const MODES = { light: hexOnly(TOKENS.light), dark: hexOnly(TOKENS.dark) };
 
 function luminance(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -23,18 +21,17 @@ function contrast(a, b) {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
-/** The colour a rule gives a property, resolved against one mode's tokens. */
-function colourIn(selector, property, vars) {
-  const block = css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`));
-  assert.ok(block, `rule for ${selector}`);
-  const value = block[1].match(new RegExp(`${property}:[^;]*?(var\\(--[\\w-]+\\)|#[0-9a-fA-F]{6})`));
-  assert.ok(value, `${property} colour in ${selector}`);
-  return value[1].startsWith('var(') ? vars[value[1].slice(6, -1)] : value[1];
+/** The colour a themed part uses (by its role), resolved against one mode's tokens. */
+function colourOf(role, vars) {
+  assert.ok(ROLES[role], `a role for ${role}`);
+  const colour = vars[kebab(ROLES[role])];
+  assert.ok(colour, `${role} resolves to a colour`);
+  return colour;
 }
 
 test('text input border is distinguishable (>= 3:1 against page and field)', () => {
   for (const [mode, vars] of Object.entries(MODES)) {
-    const border = colourIn('input[type="text"]', 'border', vars);
+    const border = colourOf('fieldBorder', vars);
     assert.ok(contrast(border, vars.bg) >= 3, `${mode} vs page ${contrast(border, vars.bg).toFixed(2)}`);
     assert.ok(contrast(border, vars.surface) >= 3, `${mode} vs field ${contrast(border, vars.surface).toFixed(2)}`);
   }
@@ -42,7 +39,7 @@ test('text input border is distinguishable (>= 3:1 against page and field)', () 
 
 test('keyboard focus outline is distinguishable (>= 3:1 against the page)', () => {
   for (const [mode, vars] of Object.entries(MODES)) {
-    const outline = colourIn('button:focus-visible, input:focus-visible, a:focus-visible', 'outline', vars);
+    const outline = colourOf('focusRing', vars);
     assert.ok(contrast(outline, vars.bg) >= 3, `${mode} vs page ${contrast(outline, vars.bg).toFixed(2)}`);
     assert.ok(contrast(outline, vars.surface) >= 3, `${mode} vs card ${contrast(outline, vars.surface).toFixed(2)}`);
   }
@@ -50,7 +47,7 @@ test('keyboard focus outline is distinguishable (>= 3:1 against the page)', () =
 
 test('chosen bow card border is distinguishable (>= 3:1 against page and card)', () => {
   for (const [mode, vars] of Object.entries(MODES)) {
-    const border = colourIn('.bow:has(:checked)', 'border-color', vars);
+    const border = colourOf('chosenBow', vars);
     assert.ok(contrast(border, vars.bg) >= 3, `${mode} vs page ${contrast(border, vars.bg).toFixed(2)}`);
     assert.ok(contrast(border, vars.surface) >= 3, `${mode} vs card ${contrast(border, vars.surface).toFixed(2)}`);
   }
@@ -58,7 +55,7 @@ test('chosen bow card border is distinguishable (>= 3:1 against page and card)',
 
 test('bow card focus outline is distinguishable (>= 3:1 against the page)', () => {
   for (const [mode, vars] of Object.entries(MODES)) {
-    const outline = colourIn('.bow:has(:focus-visible)', 'outline', vars);
+    const outline = colourOf('bowFocusRing', vars);
     assert.ok(contrast(outline, vars.bg) >= 3, `${mode} vs page ${contrast(outline, vars.bg).toFixed(2)}`);
     assert.ok(contrast(outline, vars.surface) >= 3, `${mode} vs card ${contrast(outline, vars.surface).toFixed(2)}`);
   }
@@ -66,7 +63,7 @@ test('bow card focus outline is distinguishable (>= 3:1 against the page)', () =
 
 test('bow print warnings are readable text (>= 4.5:1 on the page)', () => {
   for (const [mode, vars] of Object.entries(MODES)) {
-    const colour = colourIn('.bow-notes', 'color', vars);
+    const colour = colourOf('bowWarning', vars);
     for (const ground of ['bg', 'surface', 'sunken']) {
       assert.ok(contrast(colour, vars[ground]) >= 4.5, `${mode} vs ${ground} ${contrast(colour, vars[ground]).toFixed(2)}`);
     }
