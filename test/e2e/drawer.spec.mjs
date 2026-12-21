@@ -132,7 +132,7 @@ test.describe('released drawers', () => {
     await expectReleased(u);
     const zip = await download(page, u.zip);
     const stl = await download(page, u.stl);
-    expect(zip.name).toBe('Secret_Present_Box_seed11893.zip');
+    expect(zip.name).toBe('Gift_Card_Slide_and_Seek_seed11893.zip');
     const contents = readZip(zip.path);
     expect(contents.ok).toBe(true);
     expect(contents.names).toEqual(['3_Card_drawer_seed11893.stl']);
@@ -144,7 +144,7 @@ test.describe('released drawers', () => {
     await expect(u.seedUsed).toHaveText('70');
     await expectReleased(u);
     expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed70.stl');
-    expect((await download(page, u.zip)).name).toBe('Secret_Present_Box_seed70.zip');
+    expect((await download(page, u.zip)).name).toBe('Gift_Card_Slide_and_Seek_seed70.zip');
   });
 
   test('the seed 70 drawer download is a clean printable mesh', async ({ page }) => {
@@ -241,7 +241,7 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   await expect(u.seedUsed).toHaveText('70');
   await expectReleased(u);
   expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed70.stl');
-  expect((await download(page, u.zip)).name).toBe('Secret_Present_Box_seed70.zip');
+  expect((await download(page, u.zip)).name).toBe('Gift_Card_Slide_and_Seek_seed70.zip');
 
   // (d) a run that crashes
   await release11893();
