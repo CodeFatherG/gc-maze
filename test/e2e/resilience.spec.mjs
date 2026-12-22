@@ -97,3 +97,17 @@ test('a worker that fails while idle shows nothing and the next run works', asyn
   await expect(page.getByTestId('seed-used')).toHaveText('70');
   await expect(page.getByRole('button', { name: 'Download drawer only (.stl)' })).toBeEnabled();
 });
+
+test('when the geometry engine script fails to load, Generate works again once it can load', async ({ page, context }) => {
+  // A failed module script is remembered by the worker that tried it, so recovery needs a new worker.
+  await context.route('**/vendor/manifold/manifold.js', (route) => route.abort());
+  await page.goto('/');
+  await generate(page, 70, false);
+  await expect(page.getByRole('alert')).toHaveText(FAILED);
+  await expect(page.getByRole('button', { name: 'Generate' })).toBeEnabled();
+
+  await context.unroute('**/vendor/manifold/manifold.js');
+  await generate(page, 70, false);
+  await expect(page.getByTestId('seed-used')).toHaveText('70');
+  await expect(page.getByRole('button', { name: 'Download drawer only (.stl)' })).toBeEnabled();
+});

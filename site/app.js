@@ -77,6 +77,11 @@ function clearOutput() {
 
 function finish(outcome) {
   running = false;
+  if (outcome.kind === 'error' && worker) {
+    // Start the next run in a fresh worker: some browsers remember a failed script load per worker.
+    worker.terminate();
+    worker = null;
+  }
   button.disabled = false;
   status.textContent = '';
   const { alert, note: noteText } = describeOutcome(outcome);
