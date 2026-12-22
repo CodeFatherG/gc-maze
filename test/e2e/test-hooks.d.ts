@@ -34,4 +34,5 @@ interface Window {
   __doneAt: number | null;
   __printCalls: PrintCall[];
   __lastWorker: Worker;
+  __shared: ShareData[];
 }

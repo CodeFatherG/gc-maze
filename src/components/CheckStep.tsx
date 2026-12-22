@@ -8,7 +8,8 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import StepHeading from './StepHeading.tsx';
 import MazeMap from './MazeMap.tsx';
-import { PHONE, TONES, c, card, hint, message, visuallyHidden } from './styles.ts';
+import ShareLink from './ShareLink.tsx';
+import { PHONE, TONES, c, card, hint, message, outlined, visuallyHidden } from './styles.ts';
 import { stepLists } from '../solution/solution.ts';
 import type { Cell, MazeStats } from '../maze/maze.ts';
 import type { FileKind } from '../worker/protocol.ts';
@@ -23,13 +24,6 @@ const STATS: ReadonlyArray<readonly [name: string, id: string, key: keyof MazeSt
   ['Turns', 'turns', 'turns'],
   ['Dead ends', 'dead-ends', 'deadEnds'],
 ];
-
-const download = {
-  minHeight: 48, px: '1.25rem', border: '2px solid', borderColor: 'primary.main', borderRadius: '12px',
-  fontWeight: 700, lineHeight: 1.45, transition: 'none',
-  '&:hover': { borderColor: 'primary.dark' },
-  '&.Mui-disabled': { opacity: 0.6, borderColor: 'primary.main' },
-};
 
 /**
  * Print only the solution sheet: the page is marked so the print styles show the sheet alone, until the
@@ -109,6 +103,7 @@ export default function CheckStep({
         <Box component="p" data-testid="seed-note" hidden={!result} sx={{ ...hint, m: 0, fontSize: '0.875rem' }}>
           {SEED_NOTE}
         </Box>
+        {result && <ShareLink seed={result.seedUsed} labelStyle={result.labelStyle} />}
         <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.625rem', m: 0 }}>
           {STATS.map(([name, id, key]) => (
             <Box key={id} sx={{ bgcolor: c('pine.sunken'), borderRadius: '10px', p: '0.75rem' }}>
@@ -134,7 +129,7 @@ export default function CheckStep({
           {result?.map && result.routeShown && <SolutionSteps route={result.map.route} />}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxWidth: '16rem' }}>
             <Button variant="outlined" onClick={onToggleRoute}
-              sx={{ ...download, minHeight: 44, bgcolor: 'background.paper', color: 'primary.main' }}>
+              sx={{ ...outlined, minHeight: 44, bgcolor: 'background.paper', color: 'primary.main' }}>
               {result?.routeShown ? 'Hide solution' : 'Show solution'}
             </Button>
           </Box>
@@ -151,18 +146,18 @@ export default function CheckStep({
         )}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
           <Button variant="outlined" data-testid="download-stl" disabled={!result?.released} onClick={() => onSave('stl')}
-            sx={{ ...download, bgcolor: 'background.paper', color: 'primary.main',
-              '&.Mui-disabled': { ...download['&.Mui-disabled'], color: 'primary.main' } }}>
+            sx={{ ...outlined, bgcolor: 'background.paper', color: 'primary.main',
+              '&.Mui-disabled': { ...outlined['&.Mui-disabled'], color: 'primary.main' } }}>
             Download drawer only (.stl)
           </Button>
           <Button variant="outlined" disabled={!result?.released} onClick={() => onSave('png')}
-            sx={{ ...download, bgcolor: 'background.paper', color: 'primary.main',
-              '&.Mui-disabled': { ...download['&.Mui-disabled'], color: 'primary.main' } }}>
+            sx={{ ...outlined, bgcolor: 'background.paper', color: 'primary.main',
+              '&.Mui-disabled': { ...outlined['&.Mui-disabled'], color: 'primary.main' } }}>
             Download solution sheet (.png)
           </Button>
           <Button variant="outlined" disabled={!result?.released || !sheetUrl} onClick={printSheet}
-            sx={{ ...download, bgcolor: 'background.paper', color: 'primary.main',
-              '&.Mui-disabled': { ...download['&.Mui-disabled'], color: 'primary.main' } }}>
+            sx={{ ...outlined, bgcolor: 'background.paper', color: 'primary.main',
+              '&.Mui-disabled': { ...outlined['&.Mui-disabled'], color: 'primary.main' } }}>
             Print solution sheet
           </Button>
         </Box>
