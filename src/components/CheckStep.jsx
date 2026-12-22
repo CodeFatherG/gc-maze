@@ -7,7 +7,7 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import StepHeading from './StepHeading.jsx';
 import MazeMap from './MazeMap.jsx';
-import { PHONE, c, card, hint, visuallyHidden } from './styles.js';
+import { PHONE, c, card, hint, visuallyHidden } from './styles.ts';
 import { stepLists } from '../solution/solution.ts';
 
 const TONES = {

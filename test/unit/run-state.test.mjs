@@ -1,7 +1,7 @@
 // What step 2 shows during and after a maze run (one run at a time; messages from the Maker Session).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initialRun, runReducer } from '../../src/run/run-state.js';
+import { initialRun, runReducer } from '../../src/run/run-state.ts';
 
 const STATS = { moves: 46, pushes: 6, turns: 28, deadEnds: 13 };
 const accepted = (seedEntered, seedUsed) => ({ kind: 'accepted', seedEntered, seedUsed, stats: STATS });

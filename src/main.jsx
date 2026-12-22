@@ -5,8 +5,8 @@ import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import GlobalStyles from '@mui/material/GlobalStyles';
 import App from './App.jsx';
-import { buildTheme } from './theme/theme.js';
-import { BAR_HEIGHT, PHONE } from './components/styles.js';
+import { buildTheme } from './theme/theme.ts';
+import { BAR_HEIGHT, PHONE } from './components/styles.ts';
 
 const theme = buildTheme();
 const global = {

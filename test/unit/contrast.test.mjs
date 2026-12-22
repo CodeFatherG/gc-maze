@@ -4,7 +4,7 @@
 // can't regress silently. (#17: the colours moved from site/style.css to the JS theme; checks unchanged.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TOKENS, ROLES } from '../../src/theme/tokens.js';
+import { TOKENS, ROLES } from '../../src/theme/tokens.ts';
 
 // Token names as the stylesheet spelled them (textMuted -> text-muted), so the pairs below read as before.
 const kebab = (k) => k.replace(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`);

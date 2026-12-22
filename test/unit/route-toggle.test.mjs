@@ -1,7 +1,7 @@
 // The map keeps the route hidden until the Maker asks, and every new run starts hidden again.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initialRun, runReducer } from '../../src/run/run-state.js';
+import { initialRun, runReducer } from '../../src/run/run-state.ts';
 
 const MAP = { walls: [[0, 0, 1, 0]], route: [[2, 0], [2, 1]], exitCol: 4 };
 const accepted = { kind: 'accepted', seedEntered: 70, seedUsed: 70, stats: { moves: 1 }, map: MAP };

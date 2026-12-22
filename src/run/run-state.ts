@@ -1,20 +1,53 @@
 // What step 2 shows during and after a maze run. Pure: the worker and React live in useMazeRun.js.
-import { describeOutcome, outcomeTone, fitSummary } from '../session/session.ts';
+import type { MazeStats } from '../maze/maze.ts';
+import type { MazeMap, RunOutcome, RunPhase } from '../worker/protocol.ts';
+import { describeOutcome, outcomeTone, fitSummary, type OutcomeTone } from '../session/session.ts';
+
+export interface RunAlert {
+  text: string;
+  tone: OutcomeTone;
+}
+/** What step 2 shows for an accepted maze. */
+export interface RunResult {
+  seedUsed: number;
+  stats: MazeStats;
+  note: string | null;
+  label: string;
+  summary: string | null;
+  released: boolean;
+  map: MazeMap | null;
+  routeShown: boolean;
+}
+export interface RunState {
+  running: boolean;
+  started: boolean;
+  status: string;
+  alert: RunAlert | null;
+  result: RunResult | null;
+}
+export type RunAction =
+  | { type: 'start' }
+  | { type: 'progress'; seed: number }
+  | { type: 'phase'; phase: RunPhase }
+  /** The page's own seed check failed: the text the Maker typed. */
+  | { type: 'invalid'; seedEntered: string }
+  | { type: 'finish'; outcome: RunOutcome }
+  | { type: 'toggle-route' };
 
 export const BUILDING = 'Building maze…';
-const PHASES = { modelling: 'Modelling drawer…', testing: 'Testing fit…' };
+const PHASES: Record<RunPhase, string> = { modelling: 'Modelling drawer…', testing: 'Testing fit…' };
 
-export const initialRun = Object.freeze({ running: false, started: false, status: '', alert: null, result: null });
+export const initialRun: Readonly<RunState> = Object.freeze({ running: false, started: false, status: '', alert: null, result: null });
 
-const cleared = { status: '', alert: null, result: null, started: true };
+const cleared: Pick<RunState, 'status' | 'alert' | 'result' | 'started'> = { status: '', alert: null, result: null, started: true };
 
 /** alert text + tone for an outcome, or null when there is nothing to warn about. */
-function alertFor(outcome) {
+function alertFor(outcome: RunOutcome): RunAlert | null {
   const { alert } = describeOutcome(outcome);
   return alert ? { text: alert, tone: outcomeTone(outcome) } : null;
 }
 
-export function runReducer(state, action) {
+export function runReducer(state: RunState, action: RunAction): RunState {
   switch (action.type) {
     case 'start':
       return { ...state, ...cleared, running: true, status: BUILDING };
@@ -40,7 +73,7 @@ export function runReducer(state, action) {
             stats: outcome.stats,
             note: describeOutcome(outcome).note,
             label: outcome.label ?? '',
-            summary: released ? fitSummary(outcome.drawer.wallsBlocked) : null,
+            summary: outcome.drawer?.released ? fitSummary(outcome.drawer.wallsBlocked) : null,
             released,
             // The map preview; its route stays hidden until the Maker asks (every run starts hidden).
             map: outcome.map ?? null,

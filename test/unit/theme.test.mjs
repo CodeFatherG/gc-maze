@@ -1,8 +1,8 @@
 // #17: the MUI theme is built from the Pine & Ribbon tokens, in light and dark, with the device's own fonts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TOKENS, ROLES } from '../../src/theme/tokens.js';
-import { buildTheme } from '../../src/theme/theme.js';
+import { TOKENS, ROLES } from '../../src/theme/tokens.ts';
+import { buildTheme } from '../../src/theme/theme.ts';
 
 const theme = buildTheme();
 

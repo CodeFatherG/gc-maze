@@ -6,8 +6,8 @@ import Accordion from '@mui/material/Accordion';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { PHONE_QUERY, card } from './styles.js';
-import { ring } from '../theme/theme.js';
+import { PHONE_QUERY, card } from './styles.ts';
+import { ring } from '../theme/theme.ts';
 
 const FOCUSABLE = 'a[href], button, input';
 

@@ -1,6 +1,6 @@
 // Printer setup, colours and assembly order.
 import Box from '@mui/material/Box';
-import { PHONE, c } from './styles.js';
+import { PHONE, c } from './styles.ts';
 
 const list = { m: 0, pl: '1.2rem', fontSize: '0.875rem', lineHeight: 1.6, color: c('pine.text2') };
 const h4 = { m: '0 0 0.5rem', fontSize: '1rem', fontWeight: 700, lineHeight: 1.45 };

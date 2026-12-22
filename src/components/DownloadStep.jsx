@@ -2,7 +2,7 @@
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import StepHeading from './StepHeading.jsx';
-import { PHONE, card } from './styles.js';
+import { PHONE, card } from './styles.ts';
 
 export default function DownloadStep() {
   return (

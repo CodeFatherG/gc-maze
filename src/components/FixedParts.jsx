@@ -2,7 +2,7 @@
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import { PARTS_DIR } from '../print-kit/print-kit.ts';
-import { c, hint } from './styles.js';
+import { c, hint } from './styles.ts';
 
 const PARTS = [
   ['green', '1_Box_top_glue_on.stl', 'Box top', 'Green. Glues onto the base; print with 10–15% infill.'],

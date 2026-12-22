@@ -8,8 +8,8 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import Button from '@mui/material/Button';
 import StepHeading from './StepHeading.jsx';
-import { PHONE, BAR_HEIGHT, c, card, hint } from './styles.js';
-import { ring } from '../theme/theme.js';
+import { PHONE, BAR_HEIGHT, c, card, hint } from './styles.ts';
+import { ring } from '../theme/theme.ts';
 
 export default function MazeStep({ running, onRequest }) {
   const [seed, setSeed] = useState('70');

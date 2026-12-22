@@ -1,39 +1,52 @@
-// One maze request at a time, handed to the worker (site/maze-worker.js): the maze, then the drawer and its
-// fit tests. The drawer's files can be saved only when every fit test passed, and only for the latest run.
+// One maze request at a time, handed to the worker (src/worker/maze-worker.ts, served as maze-worker.js):
+// the maze, then the drawer and its fit tests. The drawer's files can be saved only when every fit test passed, and only for the latest run.
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { parseSeed } from '../session/session.ts';
-import { initialRun, runReducer } from './run-state.js';
+import { postRun, listen, type FileKind, type RunOutcome } from '../worker/protocol.ts';
+import { initialRun, runReducer, type RunState } from './run-state.ts';
 
-const TYPES = { zip: 'application/zip', stl: 'model/stl', png: 'image/png' };
+/** A file the Maker can save from the latest released drawer. */
+interface SavedFile {
+  name: string;
+  bytes: ArrayBuffer;
+}
+
+const TYPES: Record<FileKind, string> = { zip: 'application/zip', stl: 'model/stl', png: 'image/png' };
 
 /**
  * [state, request(seedText, search), save(kind), sheetUrl (the latest released solution sheet, or null),
  *  toggleRoute() (show or hide the route on the map)]
  */
-export function useMazeRun() {
+export function useMazeRun(): [
+  state: RunState,
+  request: (seedText: string, search: boolean) => void,
+  save: (kind: FileKind) => void,
+  sheetUrl: string | null,
+  toggleRoute: () => void,
+] {
   const [state, dispatch] = useReducer(runReducer, initialRun);
-  const [sheetUrl, setSheetUrl] = useState(null);
-  const sheet = useRef(null); // the URL behind sheetUrl, so it can be released when replaced
+  const [sheetUrl, setSheetUrl] = useState<string | null>(null);
+  const sheet = useRef<string | null>(null); // the URL behind sheetUrl, so it can be released when replaced
 
   /** Show the given sheet (PNG bytes), or none; the previous one's URL is released. */
-  const showSheet = (bytes) => {
+  const showSheet = (bytes: ArrayBuffer | null) => {
     if (sheet.current) URL.revokeObjectURL(sheet.current);
     sheet.current = bytes ? URL.createObjectURL(new Blob([bytes], { type: TYPES.png })) : null;
     setSheetUrl(sheet.current);
   };
-  const worker = useRef(null);
+  const worker = useRef<Worker | null>(null);
   const running = useRef(false);
-  const files = useRef({}); // kind → { name, bytes } for the latest released drawer only
+  const files = useRef<Partial<Record<FileKind, SavedFile>>>({}); // kind → { name, bytes } for the latest released drawer only
 
-  const finish = (outcome) => {
+  const finish = (outcome: RunOutcome) => {
     running.current = false;
     if (outcome.kind === 'error' && worker.current) {
       // Start the next run in a fresh worker: some browsers remember a failed script load per worker.
       worker.current.terminate();
       worker.current = null;
     }
-    const drawer = outcome.drawer;
+    const drawer = outcome.kind === 'accepted' ? outcome.drawer : undefined;
     if (drawer?.released) {
       files.current = Object.fromEntries(drawer.files.map((f) => [f.kind, { name: f.name, bytes: f.bytes }]));
       showSheet(files.current.png?.bytes ?? null);
@@ -41,29 +54,28 @@ export function useMazeRun() {
     dispatch({ type: 'finish', outcome });
   };
 
-  const getWorker = () => {
-    if (!worker.current) {
-      // Document-relative: the bundle lives in build/, the worker beside index.html.
-      const w = new Worker('maze-worker.js', { type: 'module' });
-      // Handlers by property, not addEventListener: a stand-in Worker may offer only these.
-      w.onmessage = ({ data }) => {
+  const getWorker = (): Worker => {
+    if (worker.current) return worker.current;
+    // Document-relative: the bundle lives in build/, the worker beside index.html.
+    const w = new Worker('maze-worker.js', { type: 'module' });
+    listen(w, {
+      message: (data) => {
         if (data.type === 'progress') dispatch({ type: 'progress', seed: data.seed });
         else if (data.type === 'phase') dispatch({ type: 'phase', phase: data.phase });
         else if (data.type === 'done') finish(data.outcome);
-      };
-      w.onerror = (e) => {
-        e.preventDefault();
+      },
+      error: () => {
         w.terminate();
         if (worker.current === w) worker.current = null;
         // Between runs (e.g. while warming up) a failure is silent: the next Generate starts a new worker.
         if (running.current) finish({ kind: 'error' });
-      };
-      worker.current = w;
-    }
-    return worker.current;
+      },
+    });
+    worker.current = w;
+    return w;
   };
 
-  const request = (seedText, search) => {
+  const request = (seedText: string, search: boolean) => {
     if (running.current) return;
     files.current = {};
     // A sheet left marked for printing must not print in place of the page any more.
@@ -84,7 +96,7 @@ export function useMazeRun() {
       dispatch({ type: 'start' });
     });
     try {
-      getWorker().postMessage({ seed, search });
+      postRun(getWorker(), { seed, search });
     } catch {
       // Creating or messaging the worker can throw (e.g. workers blocked); onerror never sees that.
       worker.current = null;
@@ -93,7 +105,7 @@ export function useMazeRun() {
   };
 
   /** Save one of the latest run's files through a temporary link. */
-  const save = (kind) => {
+  const save = (kind: FileKind) => {
     const file = files.current[kind];
     if (!file) return;
     const url = URL.createObjectURL(new Blob([file.bytes], { type: TYPES[kind] }));

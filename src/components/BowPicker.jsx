@@ -6,8 +6,8 @@ import FormLabel from '@mui/material/FormLabel';
 import RadioGroup from '@mui/material/RadioGroup';
 import Radio from '@mui/material/Radio';
 import { BOWS, PARTS_DIR, bowByLetter } from '../print-kit/print-kit.ts';
-import { ring } from '../theme/theme.js';
-import { PHONE, c, visuallyHidden } from './styles.js';
+import { ring } from '../theme/theme.ts';
+import { PHONE, c, visuallyHidden } from './styles.ts';
 import { partLink, small } from './FixedParts.jsx';
 
 export default function BowPicker({ letter, announced, onChoose }) {

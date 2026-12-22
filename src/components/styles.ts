@@ -1,11 +1,20 @@
 // Shared sx pieces: colours come from the theme's CSS variables, so light and dark follow the device.
+import type { Theme } from '@mui/material/styles';
+import type { PineKey, StatusColours } from '../theme/theme.ts';
+
+/** A palette colour's path: a Pine & Ribbon colour, or part of a notice or problem message. */
+export type PalettePath = `pine.${PineKey}` | `${'notice' | 'problem'}.${keyof StatusColours}`;
 /** The phone breakpoint: one definition, as a media query and as an sx key. */
 export const PHONE_QUERY = '(max-width: 40rem)';
 export const PHONE = `@media ${PHONE_QUERY}`;
 export const BAR_HEIGHT = '5.5rem';
 
 /** A palette colour by path, e.g. c('pine.text2'), as a CSS variable. */
-export const c = (path) => (theme) => path.split('.').reduce((o, k) => o[k], theme.vars.palette);
+export const c =
+  (path: PalettePath) =>
+  (theme: Theme): string =>
+    // The path type allows only real palette entries, so the walk always ends on a colour string.
+    path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], theme.vars.palette) as string;
 
 export const card = {
   bgcolor: 'background.paper',

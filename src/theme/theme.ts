@@ -1,16 +1,53 @@
 // The MUI theme: Pine & Ribbon colours as CSS variables, light by default and dark when the device is,
 // plus the few defaults that keep MUI looking like the agreed design (no ripples, no animations,
 // a 3 px focus ring on everything focusable).
-import { createTheme } from '@mui/material/styles';
-import { TOKENS, ROLES } from './tokens.js';
+import { createTheme, type PaletteOptions, type Theme } from '@mui/material/styles';
+import { TOKENS, ROLES } from './tokens.ts';
+
+/** One set of colour tokens (light or dark). */
+export type TokenSet = Record<keyof typeof TOKENS.light, string>;
+export interface Tokens {
+  light: TokenSet;
+  dark: TokenSet;
+}
+
+/** The colours of a notice or problem message. */
+export interface StatusColours {
+  bg: string;
+  text: string;
+  border: string;
+}
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-const PINE_KEYS = ['sunken', 'border', 'borderControl', 'text2', 'okBg', 'okText', 'ribbon', 'shadow'];
+const PINE_KEYS = ['sunken', 'border', 'borderControl', 'text2', 'okBg', 'okText', 'ribbon', 'shadow'] as const;
 
-function palette(t) {
-  const pine = Object.fromEntries(PINE_KEYS.map((k) => [k, t[k]]));
-  for (const [role, token] of Object.entries(ROLES)) pine[role] = t[token];
+/** The Pine & Ribbon colours MUI's palette lacks, by name, and the themed parts' colours by role. */
+export type PineKey = (typeof PINE_KEYS)[number] | keyof typeof ROLES;
+
+declare module '@mui/material/styles' {
+  // The theme is always built with CSS variables, so theme.vars is always there.
+  interface CssThemeVariables {
+    enabled: true;
+  }
+  interface Palette {
+    notice: StatusColours;
+    problem: StatusColours;
+    pine: Record<PineKey, string>;
+  }
+  interface PaletteOptions {
+    notice?: StatusColours;
+    problem?: StatusColours;
+    pine?: Record<PineKey, string>;
+  }
+}
+
+function palette(t: TokenSet): PaletteOptions {
+  // Object.fromEntries loses the key names; both lists come from the typed tables above.
+  const pine = {
+    ...Object.fromEntries(PINE_KEYS.map((k) => [k, t[k]])),
+    ...Object.fromEntries(Object.entries(ROLES).map(([role, token]) => [role, t[token]])),
+  } as Record<PineKey, string>;
   return {
     primary: { main: t.primary, dark: t.primaryHover, light: t.primaryHover, contrastText: t.onPrimary },
     background: { default: t.bg, paper: t.surface },
@@ -23,12 +60,12 @@ function palette(t) {
 }
 
 /** A focus ring (3 px, 2 px gap) in the theme's focus colour. */
-export const ring = (theme) => ({
+export const ring = (theme: Theme) => ({
   outline: `3px solid ${theme.vars.palette.pine.focusRing}`,
   outlineOffset: '2px',
 });
 
-export function buildTheme(tokens = TOKENS) {
+export function buildTheme(tokens: Tokens = TOKENS): Theme {
   return createTheme({
     cssVariables: { colorSchemeSelector: 'media' },
     colorSchemes: { light: { palette: palette(tokens.light) }, dark: { palette: palette(tokens.dark) } },

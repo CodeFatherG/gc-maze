@@ -5,8 +5,8 @@ import MazeStep from './components/MazeStep.jsx';
 import CheckStep from './components/CheckStep.jsx';
 import BoxStep from './components/BoxStep.jsx';
 import DownloadStep from './components/DownloadStep.jsx';
-import { useMazeRun } from './run/useMazeRun.js';
-import { PHONE, BAR_HEIGHT } from './components/styles.js';
+import { useMazeRun } from './run/useMazeRun.ts';
+import { PHONE, BAR_HEIGHT } from './components/styles.ts';
 
 export default function App() {
   const [run, request, save, sheetUrl, toggleRoute] = useMazeRun();

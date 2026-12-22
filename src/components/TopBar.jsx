@@ -1,7 +1,7 @@
 // Brand, the step nav (long labels on desktop, short on a phone) and the privacy pill.
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
-import { PHONE, c } from './styles.js';
+import { PHONE, c } from './styles.ts';
 
 const STEPS = [
   ['#step-maze', '1 · Your maze', '1 Maze'],

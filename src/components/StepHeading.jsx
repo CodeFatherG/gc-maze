@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box';
-import { stepHeading } from './styles.js';
+import { stepHeading } from './styles.ts';
 
 /** "<n> <title>" as the step's h2, with the number in a dark disc. */
 export default function StepHeading({ id, n, children, sx }) {

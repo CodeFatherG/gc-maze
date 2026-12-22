@@ -7,7 +7,7 @@ import FixedParts from './FixedParts.jsx';
 import BowPicker from './BowPicker.jsx';
 import PrintNotes, { notesGrid } from './PrintNotes.jsx';
 import StepHeading from './StepHeading.jsx';
-import { PHONE } from './styles.js';
+import { PHONE } from './styles.ts';
 
 export default function BoxStep() {
   const [letter, setLetter] = useState(DEFAULT_BOW);
