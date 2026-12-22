@@ -1,11 +1,11 @@
-# Discovery: Secret Present Box maze generator website
+# Discovery: Gift Card Slide & Seek website
 
-Source material: `Secret_Present_Box/.../05_Website_scope/SPEC.md` (the spec), `README.md`,
-`A1 mini print settings.md`, the reference generator `maze_drawer.py` and the STL test suite README.
+Source material: the reference spec, the box's readme and print settings, the reference generator and the acceptance
+suite's readme.
 
 ## Problem and why it matters
 
-The Secret Present Box is a 3D-printed present that hides a gift card in a drawer. The drawer only comes out
+The gift box is a 3D-printed present that hides a gift card in a drawer. The drawer only comes out
 once the recipient solves a hidden maze by feel. Today a new maze can only be made by someone who can run the
 Python reference generator and install its geometry libraries. As a result each box has one fixed solution and
 can't easily be reused or given again.
@@ -102,4 +102,4 @@ payment, and changes to the physical box, the reference generator or the accepta
 | H3 | Can Advanced values go below Easy or above what any seed can reach? | BR-7, BR-9 | Answered: Easy floor, no ceiling → BR-7 |
 | H4 | What is the minimum release before Christmas? | Slicing | Answered: the full spec (core, solution sheet, fixed parts + bows, options & sharing) |
 | H5 | Who owns the hosting account and the address the site lives at? | Outcome 7 | Open (parked to the release slice) |
-| H6 | Should the `Secret_Present_Box/` source folder be committed to this repo as reference material? | Traceability | Answered: yes, flattened (ask before committing) |
+| H6 | Should the box designer's source folder be committed to this repo as reference material? | Traceability | Answered: no (2026-12-22). It is git-ignored in `reference/`, never named in committed files, and deleted once no longer needed |

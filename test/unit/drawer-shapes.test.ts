@@ -1,4 +1,4 @@
-// Shapes against the reference generator's numbers (SPEC.md §11).
+// Shapes against the reference generator's numbers (reference spec §11).
 import type { ManifoldToplevel } from 'manifold-3d';
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';

@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=22.18"
   },
-  "description": "Secret Present Box maze generator: a static site that turns a seed into an accepted hidden maze.",
+  "description": "Gift Card Slide & Seek: a static site that turns a seed into an accepted hidden maze.",
   "scripts": {
     "build": "node tools/build.ts",
     "test": "npm run typecheck && npm run test:unit && npm run test:e2e",

@@ -1,11 +1,11 @@
-# Secret Present Box maze generator website: delivery slices
+# Gift Card Slide & Seek website: delivery slices
 
 Model: docs/domain/plans/maze-generator-website/ · Glossary: docs/domain/glossary.md · Context map: docs/domain/context-map.md
-Source spec: `Secret_Present_Box/05_Website_scope/SPEC.md` (reference generator, golden mazes, fixed parts, acceptance suite).
+Source: the reference spec (reference generator, golden mazes, fixed parts, acceptance suite).
 
 ## Epic outcome
 
-At the moment only someone who can run the Python reference generator can make a new hidden maze for the Secret Present Box.
+At the moment only someone who can run the Python reference generator can make a new hidden maze for the gift box.
 When this epic is done, any Maker with a 3D printer can open a free website, turn any seed into a maze,
 and get a drawer that is guaranteed to fit the box, plus its solution sheet and the fixed parts. All of it happens on their own device,
 with no contact with any other site. Every slice must be live before Christmas 2026.

@@ -1,4 +1,4 @@
-# Model: Secret Present Box maze generator website
+# Model: Gift Card Slide & Seek website
 
 ## Contexts touched
 

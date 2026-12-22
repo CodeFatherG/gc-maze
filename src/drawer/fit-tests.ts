@@ -1,5 +1,5 @@
 // Drawer Production: the fit tests a drawer must pass before it is released (BR-12). The reference
-// generator's check_logic and check_geometry (maze_drawer.py), in the same order, plus a closed-mesh check
+// generator's check_logic and check_geometry, in the same order, plus a closed-mesh check
 // on the exact bytes the Maker will download.
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import { COLS, ROWS, START, type Cell } from '../maze/maze.ts';
