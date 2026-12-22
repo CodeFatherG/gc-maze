@@ -26,12 +26,12 @@ test('the page only requests its own origin', async ({ page, context, baseURL })
     await expect(generate).toBeEnabled();
   }
   await expect(page.getByTestId('seed-used')).toHaveText('2');
-  // A pick by difficulty too (a Normal pick from 70 takes 70).
+  // A pick by difficulty too (a Normal pick from 70 takes 71).
   await fixRandomStart(page, 70);
   await page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name: 'Normal', exact: true }).click();
   await generate.click();
   await expect(generate).toBeEnabled();
-  await expect(page.getByTestId('seed-used')).toHaveText('70');
+  await expect(page.getByTestId('seed-used')).toHaveText('71');
 
   const origin = new URL(baseURL!).origin; // the config always sets baseURL
   expect(requests.length).toBeGreaterThan(0);

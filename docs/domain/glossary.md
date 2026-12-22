@@ -5,19 +5,20 @@
 | Maker | The gift-giver who uses the site and prints the box | All | | Recipient |
 | Recipient | The person who solves the box by feel. Never uses the site | All | | Maker |
 | Seed | Whole number 0–65535 that fully determines a maze | Maze Design | 11893 | Seed label (its engraving) |
-| Seed entered / Seed used | What the Maker typed vs the seed that actually passed | Maker Session | 42 entered, 70 used | |
+| Seed entered / Seed used | What the Maker typed vs the seed the maze was made from | Maker Session | Hard picked, 76 used | |
 | Position | Drawer place: column (slid sideways 0–4) × row (pulled out 0–14) | Maze Design | (2,0) = Start | Grid cell on the sheet |
 | Start | The closed position, centre column, row 0 | Maze Design | | Exit |
 | Exit | Last-row position whose groove leads out the back. Never the centre column | Maze Design | column 3 | |
-| Route | The unique path from Start to Exit | Maze Design | 58 moves | Solution sheet |
+| Route | The unique path from Start to Exit | Maze Design | 44 moves | Solution sheet |
 | Move | One step: Right, Left, Out (pull) or In (push) | Maze Design | R, L, O, I | Step (6 mm of travel on the sheet) |
 | Push-back | A move that pushes the drawer back in | Maze Design | | |
 | Dead end | A position with one opening, other than Start and Exit | Maze Design | | |
 | Difficulty | Minimum moves and minimum push-backs. Presets Easy 30/0, Normal 45/5, Hard 50/7, or the Maker's own (Custom). Never below Easy, no upper limit | Maze Design | | |
-| First pull | The route starts with a one-step pull from Start. Reveals the seed label. Required for a pick by difficulty unless the Maker unticks it; never checked for a typed seed | Maze Design, Drawer Production | | |
-| Pick by difficulty | Start at a random seed and try each seed once, wrapping from 65535 to 0, until one meets the difficulty | Maze Design | Hard from 70 → 1131 | |
-| No seed fits | A pick by difficulty that no seed can meet | Maze Design | 65 moves | |
-| Accepted maze | A typed seed's maze, or a picked maze that meets the difficulty (and has a first pull if asked) | Maze Design | | Released drawer |
+| First pull | The route starts with a one-step pull from Start. Reveals the seed label. True of every maze | Maze Design, Drawer Production | | |
+| Pick by difficulty | Start at a random seed and go through the seeds, wrapping from 65535 to 0, to the first whose size meets the difficulty | Maze Design | Hard from 70 → 76 | |
+| Size | A maze's number of moves and push-backs. Each seed has one, known before its maze is made | Maze Design | 44/5 | Dimensions of the drawer |
+| No seed fits | A pick by difficulty that no seed can meet: more than 74 moves or 27 push-backs | Maze Design | 75 moves | |
+| Accepted maze | A typed seed's maze, or a picked maze that meets the difficulty | Maze Design | | Released drawer |
 | Drawer | The only printed part that changes between mazes | Drawer Production | | Box shell |
 | Box shell | The fixed top and base the drawer slides in | Drawer Production | | Fixed part (its download) |
 | Seed label | The seed engraved behind the front panel: binary dots, hex or decimal | Drawer Production | `0010 1110 0111 0101`, `2E75h` | Seed |
@@ -26,10 +27,10 @@
 | Solution sheet | The Maker's printable instructions: map, route, loading note, To open, To close | Solution Guide | | Map preview |
 | Map preview | The on-page map. The route is hidden until revealed | Solution Guide | | |
 | Step | 6 mm of drawer travel, as counted on the solution sheet | Solution Guide | "Pull out 3 steps" | Move |
-| Maze request | A typed seed, or a difficulty (with or without a first pull); and a label style | Maker Session | | |
+| Maze request | A typed seed, or a difficulty; and a label style | Maker Session | | |
 | Shared link | Link that restores the seed used and label style without generating (#8) | Maker Session | | |
 | Run | One Generate press through to release or failure | Maker Session | | |
 | Fixed part | Box top, base and ribbons, the same for every maze | Print Kit | | Drawer |
 | Bow option | One of ten bows, A–J. Print only one | Print Kit | J holly (two files) | |
-| Reference generator | The Python generator that is the source of truth | External | `maze_drawer.py` | |
+| Reference generator | The Python generator that is the source of truth for the drawer, box and solution sheet; no longer for mazes | External | `maze_drawer.py` | |
 | Acceptance suite | External tests that check downloaded drawers from their geometry | External | | Fit test |

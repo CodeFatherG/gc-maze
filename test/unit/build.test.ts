@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as esbuild from 'esbuild';
-import { workerOptions } from '../../tools/build.ts';
+import { pageOptions, workerOptions } from '../../tools/build.ts';
 
 test("the built worker loads the site's own copy of the geometry kernel", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'worker-build-'));
@@ -20,4 +20,14 @@ test("the built worker loads the site's own copy of the geometry kernel", async 
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('only the worker carries the code that counts routes', async () => {
+  // Building the route tables takes long enough to freeze the page, so the page must have no way to do it.
+  const bytesOf = async (options: esbuild.BuildOptions) => {
+    const { metafile } = await esbuild.build({ ...options, write: false, metafile: true, logLevel: 'silent' });
+    return Object.values(metafile!.outputs).reduce((n, out) => n + (out.inputs['src/maze/routes.ts']?.bytesInOutput ?? 0), 0);
+  };
+  assert.ok((await bytesOf(workerOptions)) > 0, 'the worker has it');
+  assert.equal(await bytesOf(pageOptions), 0, 'the page does not');
 });

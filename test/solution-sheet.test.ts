@@ -4,10 +4,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { layOutMaze, type Cell } from '../src/maze/maze.ts';
+import type { Cell } from '../src/maze/maze.ts';
 import { labelText } from '../src/drawer/label.ts';
 import { stepLists, loadingNote } from '../src/solution/solution.ts';
 import { sheetLayout, type MazeForSheet, type SheetOp } from '../src/solution/sheet.ts';
+import { referenceMaze } from './support/reference-maze.ts';
 
 type TextOp = Extract<SheetOp, { op: 'text' }>;
 type LineOp = Extract<SheetOp, { op: 'line' }>;
@@ -26,7 +27,7 @@ const dots = (ops: SheetOp[]) => ops.filter((o): o is EllipseOp => o.op === 'ell
 
 function expectSameDrawing(seed: number): void {
   const reference = fixture(`solution/sheet-seed${seed}.json`);
-  const layout = sheetLayout(layOutMaze(seed), labelText(seed));
+  const layout = sheetLayout(referenceMaze(seed), labelText(seed));
   assert.equal(layout.width, reference.width);
   assert.equal(layout.height, reference.height);
   assert.deepEqual(textOps(layout.ops), textOps(reference.ops));
@@ -61,7 +62,7 @@ const parseStep = (line: string) => {
 
 test('every golden maze\'s step lists are merged, inverse and complete', () => {
   for (const golden of fixture('golden-mazes.json')) {
-    const { opening, closing } = stepLists(layOutMaze(golden.seed).route);
+    const { opening, closing } = stepLists(referenceMaze(golden.seed).route);
     assert.equal(opening.at(-1), 'Pull the drawer all the way out', `seed ${golden.seed}`);
     assert.equal(closing.at(-1), 'Closed: drawer is flush with the front', `seed ${golden.seed}`);
     const open = opening.slice(0, -1).map(parseStep);

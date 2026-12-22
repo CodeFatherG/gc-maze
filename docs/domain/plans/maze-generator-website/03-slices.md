@@ -6,7 +6,7 @@ Source spec: `Secret_Present_Box/05_Website_scope/SPEC.md` (reference generator,
 ## Epic outcome
 
 At the moment only someone who can run the Python reference generator can make a new hidden maze for the Secret Present Box.
-When this epic is done, any Maker with a 3D printer can open a free website, turn a seed into a maze identical to the reference,
+When this epic is done, any Maker with a 3D printer can open a free website, turn any seed into a maze,
 and get a drawer that is guaranteed to fit the box, plus its solution sheet and the fixed parts. All of it happens on their own device,
 with no contact with any other site. Every slice must be live before Christmas 2026.
 
@@ -57,7 +57,7 @@ the puzzle I give is fair, solvable and starts with the pull that reveals its nu
 - AC-6 Given a seed that is too easy with search off, When the Maker generates, Then it is rejected with a message that says it is too easy and suggests turning on search or picking another seed.
 - AC-7 Given seed 2 at Normal with search on, When the Maker generates, Then seed 70 is used and the result says "Seed 2 didn't pass, so I used seed 70".
 - AC-8 Given a starting seed with no acceptable seed between it and 65535, When the Maker generates with search on, Then the run ends with a plain-language error and no maze, and search does not wrap around to 0.
-*(Delivered as written; AC-3 to AC-8 were later replaced by S4 (#6, decision 0004): a typed seed is used as is, and picks by difficulty wrap.)*
+*(Delivered as written; AC-3 to AC-8 were later replaced by S4 (#6, decision 0004): a typed seed is used as is, and picks by difficulty wrap. AC-1 and AC-2 were replaced by #28 (decision 0005): the site has its own maze algorithm.)*
 - AC-9 Given a seed below 0, above 65535 or not a whole number, When the Maker generates, Then it is refused and the seed range is explained.
 - AC-10 Given a run is in progress, Then Generate can't be pressed again and progress text is shown.
 - AC-11 Given the site is open, When it is used end to end, Then it makes no requests to any other site.
@@ -104,6 +104,11 @@ so that I can load and test the box without the Recipient seeing the solution.
 **Acceptance criteria:** on the branch (`factory/6-maze-difficulty`): presets and Custom, each side clearing the other, the Easy floor refused under the field, a random start that wraps, no seed fits, a typed seed used as is, the first pull optional, the seed note, and an Easy drawer read back at Easy's thresholds.
 **Out of scope:** the shared link (S6, which now carries the seed used).
 **Relationships:** Blocked by S1. AC-7 needs S2 (a downloadable drawer).
+
+## Every seed makes a maze (#28)
+**Story:** As a Maker, I want every seed to give a maze that starts with a pull, so that no seed is refused and the seed number always shows.
+**Business rules made true:** BR-2, BR-8, BR-9 (decision 0005)
+**Relationships:** Builds on S4. Lands before the shared link (S6), since it changes the maze every seed makes.
 
 ## Slice S5 (#7): Maker chooses how the seed is engraved
 **Story:** As a Maker, I want the seed engraved as binary dots, hex or decimal, so that the clue suits the Recipient.

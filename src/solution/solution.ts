@@ -1,6 +1,6 @@
 // Solution Guide: what the Maker needs to load, close and open the box, derived from the accepted route.
 // Matches the reference generator's solution_sheet() word for word.
-import { COLS, ROWS, type Cell } from '../maze/maze.ts';
+import { COLS, ROWS, type Cell } from '../maze/grid.ts';
 
 type Move = 'Pull out' | 'Push in' | 'Slide right' | 'Slide left';
 

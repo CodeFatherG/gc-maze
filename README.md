@@ -1,9 +1,9 @@
 # gc-maze
 
 A free, static website for the **Secret Present Box**: a 3D-printed present whose drawer opens only
-when the recipient solves a hidden maze by feel. The Maker enters a seed and gets an accepted maze,
-identical to the reference generator's, that starts with the pull that reveals its seed number, and a
-drawer to print that has passed every fit test in the box.
+when the recipient solves a hidden maze by feel. The Maker picks a difficulty or enters a seed, and gets a
+maze that starts with the pull that reveals its seed number, and a drawer to print that has passed every
+fit test in the box. Every seed makes a maze: [how a seed becomes a maze](docs/maze-algorithm.md).
 
 Everything runs in the visitor's browser. The site makes no requests to any other site.
 
@@ -14,7 +14,7 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `site/` | The published site: plain static files. `npm run build` adds `site/build/app.js` and `site/maze-worker.js` (both git-ignored) |
 | `site/index.html` | Page shell: loads the bundle; says the site needs JavaScript when it is off |
 | `src/` | All of the site's own code, in TypeScript, bundled by `tools/build.ts` (esbuild) |
-| `src/maze/` | Maze Design: layout, exit choice, stats, the presets and Easy floor, and the pick by difficulty that wraps (pure, no DOM) |
+| `src/maze/` | Maze Design: the algorithm that turns every seed into a maze (`docs/maze-algorithm.md`), the presets and Easy floor, and the pick by difficulty (pure, no DOM) |
 | `src/drawer/` | Drawer Production: models the drawer and box shell, writes the STL and runs the fit tests (no DOM) |
 | `src/solution/` | Solution Guide: the step lists, the map and the solution sheet |
 | `src/session/`, `src/download/` | Maker Session: reading the seed, plain-language messages, file names; one zip with every file |
@@ -28,10 +28,12 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `tools/render_bow_thumbnails.py` | Redraws `site/fixed_parts/thumbs/` from the bow STLs (numpy, Pillow). Rerun and commit the PNGs when a bow changes |
 | `site/_headers` | Response headers for the static host (Content-Security-Policy: own origin only) |
 | `tsconfig.json`, `src/tsconfig.json`, `src/worker/tsconfig.json` | The strict type checks, sharing `tsconfig.base.json`: the page (all of `src/`) against what a browser page offers, the maze worker and what it imports against what a browser worker offers, and `test/` and `tools/` against Node. Page or worker code that uses a Node-only feature, or worker code that uses a page-only one, fails the check |
-| `test/` | `*.test.ts`: Node tests (golden mazes, headers, static site, type check, unit). `e2e/*.spec.ts`: Playwright browser tests |
-| `test/fixtures/golden-mazes.json` | Golden mazes from the reference generator |
-| `test/fixtures/reference/` | Reference drawers (seeds 70, 11893) and box top from the reference generator |
+| `test/` | `*.test.ts`: Node tests (every seed's maze, headers, static site, type check, unit). `e2e/*.spec.ts`: Playwright browser tests |
+| `test/fixtures/seed-mazes.json` | The maze algorithm's published examples and its fingerprint |
+| `test/fixtures/golden-mazes.json` | Mazes from the reference generator, for the solution sheet's tests |
+| `test/fixtures/reference/` | Reference drawers (seeds 70, 11893), their mazes and the box top from the reference generator |
 | `test/fixtures/fixed-parts.sha256.json` | Fingerprints of the supplied fixed parts and bows |
+| `docs/maze-algorithm.md` | How a seed becomes a maze, in plain words with diagrams |
 | `docs/domain/` | Domain model, glossary, decisions and delivery plan |
 
 ## Run it locally
@@ -54,7 +56,7 @@ The host builds the page, then serves `site/` as plain files (no server code):
 
 ```
 npx playwright install chromium   # once
-npm test                          # type check, unit + golden tests, then build and browser tests
+npm test                          # type check, unit tests, then build and browser tests
 npm run typecheck
 npm run test:unit
 npm run test:e2e

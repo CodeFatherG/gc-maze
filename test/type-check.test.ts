@@ -203,7 +203,7 @@ test('the page must say how the maze is to be picked', () => {
   const head = `import { postRun } from ${from('src/worker/protocol.ts')};\ndeclare const worker: Worker;\n`;
   assertRejected(
     'worker-request-kind',
-    `${head}postRun(worker, { by: 'difficulty', start: 70, difficulty: { minMoves: 45, minPushes: 5 }, firstPull: true });\n`,
+    `${head}postRun(worker, { by: 'difficulty', start: 70, difficulty: { minMoves: 45, minPushes: 5 } });\n`,
     `${head}postRun(worker, { seed: 70 });\n`,
   );
 });
@@ -217,8 +217,8 @@ test('only an accepted maze can be made into a drawer', () => {
     `const outcome = requestMaze({ by: 'seed', seed: 70 });\n`;
   assertRejected(
     'accepted-maze',
-    `${head}if (outcome.kind === 'accepted') makeDrawer(M, outcome.maze, { firstPullRequired: outcome.firstPullRequired });\n`,
-    `${head}makeDrawer(M, outcome.maze, { firstPullRequired: false });\n`,
+    `${head}if (outcome.kind === 'accepted') makeDrawer(M, outcome.maze);\n`,
+    `${head}makeDrawer(M, outcome.maze);\n`,
   );
 });
 

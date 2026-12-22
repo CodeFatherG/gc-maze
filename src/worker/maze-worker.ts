@@ -1,9 +1,8 @@
 // Runs maze requests off the page's main thread so the page stays responsive: the maze, then the drawer
 // and its fit tests, then the files (drawer, solution sheet, and the zip holding both).
-// The messages in and out are described in protocol.ts: a run request in; progress (throttled), the drawer
-// phases, then the outcome out (plain data; file bytes are transferred).
+// The messages in and out are described in protocol.ts: a run request in; the drawer phases, then the outcome out (plain data; file bytes are transferred).
 import type { ManifoldToplevel } from 'manifold-3d';
-import { requestMaze, type MazeAccepted, type MazeOutcome } from '../maze/maze.ts';
+import { prepareMazes, requestMaze, type MazeAccepted, type MazeOutcome } from '../maze/maze.ts';
 import { loadEngine } from '../drawer/engine.ts';
 import { makeDrawer, prepareBox, type DrawerReleased, type FitTestFailed, type PreparedBox } from '../drawer/make-drawer.ts';
 import { zipFiles } from '../download/zip.ts';
@@ -13,12 +12,10 @@ import { sheetLayout } from '../solution/sheet.ts';
 import { sheetPng } from '../solution/paint.ts';
 import { serveRuns, send, type DrawerFile, type FileKind, type MazeAcceptedView, type RunOutcome, type RunPhase } from './protocol.ts';
 
-const PROGRESS_EVERY_MS = 100;
-
-// Warm up as soon as the worker starts: load the kernel and prepare the box, so the first run is quick.
-// A failure here is silent; the next run tries again and reports it then.
+// Warm up as soon as the worker starts, so the first run is quick: load the kernel and prepare the box, and while the
+// kernel downloads, build what mazes are made from. A failure here is silent; the next run tries again and reports it then.
 let ready: Promise<{ M: ManifoldToplevel; box: PreparedBox }> | null = null;
-function warmUp(): Promise<{ M: ManifoldToplevel; box: PreparedBox }> {
+function loadKernel(): Promise<{ M: ManifoldToplevel; box: PreparedBox }> {
   if (!ready) {
     ready = loadEngine().then((M) => ({ M, box: prepareBox(M) }));
     ready.catch(() => {
@@ -27,29 +24,26 @@ function warmUp(): Promise<{ M: ManifoldToplevel; box: PreparedBox }> {
   }
   return ready;
 }
-warmUp();
+void loadKernel();
+try {
+  prepareMazes();
+} catch {
+  // The next run builds them again, and reports it if that fails too.
+}
 
 serveRuns(async (data) => {
-  let last = performance.now();
-  const onTry = (seed: number) => {
-    const now = performance.now();
-    if (now - last >= PROGRESS_EVERY_MS) {
-      last = now;
-      send({ type: 'progress', seed });
-    }
-  };
   // Anything that throws in an async handler never reaches the page's onerror, so every failure in a run
   // is answered here; otherwise the page would wait forever with Generate disabled.
   try {
     const { fault, ...request } = data;
-    const outcome = requestMaze(request, { onTry });
+    const outcome = requestMaze(request);
     if (outcome.kind !== 'accepted') {
       send({ type: 'done', outcome: toPlain(outcome) });
       return;
     }
-    const { M, box } = await warmUp();
+    const { M, box } = await loadKernel();
     const onPhase = (phase: RunPhase) => send({ type: 'phase', phase });
-    const drawer = makeDrawer(M, outcome.maze, { firstPullRequired: outcome.firstPullRequired, onPhase, box, fault });
+    const drawer = makeDrawer(M, outcome.maze, { onPhase, box, fault });
     const { message, transfer } = await released(outcome, drawer);
     send({ type: 'done', outcome: message }, transfer);
   } catch {
@@ -75,7 +69,7 @@ async function released(
   const png: FileBytes = { kind: 'png', name: sheetFileName(seed), bytes: await sheetPng(sheetLayout(outcome.maze, drawer.label)) };
   const zip: FileBytes = { kind: 'zip', name: bundleFileName(seed), bytes: zipFiles([stl, png].map(({ name, bytes }) => ({ name, bytes }))) };
   const files: DrawerFile[] = [zip, stl, png].map((f) => ({ ...f, bytes: f.bytes.buffer }));
-  message.drawer = { released: true, wallsBlocked: drawer.wallsBlocked, firstPullTested: drawer.firstPullTested, files };
+  message.drawer = { released: true, wallsBlocked: drawer.wallsBlocked, files };
   return { message, transfer: files.map((f) => f.bytes) };
 }
 

@@ -1,5 +1,5 @@
-// Custom minimums have a floor (Easy) but no ceiling: a whole number of any size is a demand, never a typing error,
-// and one beyond what any seed reaches ends with "no seed fits".
+// Custom minimums have a floor (Easy) but no ceiling: a whole number of any size is a demand, never a typing error.
+// One beyond the hardest maze (74 moves, 27 push-backs) is refused at once: no seed fits.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkMinimums } from '../../src/session/session.ts';
@@ -11,7 +11,7 @@ test('a whole-number minimum of any size is accepted, and no seed fits it', () =
     assert.equal(check.moves, null, moves);
     assert.equal(check.pushes, null, pushes);
     assert.ok(check.difficulty, `${moves}/${pushes} is a demand`);
-    const o = requestMaze({ by: 'difficulty', start: 0, difficulty: check.difficulty, firstPull: true });
-    assert.equal(o.kind, 'no-seed-fits');
+    const o = requestMaze({ by: 'difficulty', start: 0, difficulty: check.difficulty });
+    assert.deepEqual(o, { kind: 'no-seed-fits', difficulty: check.difficulty });
   }
 });

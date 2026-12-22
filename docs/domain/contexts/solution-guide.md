@@ -34,7 +34,7 @@ Analysis (derives instructions from the route).
 BR-15, BR-16
 
 ## Verification metrics
-- The seed 70 sheet matches the reference: same steps, same map.
+- The sheet made from the reference's seed 70 maze matches the reference's: same steps, same map.
 
 ## In the code
 `src/solution/`: `solution.ts` (step lists, loading note, map walls), `sheet.ts` (the sheet as drawing calls) and `paint.ts`

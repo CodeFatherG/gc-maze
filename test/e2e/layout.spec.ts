@@ -8,7 +8,6 @@ const VIEWPORTS = { desktop: DESKTOP, phone: PHONE };
 
 const STEPS = ['1 Your maze', '2 Check your maze', '3 Box & bow', '4 Download your gift box'];
 const SECTIONS = ['Fixed parts', 'Bow', 'Print notes'];
-const FIRST_PULL_LABEL = 'The first move is a pull';
 
 // Pine & Ribbon tokens from the agreed wireframes (Theme artboard).
 type Mode = 'light' | 'dark';
@@ -91,7 +90,7 @@ async function generate(page: Page, seed: number | string) {
 
 /** Ask for more moves than any seed has, so the run ends with no seed found. */
 async function askTooMuch(page: Page) {
-  await page.getByRole('textbox', { name: 'Moves', exact: true }).fill('65');
+  await page.getByRole('textbox', { name: 'Moves', exact: true }).fill('75');
   await page.getByRole('textbox', { name: 'Push-backs', exact: true }).fill('5');
   await generateButton(page).click();
   await expect(generateButton(page)).toBeEnabled();
@@ -159,7 +158,6 @@ test('each step holds what works today', async ({ page }) => {
   await expect(maze.getByRole('group', { name: 'Difficulty' })).toBeVisible();
   await expect(maze.getByRole('textbox', { name: 'Moves', exact: true })).toBeVisible();
   await expect(maze.getByRole('textbox', { name: 'Push-backs', exact: true })).toBeVisible();
-  await expect(maze.getByLabel(FIRST_PULL_LABEL)).toBeVisible();
   await expect(maze.getByRole('button', { name: 'Generate maze' })).toBeVisible();
 
   const check = step(page, 1);
@@ -188,8 +186,7 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
   await expect(page.getByTestId('bow-files').getByRole('link')).toHaveCount(1);
   await expect(page.getByRole('textbox')).toHaveCount(3);
   for (const name of ['Moves', 'Push-backs', 'Seed']) await expect(page.getByRole('textbox', { name, exact: true })).toHaveCount(1);
-  await expect(page.getByRole('checkbox')).toHaveCount(1);
-  await expect(page.getByRole('checkbox', { name: FIRST_PULL_LABEL })).toHaveCount(1);
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(page.getByRole('radio')).toHaveCount(10);
 });
 
@@ -201,7 +198,7 @@ test('the only controls are the ones that work (phone)', async ({ page }) => {
   await expect(page.getByRole('link')).toHaveCount(4);
   await expect(page.getByRole('navigation', { name: 'Steps' }).getByRole('link')).toHaveCount(4);
   await expect(page.getByRole('textbox')).toHaveCount(3);
-  await expect(page.getByRole('checkbox')).toHaveCount(1);
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(page.getByRole('radio')).toHaveCount(0);
 });
 

@@ -18,7 +18,7 @@ const TYPES: Record<FileKind, string> = { zip: 'application/zip', stl: 'model/st
 /** What the Maker asked for in step 1: a typed seed, a pick by difficulty, or nothing at all. */
 export type MazeChoice =
   | { by: 'seed'; seedText: string }
-  | { by: 'difficulty'; difficulty: Difficulty; firstPull: boolean }
+  | { by: 'difficulty'; difficulty: Difficulty }
   | { by: 'nothing' };
 
 /** A random seed 0..65535 to start a pick by difficulty from. */
@@ -70,8 +70,7 @@ export function useMazeRun(): [
     const w = new Worker('maze-worker.js', { type: 'module' });
     listen(w, {
       message: (data) => {
-        if (data.type === 'progress') dispatch({ type: 'progress', seed: data.seed });
-        else if (data.type === 'phase') dispatch({ type: 'phase', phase: data.phase });
+        if (data.type === 'phase') dispatch({ type: 'phase', phase: data.phase });
         else if (data.type === 'done') finish(data.outcome);
       },
       error: () => {
@@ -92,7 +91,7 @@ export function useMazeRun(): [
     delete document.documentElement.dataset.printSheet;
     let run: RunRequest;
     if (choice.by === 'difficulty') {
-      run = { by: 'difficulty', start: randomStart(), difficulty: choice.difficulty, firstPull: choice.firstPull };
+      run = { by: 'difficulty', start: randomStart(), difficulty: choice.difficulty };
     } else {
       const seed = choice.by === 'seed' ? parseSeed(choice.seedText) : null;
       if (seed === null) {

@@ -4,7 +4,7 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadEngine } from '../../src/drawer/engine.ts';
 import { buildDrawer, buildShell, DIMENSIONS } from '../../src/drawer/drawer.ts';
-import { layOutMaze } from '../../src/maze/maze.ts';
+import { referenceMaze } from '../support/reference-maze.ts';
 
 let M: ManifoldToplevel;
 before(async () => {
@@ -27,9 +27,9 @@ test('a box without its pin is missing only the pin', () => {
   near(pinVolume, Math.PI * (PIN_D / 2) ** 2 * PIN_H, 0.1, 'pin volume');
 });
 
-test('the drawers for seeds 70 and 11893 have the reference volumes, in the box frame', () => {
+test('the reference mazes for seeds 70 and 11893 give drawers with the reference volumes, in the box frame', () => {
   for (const [seed, volume] of [[70, 17106.2], [11893, 17094.1]] as const) {
-    const drawer = buildDrawer(M, layOutMaze(seed));
+    const drawer = buildDrawer(M, referenceMaze(seed));
     near(drawer.volume(), volume, 0.05, `seed ${seed}`);
     const { min, max } = drawer.boundingBox();
     near(min[0], -48.5, 1e-6, 'left');

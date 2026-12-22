@@ -1,20 +1,18 @@
 // Step 1: the maze request. Two ways to ask, and using one clears the other: by difficulty (Easy, Normal or Hard fill in
-// the minimum moves and push-backs, which the Maker may change, never below Easy; and whether the first move must be a
-// pull), which picks a random seed that fits; or by a typed seed, used as it is. On a phone, the Generate bar stays
-// fixed at the bottom and repeats what Generate will use.
+// the minimum moves and push-backs, which the Maker may change, never below Easy), which picks a random seed that fits;
+// or by a typed seed, used as it is. On a phone, the Generate bar stays fixed at the bottom and repeats what Generate
+// will use.
 import { useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import FormLabel from '@mui/material/FormLabel';
 import OutlinedInput from '@mui/material/OutlinedInput';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import Checkbox from '@mui/material/Checkbox';
 import Button from '@mui/material/Button';
 import ToggleButton from '@mui/material/ToggleButton';
 import StepHeading from './StepHeading.tsx';
 import { PHONE, BAR_HEIGHT, c, card, hint, visuallyHidden } from './styles.ts';
 import { ring } from '../theme/theme.ts';
-import { PRESETS, type Preset } from '../maze/maze.ts';
+import { PRESETS, type Preset } from '../maze/difficulty.ts';
 import { checkMinimums, presetOf } from '../session/session.ts';
 import type { MazeChoice } from '../run/useMazeRun.ts';
 
@@ -68,7 +66,6 @@ export default function MazeStep({
   const [seed, setSeed] = useState('');
   const [moves, setMoves] = useState(String(PRESETS.normal.minMoves));
   const [pushes, setPushes] = useState(String(PRESETS.normal.minPushes));
-  const [firstPull, setFirstPull] = useState(true);
   const [errors, setErrors] = useState<{ moves: string | null; pushes: string | null }>({ moves: null, pushes: null });
   const [cleared, setCleared] = useState('');
   const movesRef = useRef<HTMLInputElement>(null);
@@ -118,7 +115,7 @@ export default function MazeStep({
       (check.moves ? movesRef : pushesRef).current?.focus();
       return;
     }
-    onRequest({ by: 'difficulty', difficulty: check.difficulty, firstPull });
+    onRequest({ by: 'difficulty', difficulty: check.difficulty });
   };
 
   return (
@@ -164,29 +161,6 @@ export default function MazeStep({
           <Box component="p" id="difficulty-hint" sx={{ ...hint, m: 0 }}>
             At least this many. Easy's lowest is 30 moves and 0 push-backs. Generate picks a random seed that meets these.
           </Box>
-          <div>
-            <FormControlLabel
-              label="The first move is a pull"
-              control={
-                <Checkbox
-                  id="first-pull"
-                  name="first-pull"
-                  checked={firstPull}
-                  onChange={(e) => { leaveSeed(); setFirstPull(e.target.checked); }}
-                  slotProps={{ input: { 'aria-describedby': 'first-pull-hint' } }}
-                  sx={{ p: 0, color: c('pine.fieldBorder'), '&.Mui-checked': { color: 'primary.main' } }}
-                />
-              }
-              sx={(theme) => ({
-                display: 'flex', m: 0, gap: '0.75rem', minHeight: 44, cursor: 'pointer', borderRadius: '8px',
-                '& .MuiFormControlLabel-label': { fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.45 },
-                '&:has(input:focus-visible)': ring(theme),
-              })}
-            />
-            <Box component="p" id="first-pull-hint" sx={hint}>
-              Untick to allow mazes that start with a slide; the seed number then shows later.
-            </Box>
-          </div>
         </Box>
 
         <Box aria-hidden="true" sx={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'text.secondary',

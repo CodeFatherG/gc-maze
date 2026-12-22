@@ -1,13 +1,14 @@
 // A screen reader can't see the red route, so while the Maker has the solution shown, the steps are also
 // there as text (the same lines as the sheet). Hidden again with the route, so nothing is read out by accident.
 import { test, expect } from '@playwright/test';
-import fs from 'node:fs';
+import { labelText } from '../../src/drawer/label.ts';
+import { layOutMaze } from '../../src/maze/maze.ts';
+import { sheetLayout } from '../../src/solution/sheet.ts';
 
-const reference: { ops: Array<{ op: string; x: number; y: number; text: string }> } = JSON.parse(
-  fs.readFileSync(new URL('../fixtures/solution/sheet-seed70.json', import.meta.url), 'utf8'),
-);
+/** The lines the sheet for seed 70 lists in the column at x. */
 const column = (x: number) =>
-  reference.ops.filter((o) => o.op === 'text' && o.x === x && o.y >= 300).map((o) => o.text.replace(/^\s*\d+\. /, ''));
+  sheetLayout(layOutMaze(70), labelText(70)).ops.flatMap((o) =>
+    o.op === 'text' && o.x === x && o.y >= 300 ? [o.text.replace(/^\s*\d+\. /, '')] : []);
 
 test('showing the solution gives screen readers the steps, hiding it takes them away', async ({ page }) => {
   await page.goto('/');

@@ -23,7 +23,6 @@ import type { MazeAcceptedView } from '../../src/worker/protocol.ts';
 /** Maze Accepted as the page receives it; fields these messages don't read get plain values. */
 const accepted = (fields: Pick<MazeAcceptedView, 'seedUsed'> & Partial<MazeAcceptedView>): MazeAcceptedView => ({
   kind: 'accepted',
-  firstPullRequired: true,
   exitCol: 1,
   moveSequence: '',
   stats: { moves: 0, pushes: 0, turns: 0, deadEnds: 0 },
@@ -50,12 +49,12 @@ test('describeOutcome: an accepted maze has nothing to warn about', () => {
 
 test('describeOutcome: no seed fits, a refused difficulty and invalid seeds', () => {
   assert.deepEqual(
-    describeOutcome({ kind: 'no-seed-fits', difficulty: { minMoves: 65, minPushes: 5 }, firstPull: true }),
-    { alert: 'No seed has at least 65 moves and 5 push-backs with a first pull. Lower the minimums.' },
+    describeOutcome({ kind: 'no-seed-fits', difficulty: { minMoves: 75, minPushes: 5 } }),
+    { alert: 'No seed has at least 75 moves and 5 push-backs. Lower the minimums.' },
   );
   assert.deepEqual(
-    describeOutcome({ kind: 'no-seed-fits', difficulty: { minMoves: 64, minPushes: 13 }, firstPull: false }),
-    { alert: 'No seed has at least 64 moves and 13 push-backs. Lower the minimums.' },
+    describeOutcome({ kind: 'no-seed-fits', difficulty: { minMoves: 30, minPushes: 28 } }),
+    { alert: 'No seed has at least 30 moves and 28 push-backs. Lower the minimums.' },
   );
   assert.deepEqual(
     describeOutcome({ kind: 'invalid-difficulty', difficulty: { minMoves: 29, minPushes: 0 } }),
@@ -113,20 +112,13 @@ test('the fit summary reports the walls that blocked', () => {
   );
 });
 
-test("the fit summary leaves out First pull clear when it wasn't tested", () => {
-  assert.equal(
-    fitSummary(56, { firstPull: false }),
-    "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push",
-  );
-});
-
 test('describeOutcome: a drawer that failed a fit test names the test', () => {
   assert.deepEqual(
     describeOutcome(accepted({ seedUsed: 70, drawer: { released: false, failedTest: 'Walls block' } })),
     { alert: "Seed 70's drawer failed the fit test 'Walls block', so it can't be downloaded. Please try another seed." },
   );
   assert.deepEqual(
-    describeOutcome(accepted({ seedUsed: 70, drawer: { released: true, wallsBlocked: 56, firstPullTested: true, files: [] } })),
+    describeOutcome(accepted({ seedUsed: 70, drawer: { released: true, wallsBlocked: 56, files: [] } })),
     { alert: null },
   );
 });
@@ -137,7 +129,7 @@ test("outcomeTone: a request that can't run is a notice", () => {
 });
 
 test('outcomeTone: no seed found and failed runs are problems', () => {
-  assert.equal(outcomeTone({ kind: 'no-seed-fits', difficulty: { minMoves: 65, minPushes: 5 }, firstPull: true }), 'problem');
+  assert.equal(outcomeTone({ kind: 'no-seed-fits', difficulty: { minMoves: 75, minPushes: 5 } }), 'problem');
   assert.equal(outcomeTone({ kind: 'error' }), 'problem');
   // @ts-expect-error an outcome kind the page doesn't know is treated as a failed run
   assert.equal(outcomeTone({ kind: 'weird' }), 'problem');
@@ -152,5 +144,5 @@ test('outcomeTone: a drawer that failed a fit test is a problem', () => {
     outcomeTone(accepted({ seedUsed: 70, drawer: { released: false, failedTest: 'Walls block' } })),
     'problem',
   );
-  assert.equal(outcomeTone(accepted({ seedUsed: 70, drawer: { released: true, wallsBlocked: 0, firstPullTested: true, files: [] } })), null);
+  assert.equal(outcomeTone(accepted({ seedUsed: 70, drawer: { released: true, wallsBlocked: 0, files: [] } })), null);
 });

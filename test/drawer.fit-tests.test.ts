@@ -9,6 +9,7 @@ import { loadEngine } from '../src/drawer/engine.ts';
 import { buildDrawer, buildShell, type ShellParts } from '../src/drawer/drawer.ts';
 import { toBinaryStl } from '../src/drawer/stl.ts';
 import { runFitTests, FIT_TESTS, type FitTestName, type FitTestParts, type FitTestReport } from '../src/drawer/fit-tests.ts';
+import { referenceMaze } from './support/reference-maze.ts';
 import { colX, rowY, FLOOR, SLOT_TOP, GROOVE_D, PANEL_T, PIN_Y, W } from './support/stl-check.ts';
 
 const NAMES = [
@@ -33,7 +34,7 @@ let stl: Uint8Array;
 
 before(async () => {
   M = await loadEngine();
-  maze = layOutMaze(11893);
+  maze = referenceMaze(11893);
   drawer = buildDrawer(M, maze);
   box = buildShell(M);
   stl = toBinaryStl(M, drawer, maze.seed);
@@ -146,19 +147,17 @@ test('stopping at the first failure names that test', () => {
   assert.equal(result.failedTest, 'Walls block');
 });
 
-test("a drawer whose first pull isn't required passes without First pull clear, and fails it when it is required", () => {
-  // Seed 2's first move is a slide, not a pull: its first step is walled, which only First pull clear objects to.
-  const noPull = layOutMaze(2);
-  const noPullDrawer = buildDrawer(M, noPull);
-  try {
-    const parts = { maze: noPull, drawer: noPullDrawer, shell: box.shell, stl: toBinaryStl(M, noPullDrawer, noPull.seed) };
-    const optional = runFitTests(M, parts, { stopAtFirstFailure: false, firstPullRequired: false });
-    assert.equal(optional.passed, true, JSON.stringify(optional.results));
-    assert.deepEqual(optional.results.map((r) => r.name), NAMES.filter((n) => n !== 'First pull clear'));
-    const required = runFitTests(M, parts, { stopAtFirstFailure: false });
-    assert.equal(required.passed, false);
-    assert.equal(required.failedTest, 'First pull clear');
-  } finally {
-    noPullDrawer.delete();
+test('the shortest, longest and most winding mazes pass every fit test', () => {
+  for (const [seed, moves, pushes] of [[0, 30, 0], [377, 74, 3], [4105, 74, 27], [54784, 71, 11]] as const) {
+    const extreme = layOutMaze(seed);
+    assert.deepEqual([extreme.stats.moves, extreme.stats.pushes], [moves, pushes], `seed ${seed}`);
+    const made = buildDrawer(M, extreme);
+    try {
+      const result = runFitTests(M, { maze: extreme, drawer: made, shell: box.shell, stl: toBinaryStl(M, made, seed) });
+      assert.equal(result.passed, true, `seed ${seed} fails ${result.failedTest}`);
+      assert.equal(result.wallsBlocked, 56, `seed ${seed}`);
+    } finally {
+      made.delete();
+    }
   }
 });
