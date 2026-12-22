@@ -1,23 +1,11 @@
-// The full download: fetches the box parts and the chosen bow, and saves them in one zip with the drawer, the sheet and
-// the print notes for that bow.
+// The full download, as the page drives it: Maker Session puts the zip together (all parts or nothing); this keeps the
+// download's state, drops it when the drawer is withdrawn, and saves the zip.
 import { useLayoutEffect, useRef, useState } from 'react';
-import { PARTS_DIR, type Bow } from '../../domain/print-kit/index.ts';
-import { printNotesText } from '../../domain/print-kit/index.ts';
-import { bundleFileName, PRINT_NOTES_FILE } from '../../domain/maker-session/index.ts';
-import { partFiles } from '../../domain/maker-session/index.ts';
-import { saveFile } from '../../infrastructure/maker-session/index.ts';
-import { zipFiles, type ZipEntry } from '../../infrastructure/maker-session/index.ts';
+import type { Bow } from '../../domain/print-kit/index.ts';
+import { assembleGiftBox } from '../../application/maker-session/index.ts';
+import { fetchFile, saveFile, type ZipEntry } from '../../infrastructure/maker-session/index.ts';
 
 export type GiftBoxState = 'idle' | 'loading' | 'failed';
-
-/** One of the site's own part files; throws when the site can't give it. */
-async function fetchPart(name: string, signal: AbortSignal): Promise<ZipEntry> {
-  const response = await fetch(PARTS_DIR + name, { signal });
-  // Some hosts answer for a missing file with a page of the site and status 200.
-  const isPage = response.headers.get('Content-Type')?.includes('text/html');
-  if (!response.ok || isPage) throw new Error(`${name} could not be loaded`);
-  return { name, bytes: new Uint8Array(await response.arrayBuffer()) };
-}
 
 /**
  * [state, download()]. `files` gives the latest released drawer and sheet; `seed` is the seed they were made from. A
@@ -52,12 +40,11 @@ export function useGiftBox(
     fetching.current = controller;
     const { signal } = controller;
     const own = files();
-    const notes: ZipEntry = { name: PRINT_NOTES_FILE, bytes: new TextEncoder().encode(printNotesText(bow)) };
     setState('loading');
     try {
-      const parts = await Promise.all(partFiles(bow).map((name) => fetchPart(name, signal)));
+      const box = await assembleGiftBox({ seed, bow, own, fetchFile, signal });
       if (signal.aborted) return;
-      saveFile(bundleFileName(seed), zipFiles([...own, ...parts, notes]), 'application/zip');
+      saveFile(box.name, box.bytes, 'application/zip');
       setState('idle');
     } catch {
       if (signal.aborted) return;

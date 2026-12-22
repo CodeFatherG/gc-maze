@@ -1,17 +1,13 @@
-// One run at a time, for a maze request or to engrave the maze shown in another style, handed to the worker
-// (src/worker/maze-worker.ts, served as maze-worker.js): the maze, then the drawer and its fit tests. The drawer's files can
-// be saved only when every fit test passed, and only for the latest run.
+// One run at a time, for a maze request or to engrave the maze shown in another style, handed to the maze worker
+// (src/infrastructure/maker-session/worker/maze-worker.ts, served as maze-worker.js): the maze, then the drawer and its
+// fit tests, then the sheet. The files can be saved only when every fit test passed, and only for the latest run.
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { noSeedFits } from '../../domain/maker-session/index.ts';
-import { saveFile } from '../../infrastructure/maker-session/index.ts';
-import type { ZipEntry } from '../../infrastructure/maker-session/index.ts';
-import { parseSeed } from '../../domain/maker-session/index.ts';
-import { postRun, listen } from '../../infrastructure/maker-session/index.ts';
-import type { FileKind, RunOutcome } from '../../domain/maker-session/index.ts';
-import type { LabelStyle } from '../../domain/maker-session/index.ts';
-import type { Difficulty, MazeRequest } from '../../domain/maker-session/index.ts';
-import { initialRun, runReducer, type RunAction, type RunState } from '../../domain/maker-session/index.ts';
+import {
+  initialRun, runReducer, type FileKind, type LabelStyle, type MazeRequest, type RunAction, type RunOutcome, type RunState,
+} from '../../domain/maker-session/index.ts';
+import { chooseRun, type MazeChoice } from '../../application/maker-session/index.ts';
+import { listen, postRun, saveFile, type ZipEntry } from '../../infrastructure/maker-session/index.ts';
 
 /** A file the Maker can save from the latest released drawer. */
 interface SavedFile {
@@ -21,11 +17,6 @@ interface SavedFile {
 
 const TYPES: Record<FileKind, string> = { stl: 'model/stl', png: 'image/png' };
 
-/** What the Maker asked for in step 1: a typed seed, a pick by difficulty, or nothing at all. */
-export type MazeChoice =
-  | { by: 'seed'; seedText: string }
-  | { by: 'difficulty'; difficulty: Difficulty }
-  | { by: 'nothing' };
 
 /** A random seed 0..65535 to start a pick by difficulty from. */
 const randomStart = (): number => crypto.getRandomValues(new Uint16Array(1))[0];
@@ -124,16 +115,9 @@ export function useMazeRun(): [
 
   const request = (choice: MazeChoice, labelStyle: LabelStyle) => {
     if (running.current) return;
-    if (choice.by === 'difficulty') {
-      const none = noSeedFits(choice.difficulty);
-      if (none) return withdraw({ type: 'refused', outcome: none });
-      start({ by: 'difficulty', start: randomStart(), difficulty: choice.difficulty }, labelStyle, { type: 'start' });
-      return;
-    }
-    if (choice.by === 'nothing') return withdraw({ type: 'nothing-chosen' });
-    const seed = parseSeed(choice.seedText);
-    if (seed === null) return withdraw({ type: 'invalid', seedEntered: choice.seedText });
-    start({ by: 'seed', seed }, labelStyle, { type: 'start' });
+    const chosen = chooseRun(choice, randomStart);
+    if (chosen.kind === 'refused') return withdraw(chosen.action);
+    start(chosen.request, labelStyle, { type: 'start' });
   };
 
   /** A seed always makes the same maze, so asking for the seed shown again changes only the engraving. */

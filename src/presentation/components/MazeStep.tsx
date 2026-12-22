@@ -16,7 +16,7 @@ import { PHONE, BAR_HEIGHT, TONES, c, card, hint, label, message, visuallyHidden
 import { PRESETS, type Meaning, type Preset } from '../../domain/maker-session/index.ts';
 import { UNUSABLE_LINK, type OpenedLink } from '../../domain/maker-session/index.ts';
 import { checkNumbers, presetOf, rangeText } from '../../domain/maker-session/index.ts';
-import type { MazeChoice } from '../hooks/useMazeRun.ts';
+import type { MazeChoice } from '../../application/maker-session/index.ts';
 
 const PRESET_NAMES: Record<Preset, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const MEANING_NAMES: Record<Meaning, string> = { close: 'Close to', 'at-least': 'At least' };

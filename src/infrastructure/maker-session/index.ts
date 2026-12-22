@@ -3,3 +3,4 @@
 export * from './worker/protocol.ts';
 export { zipFiles, type ZipEntry } from './zip.ts';
 export { saveFile } from './save-file.ts';
+export { fetchFile } from './parts.ts';
