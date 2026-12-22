@@ -9,7 +9,7 @@ import {
   bundleFileName,
   sheetFileName,
   fitSummary,
-} from '../../site/session/session.js';
+} from '../../src/session/session.ts';
 
 test('parseSeed accepts plain whole numbers 0..65535', () => {
   for (const [text, n] of [['70', 70], [' 70 ', 70], ['007', 7], ['0', 0], ['65535', 65535], ['\t11893\n', 11893], ['00000000070', 70], ['0'.repeat(40) + '65535', 65535], ['000', 0]]) {

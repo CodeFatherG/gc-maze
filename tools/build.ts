@@ -31,7 +31,7 @@ const siteKernel: esbuild.Plugin = {
 
 export const workerOptions: esbuild.BuildOptions = {
   ...shared,
-  entryPoints: ['src/worker/maze-worker.js'],
+  entryPoints: ['src/worker/maze-worker.ts'],
   outfile: 'site/maze-worker.js',
   plugins: [siteKernel],
 };

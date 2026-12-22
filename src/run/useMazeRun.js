@@ -2,7 +2,7 @@
 // fit tests. The drawer's files can be saved only when every fit test passed, and only for the latest run.
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { parseSeed } from '../../site/session/session.js';
+import { parseSeed } from '../session/session.ts';
 import { initialRun, runReducer } from './run-state.js';
 
 const TYPES = { zip: 'application/zip', stl: 'model/stl', png: 'image/png' };

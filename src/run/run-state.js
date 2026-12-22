@@ -1,5 +1,5 @@
 // What step 2 shows during and after a maze run. Pure: the worker and React live in useMazeRun.js.
-import { describeOutcome, outcomeTone, fitSummary } from '../../site/session/session.js';
+import { describeOutcome, outcomeTone, fitSummary } from '../session/session.ts';
 
 export const BUILDING = 'Building maze…';
 const PHASES = { modelling: 'Modelling drawer…', testing: 'Testing fit…' };
