@@ -41,6 +41,14 @@ export const stepHeading = {
   lineHeight: 1.45,
 };
 
+/** An outlined button. */
+export const outlined = {
+  minHeight: 48, px: '1.25rem', border: '2px solid', borderColor: 'primary.main', borderRadius: '12px',
+  fontWeight: 700, lineHeight: 1.45, transition: 'none',
+  '&:hover': { borderColor: 'primary.dark' },
+  '&.Mui-disabled': { opacity: 0.6, borderColor: 'primary.main' },
+};
+
 /** A message to the Maker, in an MUI Alert; its colours are its tone's. */
 export const message = {
   m: 0, border: '1px solid transparent', borderRadius: '10px', p: '0.75rem 0.875rem', fontSize: '0.9375rem',

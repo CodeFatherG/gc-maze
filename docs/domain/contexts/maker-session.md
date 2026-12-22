@@ -30,7 +30,7 @@ Gateway (between the Maker and the core).
 | Maze request | A typed seed, or a difficulty (preset or Custom, close to or at least); and a label style. With neither, Generate asks for one |
 | Range | The moves and push-backs the maze will have, shown before Generate. When no maze fits, what to ask for instead |
 | Seed used | The typed seed, or the seed a pick by difficulty settled on. The Maker notes it to make the maze again |
-| Shared link | The page address of the last maze made: its seed used and label style. Opening it restores both without generating. A good seed is always accepted (an unknown style becomes binary dots); a bad one gets a notice and the defaults |
+| Shared link | The page address of the last maze made: its seed used and label style. Opening it restores both without generating. A good seed is always accepted (an unknown style becomes binary dots); a bad one gets a notice and the defaults. While a maze is shown, the Maker can send its link in one action: the share menu on a phone or tablet that has one, copied otherwise |
 | Full download | One zip with everything for the present: the released drawer, the solution sheet, the box parts and the chosen bow |
 | Run | One press of Generate through to release or failure. Only one run at a time |
 
@@ -43,7 +43,7 @@ BR-10, BR-17, BR-18, BR-24, BR-25, BR-26
 - On a phone, pressing Generate brings Check your maze on screen at once, so the Maker sees the progress, then the result or the message.
 
 ## In the code
-`src/session/session.ts` (reading the seed, messages, file names), `src/session/link.ts` (the shared link), `src/download/` (the full download: what it holds, fetching the parts, the zip), the page in `src/` and the maze
+`src/session/session.ts` (reading the seed, messages, file names), `src/session/link.ts` (the shared link), `src/components/ShareLink.tsx` (sending it), `src/download/` (the full download: what it holds, fetching the parts, the zip), the page in `src/` and the maze
 worker (`src/worker/`). The page and the worker exchange only the typed messages in `src/worker/protocol.ts`: a `RunRequest`
 in, `WorkerMessage`s out, ending with a `RunOutcome`. Maker Session's view of each event:
 
