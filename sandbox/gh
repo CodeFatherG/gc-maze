@@ -1,0 +1,8 @@
+#!/bin/sh
+# Reuses git's token so there is one GitHub credential to manage. It is set only
+# for gh itself, so other programs in the container don't see it.
+if [ -z "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]; then
+  token=$(echo host=github.com | git-credential-mcp-github get | sed -n 's/^password=//p')
+  [ -z "$token" ] || export GH_TOKEN="$token"
+fi
+exec /usr/bin/gh "$@"

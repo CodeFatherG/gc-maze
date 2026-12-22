@@ -85,5 +85,8 @@ The container is removed on exit, so check what survives before you change setti
 | The rest of `~/.claude` (login, history), `~/.cache`, `~/.npm`, `~/.config` | Yes, per-project volumes | Yes |
 | `~/.gitconfig`, other home files, installed packages | No | Yes, until restart |
 
+`git` and `gh` both sign in with the token from your host's `github` MCP server, so there is no
+`gh auth login` step. What `gh` can do depends on that token's permissions.
+
 Put git settings in the repo (`git config --local`) or in `sandbox/Dockerfile` (`git config --system`),
 not `git config --global`.

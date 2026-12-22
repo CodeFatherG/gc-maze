@@ -34,6 +34,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && ln -s /usr/bin/fdfind /usr/local/bin/fd \
     && rm -rf /var/lib/apt/lists/*
 
+# GitHub CLI from GitHub's own apt repository: Debian's package is years behind.
+RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+         -o /usr/share/keyrings/githubcli-archive-keyring.gpg \
+    && chmod 644 /usr/share/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+         > /etc/apt/sources.list.d/github-cli.list \
+    && apt-get update && apt-get install -y --no-install-recommends gh \
+    && rm -rf /var/lib/apt/lists/*
+
 # System libraries headless Chromium needs for the site's Playwright browser
 # tests (the browser binary itself is downloaded per user into ~/.cache by
 # `npx playwright install chromium`). Keep the version in step with
@@ -78,7 +87,7 @@ RUN corepack enable \
 # a different uid on some hosts. SSH remotes are rewritten because no keys are mounted.
 # commit.cleanup=scissors keeps '#<ticket> - ' commit subjects (commit skill) from
 # being stripped as comments when a message is written in an editor.
-COPY --chmod=755 git-credential-mcp-github /usr/local/bin/
+COPY --chmod=755 git-credential-mcp-github gh /usr/local/bin/
 RUN git config --system --add safe.directory '*' \
     && git config --system init.defaultBranch main \
     && git config --system commit.cleanup scissors \
