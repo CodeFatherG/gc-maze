@@ -35,7 +35,7 @@ export function isAllowedDifficulty({ moves, pushes }: Size): boolean {
   return Number.isInteger(moves) && Number.isInteger(pushes) && moves >= EASY.moves && pushes >= EASY.pushes;
 }
 
-/** Whether a maze of this size is what was asked for. */
+/** Whether a maze of this size is what was asked for. No maze has under 30 moves, so close to 30 never gives fewer. */
 export function fits(size: Size, { moves, pushes, meaning }: Difficulty): boolean {
   if (meaning === 'at-least') return size.moves >= moves && size.pushes >= pushes;
   return Math.abs(size.moves - moves) <= CLOSE_MOVES && Math.abs(size.pushes - pushes) <= CLOSE_PUSH_BACKS;

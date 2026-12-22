@@ -19,7 +19,7 @@
 | First pull | The route starts with a one-step pull from Start. Reveals the seed label. True of every maze | Maze Design, Drawer Production | | |
 | Pick by difficulty | Start at a random seed and go through the seeds, wrapping from 65535 to 0, to the first whose size fits the difficulty | Maze Design | Close to Hard from 70 → 74 | |
 | Size | A maze's number of moves and push-backs. Each seed has one, known before its maze is made | Maze Design | 44/5 | Dimensions of the drawer |
-| No seed fits | A pick by difficulty that no seed can meet: more than 74 moves or 27 push-backs | Maze Design | 75 moves | |
+| No seed fits | A difficulty no maze fits. The page refuses it and suggests numbers that work | Maze Design | Close to 30/12 → try 30/7 | |
 | Accepted maze | A typed seed's maze, or a picked maze that fits the difficulty | Maze Design | | Released drawer |
 | Drawer | The only printed part that changes between mazes | Drawer Production | | Box shell |
 | Box shell | The fixed top and base the drawer slides in | Drawer Production | | Fixed part (its download) |
