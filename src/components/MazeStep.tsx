@@ -1,7 +1,7 @@
 // Step 1: the maze request. Two ways to ask, and using one clears the other: by difficulty (Easy, Normal or Hard fill in
 // the moves and push-backs, which the Maker may change, never below Easy), which picks a random seed that fits; or by a
-// typed seed, used as it is. Whether the maze is close to the numbers or has at least that many is a setting of its own,
-// and so is how the seed is engraved. Opened from a link, the step starts with that maze's seed and label style.
+// typed seed, used as it is. Whether the maze is close to the numbers or has at least that many is a setting of its own.
+// Opened from a link, the step starts with that maze's seed. How the seed is engraved is chosen in step 2.
 // On a phone, the Generate bar stays fixed at the bottom and repeats what Generate will use.
 import { useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import Alert from '@mui/material/Alert';
@@ -10,11 +10,9 @@ import Card from '@mui/material/Card';
 import FormLabel from '@mui/material/FormLabel';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Button from '@mui/material/Button';
-import ToggleButton from '@mui/material/ToggleButton';
+import Choice from './Choice.tsx';
 import StepHeading from './StepHeading.tsx';
-import { PHONE, BAR_HEIGHT, TONES, c, card, hint, message, visuallyHidden } from './styles.ts';
-import { ring } from '../theme/theme.ts';
-import { DEFAULT_LABEL_STYLE, LABEL_STYLES, LABEL_STYLE_NAMES, type LabelStyle } from '../drawer/label.ts';
+import { PHONE, BAR_HEIGHT, TONES, c, card, hint, label, message, visuallyHidden } from './styles.ts';
 import { PRESETS, type Meaning, type Preset } from '../maze/difficulty.ts';
 import { UNUSABLE_LINK, type OpenedLink } from '../session/link.ts';
 import { checkNumbers, presetOf, rangeText } from '../session/session.ts';
@@ -22,11 +20,6 @@ import type { MazeChoice } from '../run/useMazeRun.ts';
 
 const PRESET_NAMES: Record<Preset, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const MEANING_NAMES: Record<Meaning, string> = { close: 'Close to', 'at-least': 'At least' };
-
-const label = {
-  display: 'block', fontSize: '0.8125rem', fontWeight: 600, lineHeight: 1.45, mb: '0.5rem',
-  color: 'text.primary', '&.Mui-focused': { color: 'text.primary' },
-};
 
 const field = {
   fontSize: '1.25rem', fontWeight: 600, borderRadius: '8px', bgcolor: 'background.paper',
@@ -38,29 +31,6 @@ const field = {
 };
 
 const fieldError = { m: '0.375rem 0 0', fontSize: '0.8125rem', lineHeight: 1.45, fontWeight: 600, color: c('problem.text') };
-
-/** One button of a choice, filled in when chosen. */
-function Choice({ value, chosen, onChoose, children }: {
-  value: string; chosen: boolean; onChoose: () => void; children: ReactNode;
-}): ReactNode {
-  return (
-    <ToggleButton
-      value={value}
-      selected={chosen}
-      onChange={onChoose}
-      sx={(theme) => ({
-        flex: '1 1 0', minHeight: 44, borderRadius: '10px', textTransform: 'none', fontSize: '0.9375rem',
-        fontWeight: 700, lineHeight: 1.45, color: 'text.primary', bgcolor: 'background.paper',
-        border: '1px solid', borderColor: c('pine.fieldBorder'),
-        '&:hover': { bgcolor: c('pine.sunken') },
-        '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'primary.main', color: 'primary.contrastText', borderColor: 'primary.main' },
-        '&.Mui-focusVisible': ring(theme),
-      })}
-    >
-      {children}
-    </ToggleButton>
-  );
-}
 
 /** One number: a label, a numeric field, and the refusal under it when there is one. */
 function NumberField({ id, name, value, error, inputRef, onChange }: {
@@ -90,13 +60,12 @@ function NumberField({ id, name, value, error, inputRef, onChange }: {
 
 export default function MazeStep({
   link, running, onRequest,
-}: { link: OpenedLink; running: boolean; onRequest: (choice: MazeChoice, labelStyle: LabelStyle) => void }) {
+}: { link: OpenedLink; running: boolean; onRequest: (choice: MazeChoice) => void }) {
   const linked = link.kind === 'maze' ? link : null;
   const [seed, setSeed] = useState(linked ? String(linked.seed) : '');
   const [moves, setMoves] = useState(linked ? '' : String(PRESETS.normal.moves));
   const [pushes, setPushes] = useState(linked ? '' : String(PRESETS.normal.pushes));
   const [meaning, setMeaning] = useState<Meaning>('close');
-  const [labelStyle, setLabelStyle] = useState<LabelStyle>(linked?.labelStyle ?? DEFAULT_LABEL_STYLE);
   const [badLink, setBadLink] = useState(link.kind === 'unusable');
   const [errors, setErrors] = useState<{ moves: string | null; pushes: string | null }>({ moves: null, pushes: null });
   const [cleared, setCleared] = useState('');
@@ -141,15 +110,15 @@ export default function MazeStep({
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBadLink(false); // the Maker has moved on from the link, even if this press is refused
-    if (seed.trim()) return onRequest({ by: 'seed', seedText: seed }, labelStyle);
-    if (!difficultySet) return onRequest({ by: 'nothing' }, labelStyle);
+    if (seed.trim()) return onRequest({ by: 'seed', seedText: seed });
+    if (!difficultySet) return onRequest({ by: 'nothing' });
     const check = checkNumbers(moves, pushes);
     setErrors({ moves: check.moves, pushes: check.pushes });
     if (!check.size) {
       (check.moves ? movesRef : pushesRef).current?.focus();
       return;
     }
-    onRequest({ by: 'difficulty', difficulty: { ...check.size, meaning } }, labelStyle);
+    onRequest({ by: 'difficulty', difficulty: { ...check.size, meaning } });
   };
 
   return (
@@ -217,21 +186,6 @@ export default function MazeStep({
           />
           <Box component="p" id="seed-hint" sx={hint}>
             Any whole number from 0 to 65535. The same seed always gives the same maze, with no difficulty check.
-          </Box>
-        </div>
-
-        <div role="group" aria-labelledby="label-style-label" aria-describedby="label-style-hint">
-          <Box component="span" id="label-style-label" sx={label}>Seed label</Box>
-          {/* Widths follow the names, so "Binary dots" stays on one line. */}
-          <Box sx={{ display: 'flex', gap: '0.5rem', '& > button': { flex: '1 1 auto' } }}>
-            {LABEL_STYLES.map((name) => (
-              <Choice key={name} value={name} chosen={labelStyle === name} onChoose={() => setLabelStyle(name)}>
-                {LABEL_STYLE_NAMES[name]}
-              </Choice>
-            ))}
-          </Box>
-          <Box component="p" id="label-style-hint" sx={hint}>
-            Engraved behind the front panel. It shows after the first pull.
           </Box>
         </div>
 

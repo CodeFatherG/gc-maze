@@ -15,7 +15,7 @@ const opensShareMenu = (): boolean =>
 const isNotAFailure = (error: unknown): boolean =>
   error instanceof DOMException && (error.name === 'AbortError' || error.name === 'InvalidStateError');
 
-/** Shown only with a maze, so each run starts it afresh and an earlier maze's "Link copied." never stays. */
+/** Shown only with a maze, and keyed by its link, so an earlier link's "Link copied." never stays. */
 export default function ShareLink({ seed, labelStyle }: { seed: number; labelStyle: LabelStyle }) {
   const [outcome, setOutcome] = useState<'copied' | 'not-copied' | null>(null);
   // Built from the maze, not read from the address: that may hold a step, or the browser may have refused to change it.
