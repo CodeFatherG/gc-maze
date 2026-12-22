@@ -35,7 +35,7 @@ sequenceDiagram
   DP-->>MS: Drawer Released (56 walls block, all tests passed)
   MD-->>SG: Maze Accepted
   SG-->>MS: Solution Sheet Ready
-  MS-->>Maker: Results: seed used 72 (note it to make the maze again), stats, tests, map, downloads
+  MS-->>Maker: Results: seed used 72 (save the link or note the seed to make the maze again), stats, tests, map, downloads
 ```
 
 ### Unhappy paths
@@ -62,9 +62,9 @@ sequenceDiagram
   actor Maker
   participant MS as Maker Session
   Maker->>MS: Generate (seed used, label)
-  MS-->>Maker: Link updated
+  MS-->>Maker: Link updated (?seed=72&label=binary)
   Maker->>MS: Open shared link
-  MS-->>Maker: Request restored (nothing generated until Generate)
+  MS-->>Maker: Seed and label style restored (nothing generated until Generate)
 ```
 
 ## Core model (Phase 4)

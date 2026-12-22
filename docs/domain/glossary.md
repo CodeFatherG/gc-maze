@@ -30,7 +30,7 @@
 | Map preview | The on-page map. The route is hidden until revealed | Solution Guide | | |
 | Step | 6 mm of drawer travel, as counted on the solution sheet | Solution Guide | "Pull out 3 steps" | Move |
 | Maze request | A typed seed, or a difficulty; and a label style | Maker Session | | |
-| Shared link | Link that restores the seed used and label style without generating (#8) | Maker Session | | |
+| Shared link | The page address after a maze is made. It holds the seed used and label style, and opening it restores them without generating | Maker Session | `?seed=70&label=hex` | |
 | Run | One Generate press through to release or failure | Maker Session | | |
 | Fixed part | Box top, base and ribbons, the same for every maze | Print Kit | | Drawer |
 | Bow option | One of ten bows, A–J. Print only one | Print Kit | J holly (two files) | |

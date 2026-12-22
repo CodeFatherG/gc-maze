@@ -14,7 +14,7 @@ export type OutcomeTone = 'problem' | 'notice' | null;
 
 export const INVALID_SEED_MESSAGE = `Seed must be a whole number from 0 to ${MAX_SEED}.`;
 export const NOTHING_CHOSEN = 'Choose a difficulty or enter a seed.';
-export const SEED_NOTE = 'Note your seed to make this maze again.';
+export const SEED_NOTE = "To make this maze again, save this page's link or note your seed.";
 export const MOVES_TOO_FEW = `Moves can't be below ${EASY.moves}, Easy's lowest.`;
 export const PUSHES_TOO_FEW = `Push-backs can't be below ${EASY.pushes}, Easy's lowest.`;
 export const MOVES_NOT_WHOLE = `Moves must be a whole number, ${EASY.moves} or more.`;

@@ -440,6 +440,11 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
     await generate(page, 70);
     await expect(page.getByTestId('seed-note')).toBeVisible();
   },
+  'unusable link': async (page) => {
+    await page.goto('/?seed=abc');
+    await page.evaluate(installHelpers); // a new page load
+    await expect(page.getByRole('alert')).toBeVisible();
+  },
   refused: async (page) => {
     await generate(page, 'abc');
     await expect(page.getByRole('alert')).toBeVisible();

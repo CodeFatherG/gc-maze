@@ -41,6 +41,16 @@ export const stepHeading = {
   lineHeight: 1.45,
 };
 
+/** A message to the Maker, in an MUI Alert; its colours are its tone's. */
+export const message = {
+  m: 0, border: '1px solid transparent', borderRadius: '10px', p: '0.75rem 0.875rem', fontSize: '0.9375rem',
+  lineHeight: 1.45, display: 'block', '& .MuiAlert-message': { p: 0, overflow: 'visible' },
+};
+export const TONES: Record<'notice' | 'problem', SxObject> = {
+  notice: { bgcolor: c('notice.bg'), color: c('notice.text'), borderColor: c('notice.border') },
+  problem: { bgcolor: c('problem.bg'), color: c('problem.text'), borderColor: c('problem.border') },
+};
+
 export const visuallyHidden = {
   position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap',
 };

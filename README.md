@@ -17,10 +17,10 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `src/maze/` | Maze Design: the algorithm that turns every seed into a maze (`docs/maze-algorithm.md`), the presets and Easy floor, the range a difficulty gives, and the pick by difficulty (pure, no DOM) |
 | `src/drawer/` | Drawer Production: models the drawer and box shell, writes the STL and runs the fit tests (no DOM) |
 | `src/solution/` | Solution Guide: the step lists, the map and the solution sheet |
-| `src/session/`, `src/download/` | Maker Session: reading the seed, plain-language messages, file names; one zip with every file |
+| `src/session/`, `src/download/` | Maker Session: reading the seed, plain-language messages, file names, the shared link; one zip with every file |
 | `src/print-kit/` | Print Kit: the bow catalogue |
 | `src/worker/` | The maze worker (served as `site/maze-worker.js`) and the typed messages between it and the page |
-| `src/run/` | One maze run at a time: run state (pure) and the worker hook |
+| `src/run/` | One maze run at a time: run state (pure) and the worker hook; keeps the page address a link to the last maze made |
 | `src/theme/` | Pine & Ribbon colours, light and dark (`tokens.ts`, the one place they are defined), and the MUI theme |
 | `src/components/`, `src/App.tsx`, `src/main.tsx` | The page in React and Material UI (MUI) |
 | `site/vendor/manifold/` | The geometry kernel, manifold-3d 4.0.0 (Apache-2.0, see its `LICENSE`), served from the site itself |
