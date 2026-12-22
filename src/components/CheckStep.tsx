@@ -7,23 +7,12 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import StepHeading from './StepHeading.tsx';
 import MazeMap from './MazeMap.tsx';
-import { PHONE, c, card, hint, visuallyHidden } from './styles.ts';
+import { PHONE, TONES, c, card, hint, message, visuallyHidden } from './styles.ts';
 import { stepLists } from '../solution/solution.ts';
 import type { Cell, MazeStats } from '../maze/maze.ts';
 import type { FileKind } from '../worker/protocol.ts';
 import type { RunState } from '../run/run-state.ts';
 import { SEED_NOTE } from '../session/session.ts';
-import type { SxObject } from './styles.ts';
-
-const TONES: Record<'notice' | 'problem', SxObject> = {
-  notice: { bgcolor: c('notice.bg'), color: c('notice.text'), borderColor: c('notice.border') },
-  problem: { bgcolor: c('problem.bg'), color: c('problem.text'), borderColor: c('problem.border') },
-};
-
-const message = {
-  m: 0, border: '1px solid transparent', borderRadius: '10px', p: '0.75rem 0.875rem', fontSize: '0.9375rem',
-  lineHeight: 1.45,
-};
 
 const label = { m: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'text.secondary', lineHeight: 1.45 };
 
@@ -95,8 +84,7 @@ export default function CheckStep({
         icon={false}
         hidden={!alert}
         data-tone={alert?.tone}
-        sx={{ ...message, display: 'block', ...(alert?.tone ? TONES[alert.tone] : {}),
-          '& .MuiAlert-message': { p: 0, overflow: 'visible' } }}
+        sx={{ ...message, ...(alert?.tone ? TONES[alert.tone] : {}) }}
       >
         {alert?.text ?? ''}
       </Alert>

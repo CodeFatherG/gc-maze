@@ -1,9 +1,10 @@
 // Step 1: the maze request. Two ways to ask, and using one clears the other: by difficulty (Easy, Normal or Hard fill in
 // the moves and push-backs, which the Maker may change, never below Easy), which picks a random seed that fits; or by a
 // typed seed, used as it is. Whether the maze is close to the numbers or has at least that many is a setting of its own,
-// and so is how the seed is engraved.
+// and so is how the seed is engraved. Opened from a link, the step starts with that maze's seed and label style.
 // On a phone, the Generate bar stays fixed at the bottom and repeats what Generate will use.
 import { useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import FormLabel from '@mui/material/FormLabel';
@@ -11,10 +12,11 @@ import OutlinedInput from '@mui/material/OutlinedInput';
 import Button from '@mui/material/Button';
 import ToggleButton from '@mui/material/ToggleButton';
 import StepHeading from './StepHeading.tsx';
-import { PHONE, BAR_HEIGHT, c, card, hint, visuallyHidden } from './styles.ts';
+import { PHONE, BAR_HEIGHT, TONES, c, card, hint, message, visuallyHidden } from './styles.ts';
 import { ring } from '../theme/theme.ts';
 import { DEFAULT_LABEL_STYLE, LABEL_STYLES, type LabelStyle } from '../drawer/label.ts';
 import { PRESETS, type Meaning, type Preset } from '../maze/difficulty.ts';
+import { UNUSABLE_LINK, type OpenedLink } from '../session/link.ts';
 import { checkNumbers, presetOf, rangeText } from '../session/session.ts';
 import type { MazeChoice } from '../run/useMazeRun.ts';
 
@@ -88,13 +90,15 @@ function NumberField({ id, name, value, error, inputRef, onChange }: {
 }
 
 export default function MazeStep({
-  running, onRequest,
-}: { running: boolean; onRequest: (choice: MazeChoice, labelStyle: LabelStyle) => void }) {
-  const [seed, setSeed] = useState('');
-  const [moves, setMoves] = useState(String(PRESETS.normal.moves));
-  const [pushes, setPushes] = useState(String(PRESETS.normal.pushes));
+  link, running, onRequest,
+}: { link: OpenedLink; running: boolean; onRequest: (choice: MazeChoice, labelStyle: LabelStyle) => void }) {
+  const linked = link.kind === 'maze' ? link : null;
+  const [seed, setSeed] = useState(linked ? String(linked.seed) : '');
+  const [moves, setMoves] = useState(linked ? '' : String(PRESETS.normal.moves));
+  const [pushes, setPushes] = useState(linked ? '' : String(PRESETS.normal.pushes));
   const [meaning, setMeaning] = useState<Meaning>('close');
-  const [labelStyle, setLabelStyle] = useState<LabelStyle>(DEFAULT_LABEL_STYLE);
+  const [labelStyle, setLabelStyle] = useState<LabelStyle>(linked?.labelStyle ?? DEFAULT_LABEL_STYLE);
+  const [badLink, setBadLink] = useState(link.kind === 'unusable');
   const [errors, setErrors] = useState<{ moves: string | null; pushes: string | null }>({ moves: null, pushes: null });
   const [cleared, setCleared] = useState('');
   const movesRef = useRef<HTMLInputElement>(null);
@@ -137,6 +141,7 @@ export default function MazeStep({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setBadLink(false); // the Maker has moved on from the link, even if this press is refused
     if (seed.trim()) return onRequest({ by: 'seed', seedText: seed }, labelStyle);
     if (!difficultySet) return onRequest({ by: 'nothing' }, labelStyle);
     const check = checkNumbers(moves, pushes);
@@ -157,6 +162,9 @@ export default function MazeStep({
         [PHONE]: { ...card[PHONE], maxWidth: 'none', scrollMarginTop: '0.5rem' } }}
     >
       <StepHeading id="step-maze-title" n="1">Your maze</StepHeading>
+      {badLink && (
+        <Alert icon={false} data-tone="notice" sx={{ ...message, ...TONES.notice, mb: '1.25rem' }}>{UNUSABLE_LINK}</Alert>
+      )}
       <Box component="form" noValidate onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         <Box role="group" aria-labelledby="difficulty-label" sx={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <Box>

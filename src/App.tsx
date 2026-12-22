@@ -1,15 +1,20 @@
 // The gift box page in four steps.
+import { useState } from 'react';
 import Box from '@mui/material/Box';
 import TopBar from './components/TopBar.tsx';
 import MazeStep from './components/MazeStep.tsx';
 import CheckStep from './components/CheckStep.tsx';
 import BoxStep from './components/BoxStep.tsx';
 import DownloadStep from './components/DownloadStep.tsx';
+import { useLinkAddress } from './run/useLinkAddress.ts';
 import { useMazeRun } from './run/useMazeRun.ts';
+import { readLink } from './session/link.ts';
 import { PHONE, BAR_HEIGHT } from './components/styles.ts';
 
 export default function App() {
   const [run, request, save, sheetUrl, toggleRoute] = useMazeRun();
+  const [link] = useState(() => readLink(location.search)); // read once, before a maze made here changes the address
+  useLinkAddress(run.result, link);
   return (
     <>
       <TopBar />
@@ -27,7 +32,7 @@ export default function App() {
           </Box>
         </Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'flex-start', [PHONE]: { gap: '1rem' } }}>
-          <MazeStep running={run.running} onRequest={request} />
+          <MazeStep link={link} running={run.running} onRequest={request} />
           <CheckStep run={run} onSave={save} sheetUrl={sheetUrl} onToggleRoute={toggleRoute} />
         </Box>
         <BoxStep />
