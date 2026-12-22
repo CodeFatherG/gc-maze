@@ -28,7 +28,7 @@ for free, in the browser. Reprinting only the drawer gives a new maze in the sam
 2. Any seed gives one maze, the same everywhere and always. For a given maze, the drawer and sheet match the reference generator's.
 3. A drawer can only be downloaded after every fit test has passed. A failure names the test and blocks all downloads.
 4. The Maker can download the drawer and the solution sheet, and print the sheet. Each file name includes the seed used.
-5. A link reproduces the same request (seed, difficulty, search, label style).
+5. A link reproduces the same maze and drawer (seed used, label style).
 6. The fixed parts (box, ribbons, ten bows) and the print notes are available on the same page.
 7. The site costs nothing to run, keeps all work on the visitor's device and contacts no other site.
 8. Generating and testing a maze takes under 3 s on a mid-range phone and under 1 s on a desktop, and the page never freezes.
@@ -82,7 +82,7 @@ payment, and changes to the physical box, the reference generator or the accepta
 | BR-14 | Only the drawer changes between mazes. The box, ribbons and bows are the same for every maze. | | Invariant | Spec 9 |
 | BR-15 | The solution sheet shows the map, the route, the stats, a loading note (direction and steps from the exit column's distance to the centre), "To open" steps with repeated moves merged, and "To close" (the opening steps reversed and inverted). | "Pull out 3 steps" | Calculation | Spec 8 |
 | BR-16 | The on-page map hides the solution route until the Maker asks to show it. | | Policy | Spec 3.1 |
-| BR-17 | The seed used and label style are kept in the link. Opening a link restores them but doesn't generate until the Maker presses Generate. | | Policy | Spec 3.2; Maker decision 2026-12-22 (#8) |
+| BR-17 | The seed used and label style of the last maze made are kept in the link. Opening a link restores them but doesn't generate until the Maker presses Generate. A good seed is always accepted, with binary dots when the style is unknown; a bad seed gets a notice and the defaults. | `?seed=70&label=hex` | Policy | Spec 3.2; Maker decision 2026-12-22 (#8) |
 | BR-18 | Downloaded files are named after the seed actually used. | `3_Card_drawer_seed70.stl`, `Solution_sheet_seed70.png` | Constraint | Spec 3.3 |
 | BR-19 | A drawer is acceptable at the difficulty the Maker chose. Easy drawers are checked against Easy's numbers, not Normal's, and with the meaning the Maker chose. | Close to Easy, 32 moves, 0 push-backs → acceptable | Invariant | Maker decision 2026-12-20; decision 0006 |
 | BR-20 | Nothing leaves the visitor's device and the site contacts no other site. | | Constraint | Spec 1 |

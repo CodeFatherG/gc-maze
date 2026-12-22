@@ -132,8 +132,14 @@ so that I can load and test the box without the Recipient seeing the solution.
 ## Slice S6 (#8): Maker shares a link that rebuilds the same maze
 **Story:** As a Maker, I want a link that rebuilds exactly the maze I made, so that I can reprint it later or send it to someone with a printer.
 **Business rules made true:** BR-17, BR-1
-**Acceptance criteria:** see #8 (rewritten 2026-12-22): the link holds the seed used and the label style, restores them without generating, and gives identical mazes. The Random button moved to S4 (a pick by difficulty starts at a random seed).
-**Out of scope:** saving mazes on a server.
+**Acceptance criteria:**
+- AC-1 Given a maze was made, from a typed seed or by difficulty, Then the page address holds its seed used and label style, until another maze is made.
+- AC-2 Given a link, When it is opened, Then its seed and label style are filled in and nothing is generated until Generate.
+- AC-3 Given the same link opened twice, Then the stats, drawer and solution sheet are identical.
+- AC-4 Given a link with a good seed, Then it is accepted whatever else it holds; an unknown label style becomes binary dots.
+- AC-5 Given a link with a bad seed, Then the page says so and opens with its defaults.
+- AC-6 Given several mazes made, Then Back doesn't step through them.
+**Out of scope:** saving mazes on a server; a button to copy or share the link (#37).
 **Relationships:** Blocked by S4 (difficulty choice) and S5 (label style choice).
 
 ## Slice S7 (#3): Maker downloads the fixed parts, picks a bow and reads the print notes
