@@ -37,8 +37,15 @@ BR-15, BR-16
 - The sheet made from the reference's seed 70 maze matches the reference's: same steps, same map.
 
 ## In the code
-`src/solution/`: `solution.ts` (step lists, loading note, map walls), `sheet.ts` (the sheet as drawing calls) and `paint.ts`
-(the PNG). The sheet reads only `MazeForSheet` (seed, exit, route, stats, openings) from Maze Accepted.
+`src/domain/solution-guide/` (public face `index.ts`): `solution.ts` (step lists, loading note, map walls) and `sheet.ts`
+(the sheet as drawing calls, and its file name). The sheet reads only `MazeForSheet` (seed, exit, route, stats,
+openings) from Maze Accepted, and the label as engraved as its own `EngravedLabel` (the text, and whether it is dots to
+explain), passed on by Maker Session. `src/application/solution-guide/` makes the sheet (`makeSolutionSheet`);
+`src/infrastructure/solution-guide/paint.ts` paints it on a canvas as a PNG.
 
-Solution Sheet Ready and Solution Revealed have no code type yet: the sheet travels as one of a released drawer's files, and
-the page's route toggle reveals it (follow-up #22).
+| Event | Type |
+|---|---|
+| Solution Sheet Ready | `SolutionSheetReady`: the seed, the painted sheet and its `fileName` |
+
+Solution Revealed has no code type: the page's route toggle reveals the route.
+

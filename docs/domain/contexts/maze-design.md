@@ -53,8 +53,9 @@ BR-1, BR-2, BR-3, BR-4, BR-5, BR-6, BR-7, BR-8, BR-9 (as changed by decisions 00
 None.
 
 ## In the code
-`src/maze/` (pure, no DOM): `maze.ts` makes the maze and picks seeds, `seed-numbers.ts` gives each seed its size, `routes.ts` counts and
-draws routes, `sizes.ts` lists the sizes there are, for the page and the refusal. How it works: `docs/maze-algorithm.md`. Events as code types:
+`src/domain/maze-design/` (pure, no DOM; public face `index.ts`): `maze.ts` makes the maze and picks seeds,
+`seed-numbers.ts` gives each seed its size, `routes.ts` counts and draws routes, `sizes.ts` lists the sizes there are,
+for the page and the refusal. It uses no other context. How it works: `docs/maze-algorithm.md`. Events as code types:
 
 | Event | Type |
 |---|---|
@@ -62,3 +63,4 @@ draws routes, `sizes.ts` lists the sizes there are, for the page and the refusal
 | No Seed Fits | `NoSeedFits`, carrying a suggestion that works |
 
 A seed that isn't a whole number in range gives `InvalidSeed`; a difficulty below Easy gives `InvalidDifficulty`. `requestMaze` takes a `MazeRequest` (`by: 'seed'` or `by: 'difficulty'`) and returns one `MazeOutcome`.
+
