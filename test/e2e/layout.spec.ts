@@ -92,6 +92,7 @@ async function generate(page: Page, seed: number | string) {
 /** Ask for more moves than any seed has, so the run ends with no seed found. */
 async function askTooMuch(page: Page) {
   await page.getByRole('textbox', { name: 'Moves', exact: true }).fill('65');
+  await page.getByRole('textbox', { name: 'Push-backs', exact: true }).fill('5');
   await generateButton(page).click();
   await expect(generateButton(page)).toBeEnabled();
 }

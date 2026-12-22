@@ -116,7 +116,7 @@ export default function CheckStep({
             {result ? String(result.seedUsed) : ''}
           </Box>
         </Box>
-        <Box component="p" data-testid="seed-note" data-new-part="" hidden={!result} sx={{ ...hint, m: 0, fontSize: '0.875rem' }}>
+        <Box component="p" data-testid="seed-note" hidden={!result} sx={{ ...hint, m: 0, fontSize: '0.875rem' }}>
           {SEED_NOTE}
         </Box>
         <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.625rem', m: 0 }}>
@@ -138,7 +138,7 @@ export default function CheckStep({
             {result?.label ?? ''}
           </Box>
         </Box>
-        <Box data-new-part="" hidden={!result?.map}
+        <Box hidden={!result?.map}
           sx={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
           {result?.map && <MazeMap map={result.map} seed={result.seedUsed} routeShown={result.routeShown} />}
           {result?.map && result.routeShown && <SolutionSteps route={result.map.route} />}
@@ -165,12 +165,12 @@ export default function CheckStep({
               '&.Mui-disabled': { ...download['&.Mui-disabled'], color: 'primary.main' } }}>
             Download drawer only (.stl)
           </Button>
-          <Button variant="outlined" data-new-part="" disabled={!result?.released} onClick={() => onSave('png')}
+          <Button variant="outlined" disabled={!result?.released} onClick={() => onSave('png')}
             sx={{ ...download, bgcolor: 'background.paper', color: 'primary.main',
               '&.Mui-disabled': { ...download['&.Mui-disabled'], color: 'primary.main' } }}>
             Download solution sheet (.png)
           </Button>
-          <Button variant="outlined" data-new-part="" disabled={!result?.released || !sheetUrl} onClick={printSheet}
+          <Button variant="outlined" disabled={!result?.released || !sheetUrl} onClick={printSheet}
             sx={{ ...download, bgcolor: 'background.paper', color: 'primary.main',
               '&.Mui-disabled': { ...download['&.Mui-disabled'], color: 'primary.main' } }}>
             Print solution sheet

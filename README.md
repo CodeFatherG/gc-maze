@@ -14,7 +14,7 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `site/` | The published site: plain static files. `npm run build` adds `site/build/app.js` and `site/maze-worker.js` (both git-ignored) |
 | `site/index.html` | Page shell: loads the bundle; says the site needs JavaScript when it is off |
 | `src/` | All of the site's own code, in TypeScript, bundled by `tools/build.ts` (esbuild) |
-| `src/maze/` | Maze Design: layout, exit choice, stats, the difficulty gate and search (pure, no DOM) |
+| `src/maze/` | Maze Design: layout, exit choice, stats, the presets and Easy floor, and the pick by difficulty that wraps (pure, no DOM) |
 | `src/drawer/` | Drawer Production: models the drawer and box shell, writes the STL and runs the fit tests (no DOM) |
 | `src/solution/` | Solution Guide: the step lists, the map and the solution sheet |
 | `src/session/`, `src/download/` | Maker Session: reading the seed, plain-language messages, file names; one zip with every file |
@@ -29,7 +29,6 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `site/_headers` | Response headers for the static host (Content-Security-Policy: own origin only) |
 | `tsconfig.json`, `src/tsconfig.json`, `src/worker/tsconfig.json` | The strict type checks, sharing `tsconfig.base.json`: the page (all of `src/`) against what a browser page offers, the maze worker and what it imports against what a browser worker offers, and `test/` and `tools/` against Node. Page or worker code that uses a Node-only feature, or worker code that uses a page-only one, fails the check |
 | `test/` | `*.test.ts`: Node tests (golden mazes, headers, static site, type check, unit). `e2e/*.spec.ts`: Playwright browser tests |
-| `test/fixtures/look-baseline/` | Frozen copy of the page before React; the look test compares the site with it |
 | `test/fixtures/golden-mazes.json` | Golden mazes from the reference generator |
 | `test/fixtures/reference/` | Reference drawers (seeds 70, 11893) and box top from the reference generator |
 | `test/fixtures/fixed-parts.sha256.json` | Fingerprints of the supplied fixed parts and bows |
