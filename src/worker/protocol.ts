@@ -44,7 +44,8 @@ export type MazeAcceptedView = Omit<MazeAccepted, 'maze'> & {
   exitCol: number;
   moveSequence: string;
   stats: MazeStats;
-  map: MazeMap;
+  /** Always sent by the worker; the page still copes without it and simply shows no map. */
+  map?: MazeMap;
   label?: string;
   drawer?: DrawerReleasedView | FitTestFailedView;
 };

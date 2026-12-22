@@ -8,10 +8,10 @@
   "description": "Secret Present Box maze generator: a static site that turns a seed into an accepted hidden maze.",
   "scripts": {
     "build": "node tools/build.ts",
-    "test": "npm run test:unit && npm run test:e2e",
-    "test:unit": "node --test \"test/**/*.test.mjs\"",
+    "test": "npm run typecheck && npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test \"test/**/*.test.ts\"",
     "test:e2e": "npm run build && playwright test",
-    "serve": "npm run build && node test/support/serve.mjs",
+    "serve": "npm run build && node test/support/serve.ts",
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
