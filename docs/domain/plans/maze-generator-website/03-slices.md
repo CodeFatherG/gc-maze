@@ -76,7 +76,7 @@ so that I never waste a print or give a present that can't be opened.
 - AC-4 Given seed 11893, Then the result shows the label as engraved, `0010 1110 0111 0101`; the drawer carries 16 dots behind the front panel (big = 1, small = 0, MSB on the left), hidden when closed and visible after the first one-step pull.
 - AC-5 Given a downloaded seed 70 drawer, Then it is one closed solid with no holes or broken triangles, and it slices with no errors in Bambu Studio (checked by hand before release).
 - AC-6 Given a released drawer, When the Maker starts another run, Then its downloads are withdrawn until a new drawer is released; if the drawer can't be modelled on the device, a plain error shows, nothing can be downloaded, and Generate works again.
-**Constraint:** under 3 s on a mid-range phone and under 1 s on a desktop; checked as under 0.75 s on the test machine, taking a phone as 4× slower (real phones in S8).
+**Constraint:** under 3 s on a mid-range phone and under 1 s on a desktop; the test machine checks the desktop target, as the median of five first runs (real phones in S8).
 **Out of scope:** hex and decimal labels (S5), solution sheet (S3), the 50-generation endurance check (S8), the Random button (S6).
 **Relationships:** Blocked by S1 (an accepted maze is needed to make a drawer). S7 (#3) and S3 (#5) add their files to the zip.
 
@@ -159,5 +159,6 @@ so that I can trust it for a real present.
 - AC-3 Given current Chrome, Safari (including iOS) and Firefox on desktop and mobile, When the Maker generates and downloads, Then the drawer and sheet download and open correctly.
 - AC-4 Given a full session, Then no request goes to any other site.
 - AC-5 Given the published site, Then it needs no server-side work and stays on a free hosting plan.
+- AC-6 Given a real mid-range phone, When the Maker generates a maze for the first time after opening the page, Then it is done in under 3 seconds.
 **Out of scope:** new features.
 **Relationships:** Blocked by S2, S3, S4, S5, S6, S7.

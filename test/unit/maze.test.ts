@@ -4,6 +4,7 @@ import {
   layOutMaze, judge, requestMaze, COLS, ROWS, START, NORMAL, MAX_SEED,
   type Cell, type LaidOutMaze, type MazeOutcome,
 } from '../../src/maze/maze.ts';
+import { MEASUREMENTS, assertMedianUnder } from '../support/timing.ts';
 
 /** The outcome when it is Maze Accepted, else undefined (so a wrong kind fails the assertion that reads it). */
 const ifAccepted = (o: MazeOutcome) => (o.kind === 'accepted' ? o : undefined);
@@ -133,9 +134,12 @@ test('requestMaze: search walks upward and does not wrap', () => {
 
 test('requestMaze: the worst Normal gap is searched fast', () => {
   // 45581 is accepted; the next acceptable seed is 46042, so starting at 45582 walks the whole 460-seed gap.
-  const t = performance.now();
-  const o = requestMaze({ seed: 45582, search: true });
-  const ms = performance.now() - t;
-  assert.equal(ifAccepted(o)?.seedUsed, 46042);
-  assert.ok(ms < 2000, `took ${ms} ms`);
+  const took: number[] = [];
+  for (let i = 0; i < MEASUREMENTS; i++) {
+    const t = performance.now();
+    const o = requestMaze({ seed: 45582, search: true });
+    took.push(performance.now() - t);
+    assert.equal(ifAccepted(o)?.seedUsed, 46042);
+  }
+  assertMedianUnder('search of the worst gap', 1000, took);
 });
