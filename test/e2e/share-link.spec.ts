@@ -18,7 +18,8 @@ const ui = (page: Page) => ({
   pushes: page.getByRole('textbox', { name: 'Push-backs', exact: true }),
   preset: (name: 'Easy' | 'Normal' | 'Hard') =>
     page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name, exact: true }),
-  style: (name: StyleName) => page.getByRole('group', { name: 'Seed label' }).getByRole('button', { name, exact: true }),
+  style: (name: StyleName) =>
+    page.getByRole('region', { name: 'Check your maze' }).getByRole('group', { name: 'Seed label' }).getByRole('button', { name, exact: true }),
   generate: page.getByRole('button', { name: 'Generate maze' }),
   status: page.getByRole('status'),
   alert: page.getByRole('alert'),
@@ -109,10 +110,11 @@ test('the address keeps the last maze made until another is made', async ({ page
   await page.goto('/');
   const u = ui(page);
   await make(u, 70);
-  const seed70 = '/?seed=70&label=binary';
-  await expect(page).toHaveURL(seed70);
+  await expect(page).toHaveURL('/?seed=70&label=binary');
 
-  await u.style('Hex').click();
+  await u.style('Hex').click(); // the same maze, re-engraved
+  const seed70 = '/?seed=70&label=hex';
+  await expect(page).toHaveURL(seed70);
   await u.seed.fill('abc');
   await expect(page).toHaveURL(seed70);
   await run(u);

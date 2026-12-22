@@ -99,6 +99,45 @@ test('a drawer that failed a fit test shows the maze but no downloads, as a prob
   });
 });
 
+const released70 = {
+  ...accepted(70), label: '0000 0000 0100 0110', drawer: { released: true, wallsBlocked: 56, files: [] },
+} satisfies MazeAcceptedView;
+const made70: RunAction[] = [{ type: 'start' }, { type: 'finish', outcome: released70 }];
+
+test('restyling keeps the maze on screen and withdraws its drawer', () => {
+  const before = after(...made70);
+  const s = after(...made70, { type: 'restyle' });
+  assert.equal(s.running, true);
+  assert.equal(s.status, 'Modelling drawer…');
+  assert.deepEqual(s.result, { ...before.result, released: false, summary: null });
+  assert.equal(whyNoDownload(s), MAZE_IN_PROGRESS);
+});
+
+test('a restyled maze shows its new label and keeps its solution as it was', () => {
+  const outcome = { ...released70, label: '0046h', labelStyle: 'hex' } satisfies MazeAcceptedView;
+  const s = after(...made70, { type: 'toggle-route' }, { type: 'restyle' }, { type: 'finish', outcome });
+  assert.equal(s.result?.label, '0046h');
+  assert.equal(s.result?.labelStyle, 'hex');
+  assert.equal(s.result?.released, true);
+  assert.equal(s.result?.routeShown, true);
+  assert.equal(after(...made70, { type: 'toggle-route' }, ...made70).result?.routeShown, false, 'a new maze hides its solution');
+});
+
+test('restyling that breaks keeps the maze, with its last label and nothing to download', () => {
+  const s = after(...made70, { type: 'restyle' }, { type: 'finish', outcome: { kind: 'error' } });
+  assert.equal(s.running, false);
+  assert.equal(s.alert?.tone, 'problem');
+  assert.equal(s.result?.seedUsed, 70);
+  assert.equal(s.result?.label, '0000 0000 0100 0110');
+  assert.equal(s.result?.released, false);
+  assert.equal(whyNoDownload(s), NO_DRAWER);
+  assert.equal(after(...made70, { type: 'restyle' }, { type: 'finish', outcome: { kind: 'error' } }, { type: 'restyle' }).alert, null);
+});
+
+test('there is nothing to restyle without a maze', () => {
+  assert.deepEqual(after({ type: 'restyle' }), initialRun);
+});
+
 test('only a released drawer can be downloaded; anything else says why not', () => {
   const start: RunAction = { type: 'start' };
   const released = { ...accepted(70), drawer: { released: true, wallsBlocked: 56, files: [] } } satisfies MazeAcceptedView;

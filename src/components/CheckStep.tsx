@@ -1,5 +1,5 @@
-// Step 2: progress, messages styled by how serious they are, the accepted maze's stats and map, and the
-// drawer and solution sheet on their own. The full download is in step 4.
+// Step 2: progress, messages styled by how serious they are, how the seed is engraved, the accepted maze's stats and map,
+// and the drawer and solution sheet on their own. The full download is in step 4.
 import type { Ref } from 'react';
 import { createPortal } from 'react-dom';
 import Box from '@mui/material/Box';
@@ -7,10 +7,12 @@ import Card from '@mui/material/Card';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import StepHeading from './StepHeading.tsx';
+import LabelStyleChoice from './LabelStyleChoice.tsx';
 import MazeMap from './MazeMap.tsx';
 import ShareLink from './ShareLink.tsx';
 import { PHONE, TONES, c, card, hint, message, outlined, visuallyHidden } from './styles.ts';
 import { stepLists } from '../solution/solution.ts';
+import type { LabelStyle } from '../drawer/label.ts';
 import type { Cell, MazeStats } from '../maze/maze.ts';
 import type { FileKind } from '../worker/protocol.ts';
 import type { RunState } from '../run/run-state.ts';
@@ -57,8 +59,11 @@ function SolutionSteps({ route }: { route: Cell[] }) {
 }
 
 export default function CheckStep({
-  ref, run, onSave, sheetUrl, onToggleRoute,
-}: { ref: Ref<HTMLDivElement>; run: RunState; onSave: (kind: FileKind) => void; sheetUrl: string | null; onToggleRoute: () => void }) {
+  ref, run, labelStyle, onStyle, onSave, sheetUrl, onToggleRoute,
+}: {
+  ref: Ref<HTMLDivElement>; run: RunState; labelStyle: LabelStyle; onStyle: (style: LabelStyle) => void;
+  onSave: (kind: FileKind) => void; sheetUrl: string | null; onToggleRoute: () => void;
+}) {
   const { status, alert, result, started } = run;
   return (
     <Card
@@ -84,6 +89,7 @@ export default function CheckStep({
       >
         {alert?.text ?? ''}
       </Alert>
+      <LabelStyleChoice chosen={labelStyle} busy={run.running} mazeShown={Boolean(result)} onChoose={onStyle} />
 
       <Box
         component="section"

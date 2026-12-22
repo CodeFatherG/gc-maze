@@ -158,13 +158,14 @@ test('each step holds what works today', async ({ page }) => {
   await expect(maze.getByRole('group', { name: 'Difficulty' })).toBeVisible();
   await expect(maze.getByRole('textbox', { name: 'Moves', exact: true })).toBeVisible();
   await expect(maze.getByRole('textbox', { name: 'Push-backs', exact: true })).toBeVisible();
-  await expect(maze.getByRole('group', { name: 'Seed label' })).toBeVisible();
+  await expect(maze.getByRole('group', { name: 'Seed label' })).toHaveCount(0);
   await expect(maze.getByRole('button', { name: 'Generate maze' })).toBeVisible();
 
   const check = step(page, 1);
   await expect(check.locator('[role="status"]')).toHaveCount(1);
   await expect(check.locator('[role="alert"]')).toHaveCount(1);
   await expect(check.getByTestId('result')).toHaveCount(1);
+  await expect(check.getByRole('group', { name: 'Seed label' }), 'there before any maze is made').toBeVisible();
 
   const box = step(page, 2);
   await expect(box.getByRole('region', { name: 'Fixed parts' })).toBeVisible();
@@ -188,7 +189,7 @@ test('each step holds what works today', async ({ page }) => {
 test('the only controls are the ones that work (desktop)', async ({ page }) => {
   await open(page, DESKTOP);
   expect(await page.getByRole('button').allInnerTexts()).toEqual(
-    ['Easy', 'Normal', 'Hard', 'Close to', 'At least', 'Binary dots', 'Hex', 'Decimal', 'Generate maze', 'Download everything (.zip)'],
+    ['Easy', 'Normal', 'Hard', 'Close to', 'At least', 'Generate maze', 'Binary dots', 'Hex', 'Decimal', 'Download everything (.zip)'],
   );
   await expect(page.getByRole('link')).toHaveCount(10);
   await expect(page.getByRole('navigation', { name: 'Steps' }).getByRole('link')).toHaveCount(4);

@@ -89,11 +89,17 @@ test('the button copies the link of the maze shown, not of the inputs', async ({
   const u = ui(page);
   await make(u, 70);
   await u.seed.fill('11893');
-  await u.hex.click();
   await u.steps.nth(1).click(); // leaves #step-check in the address
   await u.copy.click();
   await expect(u.copied).toBeVisible();
   expect(await clipboard(page)).toBe(`${baseURL}/?seed=70&label=binary`);
+
+  await u.hex.click(); // re-engraves the maze shown
+  await expect(u.generate).toBeEnabled();
+  await expect(u.copied, "the re-engraved maze's link isn't copied yet").toBeHidden();
+  await u.copy.click();
+  await expect(u.copied).toBeVisible();
+  expect(await clipboard(page)).toBe(`${baseURL}/?seed=70&label=hex`);
 
   await fixRandomStart(page, 71); // from 71, Normal takes seed 72
   await u.normal.click();
