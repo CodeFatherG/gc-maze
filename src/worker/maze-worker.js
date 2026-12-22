@@ -8,9 +8,9 @@ import { loadEngine } from '../../site/drawer/engine.js';
 import { makeDrawer, prepareBox } from '../../site/drawer/make-drawer.js';
 import { zipFiles } from '../download/zip.ts';
 import { drawerFileName, bundleFileName, sheetFileName } from '../../site/session/session.js';
-import { mapWalls } from '../../site/solution/solution.js';
-import { sheetLayout } from '../../site/solution/sheet.js';
-import { sheetPng } from '../../site/solution/paint.js';
+import { mapWalls } from '../solution/solution.ts';
+import { sheetLayout } from '../solution/sheet.ts';
+import { sheetPng } from '../solution/paint.ts';
 
 const PROGRESS_EVERY_MS = 100;
 

@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { layOutMaze } from '../src/maze/maze.ts';
 import { labelText } from '../site/drawer/label.js';
-import { stepLists, loadingNote } from '../site/solution/solution.js';
-import { sheetLayout } from '../site/solution/sheet.js';
+import { stepLists, loadingNote } from '../src/solution/solution.ts';
+import { sheetLayout } from '../src/solution/sheet.ts';
 
 const fixture = (name) => JSON.parse(fs.readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
 

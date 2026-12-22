@@ -1,7 +1,7 @@
 // Painting the sheet: what lands on the canvas must sit where the reference puts it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { paintSheet } from '../../site/solution/paint.js';
+import { paintSheet } from '../../src/solution/paint.ts';
 
 /** A 2D context stand-in that records what is drawn. metrics: what measureText reports. */
 function fakeContext(metrics) {

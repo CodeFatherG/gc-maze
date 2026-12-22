@@ -8,7 +8,7 @@ import Button from '@mui/material/Button';
 import StepHeading from './StepHeading.jsx';
 import MazeMap from './MazeMap.jsx';
 import { PHONE, c, card, hint, visuallyHidden } from './styles.js';
-import { stepLists } from '../../site/solution/solution.js';
+import { stepLists } from '../solution/solution.ts';
 
 const TONES = {
   notice: { bgcolor: c('notice.bg'), color: c('notice.text'), borderColor: c('notice.border') },

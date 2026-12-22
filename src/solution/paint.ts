@@ -6,10 +6,19 @@ const FONT = '"DejaVu Sans", sans-serif';
 // DejaVu Sans's ascent as a share of the font size, for when the canvas can't measure the font.
 const ASCENT = 0.93;
 
-const rgb = ([r, g, b]) => `rgb(${r}, ${g}, ${b})`;
+import type { Rgb, SheetLayout } from './sheet.ts';
+
+/** The parts of a 2D canvas context the sheet uses (a page canvas or an OffscreenCanvas). */
+export type SheetContext = Pick<
+  CanvasRenderingContext2D,
+  | 'fillStyle' | 'fillRect' | 'font' | 'textBaseline' | 'fillText' | 'measureText' | 'strokeStyle' | 'lineWidth'
+  | 'lineCap' | 'lineJoin' | 'beginPath' | 'moveTo' | 'lineTo' | 'stroke' | 'ellipse' | 'fill'
+>;
+
+const rgb = ([r, g, b]: Rgb): string => `rgb(${r}, ${g}, ${b})`;
 
 /** How far below the top of the line box the baseline sits, for the context's current font. */
-function ascent(ctx, text, size) {
+function ascent(ctx: SheetContext, text: string, size: number): number {
   const m = ctx.measureText(text);
   if (Number.isFinite(m.fontBoundingBoxAscent)) return m.fontBoundingBoxAscent;
   if (Number.isFinite(m.actualBoundingBoxAscent)) return m.actualBoundingBoxAscent;
@@ -17,7 +26,7 @@ function ascent(ctx, text, size) {
 }
 
 /** Draw every op of the layout on ctx, on a white page. */
-export function paintSheet(ctx, { width, height, ops }) {
+export function paintSheet(ctx: SheetContext, { width, height, ops }: SheetLayout): void {
   ctx.fillStyle = rgb([255, 255, 255]);
   ctx.fillRect(0, 0, width, height);
   for (const op of ops) {
@@ -48,9 +57,11 @@ export function paintSheet(ctx, { width, height, ops }) {
 }
 
 /** The layout as PNG bytes. Needs OffscreenCanvas (workers included). */
-export async function sheetPng(layout) {
+export async function sheetPng(layout: SheetLayout): Promise<Uint8Array<ArrayBuffer>> {
   const canvas = new OffscreenCanvas(layout.width, layout.height);
-  paintSheet(canvas.getContext('2d'), layout);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('no 2D canvas');
+  paintSheet(ctx, layout);
   const blob = await canvas.convertToBlob({ type: 'image/png' });
   return new Uint8Array(await blob.arrayBuffer());
 }
