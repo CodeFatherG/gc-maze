@@ -1,6 +1,8 @@
 // Drawer downloads: offered only after the drawer passes every fit test, withdrawn when another run starts,
-// blocked with the failed test named. The solution sheet travels with the drawer and is blocked with it.
+// blocked with the failed test named. The solution sheet travels with the drawer and is blocked with it, and so
+// does the full download, which stays on the page but can't be used.
 import { test, expect, type Browser, type Locator, type Page } from '@playwright/test';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import {
   readBinaryStl,
@@ -19,6 +21,10 @@ import { MEASUREMENTS, assertMedianUnder } from '../support/timing.ts';
 
 const SUMMARY =
   "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear";
+const SUPPLIED: Record<string, string> = JSON.parse(
+  fs.readFileSync(new URL('../fixtures/fixed-parts.sha256.json', import.meta.url), 'utf8'),
+);
+const sha256 = (bytes: Buffer) => crypto.createHash('sha256').update(bytes).digest('hex');
 const FAILED = 'Something went wrong while building the maze. Please try again.';
 
 const ui = (page: Page) => ({
@@ -68,7 +74,8 @@ async function expectReleased(u: Ui): Promise<void> {
 }
 
 async function expectNoDownloads(u: Ui, page: Page): Promise<void> {
-  await expect(u.zip).toBeHidden();
+  await expect(u.zip).toBeVisible();
+  await expect(u.zip).toBeDisabled();
   await expect(u.stl).toBeHidden();
   await expect(u.sheet).toBeHidden();
   await expect(u.print).toBeHidden();
@@ -174,7 +181,7 @@ test.describe('released drawers', () => {
     expect(shapeDifference(ours, await stlToManifold(made.stl))).toBeLessThan(1);
   });
 
-  test('the zip holds the drawer and the solution sheet and is a standard zip', async ({ page }) => {
+  test('the zip holds everything for the present and is a standard zip', async ({ page }) => {
     const u = await generate(page, 11893);
     await expectReleased(u);
     const zip = await download(page, u.zip);
@@ -183,7 +190,16 @@ test.describe('released drawers', () => {
     expect(zip.name).toBe('Gift_Card_Slide_and_Seek_seed11893.zip');
     const contents = readZip(zip.path);
     expect(contents.ok).toBe(true);
-    expect(contents.names).toEqual(['3_Card_drawer_seed11893.stl', 'Solution_sheet_seed11893.png']);
+    const parts = [
+      '1_Box_top_glue_on.stl',
+      '2_Box_base.stl',
+      '4_Ribbon_top_cross.stl',
+      '5_Ribbon_side_x3.stl',
+      '6_Ribbon_front_short.stl',
+      '7_Bow_A_rosette.stl', // the bow chosen until the Maker picks another
+    ];
+    expect([...contents.names].sort()).toEqual([...parts, '3_Card_drawer_seed11893.stl', 'Solution_sheet_seed11893.png'].sort());
+    for (const part of parts) expect(sha256(contents.entries[part]), `${part} is the supplied part`).toBe(SUPPLIED[part]);
     expect(Buffer.compare(contents.entries['3_Card_drawer_seed11893.stl'], stl.bytes)).toBe(0);
     expect(Buffer.compare(contents.entries['Solution_sheet_seed11893.png'], sheet.bytes)).toBe(0);
   });
@@ -293,13 +309,14 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   await u.preset('Normal').click();
   const during = await page.evaluate(() => {
     const byName = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === name);
-    const visible = (b: HTMLButtonElement | undefined) => !!b && !b.disabled && b.offsetParent !== null;
+    const usable = (b: HTMLButtonElement | undefined) =>
+      !!b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.offsetParent !== null;
     byName('Generate maze')!.click();
     return {
-      zip: visible(byName('Download everything (.zip)')),
-      stl: visible(byName('Download drawer only (.stl)')),
-      sheet: visible(byName('Download solution sheet (.png)')),
-      print: visible(byName('Print solution sheet')),
+      zip: usable(byName('Download everything (.zip)')),
+      stl: usable(byName('Download drawer only (.stl)')),
+      sheet: usable(byName('Download solution sheet (.png)')),
+      print: usable(byName('Print solution sheet')),
       printSource: document.querySelector('[data-testid="print-sheet"]')?.getAttribute('src') || null,
     };
   });
