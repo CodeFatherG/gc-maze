@@ -25,3 +25,6 @@ Gateway (catalogue of fixed parts).
 
 ## Business decisions (rules owned here)
 BR-14, BR-23
+
+## In the code
+`src/print-kit/print-kit.ts`: the bow catalogue (`Bow`, `BowFile`). The fixed parts are served from `site/fixed_parts/`.

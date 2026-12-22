@@ -48,3 +48,15 @@ BR-1, BR-2, BR-3, BR-4, BR-5, BR-6, BR-7, BR-8, BR-9, BR-19 (see plans/maze-gene
 
 ## Open questions
 None.
+
+## In the code
+`src/maze/maze.ts` (pure, no DOM). Events as code types:
+
+| Event | Type |
+|---|---|
+| Maze Accepted | `MazeAccepted`, carrying an `AcceptedMaze` |
+| Seed Rejected | `SeedRejected` (`reason`: `RejectReason`) |
+| Search Exhausted | `SearchExhausted` |
+| Seed Skipped | no type of its own yet: the `onTry(seed)` progress callback |
+
+A seed that isn't a whole number in range gives `InvalidSeed`. `requestMaze` returns one `MazeOutcome`.
