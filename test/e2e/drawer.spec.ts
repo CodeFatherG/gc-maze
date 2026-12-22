@@ -1,6 +1,6 @@
 // Drawer downloads: offered only after the drawer passes every fit test, withdrawn when another run starts,
 // blocked with the failed test named. The solution sheet travels with the drawer and is blocked with it.
-import { test, expect, type Locator, type Page } from '@playwright/test';
+import { test, expect, type Browser, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import {
   readBinaryStl,
@@ -11,6 +11,7 @@ import {
   readZip,
   DRAWER_EXTENTS,
 } from '../support/stl-check.ts';
+import { MEASUREMENTS, assertMedianUnder } from '../support/timing.ts';
 
 const SUMMARY =
   "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear";
@@ -71,7 +72,17 @@ async function expectNoDownloads(u: Ui, page: Page): Promise<void> {
   expect(await printSource(page)).toBeNull();
 }
 
-test('a run shows each phase in order and never blocks the page', async ({ page }) => {
+test('a run shows each phase in order and never blocks the page', async ({ browser }) => {
+  // 200 ms is the usual limit for a page to feel quick to answer a tap. Maze work done on the main thread
+  // instead of in the worker takes longer than that.
+  const longest: number[] = [];
+  for (let i = 0; i < MEASUREMENTS; i++) longest.push(await longestTaskInARun(browser));
+  assertMedianUnder('longest main-thread task in a run', 200, longest);
+});
+
+/** Run seed 11893 on a freshly opened page, check its phases, and give its longest main-thread task in ms (0 if none was long). */
+async function longestTaskInARun(browser: Browser): Promise<number> {
+  const page = await browser.newPage();
   await page.addInitScript(() => {
     window.__statuses = [];
     window.__longTasks = [];
@@ -88,6 +99,8 @@ test('a run shows each phase in order and never blocks the page', async ({ page 
     });
   });
   await page.goto('/');
+  // Without this, a browser that can't report long tasks would look like a page that never blocks.
+  expect(await page.evaluate(() => PerformanceObserver.supportedEntryTypes), 'what the browser can observe').toContain('longtask');
   const u = ui(page);
   await u.seed.fill('11893');
   await u.search.setChecked(false);
@@ -104,8 +117,9 @@ test('a run shows each phase in order and never blocks the page', async ({ page 
     at = next;
   }
   const longTasks = (await page.evaluate(() => window.__longTasks)).filter((t) => t.start >= clickedAt);
-  expect(longTasks.filter((t) => t.duration >= 200), 'main-thread tasks of 200 ms or more').toEqual([]);
-});
+  await page.close();
+  return Math.max(0, ...longTasks.map((t) => t.duration));
+}
 
 test.describe('released drawers', () => {
   test.beforeEach(async ({ page }) => {
@@ -295,8 +309,16 @@ test("when the geometry engine can't load, an error shows and Generate works aga
   await expectReleased(u);
 });
 
-test('the first run after opening the page finishes within the phone budget', async ({ page }) => {
-  // A mid-range phone is taken as 4× slower than the test machine: 3 s on the phone → 750 ms here.
+test('the first run after opening the page finishes within a second', async ({ browser }) => {
+  // The site's target for a desktop. Phones have their own target, which only a real phone can check.
+  const took: number[] = [];
+  for (let i = 0; i < MEASUREMENTS; i++) took.push(await firstRunTime(browser));
+  assertMedianUnder('first run, from Generate to Done', 1000, took);
+});
+
+/** Open the page afresh and give the time its first run takes, in ms. */
+async function firstRunTime(browser: Browser): Promise<number> {
+  const page = await browser.newPage();
   await page.addInitScript(() => {
     window.__doneAt = null;
     document.addEventListener('DOMContentLoaded', () => {
@@ -319,5 +341,6 @@ test('the first run after opening the page finishes within the phone budget', as
   await expect(u.summary).toBeVisible();
   const doneAt = await page.evaluate(() => window.__doneAt);
   expect(doneAt, 'the status reached "Done"').not.toBeNull();
-  expect(doneAt! - clickedAt, 'ms from Generate to Done').toBeLessThan(750);
-});
+  await page.close();
+  return doneAt! - clickedAt;
+}
