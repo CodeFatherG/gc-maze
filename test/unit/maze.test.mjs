@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   layOutMaze, judge, requestMaze, COLS, ROWS, START, NORMAL, MAX_SEED,
-} from '../../site/maze/maze.js';
+} from '../../src/maze/maze.ts';
 
 const neighbours = ([c, r]) => [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]];
 const onGrid = ([c, r]) => c >= 0 && c < COLS && r >= 0 && r < ROWS;

@@ -3,7 +3,7 @@
 // In:  { seed: number, search: boolean, fault?: 'no-pin' }  (fault is test-only; the page never sends it)
 // Out: { type: 'progress', seed } (throttled) · { type: 'phase', phase: 'modelling' | 'testing' }
 //      … then { type: 'done', outcome } (plain data; file bytes are transferred)
-import { requestMaze } from '../../site/maze/maze.js';
+import { requestMaze } from '../maze/maze.ts';
 import { loadEngine } from '../../site/drawer/engine.js';
 import { makeDrawer, prepareBox } from '../../site/drawer/make-drawer.js';
 import { zipFiles } from '../../site/download/zip.js';

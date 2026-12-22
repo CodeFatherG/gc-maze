@@ -4,7 +4,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { layOutMaze } from '../site/maze/maze.js';
+import { layOutMaze } from '../src/maze/maze.ts';
 import { loadEngine } from '../site/drawer/engine.js';
 import { makeDrawer } from '../site/drawer/make-drawer.js';
 import { labelText } from '../site/drawer/label.js';

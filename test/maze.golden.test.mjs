@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { layOutMaze, COLS, ROWS } from '../site/maze/maze.js';
+import { layOutMaze, COLS, ROWS } from '../src/maze/maze.ts';
 
 const golden = JSON.parse(
   fs.readFileSync(new URL('./fixtures/golden-mazes.json', import.meta.url), 'utf8'),

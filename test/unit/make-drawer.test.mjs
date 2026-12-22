@@ -2,7 +2,7 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadEngine } from '../../site/drawer/engine.js';
 import { makeDrawer, prepareBox } from '../../site/drawer/make-drawer.js';
-import { layOutMaze } from '../../site/maze/maze.js';
+import { layOutMaze } from '../../src/maze/maze.ts';
 
 let M;
 before(async () => {

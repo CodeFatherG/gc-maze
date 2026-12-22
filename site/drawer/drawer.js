@@ -4,7 +4,7 @@
 //
 // Frame (the reference's): x = width (+ to the viewer's right), y = depth (front face of the panel at
 // y = 0, + into the box), z = up. The drawer's bottom is at z = 0; in the box it sits at z = FLOOR.
-import { COLS, ROWS } from '../maze/maze.js';
+import { COLS, ROWS } from '../../src/maze/maze.ts';
 import { scoped } from './scope.js';
 
 const CARD_POCKET = [56.0, 87.5];

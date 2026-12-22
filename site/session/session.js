@@ -1,5 +1,5 @@
 // Maker Session: reads what the Maker typed and says what happened in plain language.
-import { MAX_SEED } from '../maze/maze.js';
+import { MAX_SEED } from '../../src/maze/maze.ts';
 
 export const INVALID_SEED_MESSAGE = `Seed must be a whole number from 0 to ${MAX_SEED}.`;
 const SUGGESTION = 'Turn on search or pick another seed.';

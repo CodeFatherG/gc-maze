@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { layOutMaze } from '../site/maze/maze.js';
+import { layOutMaze } from '../src/maze/maze.ts';
 import { labelText } from '../site/drawer/label.js';
 import { stepLists, loadingNote } from '../site/solution/solution.js';
 import { sheetLayout } from '../site/solution/sheet.js';

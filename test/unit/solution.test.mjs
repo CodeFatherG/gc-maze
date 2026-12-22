@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mapWalls, stepLists } from '../../site/solution/solution.js';
-import { layOutMaze, COLS, ROWS } from '../../site/maze/maze.js';
+import { layOutMaze, COLS, ROWS } from '../../src/maze/maze.ts';
 
 const key = ([c1, r1, c2, r2]) => `${c1},${r1}-${c2},${r2}`;
 

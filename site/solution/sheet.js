@@ -1,6 +1,6 @@
 // Solution Guide: the solution sheet as a list of drawing calls, in the reference generator's order and at
 // its positions, sizes and colours (solution_sheet() in maze_drawer.py). paint.js turns it into a PNG.
-import { COLS, ROWS } from '../maze/maze.js';
+import { COLS, ROWS } from '../../src/maze/maze.ts';
 import { stepLists, loadingNote, mapWalls } from './solution.js';
 
 const WIDTH = 1800;

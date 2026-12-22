@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { loadEngine } from '../../site/drawer/engine.js';
 import { makeDrawer, prepareBox } from '../../site/drawer/make-drawer.js';
 import { liveObjects } from '../../site/drawer/scope.js';
-import { layOutMaze } from '../../site/maze/maze.js';
+import { layOutMaze } from '../../src/maze/maze.ts';
 
 test('every kernel object made for a drawer is freed', async () => {
   const M = await loadEngine();

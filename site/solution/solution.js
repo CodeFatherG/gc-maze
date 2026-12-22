@@ -1,6 +1,6 @@
 // Solution Guide: what the Maker needs to load, close and open the box, derived from the accepted route.
 // Matches the reference generator's solution_sheet() word for word.
-import { COLS, ROWS } from '../maze/maze.js';
+import { COLS, ROWS } from '../../src/maze/maze.ts';
 
 const MOVES = [
   [0, 1, 'Pull out'],

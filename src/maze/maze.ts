@@ -2,27 +2,96 @@
 // whether it is acceptable. Pure: no page, no geometry. Must match the reference exactly
 // (same random stream, same order of random calls), which the golden mazes prove.
 
+/** A position in the maze: column (0 = left as you look at the front) and row (0 = the start row). */
+export type Cell = readonly [col: number, row: number];
+
+export interface MazeStats {
+  moves: number;
+  pushes: number;
+  turns: number;
+  deadEnds: number;
+}
+
+/** A maze laid out for a seed, accepted or not. */
+export interface LaidOutMaze {
+  seed: number;
+  exitCol: number;
+  route: Cell[];
+  moveSequence: string;
+  stats: MazeStats;
+  firstPull: boolean;
+  isOpen(a: Cell, b: Cell): boolean;
+}
+
+/** An accepted maze: a laid-out maze that met the difficulty and has a first pull. */
+export type AcceptedMaze = LaidOutMaze;
+
+export interface Difficulty {
+  minMoves: number;
+  minPushes: number;
+}
+
+export type RejectReason = 'too-easy' | 'no-first-pull';
+
+/** Maze Accepted: the seed passed (or, with search, a later seed did). */
+export interface MazeAccepted {
+  kind: 'accepted';
+  seedEntered: number;
+  seedUsed: number;
+  maze: AcceptedMaze;
+}
+/** Seed Rejected: the seed failed the gate and search was off. */
+export interface SeedRejected {
+  kind: 'rejected';
+  seedEntered: number;
+  reason: RejectReason;
+}
+/** Search Exhausted: no seed from the one entered up to the last seed passed. */
+export interface SearchExhausted {
+  kind: 'exhausted';
+  seedEntered: number;
+}
+/** The seed is not a whole number in range. The page's own check reports the text the Maker typed. */
+export interface InvalidSeed {
+  kind: 'invalid-seed';
+  seedEntered: number | string;
+}
+export type MazeOutcome = MazeAccepted | SeedRejected | SearchExhausted | InvalidSeed;
+
+export interface MazeRequest {
+  seed: number;
+  search: boolean;
+}
+export interface MazeRequestOptions {
+  difficulty?: Difficulty;
+  /** Called with each seed tried, before it is laid out (Seed Skipped progress). */
+  onTry?: (seed: number) => void;
+}
+
+type Dir = readonly [dc: number, dr: number, letter: string];
+type Openings = Uint8Array;
+
 export const COLS = 5;
 export const ROWS = 15;
 export const MAX_SEED = 65535;
-export const START = Object.freeze([2, 0]);
-export const NORMAL = Object.freeze({ minMoves: 45, minPushes: 5 });
+export const START: Cell = Object.freeze([2, 0] as const);
+export const NORMAL: Readonly<Difficulty> = Object.freeze({ minMoves: 45, minPushes: 5 });
 
 const CELLS = COLS * ROWS;
 const START_CELL = cellOf(START[0], START[1]);
 // Neighbour order matters for the random calls: right, left, out (pull), in (push).
-const DIRS = [[1, 0, 'R'], [-1, 0, 'L'], [0, 1, 'O'], [0, -1, 'I']];
+const DIRS: readonly Dir[] = [[1, 0, 'R'], [-1, 0, 'L'], [0, 1, 'O'], [0, -1, 'I']];
 const EXIT_COLUMNS = [0, 1, 3, 4]; // never straight ahead
 
-function cellOf(c, r) {
+function cellOf(c: number, r: number): number {
   return r * COLS + c;
 }
-function onGrid(c, r) {
+function onGrid(c: number, r: number): boolean {
   return c >= 0 && c < COLS && r >= 0 && r < ROWS;
 }
 
 /** mulberry32, bit-for-bit as in the reference. */
-function mulberry32(seed) {
+function mulberry32(seed: number): () => number {
   let a = seed;
   return function () {
     a |= 0;
@@ -37,15 +106,15 @@ function mulberry32(seed) {
  * Openings as two bit arrays: right[cell] (cell ↔ cell to its right) and down[cell]
  * (cell ↔ cell one row further out).
  */
-function generate(seed) {
+function generate(seed: number): { right: Openings; down: Openings } {
   const rnd = mulberry32(seed);
-  const choice = (arr) => arr[Math.floor(rnd() * arr.length)];
+  const choice = <T>(arr: readonly T[]): T => arr[Math.floor(rnd() * arr.length)];
   const right = new Uint8Array(CELLS);
   const down = new Uint8Array(CELLS);
   const seen = new Uint8Array(CELLS);
   seen[START_CELL] = 1;
   const stack = [START_CELL];
-  const nb = [];
+  const nb: number[] = [];
   while (stack.length) {
     const cur = rnd() < 0.75 ? stack[stack.length - 1] : choice(stack);
     const c = cur % COLS;
@@ -68,15 +137,15 @@ function generate(seed) {
   return { right, down };
 }
 
-function open(right, down, a, b) {
+function open(right: Openings, down: Openings, a: number, b: number): void {
   const lo = Math.min(a, b);
   const hi = Math.max(a, b);
   if (hi - lo === 1) right[lo] = 1;
   else down[lo] = 1;
 }
 
-function makeIsOpen(right, down) {
-  return function isOpen(a, b) {
+function makeIsOpen(right: Openings, down: Openings): (a: Cell, b: Cell) => boolean {
+  return function isOpen(a: Cell, b: Cell): boolean {
     const [ac, ar] = a;
     const [bc, br] = b;
     if (!onGrid(ac, ar) || !onGrid(bc, br)) return false;
@@ -87,7 +156,7 @@ function makeIsOpen(right, down) {
 }
 
 /** Unique route from START to `goal` (breadth-first search over openings). */
-function solve(isOpen, goal) {
+function solve(isOpen: (a: Cell, b: Cell) => boolean, goal: number): Cell[] {
   const prev = new Int16Array(CELLS).fill(-1);
   prev[START_CELL] = START_CELL;
   const queue = [START_CELL];
@@ -106,7 +175,7 @@ function solve(isOpen, goal) {
       }
     }
   }
-  const route = [];
+  const route: Cell[] = [];
   for (let x = goal; ; x = prev[x]) {
     route.push([x % COLS, Math.floor(x / COLS)]);
     if (x === START_CELL) break;
@@ -114,7 +183,7 @@ function solve(isOpen, goal) {
   return route.reverse();
 }
 
-function routeStats(isOpen, route) {
+function routeStats(isOpen: (a: Cell, b: Cell) => boolean, route: Cell[]): MazeStats {
   let pushes = 0;
   let turns = 0;
   for (let i = 1; i < route.length; i++) if (route[i][1] < route[i - 1][1]) pushes++;
@@ -135,27 +204,29 @@ function routeStats(isOpen, route) {
   return { moves: route.length - 1, pushes, turns, deadEnds };
 }
 
-function moveLetters(route) {
+function moveLetters(route: Cell[]): string {
   let s = '';
   for (let i = 1; i < route.length; i++) {
     const dc = route[i][0] - route[i - 1][0];
     const dr = route[i][1] - route[i - 1][1];
-    s += DIRS.find(([x, y]) => x === dc && y === dr)[2];
+    // Each route step joins two neighbours (solve walks openings only), so it is always one of DIRS.
+    s += DIRS.find(([x, y]) => x === dc && y === dr)![2];
   }
   return s;
 }
 
 /** Lay out the maze for a seed (assumed valid). Deterministic, identical to the reference. */
-export function layOutMaze(seed) {
+export function layOutMaze(seed: number): LaidOutMaze {
   const { right, down } = generate(seed);
   const isOpen = makeIsOpen(right, down);
-  let best = null;
+  let best: { score: number; ec: number; route: Cell[]; stats: MazeStats } | null = null;
   for (const ec of EXIT_COLUMNS) {
     const route = solve(isOpen, cellOf(ec, ROWS - 1));
     const stats = routeStats(isOpen, route);
     const score = stats.moves + 3 * stats.pushes + stats.turns;
     if (!best || score > best.score) best = { score, ec, route, stats };
   }
+  if (!best) throw new Error('no exit column'); // EXIT_COLUMNS is never empty
   return {
     seed,
     exitCol: best.ec,
@@ -168,7 +239,10 @@ export function layOutMaze(seed) {
 }
 
 /** Gate: difficulty first, then first pull. */
-export function judge(maze, difficulty = NORMAL) {
+export function judge(
+  maze: LaidOutMaze,
+  difficulty: Difficulty = NORMAL,
+): { accepted: true; reason: null } | { accepted: false; reason: RejectReason } {
   const { moves, pushes } = maze.stats;
   if (moves < difficulty.minMoves || pushes < difficulty.minPushes) {
     return { accepted: false, reason: 'too-easy' };
@@ -177,12 +251,15 @@ export function judge(maze, difficulty = NORMAL) {
   return { accepted: true, reason: null };
 }
 
-export function isValidSeed(seed) {
+export function isValidSeed(seed: number): boolean {
   return Number.isInteger(seed) && seed >= 0 && seed <= MAX_SEED;
 }
 
 /** One maze request: validate, lay out, gate, and (with search) try the next seeds up to 65535. */
-export function requestMaze({ seed, search }, { difficulty = NORMAL, onTry } = {}) {
+export function requestMaze(
+  { seed, search }: MazeRequest,
+  { difficulty = NORMAL, onTry }: MazeRequestOptions = {},
+): MazeOutcome {
   if (!isValidSeed(seed)) return { kind: 'invalid-seed', seedEntered: seed };
   for (let s = seed; s <= MAX_SEED; s++) {
     if (onTry) onTry(s);

@@ -6,7 +6,7 @@ import { loadEngine } from '../../site/drawer/engine.js';
 import { buildDrawer, buildShell } from '../../site/drawer/drawer.js';
 import { toBinaryStl } from '../../site/drawer/stl.js';
 import { runFitTests } from '../../site/drawer/fit-tests.js';
-import { layOutMaze } from '../../site/maze/maze.js';
+import { layOutMaze } from '../../src/maze/maze.ts';
 
 let M;
 let parts;

@@ -3,7 +3,7 @@
 // test_checks_catch_faults.py does; other tests may fail too, but the named one must.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { layOutMaze, COLS, ROWS } from '../site/maze/maze.js';
+import { layOutMaze, COLS, ROWS } from '../src/maze/maze.ts';
 import { loadEngine } from '../site/drawer/engine.js';
 import { buildDrawer, buildShell } from '../site/drawer/drawer.js';
 import { toBinaryStl } from '../site/drawer/stl.js';

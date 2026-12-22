@@ -5,7 +5,7 @@ import { loadEngine } from '../../site/drawer/engine.js';
 import { buildDrawer, buildShell, DIMENSIONS } from '../../site/drawer/drawer.js';
 import { plainCollider, tiledCollider, tileShell } from '../../site/drawer/collision.js';
 import { liveObjects, dispose } from '../../site/drawer/scope.js';
-import { layOutMaze } from '../../site/maze/maze.js';
+import { layOutMaze } from '../../src/maze/maze.ts';
 
 const { PITCH, FLOOR } = DIMENSIONS;
 let M;
