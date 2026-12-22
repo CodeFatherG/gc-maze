@@ -75,7 +75,7 @@ function unitSegments(lines: Array<[Point, Point]>): string[] {
 }
 
 /** The sheet for the maze seed 70 makes, laid out outside the browser. */
-const sheet70 = sheetLayout(layOutMaze(70), labelText(70));
+const sheet70 = sheetLayout(layOutMaze(70), { text: labelText(70), dots: true });
 const lines70 = sheet70.ops.flatMap((o) => (o.op === 'line' ? [o] : []));
 const expectedWalls = () =>
   unitSegments(lines70.filter((o) => o.width === 5).map((o): [Point, Point] => [toCell(o.points[0]), toCell(o.points.at(-1)!)]));
@@ -259,7 +259,7 @@ async function compareWithReference(page: Page, oursPng: Buffer) {
 test("the reference's maze for seed 70 paints the reference's sheet: size, text positions and map", async ({ page }) => {
   await serveBundle(page, `export { sheetPng } from './src/infrastructure/solution-guide/paint.ts';`);
   await page.goto('/');
-  const png = await paint(page, sheetLayout(referenceMaze(70), labelText(70)));
+  const png = await paint(page, sheetLayout(referenceMaze(70), { text: labelText(70), dots: true }));
   const result = await compareWithReference(page, png);
   expect(result.size).toEqual([1800, 2200]);
   expect(result.mapRefInOurs, "share of the reference map's ink matched in ours").toBeGreaterThanOrEqual(0.99);

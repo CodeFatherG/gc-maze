@@ -6,7 +6,8 @@ import { prepareMazes, requestMaze, type MazeAccepted, type MazeOutcome } from '
 import { loadEngine } from '../../drawer-production/engine.ts';
 import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../../../domain/drawer-production/label.ts';
 import { makeDrawer, prepareBox, type DrawerReleased, type FitTestFailed, type PreparedBox } from '../../../domain/drawer-production/make-drawer.ts';
-import { sheetFileName } from '../../../domain/maker-session/session.ts';
+import { sheetFileName } from '../../../domain/solution-guide/sheet.ts';
+import { labelHasDots } from '../../../domain/drawer-production/label.ts';
 import { mapWalls } from '../../../domain/solution-guide/solution.ts';
 import { sheetLayout } from '../../../domain/solution-guide/sheet.ts';
 import { sheetPng } from '../../solution-guide/paint.ts';
@@ -68,7 +69,7 @@ async function released(
   }
   const seed = outcome.seedUsed;
   const stl: FileBytes = { kind: 'stl', name: drawer.fileName, bytes: drawer.stl };
-  const png: FileBytes = { kind: 'png', name: sheetFileName(seed), bytes: await sheetPng(sheetLayout(outcome.maze, drawer.label, labelStyle)) };
+  const png: FileBytes = { kind: 'png', name: sheetFileName(seed), bytes: await sheetPng(sheetLayout(outcome.maze, { text: drawer.label, dots: labelHasDots(labelStyle) })) };
   const [file, sheet]: OfferedFile[] = [stl, png].map((f) => ({ ...f, bytes: f.bytes.buffer }));
   message.drawer = { released: true, wallsBlocked: drawer.wallsBlocked, file };
   message.sheet = { file: sheet };

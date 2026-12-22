@@ -1,11 +1,26 @@
 // Solution Guide: the solution sheet as a list of drawing calls, in the reference generator's order and at
-// its positions, sizes and colours (its solution_sheet()). paint.js turns it into a PNG.
+// its positions, sizes and colours (its solution_sheet()). Infrastructure paints it into a PNG.
 import { COLS, ROWS, type AcceptedMaze, type Cell } from '../maze-design/index.ts';
-import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../drawer-production/label.ts';
 import { stepLists, loadingNote, mapWalls, type StepLists, type Wall } from './solution.ts';
 
 /** What the solution sheet reads from an accepted maze. */
 export type MazeForSheet = Pick<AcceptedMaze, 'seed' | 'exitCol' | 'route' | 'stats' | 'isOpen'>;
+
+/** The seed label as the drawer engraves it: its text, and whether it is dots the sheet must explain. */
+export interface EngravedLabel {
+  text: string;
+  dots: boolean;
+}
+
+/** The sheet file Solution Guide publishes, named after the seed used (BR-18). */
+export const sheetFileName = (seed: number): string => `Solution_sheet_seed${seed}.png`;
+
+/** Solution Sheet Ready: the painted sheet for a released drawer, with the name it is published under. */
+export interface SolutionSheetReady {
+  seed: number;
+  fileName: string;
+  png: Uint8Array<ArrayBuffer>;
+}
 
 export type Rgb = readonly [r: number, g: number, b: number];
 export type Point = readonly [x: number, y: number];
@@ -45,10 +60,10 @@ const px = (c: number, r: number): Point => [OX + c * CELL, OY + r * CELL];
 const centre = ([c, r]: Cell): Point => [OX + c * CELL + CELL / 2, OY + r * CELL + CELL / 2];
 
 /**
- * maze: { seed, exitCol, route, stats: { moves, pushes, deadEnds }, isOpen }; label: the label text as engraved, in labelStyle.
+ * maze: { seed, exitCol, route, stats: { moves, pushes, deadEnds }, isOpen }; label: the label as engraved.
  * → { width, height, ops }, ops being text, line and ellipse calls with (x, y) the top-left of a text's line box.
  */
-export function sheetLayout(maze: MazeForSheet, label: string, labelStyle: LabelStyle = DEFAULT_LABEL_STYLE): SheetLayout {
+export function sheetLayout(maze: MazeForSheet, label: EngravedLabel): SheetLayout {
   const { seed, exitCol, route, stats, isOpen } = maze;
   const lists = stepLists(route);
   const ops: SheetOp[] = [
@@ -87,8 +102,8 @@ export function sheetLayout(maze: MazeForSheet, label: string, labelStyle: Label
     '',
     `Seed ${seed} is engraved behind the front panel`,
     'and shows when the drawer is pulled out 1 step:',
-    `  ${label}`,
-    ...(labelStyle === 'binary' ? ['  (big dot = 1, small dot = 0, MSB on the left)'] : []),
+    `  ${label.text}`,
+    ...(label.dots ? ['  (big dot = 1, small dot = 0, MSB on the left)'] : []),
   ];
   notes.forEach((line, i) => ops.push(text(OX, OY + ROWS * CELL + 40 + i * 30, line, 22)));
 

@@ -7,7 +7,7 @@ import { sheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 
 /** The lines the sheet for seed 70 lists in the column at x. */
 const column = (x: number) =>
-  sheetLayout(layOutMaze(70), labelText(70)).ops.flatMap((o) =>
+  sheetLayout(layOutMaze(70), { text: labelText(70), dots: true }).ops.flatMap((o) =>
     o.op === 'text' && o.x === x && o.y >= 300 ? [o.text.replace(/^\s*\d+\. /, '')] : []);
 
 test('showing the solution gives screen readers the steps, hiding it takes them away', async ({ page }) => {

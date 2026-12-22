@@ -5,6 +5,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { sheetLayout } from '../../src/domain/solution-guide/sheet.ts';
+import { labelHasDots } from '../../src/domain/drawer-production/label.ts';
 import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { DRAWER_MIN, decodeSeedLabel, meshReport, readBinaryStl, readZip, stlToManifold } from '../support/stl-check.ts';
@@ -126,7 +127,7 @@ for (const [name, style, text] of [['Hex', 'hex', '2E75h'], ['Decimal', 'decimal
     expect(sheet.name).toBe('Solution_sheet_seed11893.png');
     const painted = await page.evaluate(
       async ([url, layout]) => Array.from<number>(await (await import(url)).sheetPng(layout)),
-      [BUNDLE_URL, sheetLayout(layOutMaze(11893), text, style)] as const,
+      [BUNDLE_URL, sheetLayout(layOutMaze(11893), { text, dots: labelHasDots(style) })] as const,
     );
     expect(sheet.bytes.equals(Buffer.from(painted)), 'the same picture as the sheet laid out outside the browser').toBe(true);
 
@@ -195,7 +196,7 @@ test('choosing another style re-engraves the maze shown, and the style stays cho
   const sheet = await download(page, u.sheet);
   const painted = await page.evaluate(
     async ([url, layout]) => Array.from<number>(await (await import(url)).sheetPng(layout)),
-    [BUNDLE_URL, sheetLayout(layOutMaze(74), '004Ah', 'hex')] as const,
+    [BUNDLE_URL, sheetLayout(layOutMaze(74), { text: '004Ah', dots: labelHasDots('hex') })] as const,
   );
   expect(sheet.bytes.equals(Buffer.from(painted)), 'the sheet shows the new label').toBe(true);
   const { entries } = readZip((await download(page, u.zip)).path);
