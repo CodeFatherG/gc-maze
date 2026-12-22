@@ -1,6 +1,7 @@
 // Drawer Production: the geometry kernel (manifold-3d, the same kernel and version as the reference
-// generator), served from the site's own copy. Imported on demand, so a page or worker that can't load it
-// still runs, and the failure is reported by the run that needed it.
+// generator). The browser loads the site's own copy (the worker build points 'manifold-3d' at
+// vendor/manifold/manifold.js); Node tests load the npm release, which is byte-identical. Imported on demand,
+// so a page or worker that can't load it still runs, and the failure is reported by the run that needed it.
 
 let loading = null;
 
@@ -8,7 +9,7 @@ let loading = null;
 export function loadEngine() {
   if (!loading) {
     loading = (async () => {
-      const { default: Module } = await import('../vendor/manifold/manifold.js');
+      const { default: Module } = await import('manifold-3d');
       const M = await Module();
       M.setup();
       return M;

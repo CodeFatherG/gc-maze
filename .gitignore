@@ -165,5 +165,6 @@ playwright-report/
 
 Secret_Present_Box/
 
-# Built page bundle (npm run build); the static host builds it
+# Built page bundle and maze worker (npm run build); the static host builds them
 site/build/
+site/maze-worker.js

@@ -2,6 +2,9 @@
   "name": "gc-maze",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "description": "Secret Present Box maze generator: a static site that turns a seed into an accepted hidden maze.",
   "scripts": {
     "build": "node tools/build.ts",

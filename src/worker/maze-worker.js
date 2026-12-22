@@ -3,14 +3,14 @@
 // In:  { seed: number, search: boolean, fault?: 'no-pin' }  (fault is test-only; the page never sends it)
 // Out: { type: 'progress', seed } (throttled) · { type: 'phase', phase: 'modelling' | 'testing' }
 //      … then { type: 'done', outcome } (plain data; file bytes are transferred)
-import { requestMaze } from './maze/maze.js';
-import { loadEngine } from './drawer/engine.js';
-import { makeDrawer, prepareBox } from './drawer/make-drawer.js';
-import { zipFiles } from './download/zip.js';
-import { drawerFileName, bundleFileName, sheetFileName } from './session/session.js';
-import { mapWalls } from './solution/solution.js';
-import { sheetLayout } from './solution/sheet.js';
-import { sheetPng } from './solution/paint.js';
+import { requestMaze } from '../../site/maze/maze.js';
+import { loadEngine } from '../../site/drawer/engine.js';
+import { makeDrawer, prepareBox } from '../../site/drawer/make-drawer.js';
+import { zipFiles } from '../../site/download/zip.js';
+import { drawerFileName, bundleFileName, sheetFileName } from '../../site/session/session.js';
+import { mapWalls } from '../../site/solution/solution.js';
+import { sheetLayout } from '../../site/solution/sheet.js';
+import { sheetPng } from '../../site/solution/paint.js';
 
 const PROGRESS_EVERY_MS = 100;
 

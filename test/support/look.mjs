@@ -3,7 +3,8 @@
 // and control shapes may differ.
 // The old page is served from test/fixtures/look-baseline/ by a small server like serve.mjs (same headers),
 // with every file the fixture lacks taken from site/, so both pages are measured in the same browser with
-// the same fonts and run the same domain code.
+// the same fonts and run the same domain code. The two domain modules the old page imports by URL (session and
+// print kit) are bundled from the site's sources at start-up, since the site no longer serves them as files.
 // Parts the old page never had are marked data-solution-guide; their words are left out of the comparison
 // (their own tests check them), so every word the old page had is still compared.
 // Items are found by role, label, test id or text, so they work on both pages' markup.
@@ -11,11 +12,18 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as esbuild from 'esbuild';
 import { parseHeaders } from './serve.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BASELINE = path.resolve(HERE, '..', 'fixtures', 'look-baseline');
 const SITE = path.resolve(HERE, '..', '..', 'site');
+const ROOT = path.resolve(HERE, '..', '..');
+// URL the old page imports → the site source that provides it.
+const DOMAIN_MODULES = {
+  '/session/session.js': 'site/session/session.js',
+  '/print-kit/print-kit.js': 'site/print-kit/print-kit.js',
+};
 const EDGE = 2; // px of overlap still counted as "above" / "beside"
 
 const TYPES = {
@@ -31,8 +39,20 @@ const TYPES = {
 export async function startBaselineServer() {
   const rules = parseHeaders(await fs.readFile(path.join(SITE, '_headers'), 'utf8'));
   const headers = rules.filter((r) => r.pattern === '/*').flatMap((r) => r.headers);
+  const bundled = new Map();
+  for (const [url, source] of Object.entries(DOMAIN_MODULES)) {
+    const out = await esbuild.build({
+      entryPoints: [path.join(ROOT, source)], bundle: true, format: 'esm', target: 'es2022', write: false, logLevel: 'silent',
+    });
+    bundled.set(url, out.outputFiles[0].contents);
+  }
   const server = http.createServer(async (req, res) => {
     const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (bundled.has(urlPath)) {
+      for (const [name, value] of headers) res.setHeader(name, value);
+      res.setHeader('Content-Type', TYPES['.js']);
+      return res.writeHead(200).end(bundled.get(urlPath));
+    }
     const rel = urlPath.endsWith('/') ? urlPath + 'index.html' : urlPath;
     const inFixture = path.resolve(BASELINE, '.' + rel);
     const inSite = path.resolve(SITE, '.' + rel);
