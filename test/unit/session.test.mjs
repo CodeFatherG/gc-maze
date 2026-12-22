@@ -7,6 +7,7 @@ import {
   INVALID_SEED_MESSAGE,
   drawerFileName,
   bundleFileName,
+  sheetFileName,
   fitSummary,
 } from '../../site/session/session.js';
 
@@ -50,6 +51,7 @@ test('describeOutcome: unknown outcome is a plain failure, not a crash', () => {
 test('files are named after the seed used', () => {
   assert.equal(drawerFileName(11893), '3_Card_drawer_seed11893.stl');
   assert.equal(bundleFileName(70), 'Gift_Card_Slide_and_Seek_seed70.zip');
+  assert.equal(sheetFileName(70), 'Solution_sheet_seed70.png');
 });
 
 test('the fit summary reports the walls that blocked', () => {

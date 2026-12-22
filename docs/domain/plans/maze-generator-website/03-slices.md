@@ -83,18 +83,19 @@ so that I never waste a print or give a present that can't be opened.
 ## Slice S3 (#5): Maker gets the solution sheet and a map that hides the route
 **Story:** As a Maker, I want a printable solution sheet and an on-page map that doesn't spoil the route by accident,
 so that I can load and test the box without the Recipient seeing the solution.
-**Business rules made true:** BR-15, BR-16, BR-18
-**Acceptance criteria:**
+**Business rules made true:** BR-15, BR-16, BR-18, BR-25 (the sheet joins the zip)
+**Acceptance criteria** (synced with the ticket 2026-12-22):
 - AC-1 Given an accepted maze, Then a map preview is shown with walls, the exit gap and the start dot, but no route.
-- AC-2 Given the map preview, When the Maker chooses "Show solution", Then the route appears in red.
-- AC-3 Given seed 70, When the Maker downloads the solution sheet, Then the file is `Solution_sheet_seed70.png`, and its title, stats, map, loading note, "To open" and "To close" steps match the reference sheet for seed 70.
-- AC-4 Given consecutive identical moves, Then they are merged on the sheet (for example "Pull out 3 steps").
-- AC-5 Given the opening steps, Then "To close (for you)" is the opening list reversed with each direction inverted, and it ends with "Pull the drawer all the way out" and "Closed: drawer is flush with the front".
-- AC-6 Given an exit two columns right of centre, Then the loading note tells the Maker to slide the drawer 2 steps right before inserting it.
-- AC-7 Given the sheet, When the Maker chooses Print, Then a print-friendly view fits the sheet on one page.
-- AC-8 Given any fit test failed, Then the solution sheet can't be downloaded either.
+- AC-2 Given the map preview, When the Maker chooses "Show solution", Then the route appears in red; "Hide solution" hides it again, and every new maze starts hidden.
+- AC-3 Given seed 70, When the Maker downloads the solution sheet, Then the file is `Solution_sheet_seed70.png` (named after the seed used), and its text says the same things in the same places as the reference generator's sheet for seed 70, with the same map; fonts may differ.
+- AC-4 Given consecutive identical moves, Then they are merged on the sheet (for example "Pull out 3 steps"); "To open" ends with "Pull the drawer all the way out", and "To close (for you)" is the opening list reversed with each direction inverted, ending with "Closed: drawer is flush with the front".
+- AC-5 Given an exit two columns right of centre, Then the loading note tells the Maker to slide the drawer 2 steps right of centre before inserting it.
+- AC-6 Given the sheet, When the Maker chooses Print, Then a print-friendly view shows only the sheet on one page; printing the page any other way never shows the sheet.
+- AC-7 Given a released drawer, When the Maker downloads everything, Then the zip holds the sheet next to the drawer.
+- AC-8 Given any fit test failed, Then the solution sheet can't be downloaded or printed and the zip stays blocked; the map still works. A new run withdraws the sheet, like the drawer.
+- AC-9 Given a route too long for the page, Then the sheet grows taller so every step fits.
 **Out of scope:** 3D viewer.
-**Relationships:** Blocked by S1 (needs an accepted maze). AC-8 is verified once S2 exists.
+**Relationships:** Blocked by S1 (needs an accepted maze). AC-8 relies on S2's fit tests.
 
 ## Slice S4 (#6): Maker chooses how hard the maze is
 **Story:** As a Maker, I want to choose Easy, Normal or Hard, or set my own minimums, so that the puzzle suits the Recipient.

@@ -1,15 +1,27 @@
 // One maze request at a time, handed to the worker (site/maze-worker.js): the maze, then the drawer and its
 // fit tests. The drawer's files can be saved only when every fit test passed, and only for the latest run.
-import { useEffect, useReducer, useRef } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { parseSeed } from '../../site/session/session.js';
 import { initialRun, runReducer } from './run-state.js';
 
-const TYPES = { zip: 'application/zip', stl: 'model/stl' };
+const TYPES = { zip: 'application/zip', stl: 'model/stl', png: 'image/png' };
 
-/** [state, request(seedText, search), save(kind)] */
+/**
+ * [state, request(seedText, search), save(kind), sheetUrl (the latest released solution sheet, or null),
+ *  toggleRoute() (show or hide the route on the map)]
+ */
 export function useMazeRun() {
   const [state, dispatch] = useReducer(runReducer, initialRun);
+  const [sheetUrl, setSheetUrl] = useState(null);
+  const sheet = useRef(null); // the URL behind sheetUrl, so it can be released when replaced
+
+  /** Show the given sheet (PNG bytes), or none; the previous one's URL is released. */
+  const showSheet = (bytes) => {
+    if (sheet.current) URL.revokeObjectURL(sheet.current);
+    sheet.current = bytes ? URL.createObjectURL(new Blob([bytes], { type: TYPES.png })) : null;
+    setSheetUrl(sheet.current);
+  };
   const worker = useRef(null);
   const running = useRef(false);
   const files = useRef({}); // kind → { name, bytes } for the latest released drawer only
@@ -24,6 +36,7 @@ export function useMazeRun() {
     const drawer = outcome.drawer;
     if (drawer?.released) {
       files.current = Object.fromEntries(drawer.files.map((f) => [f.kind, { name: f.name, bytes: f.bytes }]));
+      showSheet(files.current.png?.bytes ?? null);
     }
     dispatch({ type: 'finish', outcome });
   };
@@ -53,15 +66,23 @@ export function useMazeRun() {
   const request = (seedText, search) => {
     if (running.current) return;
     files.current = {};
+    // A sheet left marked for printing must not print in place of the page any more.
+    delete document.documentElement.dataset.printSheet;
     const seed = parseSeed(seedText);
     if (seed === null) {
-      flushSync(() => dispatch({ type: 'invalid', seedEntered: seedText }));
+      flushSync(() => {
+        showSheet(null);
+        dispatch({ type: 'invalid', seedEntered: seedText });
+      });
       return;
     }
     running.current = true;
     // Render now, so Generate is disabled, the downloads are gone and the status says so before this
     // click handler returns.
-    flushSync(() => dispatch({ type: 'start' }));
+    flushSync(() => {
+      showSheet(null);
+      dispatch({ type: 'start' });
+    });
     try {
       getWorker().postMessage({ seed, search });
     } catch {
@@ -94,8 +115,13 @@ export function useMazeRun() {
     } catch {
       worker.current = null;
     }
-    return () => worker.current?.terminate();
+    return () => {
+      worker.current?.terminate();
+      if (sheet.current) URL.revokeObjectURL(sheet.current);
+    };
   }, []);
 
-  return [state, request, save];
+  const toggleRoute = () => dispatch({ type: 'toggle-route' });
+
+  return [state, request, save, sheetUrl, toggleRoute];
 }

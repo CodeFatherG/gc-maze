@@ -1,8 +1,7 @@
-// Issue #17: the page moves to React and Material UI and keeps the #15 page's colours, arrangement and words.
-// (Amended 2026-12-21: the owner relaxed "exactly"; sizes, spacing, fonts and control shapes may differ.)
-// (Amended 2026-12-22: "#15" is now the page just before the move, main at 7ccdabf, with #4's downloads.)
-// Each scene is reached on the old page (frozen copy, test/fixtures/look-baseline/) and on the site, in the
-// same browser, viewport and colour mode, then compared item by item (test/support/look.mjs).
+// The page keeps the old page's colours, arrangement and words; sizes, spacing, fonts and control shapes may
+// differ. Each scene is reached on the old page (a copy in test/fixtures/look-baseline/) and on the site, in
+// the same browser, viewport and colour mode, then compared item by item (test/support/look.mjs). Parts the
+// old page never had are left out of the word comparison by marker; their own tests check them.
 import { test, expect } from '@playwright/test';
 import { startBaselineServer, collect, compareLook, compareText } from '../support/look.mjs';
 
@@ -65,7 +64,7 @@ let baseline;
 test.beforeAll(async () => { baseline = await startBaselineServer(); });
 test.afterAll(async () => { await baseline?.close(); });
 
-/** Reach the scene on the #15 page and on the site; return both measurements. */
+/** Reach the scene on the old page and on the site; return both measurements. */
 async function both(context, scene) {
   const out = [];
   for (const url of [baseline.url, '/']) {
@@ -86,15 +85,15 @@ async function both(context, scene) {
 }
 
 for (const [name, scene] of Object.entries(SCENES)) {
-  test(`looks the same as #15: ${name}`, async ({ context }) => {
+  test(`looks the same as the old page: ${name}`, async ({ context }) => {
     const [base, next] = await both(context, scene);
-    expect(Object.values(base.items).filter(Boolean).length, 'items found on #15').toBeGreaterThan(20);
+    expect(Object.values(base.items).filter(Boolean).length, 'items found on the old page').toBeGreaterThan(20);
     expect(compareLook(base, next)).toEqual([]);
   });
 
-  test(`same words as #15: ${name}`, async ({ context }) => {
+  test(`same words as the old page: ${name}`, async ({ context }) => {
     const [base, next] = await both(context, scene);
-    expect(base.texts.main.length, 'text found on #15').toBeGreaterThan(100);
+    expect(base.texts.main.length, 'text found on the old page').toBeGreaterThan(100);
     expect(compareText(base, next)).toEqual([]);
   });
 }

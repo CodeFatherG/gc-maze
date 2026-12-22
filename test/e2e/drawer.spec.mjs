@@ -1,5 +1,5 @@
-// #4: the Maker downloads a drawer only after it passes every fit test.
-// AC-1, AC-2, AC-4, AC-5, AC-9, AC-10, AC-11, AC-12, AC-13, AC-14 (AC-3, 6, 7, 8 run in Node).
+// Drawer downloads: offered only after the drawer passes every fit test, withdrawn when another run starts,
+// blocked with the failed test named. The solution sheet travels with the drawer and is blocked with it.
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import {
@@ -29,6 +29,9 @@ const ui = (page) => ({
   summary: page.getByTestId('fit-summary'),
   zip: page.getByRole('button', { name: 'Download everything (.zip)' }),
   stl: page.getByRole('button', { name: 'Download drawer only (.stl)' }),
+  sheet: page.getByRole('button', { name: 'Download solution sheet (.png)' }),
+  print: page.getByRole('button', { name: 'Print solution sheet' }),
+  map: page.getByRole('img', { name: /^Maze map for seed/ }),
   stat: (name) => page.getByTestId(`stat-${name}`),
 });
 
@@ -47,15 +50,24 @@ async function download(page, button) {
   return { name: dl.suggestedFilename(), bytes: fs.readFileSync(await dl.path()), path: await dl.path() };
 }
 
+/** The sheet image Print sends to paper, or null when there is none. */
+const printSource = (page) =>
+  page.evaluate(() => document.querySelector('[data-testid="print-sheet"]')?.getAttribute('src') || null);
+
 async function expectReleased(u) {
   await expect(u.summary).toBeVisible();
   await expect(u.zip).toBeEnabled();
   await expect(u.stl).toBeEnabled();
+  await expect(u.sheet).toBeEnabled();
+  await expect(u.print).toBeEnabled();
 }
 
-async function expectNoDownloads(u) {
+async function expectNoDownloads(u, page) {
   await expect(u.zip).toBeHidden();
   await expect(u.stl).toBeHidden();
+  await expect(u.sheet).toBeHidden();
+  await expect(u.print).toBeHidden();
+  expect(await printSource(page)).toBeNull();
 }
 
 test('a run shows each phase in order and never blocks the page', async ({ page }) => {
@@ -99,7 +111,7 @@ test.describe('released drawers', () => {
     await page.goto('/');
   });
 
-  test('seed 11893 is released with its label, summary and both downloads', async ({ page }) => {
+  test('seed 11893 is released with its label, summary and downloads', async ({ page }) => {
     const u = await generate(page, 11893, { search: false });
     await expect(u.seedUsed).toHaveText('11893');
     await expect(u.stat('moves')).toHaveText('58');
@@ -127,24 +139,27 @@ test.describe('released drawers', () => {
     expect(shapeDifference(ours, reference)).toBeLessThan(1);
   });
 
-  test('the zip holds the drawer and is a standard zip', async ({ page }) => {
+  test('the zip holds the drawer and the solution sheet and is a standard zip', async ({ page }) => {
     const u = await generate(page, 11893, { search: false });
     await expectReleased(u);
     const zip = await download(page, u.zip);
     const stl = await download(page, u.stl);
+    const sheet = await download(page, u.sheet);
     expect(zip.name).toBe('Gift_Card_Slide_and_Seek_seed11893.zip');
     const contents = readZip(zip.path);
     expect(contents.ok).toBe(true);
-    expect(contents.names).toEqual(['3_Card_drawer_seed11893.stl']);
+    expect(contents.names).toEqual(['3_Card_drawer_seed11893.stl', 'Solution_sheet_seed11893.png']);
     expect(Buffer.compare(contents.entries['3_Card_drawer_seed11893.stl'], stl.bytes)).toBe(0);
+    expect(Buffer.compare(contents.entries['Solution_sheet_seed11893.png'], sheet.bytes)).toBe(0);
   });
 
-  test('searching from seed 2 names both files after seed 70', async ({ page }) => {
+  test('searching from seed 2 names every file after seed 70', async ({ page }) => {
     const u = await generate(page, 2, { search: true });
     await expect(u.seedUsed).toHaveText('70');
     await expectReleased(u);
     expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed70.stl');
     expect((await download(page, u.zip)).name).toBe('Gift_Card_Slide_and_Seek_seed70.zip');
+    expect((await download(page, u.sheet)).name).toBe('Solution_sheet_seed70.png');
   });
 
   test('the seed 70 drawer download is a clean printable mesh', async ({ page }) => {
@@ -164,7 +179,7 @@ test.describe('released drawers', () => {
   });
 });
 
-test('a drawer that fails a fit test can\'t be downloaded and the test is named', async ({ page }) => {
+test('a drawer that fails a fit test blocks every download and names the test, but still shows the map', async ({ page }) => {
   // Test-only: ask the worker to test the drawer in a box without its pin. The page never sends this.
   await page.addInitScript(() => {
     const post = Worker.prototype.postMessage;
@@ -185,7 +200,15 @@ test('a drawer that fails a fit test can\'t be downloaded and the test is named'
   await expect(u.stl).toBeVisible();
   await expect(u.zip).toBeDisabled();
   await expect(u.stl).toBeDisabled();
+  await expect(u.sheet).toBeVisible();
+  await expect(u.print).toBeVisible();
+  await expect(u.sheet).toBeDisabled();
+  await expect(u.print).toBeDisabled();
+  expect(await printSource(page)).toBeNull();
   await expect(u.summary).toBeHidden();
+  await expect(u.map).toBeVisible();
+  await page.getByRole('button', { name: 'Show solution' }).click();
+  await expect(u.map.locator('[data-part="route"]')).toBeVisible();
 });
 
 test('starting another run withdraws the previous downloads', async ({ page }) => {
@@ -215,13 +238,13 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   await release11893();
   await generate(page, 42, { search: false });
   await expect(u.alert).toHaveText('Seed 42 is too easy. Turn on search or pick another seed.');
-  await expectNoDownloads(u);
+  await expectNoDownloads(u, page);
 
   // (b) an invalid seed
   await release11893();
   await generate(page, 'abc', { search: false });
   await expect(u.alert).toHaveText('Seed must be a whole number from 0 to 65535.');
-  await expectNoDownloads(u);
+  await expectNoDownloads(u, page);
 
   // (c) while the next run is in progress, then its own files once released
   await release11893();
@@ -234,9 +257,12 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
     return {
       zip: visible(byName('Download everything (.zip)')),
       stl: visible(byName('Download drawer only (.stl)')),
+      sheet: visible(byName('Download solution sheet (.png)')),
+      print: visible(byName('Print solution sheet')),
+      printSource: document.querySelector('[data-testid="print-sheet"]')?.getAttribute('src') || null,
     };
   });
-  expect(during).toEqual({ zip: false, stl: false });
+  expect(during).toEqual({ zip: false, stl: false, sheet: false, print: false, printSource: null });
   await expect(u.generate).toBeEnabled();
   await expect(u.seedUsed).toHaveText('70');
   await expectReleased(u);
@@ -250,7 +276,7 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   });
   await generate(page, 70, { search: false });
   await expect(u.alert).toHaveText(FAILED);
-  await expectNoDownloads(u);
+  await expectNoDownloads(u, page);
 });
 
 test("when the geometry engine can't load, an error shows and Generate works again", async ({ page, context }) => {
@@ -258,7 +284,7 @@ test("when the geometry engine can't load, an error shows and Generate works aga
   await page.goto('/');
   let u = await generate(page, 70, { search: false });
   await expect(u.alert).toHaveText(FAILED);
-  await expectNoDownloads(u);
+  await expectNoDownloads(u, page);
   await expect(u.generate).toBeEnabled();
 
   await context.unroute('**/*.wasm');
