@@ -12,24 +12,29 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const git = (...args: string[]) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
 
-/** Words in a name, with the separators a name can use between them. */
-const named = (separator: string, ...words: string[]) => new RegExp(`(^|[^a-z0-9])${words.join(separator)}`, 'i');
-const FILE = '[._-]';
+/** Its product name in any case and spacing: these words can't be confused with the project's own. */
+const spoken = (...words: string[]) => new RegExp(`(^|[^a-z0-9])${words.join('[\\s._-]*')}`, 'i');
+/**
+ * One of its file or folder names exactly as spelled, given as the parts around each separator, so a project file
+ * such as maze-drawer.tsx or layout.spec.md is not mistaken for it.
+ */
+const spelled = (separator: string, ...parts: string[]) =>
+  new RegExp(`(^|[^A-Za-z0-9])${parts.map((p) => p.replace('.', '\\.')).join(separator)}($|[^A-Za-z0-9])`);
 const NAMES: readonly RegExp[] = [
-  named('[\\s._-]*', 'secret', 'box'), // its folder and its test suite
-  named('[\\s._-]*', 'secret', 'present', 'box'), // its folder and its product name
-  named(FILE, 'maze', 'drawer'), // its generator
-  named(FILE, 'stl', 'check', 'py'), // its geometry checks
-  named(FILE, 'zr', 'py'), // its renderer
-  named(FILE, 'spec', 'md'), // its spec
+  spoken('secret', 'box'), // its folder and its test suite
+  spoken('secret', 'present', 'box'), // its folder and its product name
+  spelled('_', 'maze', 'drawer'), // its generator
+  spelled('_', 'stl', 'check.py'), // its geometry checks
+  spelled('.', 'zr', 'py'), // its renderer
+  spelled('.', 'SPEC', 'md'), // its spec
   ...[
-    ['01', 'print', 'ready', 'plates'],
-    ['02', 'stl', 'parts'],
-    ['03', 'renders', 'and', 'solution'],
-    ['04', 'generator', 'and', 'tests'],
-    ['05', 'website', 'scope'],
-    ['06', 'design', 'source'],
-  ].map((words) => named(FILE, ...words)), // its folders
+    ['01', 'Print', 'ready', 'plates'],
+    ['02', 'STL', 'parts'],
+    ['03', 'Renders', 'and', 'solution'],
+    ['04', 'Generator', 'and', 'tests'],
+    ['05', 'Website', 'scope'],
+    ['06', 'Design', 'source'],
+  ].map((parts) => spelled('_', ...parts)), // its folders
 ];
 
 test('files placed under reference/ are ignored by git', () => {
