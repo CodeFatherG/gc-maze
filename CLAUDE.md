@@ -22,21 +22,18 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
 | `npm run test:e2e` | build, then Playwright browser tests (`test/e2e/*.spec.ts`) |
 | `npm test` | all three, in that order (what CI runs) |
 
-## Repeat the tests before calling an implementation done
-One green run doesn't prove the tests are sound: a test that fails only sometimes, on code that is fine,
-blocks merges and teaches people to ignore red CI. So, at the end of every implementation (before the
-recap, the commit that finishes the work, or opening or updating a PR), run the whole suite with repeats:
-
-```
-npm run typecheck
-for i in 1 2 3 4 5; do npm run test:unit || break; done
-npm run build && npx playwright test --repeat-each=5
-```
-
-- Every repeat must pass. Report the repeat counts and results with the other test evidence.
-- If any repeat fails, the work is not done. Find out why: a bug in the code, or a test that depends on
-  timing, order or shared state. Fix the cause. Never make it pass by re-running until it is green, by
-  loosening an assertion, or by adding retries, unless the user approves that change.
+## Testing
+- Run `npm test` before calling an implementation done, and report the results with the other test evidence.
+- A failed browser test keeps a recording (`test-results/<test>/trace.zip`, opened with `npx playwright show-trace`).
+  Read it before deciding why the test failed.
+- A failed test is never retried automatically, and a failure is never hidden by loosening an assertion or raising a
+  timeout, unless the user approves that change.
 - A timing check (a speed or "never blocks" budget) must still fail on a real slowdown, but must not fail on
   one slow sample from a busy machine. Take five measurements and judge them with `assertMedianUnder`
   (`test/support/timing.ts`), and base the limit on a stated target.
+
+### Intermittent tests
+A test that fails once and passes when run again is intermittent. Don't get held up by it:
+- Create a ticket that records what failed, the error, the recording if one was kept, how often it failed, and the
+  steps to reproduce it.
+- If a re-run passes, carry on with the work and mention the ticket in the recap or PR.

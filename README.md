@@ -66,6 +66,13 @@ Browser tests need Chromium's system libraries. The sandbox image (`sandbox/Dock
 On another machine, use `npx playwright install --with-deps chromium`. CI runs everything in GitHub
 Actions (`.github/workflows/ci.yml`).
 
+A failed browser test keeps a recording of the run in `test-results/` (CI uploads it with the failed run's
+results). Open it with `npx playwright show-trace test-results/<test>/trace.zip`.
+
+Browser tests start their own server for this copy of the project, on a port worked out from the copy's
+folder (4200–4999, never 4173), so several worktrees can run them at once. They never reuse a running server.
+If the port is already taken, the run stops and says so.
+
 ## SHA-256 object IDs
 
 This repository uses SHA-256 commit and object IDs, not SHA-1. Tools that assume 40-character hashes
