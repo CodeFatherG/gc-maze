@@ -13,7 +13,7 @@ Gateway (between the Maker and the core).
 ## Inbound communication
 | Collaborator | Message | Type |
 |---|---|---|
-| Maker | Compose Request (by difficulty or by seed; each clears the other) · Generate · Open Link · Download Everything · Download | command |
+| Maker | Compose Request (by difficulty or by seed; each clears the other) · Choose Label Style · Generate · Open Link · Download Everything · Download | command |
 | Maze Design | Maze Accepted · No Seed Fits | event |
 | Drawer Production | Drawer Modelled · Drawer Released · Fit Test Failed | event |
 | Solution Guide | Solution Sheet Ready | event |
@@ -32,7 +32,8 @@ Gateway (between the Maker and the core).
 | Seed used | The typed seed, or the seed a pick by difficulty settled on. The Maker notes it to make the maze again |
 | Shared link | The page address of the last maze made: its seed used and label style. Opening it restores both without generating. A good seed is always accepted (an unknown style becomes binary dots); a bad one gets a notice and the defaults. While a maze is shown, the Maker can send its link in one action: the share menu on a phone or tablet that has one, copied otherwise |
 | Full download | One zip with everything for the present: the released drawer, the solution sheet, the box parts and the chosen bow |
-| Run | One press of Generate through to release or failure. Only one run at a time |
+| Re-engrave | Choosing another label style while a maze is shown remakes that maze's drawer. The seed, maze and map stay on screen, and the downloads are withdrawn until the new drawer passes every fit test. If that breaks, the maze stays, to try again |
+| Run | One press of Generate, or one re-engraving, through to release or failure. Only one run at a time |
 
 ## Business decisions (rules owned here)
 BR-10, BR-17, BR-18, BR-24, BR-25, BR-26

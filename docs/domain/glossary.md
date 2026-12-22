@@ -31,7 +31,8 @@
 | Step | 6 mm of drawer travel, as counted on the solution sheet | Solution Guide | "Pull out 3 steps" | Move |
 | Maze request | A typed seed, or a difficulty; and a label style | Maker Session | | |
 | Shared link | The page address after a maze is made. It holds the seed used and label style, and opening it restores them without generating. The Maker can copy or share it while the maze is shown | Maker Session | `?seed=70&label=hex` | |
-| Run | One Generate press through to release or failure | Maker Session | | |
+| Re-engrave | Remake the drawer of the maze shown in another label style. The seed and maze stay the same | Maker Session | Binary dots → Hex | Generate (asks for a maze) |
+| Run | One press of Generate, or one re-engraving, through to release or failure | Maker Session | | |
 | Fixed part | Box top, base and ribbons, the same for every maze | Print Kit | | Drawer |
 | Bow option | One of ten bows, A–J. Print only one | Print Kit | J holly (two files) | |
 | Reference generator | The Python generator that is the source of truth for the drawer, box and solution sheet; no longer for mazes | External | | |

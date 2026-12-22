@@ -125,7 +125,7 @@ so that I can load and test the box without the Recipient seeing the solution.
 - AC-4 Given any style, Then the label is hidden when the drawer is closed and visible after the first pull. Hex and decimal are at least 1.2 mm behind the panel front.
 - AC-5 Given a hex or decimal drawer for seeds 70 and 11893, When it is checked by the acceptance suite, Then the label decodes to the seed and every test passes.
 - AC-6 Given any style, Then the result and the solution sheet show the label as engraved, and explain big and small dots only for binary.
-- AC-7 Given a chosen style, Then it stays chosen until the Maker changes it and applies from the next Generate; the maze already shown stays as it is (#35 re-engraves it).
+- AC-7 Given a chosen style, Then it stays chosen until the Maker changes it and applies from the next Generate; a maze already shown is re-engraved in it (#35).
 **Out of scope:** label styles other than these three.
 **Relationships:** Blocked by S2 (the drawer and its binary label).
 
