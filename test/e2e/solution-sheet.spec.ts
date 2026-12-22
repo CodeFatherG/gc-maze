@@ -34,7 +34,6 @@ const MAP_REGION = { x0: 90, y0: 290, x1: 430, y1: 1265 };
 
 const ui = (page: Page) => ({
   seed: page.getByLabel('Seed', { exact: true }),
-  search: page.getByLabel('Find the next seed if this one is too easy'),
   generate: page.getByRole('button', { name: 'Generate maze' }),
   map: page.getByRole('img', { name: /^Maze map for seed/ }),
   show: page.getByRole('button', { name: 'Show solution' }),
@@ -46,10 +45,9 @@ const ui = (page: Page) => ({
 });
 type Ui = ReturnType<typeof ui>;
 
-async function generate(page: Page, seed: number, { search = false }: { search?: boolean } = {}): Promise<Ui> {
+async function generate(page: Page, seed: number): Promise<Ui> {
   const u = ui(page);
   await u.seed.fill(String(seed));
-  await u.search.setChecked(search);
   await u.generate.click();
   await expect(u.generate).toBeEnabled();
   return u;

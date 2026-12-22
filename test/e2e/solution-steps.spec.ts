@@ -12,7 +12,6 @@ const column = (x: number) =>
 test('showing the solution gives screen readers the steps, hiding it takes them away', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Seed', { exact: true }).fill('70');
-  await page.getByLabel('Find the next seed if this one is too easy').setChecked(false);
   await page.getByRole('button', { name: 'Generate maze' }).click();
   await expect(page.getByRole('button', { name: 'Generate maze' })).toBeEnabled();
 

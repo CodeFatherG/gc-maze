@@ -6,7 +6,7 @@ import type { MazeAcceptedView, MazeMap } from '../../src/worker/protocol.ts';
 
 const MAP: MazeMap = { walls: [[0, 0, 1, 0]], route: [[2, 0], [2, 1]], exitCol: 4 };
 const accepted: MazeAcceptedView = {
-  kind: 'accepted', seedEntered: 70, seedUsed: 70, stats: { moves: 1, pushes: 0, turns: 0, deadEnds: 0 }, map: MAP,
+  kind: 'accepted', seedUsed: 70, firstPullRequired: true, stats: { moves: 1, pushes: 0, turns: 0, deadEnds: 0 }, map: MAP,
   exitCol: 4, moveSequence: 'O',
 };
 const after = (...actions: RunAction[]) => actions.reduce(runReducer, initialRun);

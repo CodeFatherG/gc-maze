@@ -5,8 +5,10 @@
 // with every file the fixture lacks taken from site/, so both pages are measured in the same browser with
 // the same fonts and run the same domain code. The two domain modules the old page imports by URL (session and
 // print kit) are bundled from the site's sources at start-up, since the site no longer serves them as files.
-// Parts the old page never had are marked data-solution-guide; their words are left out of the comparison
-// (their own tests check them), so every word the old page had is still compared.
+// Parts the old page never had are marked data-new-part; their words are left out of the comparison (their own
+// tests check them), so every word the old page had is still compared. Step 1 was redesigned (the maze is now asked
+// for by difficulty or by seed), so only its card, heading and Generate button are compared; its words are not.
+// Wording the site changed on purpose is listed in REWORDED and compared in its new form.
 // Items are found by role, label, test id or text, so they work on both pages' markup.
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -94,6 +96,12 @@ export async function startBaselineServer() {
   return { url: `http://127.0.0.1:${port}/`, close: () => new Promise((r) => server.close(r)) };
 }
 
+/** Old wording → the wording that replaced it on purpose. */
+const REWORDED: ReadonlyArray<readonly [old: string, now: string]> = [
+  ['Pick a seed and the site checks that its maze is a fair puzzle.',
+    'Pick a difficulty or a seed, and the site makes the maze and checks its drawer fits.'],
+];
+
 const STEPS = ['1 Your maze', '2 Check your maze', '3 Box & bow', '4 Download your gift box'];
 const BOWS = ['A rosette', 'B classic', 'C pom-pom', 'D flat', 'E curling ribbon', 'F star', 'G big floppy',
   'H twisted loops', 'I snowflake', 'J holly'];
@@ -116,25 +124,17 @@ function items(page: Page) {
     ['pill', 'banner', banner.getByText(/^(Runs on your device\. Nothing is uploaded\.|On your device)$/)],
     ['main', null, main],
     ['h1', 'main', page.getByRole('heading', { level: 1 })],
-    ['lede', 'main', main.getByText(/^Pick a seed and the site checks/)],
+    ['lede', 'main', main.getByText(/^Pick a (seed and the site checks|difficulty or a seed)/)],
     ...[0, 1, 2, 3].flatMap((i): Item[] => [
       [`step-${i + 1}`, 'main', step(i), { border: true }],
       [`step-${i + 1}-h2`, `step-${i + 1}`, step(i).getByRole('heading', { level: 2 })],
     ]),
-    ['seed-label', 'step-1', step(0).getByText('Seed', { exact: true })],
-    ['seed', 'step-1', step(0).getByLabel('Seed', { exact: true })],
-    ['seed-hint', 'step-1', step(0).getByText(/^Any whole number from 0 to 65535/)],
-    ['difficulty', 'step-1', step(0).getByText(/^Difficulty: Normal/)],
-    ['search', 'step-1', step(0).getByText('Find the next seed if this one is too easy', { exact: true })],
-    ['search-hint', 'step-1', step(0).getByText(/^Off: you get exactly this seed/)],
-    ['seed-echo', 'step-1', page.getByText(/^Seed \S*$/)],
     ['generate', 'step-1', page.getByRole('button', { name: 'Generate maze' })],
     ['status', 'step-2', page.getByRole('status')],
     ['check-hint', 'step-2', step(1).getByText(/press generate maze/i)],
     ['alert', 'step-2', page.getByRole('alert')],
     ['result', 'step-2', page.getByTestId('result')],
     ['result-title', 'result', page.getByTestId('result').getByText('Your result', { exact: true })],
-    ['note', 'result', page.getByTestId('search-note')],
     ['seed-label', 'result', page.getByTestId('seed-label')],
     ['fit-summary', 'result', page.getByTestId('fit-summary')],
     ['download-zip', 'result', page.getByRole('button', { name: 'Download everything (.zip)' })],
@@ -211,7 +211,7 @@ function withoutAdded(text: string, added: string[], where: string): string {
     const words = normalise(raw);
     if (!words) continue;
     const at = out.indexOf(words);
-    if (at < 0) throw new Error(`the words of a part marked data-solution-guide aren't in ${where}: "${words}"`);
+    if (at < 0) throw new Error(`the words of a part marked data-new-part aren't in ${where}: "${words}"`);
     out = normalise(`${out.slice(0, at)} ${out.slice(at + words.length)}`);
   }
   return out;
@@ -231,12 +231,15 @@ export async function collect(page: Page): Promise<Look> {
   for (const [i, name] of STEPS.entries()) {
     texts[`step-${i + 1}`] = await text(page.getByRole('region', { name, exact: true }));
   }
-  const added = await page.locator('[data-solution-guide]').evaluateAll((els: HTMLElement[]) =>
+  const added = await page.locator('[data-new-part]').evaluateAll((els: HTMLElement[]) =>
     els
-      .filter((el) => el.checkVisibility() && !el.parentElement?.closest('[data-solution-guide]'))
+      .filter((el) => el.checkVisibility() && !el.parentElement?.closest('[data-new-part]'))
       .map((el) => el.innerText),
   );
   for (const key of ['main', 'step-2']) texts[key] = withoutAdded(texts[key], added, key);
+  // Step 1 is compared as a card only: its words leave the page's words too.
+  texts.main = withoutAdded(texts.main, [texts['step-1']], 'main');
+  delete texts['step-1'];
   return { items: out, texts, parents: Object.fromEntries(items(page).map((i) => [i.key, i.parent])) };
 }
 
@@ -284,7 +287,8 @@ export function compareLook(base: Look, next: Look): string[] {
 
 /** Readable differences in visible wording. */
 export function compareText(base: Look, next: Look): string[] {
+  const reworded = (t: string) => REWORDED.reduce((out, [old, now]) => out.split(old).join(now), t);
   return Object.keys(base.texts)
-    .filter((k) => base.texts[k] !== next.texts[k])
-    .map((k) => `${k}:\n  old: ${base.texts[k]}\n  now: ${next.texts[k]}`);
+    .filter((k) => reworded(base.texts[k]) !== next.texts[k])
+    .map((k) => `${k}:\n  old: ${reworded(base.texts[k])}\n  now: ${next.texts[k]}`);
 }

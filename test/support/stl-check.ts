@@ -27,6 +27,7 @@ export const SLOT_TOP = 7.8;
 export const COLS = 5;
 export const ROWS = 15;
 export const LABEL_YC = (PANEL_T + END_D) / 2;
+export const BODY_L = 92.5;
 export const DRAWER_EXTENTS = [97.0, 99.5, 5.0];
 /** Where each exported part's minimum corner sits in the assembled box's frame. */
 export const DRAWER_MIN: Vec3 = [-W / 2, -4.0, 0.0];
@@ -248,4 +249,59 @@ export function readZip(path: string): { ok: boolean; names: string[]; entries: 
   const entries: Record<string, Buffer> = {};
   for (const [n, b64] of Object.entries(out.entries)) entries[n] = Buffer.from(b64, 'base64');
   return { ok: out.ok, names: out.names, entries };
+}
+
+// ---- the maze, read back from the grooves under the drawer (drawer in the box frame, see DRAWER_MIN), as the
+// suite's decode_maze, solve and maze_stats do: a groove centre or a gap between two positions with no material is open.
+const START_CELL: readonly [number, number] = [2, 0];
+const key = (a: readonly [number, number], b: readonly [number, number]): string =>
+  [a.join(','), b.join(',')].sort().join('|');
+
+/** The open steps between neighbouring positions ("c,r|c,r"), and the columns whose last row opens out the back. */
+export async function readMaze(drawer: Manifold): Promise<{ open: Set<string>; exits: number[] }> {
+  const z = GROOVE_D / 2;
+  const open = new Set<string>();
+  for (let c = 0; c < COLS; c++) {
+    for (let r = 0; r < ROWS; r++) {
+      for (const [dc, dr] of [[1, 0], [0, 1]]) {
+        const n: [number, number] = [c + dc, r + dr];
+        if (n[0] >= COLS || n[1] >= ROWS) continue;
+        const x = (colX(c) + colX(n[0])) / 2;
+        const y = (rowY(r) + rowY(n[1])) / 2;
+        if (!(await solidAt(drawer, x, y, z))) open.add(key([c, r], n));
+      }
+    }
+  }
+  const exits: number[] = [];
+  for (let c = 0; c < COLS; c++) if (!(await solidAt(drawer, colX(c), PANEL_T + BODY_L - 0.3, z))) exits.push(c);
+  return { open, exits };
+}
+
+/** True if the step between two neighbouring positions is open. */
+export const isOpenIn = (open: Set<string>, a: readonly [number, number], b: readonly [number, number]): boolean =>
+  open.has(key(a, b));
+
+/** Moves and push-backs on the route from the start to the exit in the last row (breadth-first, like the suite). */
+export function routeStats(open: Set<string>, exitCol: number): { moves: number; pushes: number } {
+  const goal = `${exitCol},${ROWS - 1}`;
+  const prev = new Map<string, string | null>([[START_CELL.join(','), null]]);
+  const queue: Array<[number, number]> = [[START_CELL[0], START_CELL[1]]];
+  while (queue.length) {
+    const [c, r] = queue.shift()!; // the loop runs only while the queue has items
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n: [number, number] = [c + dc, r + dr];
+      if (!isOpenIn(open, [c, r], n) || prev.has(n.join(','))) continue;
+      prev.set(n.join(','), `${c},${r}`);
+      queue.push(n);
+    }
+  }
+  if (!prev.has(goal)) throw new Error(`no route to the exit at column ${exitCol}`);
+  const path: Array<[number, number]> = [];
+  for (let at: string | null = goal; at; at = prev.get(at) ?? null) {
+    const [c, r] = at.split(',').map(Number);
+    path.unshift([c, r]);
+  }
+  let pushes = 0;
+  for (let i = 1; i < path.length; i++) if (path[i][1] < path[i - 1][1]) pushes++;
+  return { moves: path.length - 1, pushes };
 }

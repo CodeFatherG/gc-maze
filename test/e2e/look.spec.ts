@@ -1,9 +1,11 @@
 // The page keeps the old page's colours, arrangement and words; sizes, spacing, fonts and control shapes may
 // differ. Each scene is reached on the old page (a copy in test/fixtures/look-baseline/) and on the site, in
 // the same browser, viewport and colour mode, then compared item by item (test/support/look.ts). Parts the
-// old page never had are left out of the word comparison by marker; their own tests check them.
+// old page never had are left out of the word comparison by marker; their own tests check them. Step 1 was
+// redesigned, so it is compared only as a card.
 import { test, expect, type BrowserContext, type Page, type ViewportSize } from '@playwright/test';
 import { startBaselineServer, collect, compareLook, compareText } from '../support/look.ts';
+import { fixRandomStart } from '../support/random-start.ts';
 
 const DESKTOP = { width: 1280, height: 720 };
 const PHONE = { width: 390, height: 844 };
@@ -16,9 +18,26 @@ interface Scene {
   reach: (page: Page) => Promise<void>;
 }
 
-async function generate(page: Page, seed: number, search: boolean): Promise<void> {
-  await page.getByLabel('Seed', { exact: true }).fill(String(seed));
-  await page.getByLabel(SEARCH_LABEL).setChecked(search);
+/**
+ * Reach an accepted seed 70 with a first pull. The old page takes the seed with search off; the site gets it from a
+ * Normal pick starting at 70, which requires a first pull, so both pages show the same fit summary.
+ */
+async function accept70(page: Page): Promise<void> {
+  const search = page.getByLabel(SEARCH_LABEL);
+  if (await search.count()) {
+    await page.getByLabel('Seed', { exact: true }).fill('70');
+    await search.setChecked(false);
+  } else {
+    await fixRandomStart(page, 70);
+    await page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name: 'Normal', exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Generate maze' }).click();
+  await expect(page.getByRole('button', { name: 'Generate maze' })).toBeEnabled();
+}
+
+/** Type a seed and press Generate (on the site this uses the seed as is; "abc" is refused on both pages). */
+async function typeSeed(page: Page, text: string): Promise<void> {
+  await page.getByLabel('Seed', { exact: true }).fill(text);
   await page.getByRole('button', { name: 'Generate maze' }).click();
   await expect(page.getByRole('button', { name: 'Generate maze' })).toBeEnabled();
 }
@@ -36,24 +55,17 @@ const SCENES: Record<string, Scene> = {
   'desktop dark start': { viewport: DESKTOP, mode: 'dark', reach: async () => {} },
   'phone light start': { viewport: PHONE, mode: 'light', reach: async () => {} },
   'phone dark start': { viewport: PHONE, mode: 'dark', reach: async () => {} },
-  'desktop light accepted after search': {
+  'desktop light accepted': {
     viewport: DESKTOP, mode: 'light',
     reach: async (page) => {
-      await generate(page, 2, true);
-      await expect(page.getByTestId('search-note')).toBeVisible();
+      await accept70(page);
+      await expect(page.getByTestId('seed-used')).toHaveText('70');
     },
   },
-  'desktop light too easy': {
+  'desktop light invalid seed': {
     viewport: DESKTOP, mode: 'light',
     reach: async (page) => {
-      await generate(page, 42, false);
-      await expect(page.getByRole('alert')).toBeVisible();
-    },
-  },
-  'desktop dark none found': {
-    viewport: DESKTOP, mode: 'dark',
-    reach: async (page) => {
-      await generate(page, 65482, true);
+      await typeSeed(page, 'abc');
       await expect(page.getByRole('alert')).toBeVisible();
     },
   },
@@ -61,7 +73,7 @@ const SCENES: Record<string, Scene> = {
   'phone light accepted': {
     viewport: PHONE, mode: 'light',
     reach: async (page) => {
-      await generate(page, 70, false);
+      await accept70(page);
       await expect(page.getByTestId('seed-used')).toHaveText('70');
     },
   },
