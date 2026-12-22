@@ -2,10 +2,10 @@
 // reversing one triangle keeps every edge shared by two triangles but breaks the winding (PR #14 review).
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadEngine } from '../../site/drawer/engine.js';
-import { buildDrawer, buildShell } from '../../site/drawer/drawer.js';
-import { toBinaryStl } from '../../site/drawer/stl.js';
-import { runFitTests } from '../../site/drawer/fit-tests.js';
+import { loadEngine } from '../../src/drawer/engine.ts';
+import { buildDrawer, buildShell } from '../../src/drawer/drawer.ts';
+import { toBinaryStl } from '../../src/drawer/stl.ts';
+import { runFitTests } from '../../src/drawer/fit-tests.ts';
 import { layOutMaze } from '../../src/maze/maze.ts';
 
 let M;

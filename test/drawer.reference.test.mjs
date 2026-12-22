@@ -5,9 +5,9 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { layOutMaze } from '../src/maze/maze.ts';
-import { loadEngine } from '../site/drawer/engine.js';
-import { makeDrawer } from '../site/drawer/make-drawer.js';
-import { labelText } from '../site/drawer/label.js';
+import { loadEngine } from '../src/drawer/engine.ts';
+import { makeDrawer } from '../src/drawer/make-drawer.ts';
+import { labelText } from '../src/drawer/label.ts';
 import {
   stlToManifold,
   extents,

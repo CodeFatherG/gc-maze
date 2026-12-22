@@ -1,10 +1,10 @@
 // The tiled collider must give the same answers as intersecting the whole shell with the whole drawer.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadEngine } from '../../site/drawer/engine.js';
-import { buildDrawer, buildShell, DIMENSIONS } from '../../site/drawer/drawer.js';
-import { plainCollider, tiledCollider, tileShell } from '../../site/drawer/collision.js';
-import { liveObjects, dispose } from '../../site/drawer/scope.js';
+import { loadEngine } from '../../src/drawer/engine.ts';
+import { buildDrawer, buildShell, DIMENSIONS } from '../../src/drawer/drawer.ts';
+import { plainCollider, tiledCollider, tileShell } from '../../src/drawer/collision.ts';
+import { liveObjects, dispose } from '../../src/drawer/scope.ts';
 import { layOutMaze } from '../../src/maze/maze.ts';
 
 const { PITCH, FLOOR } = DIMENSIONS;

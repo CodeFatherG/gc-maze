@@ -1,7 +1,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadEngine } from '../../site/drawer/engine.js';
-import { makeDrawer, prepareBox } from '../../site/drawer/make-drawer.js';
+import { loadEngine } from '../../src/drawer/engine.ts';
+import { makeDrawer, prepareBox } from '../../src/drawer/make-drawer.ts';
 import { layOutMaze } from '../../src/maze/maze.ts';
 
 let M;

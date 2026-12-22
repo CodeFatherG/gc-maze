@@ -1,7 +1,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadEngine } from '../../site/drawer/engine.js';
-import { toBinaryStl } from '../../site/drawer/stl.js';
+import { loadEngine } from '../../src/drawer/engine.ts';
+import { toBinaryStl } from '../../src/drawer/stl.ts';
 
 let M;
 let bytes;

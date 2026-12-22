@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { layOutMaze } from '../src/maze/maze.ts';
-import { labelText } from '../site/drawer/label.js';
+import { labelText } from '../src/drawer/label.ts';
 import { stepLists, loadingNote } from '../src/solution/solution.ts';
 import { sheetLayout } from '../src/solution/sheet.ts';
 

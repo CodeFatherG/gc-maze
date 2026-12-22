@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadEngine } from '../../site/drawer/engine.js';
+import { loadEngine } from '../../src/drawer/engine.ts';
 
 test('loadEngine gives a ready geometry kernel', async () => {
   const M = await loadEngine();

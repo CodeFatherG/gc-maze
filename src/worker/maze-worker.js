@@ -4,8 +4,8 @@
 // Out: { type: 'progress', seed } (throttled) · { type: 'phase', phase: 'modelling' | 'testing' }
 //      … then { type: 'done', outcome } (plain data; file bytes are transferred)
 import { requestMaze } from '../maze/maze.ts';
-import { loadEngine } from '../../site/drawer/engine.js';
-import { makeDrawer, prepareBox } from '../../site/drawer/make-drawer.js';
+import { loadEngine } from '../drawer/engine.ts';
+import { makeDrawer, prepareBox } from '../drawer/make-drawer.ts';
 import { zipFiles } from '../download/zip.ts';
 import { drawerFileName, bundleFileName, sheetFileName } from '../../site/session/session.js';
 import { mapWalls } from '../solution/solution.ts';

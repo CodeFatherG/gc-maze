@@ -1,9 +1,10 @@
 // Drawer Production: the fit tests a drawer must pass before it is released (BR-12). The reference
 // generator's check_logic and check_geometry (maze_drawer.py), in the same order, plus a closed-mesh check
 // on the exact bytes the Maker will download.
-import { COLS, ROWS, START } from '../../src/maze/maze.ts';
-import { DIMENSIONS } from './drawer.js';
-import { tileShell, tiledCollider } from './collision.js';
+import type { Manifold, ManifoldToplevel } from 'manifold-3d';
+import { COLS, ROWS, START, type Cell } from '../maze/maze.ts';
+import { DIMENSIONS, type MazeForDrawer } from './drawer.ts';
+import { tileShell, tiledCollider, type ShellTiles } from './collision.ts';
 
 const { PITCH, FLOOR } = DIMENSIONS;
 const TOUCH = 1e-3; // mm³: more overlap than this means the drawer is blocked
@@ -19,10 +20,27 @@ export const FIT_TESTS = Object.freeze([
   'First pull clear',
   'No lift',
   'Closed mesh',
-]);
+] as const);
+
+export type FitTestName = (typeof FIT_TESTS)[number];
+
+export interface FitTestResult {
+  name: FitTestName;
+  passed: boolean;
+}
+export type FitTestReport = { wallsBlocked: number; results: FitTestResult[] } & (
+  | { passed: true; failedTest: null }
+  | { passed: false; failedTest: FitTestName }
+);
+export interface FitTestParts {
+  maze: MazeForDrawer;
+  drawer: Manifold;
+  shell: Manifold;
+  stl: Uint8Array;
+}
 
 /** A perfect maze: 74 openings, every position reachable, every route step one open step. */
-function logic(maze) {
+function logic(maze: MazeForDrawer): boolean {
   let openings = 0;
   for (let c = 0; c < COLS; c++) {
     for (let r = 0; r < ROWS; r++) {
@@ -33,11 +51,11 @@ function logic(maze) {
   if (openings !== COLS * ROWS - 1) return false;
 
   const seen = new Set([`${START[0]},${START[1]}`]);
-  const queue = [START];
+  const queue: Cell[] = [START];
   while (queue.length) {
-    const [c, r] = queue.shift();
+    const [c, r] = queue.shift()!; // the loop runs only while the queue has items
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const next = [c + dc, r + dr];
+      const next: Cell = [c + dc, r + dr];
       const key = `${next[0]},${next[1]}`;
       if (!seen.has(key) && maze.isOpen([c, r], next)) {
         seen.add(key);
@@ -60,33 +78,35 @@ function logic(maze) {
  * every edge used once in each direction (closed and consistently wound), all triangles joined into one
  * body, and a positive volume (not inside out). Vertices are matched by exact position.
  */
-function closedMesh(stl) {
+function closedMesh(stl: Uint8Array): boolean {
   if (stl.byteLength < 84) return false;
   const view = new DataView(stl.buffer, stl.byteOffset, stl.byteLength);
   const count = view.getUint32(80, true);
   if (count === 0 || stl.byteLength !== 84 + 50 * count) return false;
-  const ids = new Map();
-  const edges = new Map();
-  const parent = [];
-  const find = (i) => {
+  const ids = new Map<string, number>();
+  const edges = new Map<string, number>();
+  const parent: number[] = [];
+  const find = (i: number): number => {
     while (parent[i] !== i) i = parent[i] = parent[parent[i]];
     return i;
   };
   let volume = 0;
   for (let t = 0; t < count; t++) {
-    const p = [];
-    const corner = [];
+    const p: number[][] = [];
+    const corner: number[] = [];
     for (let k = 0; k < 3; k++) {
       const o = 84 + t * 50 + 12 + k * 12;
       const q = [view.getFloat32(o, true), view.getFloat32(o + 4, true), view.getFloat32(o + 8, true)];
       if (!q.every(Number.isFinite)) return false;
       const key = q.join(',');
-      if (!ids.has(key)) {
-        ids.set(key, ids.size);
+      let id = ids.get(key);
+      if (id === undefined) {
+        id = ids.size;
+        ids.set(key, id);
         parent.push(parent.length);
       }
       p.push(q);
-      corner.push(ids.get(key));
+      corner.push(id);
     }
     const u = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]];
     const v = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
@@ -117,15 +137,19 @@ function closedMesh(stl) {
  * shellTiles: tiles of this shell from tileShell(), to reuse them across runs.
  * → { passed, failedTest, wallsBlocked, results: [{ name, passed }] }
  */
-export function runFitTests(M, { maze, drawer, shell, stl }, { stopAtFirstFailure = true, shellTiles } = {}) {
+export function runFitTests(
+  M: ManifoldToplevel,
+  { maze, drawer, shell, stl }: FitTestParts,
+  { stopAtFirstFailure = true, shellTiles }: { stopAtFirstFailure?: boolean; shellTiles?: ShellTiles } = {},
+): FitTestReport {
   const tiles = shellTiles ?? tileShell(M, shell);
   const collider = tiledCollider(M, tiles, drawer);
   // Only "more than TOUCH or not" matters, so each check may stop summing once it passes TOUCH.
-  const overlapAt = (c, r, z = FLOOR) => collider.volumeAt((c - 2) * PITCH, -r * PITCH, z, { above: TOUCH });
-  const hit = (c, r) => overlapAt(c, r) > TOUCH;
+  const overlapAt = (c: number, r: number, z: number = FLOOR): number => collider.volumeAt((c - 2) * PITCH, -r * PITCH, z, { above: TOUCH });
+  const hit = (c: number, r: number): boolean => overlapAt(c, r) > TOUCH;
   let wallsBlocked = 0;
 
-  const checks = {
+  const checks: Record<FitTestName, () => boolean> = {
     Logic: () => logic(maze),
     'Route clear': () => {
       const { route } = maze;
@@ -143,7 +167,7 @@ export function runFitTests(M, { maze, drawer, shell, stl }, { stopAtFirstFailur
       for (let c = 0; c < COLS; c++) {
         for (let r = 0; r < ROWS; r++) {
           for (const [dc, dr] of [[1, 0], [0, 1]]) {
-            const next = [c + dc, r + dr];
+            const next: Cell = [c + dc, r + dr];
             if (next[0] >= COLS || next[1] >= ROWS || maze.isOpen([c, r], next)) continue;
             if (hit(c + dc * 0.5, r + dr * 0.5)) wallsBlocked++;
             else all = false;
@@ -166,7 +190,7 @@ export function runFitTests(M, { maze, drawer, shell, stl }, { stopAtFirstFailur
     'Closed mesh': () => closedMesh(stl),
   };
 
-  const results = [];
+  const results: FitTestResult[] = [];
   try {
     for (const name of FIT_TESTS) {
       const passed = checks[name]();
@@ -178,5 +202,7 @@ export function runFitTests(M, { maze, drawer, shell, stl }, { stopAtFirstFailur
     if (!shellTiles) tiles.dispose();
   }
   const failed = results.find((r) => !r.passed);
-  return { passed: !failed, failedTest: failed ? failed.name : null, wallsBlocked, results };
+  return failed
+    ? { passed: false, failedTest: failed.name, wallsBlocked, results }
+    : { passed: true, failedTest: null, wallsBlocked, results };
 }

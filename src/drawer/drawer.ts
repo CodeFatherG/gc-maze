@@ -4,8 +4,19 @@
 //
 // Frame (the reference's): x = width (+ to the viewer's right), y = depth (front face of the panel at
 // y = 0, + into the box), z = up. The drawer's bottom is at z = 0; in the box it sits at z = FLOOR.
-import { COLS, ROWS } from '../../src/maze/maze.ts';
-import { scoped } from './scope.js';
+import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d';
+import { COLS, ROWS, type AcceptedMaze, type Cell } from '../maze/maze.ts';
+import { scoped, type Scope } from './scope.ts';
+
+/** What Drawer Production reads from an accepted maze. */
+export type MazeForDrawer = Pick<AcceptedMaze, 'seed' | 'exitCol' | 'route' | 'isOpen'>;
+
+/** The fixed box: its lower and upper halves, and both together. */
+export interface ShellParts {
+  lower: Manifold;
+  upper: Manifold;
+  shell: Manifold;
+}
 
 const CARD_POCKET = [56.0, 87.5];
 const POCKET_D = 1.8;
@@ -42,25 +53,27 @@ export const DIMENSIONS = Object.freeze({
   FLOOR, SLOT_TOP, PIN_Y, INNER_W, W, D, H, RIM,
 });
 
-const colX = (c) => -(c - 2) * PITCH;
-const rowY = (r) => PIN_Y + r * PITCH;
+const colX = (c: number): number => -(c - 2) * PITCH;
+const rowY = (r: number): number => PIN_Y + r * PITCH;
 
 /** Shape makers that keep every object they create in `s`. */
-function shapes(M, s) {
+function shapes(M: ManifoldToplevel, s: Scope) {
   const { Manifold } = M;
-  const box = (x0, y0, z0, x1, y1, z1) =>
+  const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): Manifold =>
     s.keep(s.keep(Manifold.cube([x1 - x0, y1 - y0, z1 - z0])).translate([x0, y0, z0]));
-  const cyl = (h, r, segments = 48) => s.keep(Manifold.cylinder(h, r, r, segments));
-  const cone = (h, r0, r1, segments) => s.keep(Manifold.cylinder(h, r0, r1, segments));
-  const at = (m, v) => s.keep(m.translate(v));
-  const add = (a, b) => s.keep(a.add(b));
-  const sub = (a, b) => s.keep(a.subtract(b));
-  const union = (list) => s.keep(Manifold.union(list));
-  const hull = (m) => s.keep(Manifold.hull([m]));
+  const cyl = (h: number, r: number, segments = 48): Manifold => s.keep(Manifold.cylinder(h, r, r, segments));
+  const cone = (h: number, r0: number, r1: number, segments: number): Manifold => s.keep(Manifold.cylinder(h, r0, r1, segments));
+  const at = (m: Manifold, v: Vec3): Manifold => s.keep(m.translate(v));
+  const add = (a: Manifold, b: Manifold): Manifold => s.keep(a.add(b));
+  const sub = (a: Manifold, b: Manifold): Manifold => s.keep(a.subtract(b));
+  const union = (list: Manifold[]): Manifold => s.keep(Manifold.union(list));
+  const hull = (m: Manifold): Manifold => s.keep(Manifold.hull([m]));
   return { box, cyl, cone, at, add, sub, union, hull };
 }
 
-function ribbonCuts(g) {
+type Shapes = ReturnType<typeof shapes>;
+
+function ribbonCuts(g: Shapes): Manifold[] {
   const cy = D / 2;
   const h = RIB_G / 2;
   return [
@@ -72,7 +85,7 @@ function ribbonCuts(g) {
   ];
 }
 
-const PEGS = [
+const PEGS: ReadonlyArray<readonly [x: number, y: number]> = [
   [-(INNER_W / 2 + 2.75), 20],
   [INNER_W / 2 + 2.75, 20],
   [-(INNER_W / 2 + 2.75), D - 20],
@@ -84,7 +97,7 @@ const PEGS = [
  * The fixed box the drawer moves in: { lower, upper, shell = lower + upper }.
  * `pin: false` leaves out the pin that follows the grooves (only used to prove the fit tests notice).
  */
-export function buildShell(M, { pin = true } = {}) {
+export function buildShell(M: ManifoldToplevel, { pin = true }: { pin?: boolean } = {}): ShellParts {
   return scoped((s) => {
     const g = shapes(M, s);
     let lower = g.box(-W / 2, 0, 0, W / 2, D, SLOT_TOP);
@@ -108,8 +121,8 @@ export function buildShell(M, { pin = true } = {}) {
 }
 
 /** Every opening of the maze, as [[c, r], [c', r']] pairs. */
-function openings(maze) {
-  const list = [];
+function openings(maze: MazeForDrawer): Array<[Cell, Cell]> {
+  const list: Array<[Cell, Cell]> = [];
   for (let c = 0; c < COLS; c++) {
     for (let r = 0; r < ROWS; r++) {
       if (maze.isOpen([c, r], [c + 1, r])) list.push([[c, r], [c + 1, r]]);
@@ -120,7 +133,7 @@ function openings(maze) {
 }
 
 /** The binary seed label: 16 engraved dots on top of the drawer behind the front panel (big = 1). */
-function seedLabel(g, seed) {
+function seedLabel(g: Shapes, seed: number): Manifold {
   const yc = (PANEL_T + END_D) / 2;
   const pitch = 3.0;
   const nibbleGap = 2.0;
@@ -133,7 +146,7 @@ function seedLabel(g, seed) {
 }
 
 /** The drawer for an accepted maze ({ seed, exitCol, isOpen }), in the reference's frame. */
-export function buildDrawer(M, maze) {
+export function buildDrawer(M: ManifoldToplevel, maze: MazeForDrawer): Manifold {
   return scoped((s) => {
     const g = shapes(M, s);
     const body = g.box(-BODY_W / 2, PANEL_T - 0.01, 0, BODY_W / 2, PANEL_T + BODY_L, BODY_T);
@@ -146,7 +159,7 @@ export function buildDrawer(M, maze) {
     const tab = g.hull(g.add(g.box(-9, -4, 0, 9, 0.01, 3.2), g.box(-8, -4, 0, 8, -3.99, 2.6)));
     const drawer = g.sub(g.sub(g.add(g.add(body, panel), tab), pocket), notch);
 
-    const cuts = [];
+    const cuts: Manifold[] = [];
     for (let c = 0; c < COLS; c++) {
       for (let r = 0; r < ROWS; r++) {
         const x = colX(c);

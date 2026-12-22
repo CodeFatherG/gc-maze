@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { labelText } from '../../site/drawer/label.js';
+import { labelText } from '../../src/drawer/label.ts';
 
 for (const [seed, text] of [
   [0, '0000 0000 0000 0000'],

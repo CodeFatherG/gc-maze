@@ -1,8 +1,10 @@
 // Drawer Production: the drawer file. Binary STL, moved so its lowest corner is at the origin, as the
 // reference generator exports it.
 
+import type { Manifold, ManifoldToplevel } from 'manifold-3d';
+
 /** Manifold → binary STL bytes: 80-byte header naming the seed, triangle count, 50 bytes per triangle. */
-export function toBinaryStl(M, manifold, seed) {
+export function toBinaryStl(M: ManifoldToplevel, manifold: Manifold, seed: number): Uint8Array<ArrayBuffer> {
   const { min } = manifold.boundingBox();
   const placed = manifold.translate([-min[0], -min[1], -min[2]]);
   const mesh = placed.getMesh();

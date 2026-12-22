@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import v8 from 'node:v8';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { loadEngine } from '../../site/drawer/engine.js';
-import { makeDrawer, prepareBox } from '../../site/drawer/make-drawer.js';
-import { liveObjects } from '../../site/drawer/scope.js';
+import { loadEngine } from '../../src/drawer/engine.ts';
+import { makeDrawer, prepareBox } from '../../src/drawer/make-drawer.ts';
+import { liveObjects } from '../../src/drawer/scope.ts';
 import { layOutMaze } from '../../src/maze/maze.ts';
 
 test('every kernel object made for a drawer is freed', async () => {

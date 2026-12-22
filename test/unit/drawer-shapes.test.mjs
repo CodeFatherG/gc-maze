@@ -1,8 +1,8 @@
 // Shapes against the reference generator's numbers (SPEC.md §11).
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadEngine } from '../../site/drawer/engine.js';
-import { buildDrawer, buildShell, DIMENSIONS } from '../../site/drawer/drawer.js';
+import { loadEngine } from '../../src/drawer/engine.ts';
+import { buildDrawer, buildShell, DIMENSIONS } from '../../src/drawer/drawer.ts';
 import { layOutMaze } from '../../src/maze/maze.ts';
 
 let M;

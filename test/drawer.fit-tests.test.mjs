@@ -4,10 +4,10 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { layOutMaze, COLS, ROWS } from '../src/maze/maze.ts';
-import { loadEngine } from '../site/drawer/engine.js';
-import { buildDrawer, buildShell } from '../site/drawer/drawer.js';
-import { toBinaryStl } from '../site/drawer/stl.js';
-import { runFitTests, FIT_TESTS } from '../site/drawer/fit-tests.js';
+import { loadEngine } from '../src/drawer/engine.ts';
+import { buildDrawer, buildShell } from '../src/drawer/drawer.ts';
+import { toBinaryStl } from '../src/drawer/stl.ts';
+import { runFitTests, FIT_TESTS } from '../src/drawer/fit-tests.ts';
 import { colX, rowY, FLOOR, SLOT_TOP, GROOVE_D, PANEL_T, PIN_Y, W } from './support/stl-check.mjs';
 
 const NAMES = [
