@@ -11,21 +11,27 @@ const CRC_TABLE = (() => {
   return table;
 })();
 
-export function crc32(bytes) {
+/** A file to put in the zip. */
+export interface ZipEntry {
+  name: string;
+  bytes: Uint8Array;
+}
+
+export function crc32(bytes: Uint8Array): number {
   let c = 0xffffffff;
   for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function dosTime(d) {
+function dosTime(d: Date): number {
   return (d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2);
 }
-function dosDate(d) {
+function dosDate(d: Date): number {
   return ((Math.max(d.getFullYear(), 1980) - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
 }
 
 /** files: [{ name, bytes: Uint8Array }] → zip bytes. `date` is the files' modification time. */
-export function zipFiles(files, date = new Date()) {
+export function zipFiles(files: readonly ZipEntry[], date: Date = new Date()): Uint8Array<ArrayBuffer> {
   const time = dosTime(date);
   const day = dosDate(date);
   const encoder = new TextEncoder();
@@ -37,7 +43,7 @@ export function zipFiles(files, date = new Date()) {
   const UTF8 = 0x0800; // file names are UTF-8
 
   let at = 0;
-  const offsets = [];
+  const offsets: number[] = [];
   for (const e of entries) {
     offsets.push(at);
     view.setUint32(at, 0x04034b50, true);

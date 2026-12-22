@@ -6,7 +6,7 @@
 import { requestMaze } from '../maze/maze.ts';
 import { loadEngine } from '../../site/drawer/engine.js';
 import { makeDrawer, prepareBox } from '../../site/drawer/make-drawer.js';
-import { zipFiles } from '../../site/download/zip.js';
+import { zipFiles } from '../download/zip.ts';
 import { drawerFileName, bundleFileName, sheetFileName } from '../../site/session/session.js';
 import { mapWalls } from '../../site/solution/solution.js';
 import { sheetLayout } from '../../site/solution/sheet.js';
