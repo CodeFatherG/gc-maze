@@ -65,7 +65,7 @@ enough moves and push-backs, and makes only that maze. Any demand up to 74 moves
 
 ## Step 2: the way out
 
-There are billions of ways out of most sizes, too many to list, so the site counts them instead, one row at a time.
+Many sizes have billions of ways out, too many to list, so the site counts them instead, one row at a time.
 
 Cut a maze between two rows. The way out crosses that cut in a few columns. To finish it, all you need to know is:
 
@@ -104,9 +104,8 @@ in.
 ## Step 4: the exit
 
 The exit must be the one with the highest score, where score = moves + 3 × push-backs + turns, and a tie goes to the lowest
-column. Sometimes a false path leads to another possible exit with a higher score. Then the maze is drawn again from step 2, with
-the same moves and push-backs. A seed
-needs 1.7 tries on average, and never more than 37.
+column. Sometimes a false path leads to another possible exit with a higher score. Then the maze is drawn again from step 2,
+with the same moves and push-backs. A seed needs 1.7 tries on average, and never more than 37.
 
 ## Example: seed 70
 
@@ -116,8 +115,6 @@ needs 1.7 tries on average, and never more than 37.
 3. The first maze has a better exit than the one drawn, so it is drawn again. The second is right, with its exit in column 0:
 
 ```
-slot 17162 { moves: 44, pushes: 5, seeds: 1417 } [ 49821443255, 0, 0, 49821443255 ]
-slots 17150 18566 { moves: 44, pushes: 5, seeds: 1417 }
 .---.---S   .---.
 |       |       |
 .   o---o   .---.
@@ -145,6 +142,8 @@ o---o---o   .---o
 o   .   o---o   o
 |           |   |
 o---o   .   o---o
+    |   |       |
+E---o   .---.---.
 ```
 
 `S` is the start, `E` the exit, `o` the way out and `.` a position only on a false path. Lines are open edges. The way out is
