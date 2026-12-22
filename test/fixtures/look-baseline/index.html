@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Gift Card Slide &amp; Seek</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <p class="brand">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"></rect><path d="M3 12h18M12 8v13M12 8c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6 1"></path></svg>
+        <span>Gift Card Slide &amp; Seek</span>
+      </p>
+      <nav class="steps-nav" aria-label="Steps">
+        <a href="#step-maze"><span class="long">1 · Your maze</span><span class="short">1 Maze</span></a>
+        <a href="#step-check"><span class="long">2 · Check it</span><span class="short">2 Check</span></a>
+        <a href="#step-box"><span class="long">3 · Box &amp; bow</span><span class="short">3 Bow</span></a>
+        <a href="#step-download"><span class="long">4 · Download</span><span class="short">4 Get it</span></a>
+      </nav>
+      <p class="pill"><span class="long">Runs on your device. Nothing is uploaded.</span><span class="short">On your device</span></p>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <h1>Hide a gift card behind a maze</h1>
+      <p class="lede">Pick a seed and the site checks that its maze is a fair puzzle. The box and bow are the same every time, so a new maze needs only a new drawer.</p>
+    </div>
+
+    <div class="steps-top">
+      <section id="step-maze" class="card step" aria-labelledby="step-maze-title">
+        <h2 id="step-maze-title"><span class="step-num">1</span> Your maze</h2>
+        <form id="request" novalidate>
+          <div class="field">
+            <label for="seed">Seed</label>
+            <input id="seed" name="seed" type="text" inputmode="numeric" autocomplete="off"
+                   value="70" aria-describedby="seed-hint">
+            <p id="seed-hint" class="hint">Any whole number from 0 to 65535. The same seed always gives the same maze.</p>
+          </div>
+
+          <p class="hint">Difficulty: Normal. At least 45 moves and 5 push-backs, and the first move is always a pull.</p>
+
+          <div class="field">
+            <label class="check" for="search">
+              <input id="search" name="search" type="checkbox" checked aria-describedby="search-hint">
+              <span>Find the next seed if this one is too easy</span>
+            </label>
+            <p id="search-hint" class="hint">Off: you get exactly this seed or a reason why not.</p>
+          </div>
+
+          <div class="generate-bar">
+            <span class="seed-echo" aria-hidden="true">Seed 70</span>
+            <button id="generate" type="submit">Generate maze</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="step-check" class="card step" aria-labelledby="step-check-title">
+        <h2 id="step-check-title"><span class="step-num">2</span> Check your maze</h2>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <p id="check-hint" class="hint">Press Generate maze and your maze shows here.</p>
+        <p id="alert" class="message" role="alert" hidden></p>
+
+        <section id="result" class="result" data-testid="result" hidden aria-labelledby="result-title">
+          <h3 id="result-title" class="label">Your result</h3>
+          <p id="search-note" class="message" data-tone="notice" data-testid="search-note" hidden></p>
+          <p class="seed-used"><span class="label">Seed used</span> <span class="big" data-testid="seed-used"></span></p>
+          <dl class="stats">
+            <div><dt>Moves</dt><dd data-testid="stat-moves"></dd></div>
+            <div><dt>Push-backs</dt><dd data-testid="stat-pushes"></dd></div>
+            <div><dt>Turns</dt><dd data-testid="stat-turns"></dd></div>
+            <div><dt>Dead ends</dt><dd data-testid="stat-dead-ends"></dd></div>
+          </dl>
+          <p class="seed-label"><span class="label">Seed label (big dot = 1)</span> <span class="engraved" data-testid="seed-label"></span></p>
+          <p id="fit-summary" class="summary" data-testid="fit-summary" hidden></p>
+          <div class="downloads">
+            <button id="download-zip" type="button" data-testid="download-zip" disabled>Download everything (.zip)</button>
+            <button id="download-stl" type="button" data-testid="download-stl" class="secondary" disabled>Download drawer only (.stl)</button>
+          </div>
+        </section>
+      </section>
+    </div>
+
+    <section id="step-box" class="step step-open" aria-labelledby="step-box-title">
+      <h2 id="step-box-title"><span class="step-num">3</span> Box &amp; bow</h2>
+      <p class="step-intro">The box parts are the same for every maze. Pick the bow you want on top.</p>
+
+      <div class="box-grid">
+        <section id="fixed-parts" class="card sub" aria-labelledby="fixed-parts-title">
+          <h3 id="fixed-parts-title">Fixed parts</h3>
+          <div id="fixed-parts-body" class="sub-body">
+            <p class="hint">These are the same for every maze. Print them once; a new maze needs only a new drawer.</p>
+            <ul class="parts">
+              <li><span class="swatch" data-colour="green" aria-hidden="true"></span>
+                <span class="part"><a href="fixed_parts/1_Box_top_glue_on.stl" download>Box top</a>
+                <span class="what">Green. Glues onto the base; print with 10–15% infill.</span></span></li>
+              <li><span class="swatch" data-colour="green" aria-hidden="true"></span>
+                <span class="part"><a href="fixed_parts/2_Box_base.stl" download>Box base</a>
+                <span class="what">Green. The drawer slides into it.</span></span></li>
+              <li><span class="swatch" data-colour="red" aria-hidden="true"></span>
+                <span class="part"><a href="fixed_parts/4_Ribbon_top_cross.stl" download>Ribbon cross</a>
+                <span class="what">Red. Glues into the groove on the top.</span></span></li>
+              <li><span class="swatch" data-colour="red" aria-hidden="true"></span>
+                <span class="part"><a href="fixed_parts/5_Ribbon_side_x3.stl" download>Side ribbon</a>
+                <span class="what">Red. Print 3 copies: they cross the joint between top and base.</span></span></li>
+              <li><span class="swatch" data-colour="red" aria-hidden="true"></span>
+                <span class="part"><a href="fixed_parts/6_Ribbon_front_short.stl" download>Short front ribbon</a>
+                <span class="what">Red. Sits above the drawer slot.</span></span></li>
+            </ul>
+          </div>
+        </section>
+
+        <section id="bow" class="card sub" aria-labelledby="bow-title">
+          <h3 id="bow-title">Bow</h3>
+          <div id="bow-body" class="sub-body">
+            <fieldset id="bow-picker" class="bows">
+              <legend>Choose a bow</legend>
+            </fieldset>
+            <div id="bow-files" class="bow-files" data-testid="bow-files"></div>
+          </div>
+        </section>
+      </div>
+
+      <section id="print-notes" class="card sub" aria-labelledby="print-notes-title">
+        <h3 id="print-notes-title">Print notes</h3>
+        <div id="print-notes-body" class="sub-body notes-grid">
+          <div>
+            <h4>Printer setup</h4>
+            <ul>
+              <li>A1 mini or any printer with a 180 mm bed or bigger, a 0.4 mm nozzle and PLA.</li>
+              <li>No supports and no AMS.</li>
+              <li>Print every part in the orientation it loads in.</li>
+              <li>Reprinting only the drawer gives a new maze in the same box.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Colours</h4>
+            <ul>
+              <li>Colours: green for the box top, box base and drawer; red for the ribbons and the bow
+                (white for the snowflake; holly is green leaves and red berries).</li>
+              <li>Every bow glues onto the centre of the ribbon cross, so none needs a different box.</li>
+            </ul>
+          </div>
+          <div>
+            <h4 id="assembly-title">Assembly order</h4>
+            <ol aria-labelledby="assembly-title">
+              <li><strong>Test the drawer in the base before gluing anything.</strong></li>
+              <li>Glue the top onto the base (the pegs line them up).</li>
+              <li>Glue the ribbons into their grooves (the side strips cross the joint).</li>
+              <li>Glue the bow to the middle of the ribbon cross.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="step-download" class="card step step-final" aria-labelledby="step-download-title">
+      <h2 id="step-download-title"><span class="step-num">4</span> Download your gift box</h2>
+      <p>Your drawer downloads from step 2 once it passes every fit test, and the box parts and bow are in step 3. One download with everything comes here next.</p>
+    </section>
+  </main>
+</body>
+</html>

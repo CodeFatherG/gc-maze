@@ -465,8 +465,13 @@ for (const mode of Object.keys(MODES)) {
         const names = [];
         const controls = document.querySelectorAll('a[href], button, input');
         let n = 0;
+        // #17 (P-4): a checkbox or radio drawn by its label (input at opacity 0) counts as shown when its label is.
+        const shown = (el) =>
+          window.__wc.visible(el) ||
+          (el.matches('[type="checkbox"], [type="radio"]') && getComputedStyle(el).opacity === '0' &&
+            !!el.labels?.[0] && window.__wc.visible(el.labels[0]));
         for (const el of controls) {
-          if (!window.__wc.visible(el) && !(el.matches('[type="radio"]') && el.checked)) continue;
+          if (!shown(el) && !(el.matches('[type="radio"]') && el.checked)) continue;
           if (el.matches('[type="radio"]') && !el.checked) continue;
           el.dataset.tabProbe = String(n++);
           names.push(`${el.tagName.toLowerCase()} "${(el.textContent || el.labels?.[0]?.textContent || el.value || '').trim().slice(0, 30)}"`);
@@ -482,11 +487,12 @@ for (const mode of Object.keys(MODES)) {
         const info = await page.evaluate(() => {
           const el = document.activeElement;
           if (!el || el === document.body) return null;
-          const { parse, ratio, bgOf } = window.__wc;
+          const { parse, ratio, bgOf, visible } = window.__wc;
           const candidates = [el, el.closest('label')].filter(Boolean);
+          // #17 (P-4): a ring only counts where it can be seen, so an invisible input must ring its label.
           const ringed = candidates.find((c) => {
             const s = getComputedStyle(c);
-            return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2;
+            return visible(c) && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2;
           });
           const name = `${el.tagName.toLowerCase()} "${(el.textContent || el.labels?.[0]?.textContent || el.value || '').trim().slice(0, 30)}"`;
           if (!ringed) return { probe: el.dataset.tabProbe ?? null, problem: `${name}: no focus ring` };
@@ -511,12 +517,33 @@ for (const mode of Object.keys(MODES)) {
     await expect(chosen).toHaveCount(1);
     const found = await chosen.evaluate((el) => {
       const { parse, ratio, bgOf } = window.__wc;
-      const r = el.getBoundingClientRect();
-      const s = getComputedStyle(el);
+      const box = (n) => {
+        const r = n.getBoundingClientRect();
+        const s = getComputedStyle(n);
+        return { w: r.width, h: r.height, on: s.opacity === '1' && s.visibility === 'visible' };
+      };
+      let markVisible;
+      if (getComputedStyle(el).opacity !== '0') {
+        const m = box(el);
+        markVisible = m.w >= 10 && m.h >= 10 && m.on;
+      } else {
+        // #17 (P-1): the input is drawn by its wrapper. The wrapper must hold a mark that shows only when
+        // checked: shown here, and zero-size or invisible in the same place on an unchecked bow.
+        const group = el.closest('[role="radiogroup"], fieldset');
+        const other = [...group.querySelectorAll('input[type="radio"]')].find((r) => !r.checked);
+        const mine = [...el.parentElement.querySelectorAll('*')].filter((n) => n !== el);
+        const theirs = [...other.parentElement.querySelectorAll('*')].filter((n) => n !== other);
+        markVisible = mine.some((n, i) => {
+          const a = box(n);
+          if (!(a.w >= 6 && a.h >= 6 && a.on)) return false;
+          const b = theirs[i] ? box(theirs[i]) : { w: 0, h: 0, on: false };
+          return b.w < 1 || b.h < 1 || !b.on;
+        });
+      }
       const card = el.closest('label');
       const border = parse(getComputedStyle(card).borderTopColor);
       return {
-        markVisible: r.width >= 10 && r.height >= 10 && s.opacity === '1' && s.visibility === 'visible',
+        markVisible,
         vsCard: ratio(border, bgOf(card)),
         vsBehind: ratio(border, bgOf(card.parentElement)),
       };
@@ -531,7 +558,12 @@ for (const mode of Object.keys(MODES)) {
     await useMode(page, mode);
     const found = await page.getByLabel('Seed', { exact: true }).evaluate((el) => {
       const { parse, ratio, bgOf } = window.__wc;
-      const border = parse(getComputedStyle(el).borderTopColor);
+      // #17 (P-2): the field's edge is the input's own border, or the outline drawn around it if it has none.
+      const drawn = (n) => n && parseFloat(getComputedStyle(n).borderTopWidth) > 0;
+      const outline = el.parentElement.querySelector('fieldset');
+      const edge = drawn(el) ? el : drawn(outline) ? outline : null;
+      if (!edge) return { vsCard: 0, vsPage: 0 };
+      const border = parse(getComputedStyle(edge).borderTopColor);
       return {
         vsCard: ratio(border, bgOf(el.parentElement)),
         vsPage: ratio(border, bgOf(document.body)),
