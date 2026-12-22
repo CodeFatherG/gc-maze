@@ -1,5 +1,5 @@
 // Step 2: progress, messages styled by how serious they are, the accepted maze's stats and map, and the
-// downloads: the drawer, the solution sheet, and everything in one zip.
+// drawer and solution sheet on their own. The full download is in step 4.
 import { createPortal } from 'react-dom';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -142,12 +142,12 @@ export default function CheckStep({
             fontSize: '0.9375rem', fontWeight: 600 }}>
           {result?.summary ?? ''}
         </Box>
+        {result?.released && (
+          <Box component="p" sx={{ ...hint, m: 0, fontSize: '0.875rem' }}>
+            Want these now? They're also in the full download in step 4.
+          </Box>
+        )}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <Button variant="contained" disableElevation data-testid="download-zip" disabled={!result?.released}
-            onClick={() => onSave('zip')}
-            sx={{ ...download, '&.Mui-disabled': { ...download['&.Mui-disabled'], bgcolor: 'primary.main', color: 'primary.contrastText' } }}>
-            Download everything (.zip)
-          </Button>
           <Button variant="outlined" data-testid="download-stl" disabled={!result?.released} onClick={() => onSave('stl')}
             sx={{ ...download, bgcolor: 'background.paper', color: 'primary.main',
               '&.Mui-disabled': { ...download['&.Mui-disabled'], color: 'primary.main' } }}>

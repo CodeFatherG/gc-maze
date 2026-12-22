@@ -12,7 +12,7 @@ import type { MapWalls } from '../solution/solution.ts';
  */
 export type RunRequest = MazeRequest & { labelStyle?: LabelStyle; fault?: Fault };
 
-export type FileKind = 'zip' | 'stl' | 'png';
+export type FileKind = 'stl' | 'png';
 /** A file the Maker can save; its bytes are transferred, not copied. */
 export interface DrawerFile {
   kind: FileKind;

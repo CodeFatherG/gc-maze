@@ -6,15 +6,19 @@ import MazeStep from './components/MazeStep.tsx';
 import CheckStep from './components/CheckStep.tsx';
 import BoxStep from './components/BoxStep.tsx';
 import DownloadStep from './components/DownloadStep.tsx';
+import { useGiftBox } from './download/useGiftBox.ts';
+import { DEFAULT_BOW, bowByLetter, type Bow } from './print-kit/print-kit.ts';
 import { useLinkAddress } from './run/useLinkAddress.ts';
 import { useMazeRun } from './run/useMazeRun.ts';
 import { readLink } from './session/link.ts';
 import { PHONE, BAR_HEIGHT } from './components/styles.ts';
 
 export default function App() {
-  const [run, request, save, sheetUrl, toggleRoute] = useMazeRun();
+  const [run, request, save, sheetUrl, toggleRoute, releasedFiles] = useMazeRun();
   const [link] = useState(() => readLink(location.search)); // read once, before a maze made here changes the address
   useLinkAddress(run.result, link);
+  const [bow, setBow] = useState<Bow>(() => bowByLetter(DEFAULT_BOW)!); // the default is in the catalogue
+  const [giftBox, download] = useGiftBox(run.result?.released ?? false, run.result?.seedUsed ?? null, releasedFiles, bow);
   return (
     <>
       <TopBar />
@@ -35,8 +39,8 @@ export default function App() {
           <MazeStep link={link} running={run.running} onRequest={request} />
           <CheckStep run={run} onSave={save} sheetUrl={sheetUrl} onToggleRoute={toggleRoute} />
         </Box>
-        <BoxStep />
-        <DownloadStep />
+        <BoxStep letter={bow.letter} onChoose={setBow} />
+        <DownloadStep run={run} bow={bow} state={giftBox} onDownload={download} />
       </Box>
     </>
   );

@@ -1,7 +1,7 @@
-// Step 3: the box parts, the bow and the print notes. The bow choice lives here so it survives a resize.
+// Step 3: the box parts, the bow and the print notes. The chosen bow comes from the page, since step 4 downloads it.
 import { useState } from 'react';
 import Box from '@mui/material/Box';
-import { DEFAULT_BOW, bowByLetter } from '../print-kit/print-kit.ts';
+import { bowByLetter, type Bow } from '../print-kit/print-kit.ts';
 import Fold from './Fold.tsx';
 import FixedParts from './FixedParts.tsx';
 import BowPicker from './BowPicker.tsx';
@@ -9,13 +9,12 @@ import PrintNotes, { notesGrid } from './PrintNotes.tsx';
 import StepHeading from './StepHeading.tsx';
 import { PHONE } from './styles.ts';
 
-export default function BoxStep() {
-  const [letter, setLetter] = useState(DEFAULT_BOW);
+export default function BoxStep({ letter, onChoose }: { letter: string; onChoose: (bow: Bow) => void }) {
   const [announced, setAnnounced] = useState('');
   const choose = (next: string) => {
     const bow = bowByLetter(next);
     if (!bow) return;
-    setLetter(next);
+    onChoose(bow);
     setAnnounced(`${bow.label} chosen. Colour: ${bow.colour}.`);
   };
   return (
