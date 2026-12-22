@@ -198,7 +198,9 @@ test.describe('released drawers', () => {
       '6_Ribbon_front_short.stl',
       '7_Bow_A_rosette.stl', // the bow chosen until the Maker picks another
     ];
-    expect([...contents.names].sort()).toEqual([...parts, '3_Card_drawer_seed11893.stl', 'Solution_sheet_seed11893.png'].sort());
+    expect([...contents.names].sort()).toEqual(
+      [...parts, '3_Card_drawer_seed11893.stl', 'Solution_sheet_seed11893.png', 'Print_notes.txt'].sort(),
+    );
     for (const part of parts) expect(sha256(contents.entries[part]), `${part} is the supplied part`).toBe(SUPPLIED[part]);
     expect(Buffer.compare(contents.entries['3_Card_drawer_seed11893.stl'], stl.bytes)).toBe(0);
     expect(Buffer.compare(contents.entries['Solution_sheet_seed11893.png'], sheet.bytes)).toBe(0);
