@@ -56,36 +56,59 @@ function logic(maze) {
 }
 
 /**
- * The STL's mesh is closed and consistently wound: every edge is used once in each direction (so it is
- * shared by exactly two triangles that face the same way), and no coordinate is NaN.
+ * The STL is one clean solid, as a slicer needs it: at least one triangle, no NaN, no zero-area triangle,
+ * every edge used once in each direction (closed and consistently wound), all triangles joined into one
+ * body, and a positive volume (not inside out). Vertices are matched by exact position.
  */
 function closedMesh(stl) {
-  const view = new DataView(stl.buffer, stl.byteOffset, stl.byteLength);
   if (stl.byteLength < 84) return false;
+  const view = new DataView(stl.buffer, stl.byteOffset, stl.byteLength);
   const count = view.getUint32(80, true);
-  if (stl.byteLength !== 84 + 50 * count) return false;
+  if (count === 0 || stl.byteLength !== 84 + 50 * count) return false;
   const ids = new Map();
   const edges = new Map();
+  const parent = [];
+  const find = (i) => {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]];
+    return i;
+  };
+  let volume = 0;
   for (let t = 0; t < count; t++) {
+    const p = [];
     const corner = [];
     for (let k = 0; k < 3; k++) {
       const o = 84 + t * 50 + 12 + k * 12;
-      const p = [view.getFloat32(o, true), view.getFloat32(o + 4, true), view.getFloat32(o + 8, true)];
-      if (!p.every(Number.isFinite)) return false;
-      const key = p.join(',');
-      if (!ids.has(key)) ids.set(key, ids.size);
+      const q = [view.getFloat32(o, true), view.getFloat32(o + 4, true), view.getFloat32(o + 8, true)];
+      if (!q.every(Number.isFinite)) return false;
+      const key = q.join(',');
+      if (!ids.has(key)) {
+        ids.set(key, ids.size);
+        parent.push(parent.length);
+      }
+      p.push(q);
       corner.push(ids.get(key));
     }
+    const u = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]];
+    const v = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
+    const area = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
+    if (!(area > 1e-9)) return false;
+    volume +=
+      (p[0][0] * (p[1][1] * p[2][2] - p[1][2] * p[2][1]) -
+        p[0][1] * (p[1][0] * p[2][2] - p[1][2] * p[2][0]) +
+        p[0][2] * (p[1][0] * p[2][1] - p[1][1] * p[2][0])) / 6;
     for (const [a, b] of [[corner[0], corner[1]], [corner[1], corner[2]], [corner[2], corner[0]]]) {
       const edge = `${a}>${b}`;
       edges.set(edge, (edges.get(edge) || 0) + 1);
+      parent[find(a)] = find(b);
     }
   }
   for (const [edge, n] of edges) {
     const [a, b] = edge.split('>');
     if (n !== 1 || edges.get(`${b}>${a}`) !== 1) return false;
   }
-  return true;
+  const root = find(0);
+  for (let i = 1; i < parent.length; i++) if (find(i) !== root) return false;
+  return volume > 0;
 }
 
 /**
