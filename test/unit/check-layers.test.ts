@@ -33,3 +33,10 @@ test("an import that leaves the site's code is refused", () => {
     '../../../test/support/serve.ts',
   ]);
 });
+
+test("an apostrophe in page text or a quote in a pattern hides no later import", () => {
+  const jsx = "const Note = () => <p>Don't press twice</p>;\nexport const load = () => import('../domain/drawer-production/index.ts');\n";
+  assert.deepEqual(refusedImports('presentation/Note.tsx', jsx), ['../domain/drawer-production/index.ts']);
+  const pattern = "const quote = /'/g;\nexport { COLS } from '../maze-design/grid.ts';\n";
+  assert.deepEqual(refusedImports('domain/solution-guide/solution.ts', pattern), ['../maze-design/grid.ts']);
+});

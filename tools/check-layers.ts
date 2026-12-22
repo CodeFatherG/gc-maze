@@ -79,6 +79,10 @@ function codeOnly(source: string): string {
       if (ch === '\\') {
         out += '  ';
         i++;
+      } else if (ch === '\n' && quote !== '`') {
+        // Only template literals span lines: a lone ' or " (JSX text, a regex) was never a string.
+        quote = null;
+        out += ch;
       } else if (ch === quote) {
         quote = null;
         out += ch;
