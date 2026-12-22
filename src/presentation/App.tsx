@@ -8,11 +8,10 @@ import BoxStep from './components/BoxStep.tsx';
 import DownloadStep from './components/DownloadStep.tsx';
 import { useGiftBox } from './hooks/useGiftBox.ts';
 import { DEFAULT_BOW, bowByLetter, type Bow } from '../domain/print-kit/index.ts';
-import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../domain/maker-session/index.ts';
+import { DEFAULT_LABEL_STYLE, readLink, type LabelStyle } from '../domain/maker-session/index.ts';
 import { useLinkAddress } from './hooks/useLinkAddress.ts';
 import { useMazeRun } from './hooks/useMazeRun.ts';
 import type { MazeChoice } from '../application/maker-session/index.ts';
-import { readLink } from '../domain/maker-session/index.ts';
 import { PHONE, PHONE_QUERY, BAR_HEIGHT } from './components/styles.ts';
 
 export default function App() {

@@ -1,7 +1,7 @@
 // Maker Session: reads what the Maker typed and says what happened in plain language.
-import { EASY, PRESETS, type Difficulty, type Meaning, type Preset, type Size } from '../maze-design/index.ts';
-import { MAX_SEED } from '../maze-design/index.ts';
-import { noSeedFits, rangeOf, type NoSeedFits } from '../maze-design/index.ts';
+import {
+  EASY, MAX_SEED, noSeedFits, PRESETS, rangeOf, type Difficulty, type Meaning, type NoSeedFits, type Preset, type Size,
+} from '../maze-design/index.ts';
 import type { RunOutcome } from './views.ts';
 
 /** What the page says about an outcome: a warning, or null when there is nothing to warn about. */

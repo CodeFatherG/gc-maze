@@ -11,12 +11,9 @@ import LabelStyleChoice from './LabelStyleChoice.tsx';
 import MazeMap from './MazeMap.tsx';
 import ShareLink from './ShareLink.tsx';
 import { PHONE, TONES, c, card, hint, message, outlined, visuallyHidden } from './styles.ts';
-import { stepLists } from '../../domain/maker-session/index.ts';
-import type { LabelStyle } from '../../domain/maker-session/index.ts';
-import type { Cell, MazeStats } from '../../domain/maker-session/index.ts';
-import type { FileKind } from '../../domain/maker-session/index.ts';
-import type { RunState } from '../../domain/maker-session/index.ts';
-import { SEED_NOTE } from '../../domain/maker-session/index.ts';
+import {
+  SEED_NOTE, stepLists, type Cell, type FileKind, type LabelStyle, type MazeStats, type RunState,
+} from '../../domain/maker-session/index.ts';
 
 const label = { m: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'text.secondary', lineHeight: 1.45 };
 
