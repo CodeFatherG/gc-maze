@@ -5,6 +5,8 @@ export const LABEL_STYLES = ['binary', 'hex', 'decimal'] as const;
 /** How the seed is engraved. */
 export type LabelStyle = (typeof LABEL_STYLES)[number];
 export const DEFAULT_LABEL_STYLE: LabelStyle = 'binary';
+/** What the Maker calls each style. */
+export const LABEL_STYLE_NAMES: Record<LabelStyle, string> = { binary: 'Binary dots', hex: 'Hex', decimal: 'Decimal' };
 
 /** 11893 → '0010 1110 0111 0101' in binary, '2E75h' in hex, '11893' in decimal. */
 export function labelText(seed: number, style: LabelStyle = DEFAULT_LABEL_STYLE): string {

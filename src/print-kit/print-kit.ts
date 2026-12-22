@@ -1,4 +1,14 @@
-// Print Kit: the ten bow options. Only the drawer changes between mazes; these never do (BR-14, BR-23).
+// Print Kit: the box parts and the ten bow options. Only the drawer changes between mazes; these never do (BR-14, BR-23).
+/** A box part, the same for every maze. */
+export interface FixedPart {
+  readonly file: string;
+  readonly name: string;
+  readonly colour: 'green' | 'red';
+  readonly what: string;
+  /** How many of it the box needs; the file is supplied once. */
+  readonly copies: number;
+}
+
 /** One file to print for a bow, in its colour. */
 export interface BowFile {
   readonly file: string;
@@ -25,6 +35,18 @@ interface BowSpec {
 
 export const PARTS_DIR = 'fixed_parts/';
 export const DEFAULT_BOW = 'A';
+
+function part(file: string, name: string, colour: FixedPart['colour'], what: string, copies = 1): FixedPart {
+  return Object.freeze({ file, name, colour, what, copies });
+}
+
+export const FIXED_PARTS: readonly FixedPart[] = Object.freeze([
+  part('1_Box_top_glue_on.stl', 'Box top', 'green', 'Green. Glues onto the base; print with 10–15% infill.'),
+  part('2_Box_base.stl', 'Box base', 'green', 'Green. The drawer slides into it.'),
+  part('4_Ribbon_top_cross.stl', 'Ribbon cross', 'red', 'Red. Glues into the groove on the top.'),
+  part('5_Ribbon_side_x3.stl', 'Side ribbon', 'red', 'Red. Print 3 copies: they cross the joint between top and base.', 3),
+  part('6_Ribbon_front_short.stl', 'Short front ribbon', 'red', 'Red. Sits above the drawer slot.'),
+]);
 
 const BRIM = 'Print with a 5 mm brim.';
 const DELICATE = 'The most delicate bow to print.';

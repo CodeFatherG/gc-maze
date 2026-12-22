@@ -92,6 +92,14 @@ export function rangeText(movesText: string, pushesText: string, meaning: Meanin
   return `You'll get ${span(fewest.moves, most.moves, 'move')} and ${span(fewest.pushes, most.pushes, 'push-back')}.`;
 }
 
+// Step 4: why there is nothing to download yet, and how the full download is going.
+export const NO_MAZE_YET = 'Make a maze in step 1 first. Once its drawer passes every fit test, you can download everything here.';
+export const MAZE_IN_PROGRESS = 'Your maze is being made. You can download everything once its drawer passes every fit test.';
+export const NO_DRAWER = "Your last try didn't give a drawer to download. Step 2 says why.";
+export const GETTING_FILES = 'Getting your files together…';
+export const PARTS_NOT_LOADED =
+  "Some of the box or bow files didn't load, so nothing was downloaded. Check your connection and try again.";
+
 /** Downloaded files are named after the seed actually used (BR-18). */
 export const drawerFileName = (seed: number): string => `3_Card_drawer_seed${seed}.stl`;
 export const bundleFileName = (seed: number): string => `Gift_Card_Slide_and_Seek_seed${seed}.zip`;
