@@ -1,7 +1,7 @@
-// What step 2 shows during and after a maze run. Pure: the worker and React live in useMazeRun.js.
+// What step 2 shows during and after a maze run. Pure: the worker and React live in useMazeRun.ts.
 import type { MazeStats } from '../maze/maze.ts';
 import type { MazeMap, RunOutcome, RunPhase } from '../worker/protocol.ts';
-import { describeOutcome, outcomeTone, fitSummary, type OutcomeTone } from '../session/session.ts';
+import { describeOutcome, outcomeTone, fitSummary, NOTHING_CHOSEN, type OutcomeTone } from '../session/session.ts';
 
 export interface RunAlert {
   text: string;
@@ -11,7 +11,6 @@ export interface RunAlert {
 export interface RunResult {
   seedUsed: number;
   stats: MazeStats;
-  note: string | null;
   label: string;
   summary: string | null;
   released: boolean;
@@ -31,6 +30,8 @@ export type RunAction =
   | { type: 'phase'; phase: RunPhase }
   /** The page's own seed check failed: the text the Maker typed. */
   | { type: 'invalid'; seedEntered: string }
+  /** Neither a difficulty nor a seed was chosen. */
+  | { type: 'nothing-chosen' }
   | { type: 'finish'; outcome: RunOutcome }
   | { type: 'toggle-route' };
 
@@ -57,6 +58,8 @@ export function runReducer(state: RunState, action: RunAction): RunState {
       return { ...state, status: PHASES[action.phase] ?? state.status };
     case 'invalid':
       return { ...state, ...cleared, running: false, alert: alertFor({ kind: 'invalid-seed', seedEntered: action.seedEntered }) };
+    case 'nothing-chosen':
+      return { ...state, ...cleared, running: false, alert: { text: NOTHING_CHOSEN, tone: 'notice' } };
     case 'finish': {
       const { outcome } = action;
       if (outcome.kind === 'accepted') {
@@ -71,9 +74,10 @@ export function runReducer(state: RunState, action: RunAction): RunState {
           result: {
             seedUsed: outcome.seedUsed,
             stats: outcome.stats,
-            note: describeOutcome(outcome).note,
             label: outcome.label ?? '',
-            summary: outcome.drawer?.released ? fitSummary(outcome.drawer.wallsBlocked) : null,
+            summary: outcome.drawer?.released
+              ? fitSummary(outcome.drawer.wallsBlocked, { firstPull: outcome.drawer.firstPullTested })
+              : null,
             released,
             // The map preview; its route stays hidden until the Maker asks (every run starts hidden).
             map: outcome.map ?? null,

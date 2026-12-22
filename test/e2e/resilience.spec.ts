@@ -4,9 +4,8 @@ import { test, expect, type Page } from '@playwright/test';
 
 const FAILED = 'Something went wrong while building the maze. Please try again.';
 
-async function generate(page: Page, seed: number | string, search: boolean): Promise<void> {
+async function generate(page: Page, seed: number | string): Promise<void> {
   await page.getByLabel('Seed', { exact: true }).fill(String(seed));
-  await page.getByLabel('Find the next seed if this one is too easy').setChecked(search);
   await page.getByRole('button', { name: 'Generate' }).click();
 }
 
@@ -18,7 +17,7 @@ test('a worker that cannot be created does not leave the page stuck', async ({ p
     } as unknown as typeof Worker;
   });
   await page.goto('/');
-  await generate(page, 70, false);
+  await generate(page, 70);
   const button = page.getByRole('button', { name: 'Generate' });
   await expect(page.getByRole('alert')).toHaveText(FAILED);
   await expect(button).toBeEnabled();
@@ -38,7 +37,7 @@ test('a worker that crashes during a run shows an error and allows another run',
     } as unknown as typeof Worker;
   });
   await page.goto('/');
-  await generate(page, 70, false);
+  await generate(page, 70);
   await expect(page.getByRole('alert')).toHaveText(FAILED);
   await expect(page.getByRole('button', { name: 'Generate' })).toBeEnabled();
   await expect(page.getByTestId('result')).toBeHidden();
@@ -47,15 +46,15 @@ test('a worker that crashes during a run shows an error and allows another run',
 test('finishing a run is announced with the seed used', async ({ page }) => {
   await page.goto('/');
   const status = page.getByRole('status');
-  await generate(page, 2, true);
+  await generate(page, 70);
   await expect(page.getByTestId('seed-used')).toHaveText('70');
   await expect(status).toHaveText('Done. Using seed 70.');
-  await generate(page, 42, false);
-  await expect(page.getByRole('alert')).toHaveText('Seed 42 is too easy. Turn on search or pick another seed.');
+  await generate(page, '');
+  await expect(page.getByRole('alert')).toHaveText('Choose a difficulty or enter a seed.');
   await expect(status).toHaveText('');
-  await generate(page, 11893, false);
+  await generate(page, 11893);
   await expect(status).toHaveText('Done. Using seed 11893.');
-  await generate(page, 'abc', false);
+  await generate(page, 'abc');
   await expect(page.getByRole('alert')).toHaveText('Seed must be a whole number from 0 to 65535.');
   await expect(status).toHaveText('');
 });
@@ -73,7 +72,7 @@ test('a warm-up failure shows nothing until Generate, then an error', async ({ p
   await expect(page.getByRole('status')).toHaveText('');
   await expect(page.getByRole('button', { name: 'Generate' })).toBeEnabled();
 
-  await generate(page, 70, false);
+  await generate(page, 70);
   await expect(page.getByRole('alert')).toHaveText(FAILED);
   await expect(page.getByRole('button', { name: 'Generate' })).toBeEnabled();
 });
@@ -96,7 +95,7 @@ test('a worker that fails while idle shows nothing and the next run works', asyn
     window.__lastWorker.dispatchEvent(crash);
   });
   await expect(page.getByRole('alert')).toBeHidden();
-  await generate(page, 70, false);
+  await generate(page, 70);
   await expect(page.getByTestId('seed-used')).toHaveText('70');
   await expect(page.getByRole('button', { name: 'Download drawer only (.stl)' })).toBeEnabled();
 });
@@ -105,12 +104,12 @@ test('when the geometry engine script fails to load, Generate works again once i
   // A failed module script is remembered by the worker that tried it, so recovery needs a new worker.
   await context.route('**/vendor/manifold/manifold.js', (route) => route.abort());
   await page.goto('/');
-  await generate(page, 70, false);
+  await generate(page, 70);
   await expect(page.getByRole('alert')).toHaveText(FAILED);
   await expect(page.getByRole('button', { name: 'Generate' })).toBeEnabled();
 
   await context.unroute('**/vendor/manifold/manifold.js');
-  await generate(page, 70, false);
+  await generate(page, 70);
   await expect(page.getByTestId('seed-used')).toHaveText('70');
   await expect(page.getByRole('button', { name: 'Download drawer only (.stl)' })).toBeEnabled();
 });

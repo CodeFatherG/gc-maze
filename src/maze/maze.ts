@@ -23,7 +23,7 @@ export interface LaidOutMaze {
   isOpen(a: Cell, b: Cell): boolean;
 }
 
-/** An accepted maze: a laid-out maze that met the difficulty and has a first pull. */
+/** An accepted maze: a typed seed's maze, or a picked maze that met the difficulty (and the first pull, if asked). */
 export type AcceptedMaze = LaidOutMaze;
 
 export interface Difficulty {
@@ -31,39 +31,42 @@ export interface Difficulty {
   minPushes: number;
 }
 
-export type RejectReason = 'too-easy' | 'no-first-pull';
+/** Why the gate turns a maze away. */
+type RejectReason = 'too-easy' | 'no-first-pull';
 
-/** Maze Accepted: the seed passed (or, with search, a later seed did). */
+/**
+ * Maze Accepted: the typed seed, or the seed a pick by difficulty settled on. `firstPullRequired` says whether the
+ * drawer must pass First pull clear: only for a pick that asked for a first pull.
+ */
 export interface MazeAccepted {
   kind: 'accepted';
-  seedEntered: number;
   seedUsed: number;
+  firstPullRequired: boolean;
   maze: AcceptedMaze;
 }
-/** Seed Rejected: the seed failed the gate and search was off. */
-export interface SeedRejected {
-  kind: 'rejected';
-  seedEntered: number;
-  reason: RejectReason;
-}
-/** Search Exhausted: no seed from the one entered up to the last seed passed. */
-export interface SearchExhausted {
-  kind: 'exhausted';
-  seedEntered: number;
-}
-/** The seed is not a whole number in range. The page's own check reports the text the Maker typed. */
+/** The seed (or a pick's start) is not a whole number in range. The page's own check reports the text the Maker typed. */
 export interface InvalidSeed {
   kind: 'invalid-seed';
   seedEntered: number | string;
 }
-export type MazeOutcome = MazeAccepted | SeedRejected | SearchExhausted | InvalidSeed;
-
-export interface MazeRequest {
-  seed: number;
-  search: boolean;
+/** The difficulty is below Easy or not whole numbers. */
+export interface InvalidDifficulty {
+  kind: 'invalid-difficulty';
+  difficulty: Difficulty;
 }
+/** No Seed Fits: every seed was tried (or none could reach the demand) and none met it. */
+export interface NoSeedFits {
+  kind: 'no-seed-fits';
+  difficulty: Difficulty;
+  firstPull: boolean;
+}
+export type MazeOutcome = MazeAccepted | InvalidSeed | InvalidDifficulty | NoSeedFits;
+
+/** A maze request: a typed seed used as it is, or a pick by difficulty that tries every seed once from `start`. */
+export type MazeRequest =
+  | { by: 'seed'; seed: number }
+  | { by: 'difficulty'; start: number; difficulty: Difficulty; firstPull: boolean };
 export interface MazeRequestOptions {
-  difficulty?: Difficulty;
   /** Called with each seed tried, before it is laid out (Seed Skipped progress). */
   onTry?: (seed: number) => void;
 }
@@ -75,7 +78,15 @@ export const COLS = 5;
 export const ROWS = 15;
 export const MAX_SEED = 65535;
 export const START: Cell = Object.freeze([2, 0] as const);
+export const EASY: Readonly<Difficulty> = Object.freeze({ minMoves: 30, minPushes: 0 });
 export const NORMAL: Readonly<Difficulty> = Object.freeze({ minMoves: 45, minPushes: 5 });
+export const HARD: Readonly<Difficulty> = Object.freeze({ minMoves: 50, minPushes: 7 });
+export type Preset = 'easy' | 'normal' | 'hard';
+export const PRESETS: Readonly<Record<Preset, Readonly<Difficulty>>> = Object.freeze({ easy: EASY, normal: NORMAL, hard: HARD });
+/** The most moves and push-backs any seed 0..65535 reaches (seeds 37204 and 18042): no seed can meet more. */
+export const MOST_MOVES = 64;
+export const MOST_PUSH_BACKS = 13;
+const SEED_COUNT = MAX_SEED + 1;
 
 const CELLS = COLS * ROWS;
 const START_CELL = cellOf(START[0], START[1]);
@@ -238,35 +249,52 @@ export function layOutMaze(seed: number): LaidOutMaze {
   };
 }
 
-/** Gate: difficulty first, then first pull. */
+/** Gate: difficulty first, then (unless not asked for) the first pull. */
 export function judge(
   maze: LaidOutMaze,
   difficulty: Difficulty = NORMAL,
+  { firstPull = true }: { firstPull?: boolean } = {},
 ): { accepted: true; reason: null } | { accepted: false; reason: RejectReason } {
   const { moves, pushes } = maze.stats;
   if (moves < difficulty.minMoves || pushes < difficulty.minPushes) {
     return { accepted: false, reason: 'too-easy' };
   }
-  if (!maze.firstPull) return { accepted: false, reason: 'no-first-pull' };
+  if (firstPull && !maze.firstPull) return { accepted: false, reason: 'no-first-pull' };
   return { accepted: true, reason: null };
+}
+
+/** A difficulty the Maker may ask for: whole numbers, never below Easy, no upper limit. */
+export function isAllowedDifficulty({ minMoves, minPushes }: Difficulty): boolean {
+  return Number.isInteger(minMoves) && Number.isInteger(minPushes) && minMoves >= EASY.minMoves && minPushes >= EASY.minPushes;
 }
 
 export function isValidSeed(seed: number): boolean {
   return Number.isInteger(seed) && seed >= 0 && seed <= MAX_SEED;
 }
 
-/** One maze request: validate, lay out, gate, and (with search) try the next seeds up to 65535. */
-export function requestMaze(
-  { seed, search }: MazeRequest,
-  { difficulty = NORMAL, onTry }: MazeRequestOptions = {},
-): MazeOutcome {
-  if (!isValidSeed(seed)) return { kind: 'invalid-seed', seedEntered: seed };
-  for (let s = seed; s <= MAX_SEED; s++) {
+/**
+ * One maze request. A typed seed is laid out as it is. A pick by difficulty tries start, start + 1, ..., wrapping
+ * from 65535 to 0, each seed once, and takes the first that meets the difficulty (and has a first pull, if asked).
+ */
+export function requestMaze(request: MazeRequest, { onTry }: MazeRequestOptions = {}): MazeOutcome {
+  if (request.by === 'seed') {
+    const { seed } = request;
+    if (!isValidSeed(seed)) return { kind: 'invalid-seed', seedEntered: seed };
+    if (onTry) onTry(seed);
+    return { kind: 'accepted', seedUsed: seed, firstPullRequired: false, maze: layOutMaze(seed) };
+  }
+  const { start, difficulty, firstPull } = request;
+  if (!isValidSeed(start)) return { kind: 'invalid-seed', seedEntered: start };
+  if (!isAllowedDifficulty(difficulty)) return { kind: 'invalid-difficulty', difficulty };
+  const noneFits: NoSeedFits = { kind: 'no-seed-fits', difficulty, firstPull };
+  if (difficulty.minMoves > MOST_MOVES || difficulty.minPushes > MOST_PUSH_BACKS) return noneFits;
+  for (let i = 0; i < SEED_COUNT; i++) {
+    const s = (start + i) % SEED_COUNT;
     if (onTry) onTry(s);
     const maze = layOutMaze(s);
-    const verdict = judge(maze, difficulty);
-    if (verdict.accepted) return { kind: 'accepted', seedEntered: seed, seedUsed: s, maze };
-    if (!search) return { kind: 'rejected', seedEntered: seed, reason: verdict.reason };
+    if (judge(maze, difficulty, { firstPull }).accepted) {
+      return { kind: 'accepted', seedUsed: s, firstPullRequired: firstPull, maze };
+    }
   }
-  return { kind: 'exhausted', seedEntered: seed };
+  return noneFits;
 }

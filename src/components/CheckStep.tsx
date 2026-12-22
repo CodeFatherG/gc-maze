@@ -12,6 +12,7 @@ import { stepLists } from '../solution/solution.ts';
 import type { Cell, MazeStats } from '../maze/maze.ts';
 import type { FileKind } from '../worker/protocol.ts';
 import type { RunState } from '../run/run-state.ts';
+import { SEED_NOTE } from '../session/session.ts';
 import type { SxObject } from './styles.ts';
 
 const TONES: Record<'notice' | 'problem', SxObject> = {
@@ -108,15 +109,15 @@ export default function CheckStep({
         sx={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
       >
         <Box component="h3" id="result-title" sx={label}>Your result</Box>
-        <Box component="p" data-testid="search-note" hidden={!result?.note} data-tone="notice" sx={{ ...message, ...TONES.notice }}>
-          {result?.note ?? ''}
-        </Box>
         <Box component="p" sx={{ m: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
           <Box component="span" sx={label}>Seed used</Box>{' '}
           <Box component="span" data-testid="seed-used"
             sx={{ fontSize: '2.75rem', fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
             {result ? String(result.seedUsed) : ''}
           </Box>
+        </Box>
+        <Box component="p" data-testid="seed-note" hidden={!result} sx={{ ...hint, m: 0, fontSize: '0.875rem' }}>
+          {SEED_NOTE}
         </Box>
         <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.625rem', m: 0 }}>
           {STATS.map(([name, id, key]) => (
@@ -137,7 +138,7 @@ export default function CheckStep({
             {result?.label ?? ''}
           </Box>
         </Box>
-        <Box data-solution-guide="" hidden={!result?.map}
+        <Box hidden={!result?.map}
           sx={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
           {result?.map && <MazeMap map={result.map} seed={result.seedUsed} routeShown={result.routeShown} />}
           {result?.map && result.routeShown && <SolutionSteps route={result.map.route} />}
@@ -164,12 +165,12 @@ export default function CheckStep({
               '&.Mui-disabled': { ...download['&.Mui-disabled'], color: 'primary.main' } }}>
             Download drawer only (.stl)
           </Button>
-          <Button variant="outlined" data-solution-guide="" disabled={!result?.released} onClick={() => onSave('png')}
+          <Button variant="outlined" disabled={!result?.released} onClick={() => onSave('png')}
             sx={{ ...download, bgcolor: 'background.paper', color: 'primary.main',
               '&.Mui-disabled': { ...download['&.Mui-disabled'], color: 'primary.main' } }}>
             Download solution sheet (.png)
           </Button>
-          <Button variant="outlined" data-solution-guide="" disabled={!result?.released || !sheetUrl} onClick={printSheet}
+          <Button variant="outlined" disabled={!result?.released || !sheetUrl} onClick={printSheet}
             sx={{ ...download, bgcolor: 'background.paper', color: 'primary.main',
               '&.Mui-disabled': { ...download['&.Mui-disabled'], color: 'primary.main' } }}>
             Print solution sheet

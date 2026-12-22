@@ -1,5 +1,8 @@
-// Step 1: the maze request. On a phone, the Generate bar stays fixed at the bottom and repeats the seed.
-import { useState, type FormEvent } from 'react';
+// Step 1: the maze request. Two ways to ask, and using one clears the other: by difficulty (Easy, Normal or Hard fill in
+// the minimum moves and push-backs, which the Maker may change, never below Easy; and whether the first move must be a
+// pull), which picks a random seed that fits; or by a typed seed, used as it is. On a phone, the Generate bar stays
+// fixed at the bottom and repeats what Generate will use.
+import { useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import FormLabel from '@mui/material/FormLabel';
@@ -7,19 +10,115 @@ import OutlinedInput from '@mui/material/OutlinedInput';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import Button from '@mui/material/Button';
+import ToggleButton from '@mui/material/ToggleButton';
 import StepHeading from './StepHeading.tsx';
-import { PHONE, BAR_HEIGHT, c, card, hint } from './styles.ts';
+import { PHONE, BAR_HEIGHT, c, card, hint, visuallyHidden } from './styles.ts';
 import { ring } from '../theme/theme.ts';
+import { PRESETS, type Preset } from '../maze/maze.ts';
+import { checkMinimums, presetOf } from '../session/session.ts';
+import type { MazeChoice } from '../run/useMazeRun.ts';
+
+const PRESET_NAMES: Record<Preset, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+
+const label = {
+  display: 'block', fontSize: '0.8125rem', fontWeight: 600, lineHeight: 1.45, mb: '0.5rem',
+  color: 'text.primary', '&.Mui-focused': { color: 'text.primary' },
+};
+
+const field = {
+  fontSize: '1.25rem', fontWeight: 600, borderRadius: '8px', bgcolor: 'background.paper',
+  color: 'text.primary', fontVariantNumeric: 'tabular-nums',
+  '& .MuiOutlinedInput-input': { height: 48, p: '0 0.875rem', boxSizing: 'border-box' },
+  '& .MuiOutlinedInput-notchedOutline, &:hover .MuiOutlinedInput-notchedOutline, &.Mui-focused .MuiOutlinedInput-notchedOutline':
+    { borderColor: c('pine.fieldBorder'), borderWidth: '1px' },
+  '&.Mui-error .MuiOutlinedInput-notchedOutline': { borderColor: c('problem.text'), borderWidth: '2px' },
+};
+
+const fieldError = { m: '0.375rem 0 0', fontSize: '0.8125rem', lineHeight: 1.45, fontWeight: 600, color: c('problem.text') };
+
+/** One minimum: a label, a numeric field, and the refusal under it when there is one. */
+function Minimum({ id, name, value, error, inputRef, onChange }: {
+  id: string; name: string; value: string; error: string | null;
+  inputRef: Ref<HTMLInputElement>; onChange: (value: string) => void;
+}): ReactNode {
+  const describedBy = error ? `difficulty-hint ${id}-error` : 'difficulty-hint';
+  return (
+    <Box sx={{ flex: '1 1 0', minWidth: 0 }}>
+      <FormLabel htmlFor={id} sx={label}>{name}</FormLabel>
+      <OutlinedInput
+        id={id}
+        name={id}
+        fullWidth
+        value={value}
+        error={Boolean(error)}
+        inputRef={inputRef}
+        onChange={(e) => onChange(e.target.value)}
+        slotProps={{ input: { inputMode: 'numeric', autoComplete: 'off', 'aria-describedby': describedBy,
+          'aria-invalid': error ? 'true' : undefined } }}
+        sx={field}
+      />
+      {error && <Box component="p" id={`${id}-error`} sx={fieldError}>{error}</Box>}
+    </Box>
+  );
+}
 
 export default function MazeStep({
   running, onRequest,
-}: { running: boolean; onRequest: (seedText: string, search: boolean) => void }) {
-  const [seed, setSeed] = useState('70');
-  const [search, setSearch] = useState(true);
+}: { running: boolean; onRequest: (choice: MazeChoice) => void }) {
+  const [seed, setSeed] = useState('');
+  const [moves, setMoves] = useState(String(PRESETS.normal.minMoves));
+  const [pushes, setPushes] = useState(String(PRESETS.normal.minPushes));
+  const [firstPull, setFirstPull] = useState(true);
+  const [errors, setErrors] = useState<{ moves: string | null; pushes: string | null }>({ moves: null, pushes: null });
+  const [cleared, setCleared] = useState('');
+  const movesRef = useRef<HTMLInputElement>(null);
+  const pushesRef = useRef<HTMLInputElement>(null);
+
+  const preset = presetOf(moves, pushes);
+  const difficultySet = Boolean(moves.trim() || pushes.trim());
+  const echo = seed.trim() ? `Seed ${seed.trim()}` : preset ? PRESET_NAMES[preset] : difficultySet ? 'Custom' : '';
+
+  /**
+   * Say politely that a side was cleared. The text is emptied first and set a moment later, so the same message
+   * is announced again the next time it happens.
+   */
+  const announce = (text: string) => {
+    setCleared('');
+    setTimeout(() => setCleared(text), 100);
+  };
+  /** Using the difficulty side empties the seed (announced only if it held something). */
+  const leaveSeed = () => {
+    if (!seed) return;
+    setSeed('');
+    if (seed.trim()) announce('Seed cleared.');
+  };
+  const choosePreset = (name: Preset) => {
+    leaveSeed();
+    setMoves(String(PRESETS[name].minMoves));
+    setPushes(String(PRESETS[name].minPushes));
+    setErrors({ moves: null, pushes: null });
+  };
+  const typeSeed = (value: string) => {
+    setSeed(value);
+    if (value.trim() && difficultySet) {
+      setMoves('');
+      setPushes('');
+      setErrors({ moves: null, pushes: null });
+      announce('Difficulty cleared.');
+    }
+  };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onRequest(seed, search);
+    if (seed.trim()) return onRequest({ by: 'seed', seedText: seed });
+    if (!difficultySet) return onRequest({ by: 'nothing' });
+    const check = checkMinimums(moves, pushes);
+    setErrors({ moves: check.moves, pushes: check.pushes });
+    if (!check.difficulty) {
+      (check.moves ? movesRef : pushesRef).current?.focus();
+      return;
+    }
+    onRequest({ by: 'difficulty', difficulty: check.difficulty, firstPull });
   };
 
   return (
@@ -32,59 +131,87 @@ export default function MazeStep({
     >
       <StepHeading id="step-maze-title" n="1">Your maze</StepHeading>
       <Box component="form" noValidate onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <Box role="group" aria-labelledby="difficulty-label" sx={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <Box>
+            <Box component="span" id="difficulty-label" sx={{ ...label, mb: '0.5rem' }}>Difficulty</Box>
+            <Box sx={{ display: 'flex', gap: '0.5rem' }}>
+              {(Object.keys(PRESETS) as Preset[]).map((name) => (
+                <ToggleButton
+                  key={name}
+                  value={name}
+                  selected={preset === name}
+                  onChange={() => choosePreset(name)}
+                  sx={(theme) => ({
+                    flex: '1 1 0', minHeight: 44, borderRadius: '10px', textTransform: 'none', fontSize: '0.9375rem',
+                    fontWeight: 700, lineHeight: 1.45, color: 'text.primary', bgcolor: 'background.paper',
+                    border: '1px solid', borderColor: c('pine.fieldBorder'),
+                    '&:hover': { bgcolor: c('pine.sunken') },
+                    '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'primary.main', color: 'primary.contrastText', borderColor: 'primary.main' },
+                    '&.Mui-focusVisible': ring(theme),
+                  })}
+                >
+                  {PRESET_NAMES[name]}
+                </ToggleButton>
+              ))}
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', gap: '0.75rem' }}>
+            <Minimum id="moves" name="Moves" value={moves} error={errors.moves} inputRef={movesRef}
+              onChange={(v) => { leaveSeed(); setMoves(v); setErrors((e) => ({ ...e, moves: null })); }} />
+            <Minimum id="pushes" name="Push-backs" value={pushes} error={errors.pushes} inputRef={pushesRef}
+              onChange={(v) => { leaveSeed(); setPushes(v); setErrors((e) => ({ ...e, pushes: null })); }} />
+          </Box>
+          <Box component="p" id="difficulty-hint" sx={{ ...hint, m: 0 }}>
+            At least this many. Easy's lowest is 30 moves and 0 push-backs. Generate picks a random seed that meets these.
+          </Box>
+          <div>
+            <FormControlLabel
+              label="The first move is a pull"
+              control={
+                <Checkbox
+                  id="first-pull"
+                  name="first-pull"
+                  checked={firstPull}
+                  onChange={(e) => { leaveSeed(); setFirstPull(e.target.checked); }}
+                  slotProps={{ input: { 'aria-describedby': 'first-pull-hint' } }}
+                  sx={{ p: 0, color: c('pine.fieldBorder'), '&.Mui-checked': { color: 'primary.main' } }}
+                />
+              }
+              sx={(theme) => ({
+                display: 'flex', m: 0, gap: '0.75rem', minHeight: 44, cursor: 'pointer', borderRadius: '8px',
+                '& .MuiFormControlLabel-label': { fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.45 },
+                '&:has(input:focus-visible)': ring(theme),
+              })}
+            />
+            <Box component="p" id="first-pull-hint" sx={hint}>
+              Untick to allow mazes that start with a slide; the seed number then shows later.
+            </Box>
+          </div>
+        </Box>
+
+        <Box aria-hidden="true" sx={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'text.secondary',
+          fontSize: '0.875rem', fontWeight: 600, '&::before, &::after': { content: '""', flex: 1, borderTop: '1px solid',
+            borderColor: c('pine.border') } }}>
+          or
+        </Box>
+
         <div>
-          <FormLabel
-            htmlFor="seed"
-            sx={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, lineHeight: 1.45, mb: '0.5rem',
-              color: 'text.primary', '&.Mui-focused': { color: 'text.primary' } }}
-          >
-            Seed
-          </FormLabel>
+          <FormLabel htmlFor="seed" sx={label}>Seed</FormLabel>
           <OutlinedInput
             id="seed"
             name="seed"
             fullWidth
             value={seed}
-            onChange={(e) => setSeed(e.target.value)}
+            onChange={(e) => typeSeed(e.target.value)}
             slotProps={{ input: { inputMode: 'numeric', autoComplete: 'off', 'aria-describedby': 'seed-hint' } }}
-            sx={{
-              fontSize: '1.25rem', fontWeight: 600, borderRadius: '8px', bgcolor: 'background.paper',
-              color: 'text.primary', fontVariantNumeric: 'tabular-nums',
-              '& .MuiOutlinedInput-input': { height: 48, p: '0 0.875rem', boxSizing: 'border-box' },
-              '& .MuiOutlinedInput-notchedOutline, &:hover .MuiOutlinedInput-notchedOutline, &.Mui-focused .MuiOutlinedInput-notchedOutline':
-                { borderColor: c('pine.fieldBorder'), borderWidth: '1px' },
-            }}
+            sx={field}
           />
           <Box component="p" id="seed-hint" sx={hint}>
-            Any whole number from 0 to 65535. The same seed always gives the same maze.
+            Any whole number from 0 to 65535. The same seed always gives the same maze, with no difficulty check.
           </Box>
         </div>
 
-        <Box component="p" sx={{ ...hint, m: 0 }}>
-          Difficulty: Normal. At least 45 moves and 5 push-backs, and the first move is always a pull.
-        </Box>
-
-        <div>
-          <FormControlLabel
-            label="Find the next seed if this one is too easy"
-            control={
-              <Checkbox
-                id="search"
-                name="search"
-                checked={search}
-                onChange={(e) => setSearch(e.target.checked)}
-                slotProps={{ input: { 'aria-describedby': 'search-hint' } }}
-                sx={{ p: 0, color: c('pine.fieldBorder'), '&.Mui-checked': { color: 'primary.main' } }}
-              />
-            }
-            sx={(theme) => ({
-              display: 'flex', m: 0, gap: '0.75rem', minHeight: 44, cursor: 'pointer', borderRadius: '8px',
-              '& .MuiFormControlLabel-label': { fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.45 },
-              '&:has(input:focus-visible)': ring(theme),
-            })}
-          />
-          <Box component="p" id="search-hint" sx={hint}>Off: you get exactly this seed or a reason why not.</Box>
-        </div>
+        <Box component="p" aria-live="polite" sx={{ ...visuallyHidden, m: 0 }}>{cleared}</Box>
 
         <Box
           className="generate-bar"
@@ -105,7 +232,7 @@ export default function MazeStep({
             sx={{ display: 'none', [PHONE]: { display: 'block', flex: 1, minWidth: 0, overflow: 'hidden',
               textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.875rem', fontWeight: 700 } }}
           >
-            {`Seed ${seed.trim()}`}
+            {echo}
           </Box>
           <Button
             type="submit"

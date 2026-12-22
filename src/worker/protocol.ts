@@ -1,16 +1,12 @@
 // The page and the maze worker: the messages they exchange, and the only place either side touches the raw
 // worker messaging, so every message between them is checked against these types.
-import type { Cell, InvalidSeed, MazeAccepted, MazeStats, SearchExhausted, SeedRejected } from '../maze/maze.ts';
+import type { Cell, InvalidDifficulty, InvalidSeed, MazeAccepted, MazeRequest, MazeStats, NoSeedFits } from '../maze/maze.ts';
 import type { Fault } from '../drawer/make-drawer.ts';
 import type { FitTestName } from '../drawer/fit-tests.ts';
 import type { MapWalls } from '../solution/solution.ts';
 
-/** One maze run, as the page asks for it. `fault` is test-only; the page never sends it. */
-export interface RunRequest {
-  seed: number;
-  search: boolean;
-  fault?: Fault;
-}
+/** One maze run, as the page asks for it: a typed seed or a pick by difficulty. `fault` is test-only; the page never sends it. */
+export type RunRequest = MazeRequest & { fault?: Fault };
 
 export type FileKind = 'zip' | 'stl' | 'png';
 /** A file the Maker can save; its bytes are transferred, not copied. */
@@ -24,6 +20,8 @@ export interface DrawerFile {
 export interface DrawerReleasedView {
   released: true;
   wallsBlocked: number;
+  /** Whether First pull clear was one of the tests passed (only when a first pull was asked for). */
+  firstPullTested: boolean;
   files: DrawerFile[];
 }
 /** Fit Test Failed, as the page sees it. */
@@ -55,7 +53,7 @@ export interface RunFailed {
   kind: 'error';
 }
 
-export type RunOutcome = MazeAcceptedView | SeedRejected | SearchExhausted | InvalidSeed | RunFailed;
+export type RunOutcome = MazeAcceptedView | InvalidSeed | InvalidDifficulty | NoSeedFits | RunFailed;
 
 export type RunPhase = 'modelling' | 'testing';
 

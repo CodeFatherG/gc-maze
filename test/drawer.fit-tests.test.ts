@@ -145,3 +145,20 @@ test('stopping at the first failure names that test', () => {
   assert.equal(result.passed, false);
   assert.equal(result.failedTest, 'Walls block');
 });
+
+test("a drawer whose first pull isn't required passes without First pull clear, and fails it when it is required", () => {
+  // Seed 2's first move is a slide, not a pull: its first step is walled, which only First pull clear objects to.
+  const noPull = layOutMaze(2);
+  const noPullDrawer = buildDrawer(M, noPull);
+  try {
+    const parts = { maze: noPull, drawer: noPullDrawer, shell: box.shell, stl: toBinaryStl(M, noPullDrawer, noPull.seed) };
+    const optional = runFitTests(M, parts, { stopAtFirstFailure: false, firstPullRequired: false });
+    assert.equal(optional.passed, true, JSON.stringify(optional.results));
+    assert.deepEqual(optional.results.map((r) => r.name), NAMES.filter((n) => n !== 'First pull clear'));
+    const required = runFitTests(M, parts, { stopAtFirstFailure: false });
+    assert.equal(required.passed, false);
+    assert.equal(required.failedTest, 'First pull clear');
+  } finally {
+    noPullDrawer.delete();
+  }
+});

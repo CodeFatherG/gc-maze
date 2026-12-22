@@ -25,7 +25,7 @@ const released: Record<number, DrawerReleased> = {};
 before(async () => {
   const M = await loadEngine();
   for (const seed of [70, 11893]) {
-    const result = makeDrawer(M, layOutMaze(seed));
+    const result = makeDrawer(M, layOutMaze(seed), { firstPullRequired: true });
     assert.equal(result.released, true, `seed ${seed} is released`);
     if (result.released) released[seed] = result;
   }

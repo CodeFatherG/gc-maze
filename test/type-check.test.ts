@@ -134,7 +134,7 @@ test('code the maze worker loads cannot use page-only features', () => {
     `import { requestMaze } from ${from('src/maze/maze.ts')};\n` +
     `import { serveRuns } from ${from('src/worker/protocol.ts')};\n` +
     `serveRuns(() => {});\n` +
-    `export const kind: string = requestMaze({ seed: 70, search: false }).kind;\n`;
+    `export const kind: string = requestMaze({ by: 'seed', seed: 70 }).kind;\n`;
   assertRejected(
     'worker-document',
     `${head}export const canvas = new OffscreenCanvas(1, 1).getContext('2d');\n`,
@@ -185,8 +185,8 @@ test('the type check rejects a seed given to the maze as text', () => {
   const head = `import { requestMaze } from ${from('src/maze/maze.ts')};\n`;
   assertRejected(
     'maze-seed',
-    `${head}requestMaze({ seed: 70, search: false });\n`,
-    `${head}requestMaze({ seed: '70', search: false });\n`,
+    `${head}requestMaze({ by: 'seed', seed: 70 });\n`,
+    `${head}requestMaze({ by: 'seed', seed: '70' });\n`,
   );
 });
 
@@ -194,8 +194,17 @@ test('the type check rejects a seed sent to the maze worker as text', () => {
   const head = `import { postRun } from ${from('src/worker/protocol.ts')};\ndeclare const worker: Worker;\n`;
   assertRejected(
     'worker-seed',
-    `${head}postRun(worker, { seed: 70, search: true });\n`,
-    `${head}postRun(worker, { seed: '70', search: true });\n`,
+    `${head}postRun(worker, { by: 'seed', seed: 70 });\n`,
+    `${head}postRun(worker, { by: 'seed', seed: '70' });\n`,
+  );
+});
+
+test('the page must say how the maze is to be picked', () => {
+  const head = `import { postRun } from ${from('src/worker/protocol.ts')};\ndeclare const worker: Worker;\n`;
+  assertRejected(
+    'worker-request-kind',
+    `${head}postRun(worker, { by: 'difficulty', start: 70, difficulty: { minMoves: 45, minPushes: 5 }, firstPull: true });\n`,
+    `${head}postRun(worker, { seed: 70 });\n`,
   );
 });
 
@@ -205,11 +214,11 @@ test('only an accepted maze can be made into a drawer', () => {
     `import { requestMaze } from ${from('src/maze/maze.ts')};\n` +
     `import { makeDrawer } from ${from('src/drawer/make-drawer.ts')};\n` +
     `declare const M: ManifoldToplevel;\n` +
-    `const outcome = requestMaze({ seed: 70, search: true });\n`;
+    `const outcome = requestMaze({ by: 'seed', seed: 70 });\n`;
   assertRejected(
     'accepted-maze',
-    `${head}if (outcome.kind === 'accepted') makeDrawer(M, outcome.maze);\n`,
-    `${head}makeDrawer(M, outcome.maze);\n`,
+    `${head}if (outcome.kind === 'accepted') makeDrawer(M, outcome.maze, { firstPullRequired: outcome.firstPullRequired });\n`,
+    `${head}makeDrawer(M, outcome.maze, { firstPullRequired: false });\n`,
   );
 });
 

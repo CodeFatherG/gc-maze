@@ -44,15 +44,14 @@ payment, and changes to the physical box, the reference generator or the accepta
 
 | # | Domain event | Triggered by | Rules | Info needed | Notes |
 |---|---|---|---|---|---|
-| 1 | Maze Request Composed | Set seed / difficulty / search / label ← Maker, or Open shared link ← Maker | BR-1, BR-7, BR-17 | Link inputs | Opening a link doesn't generate (BR-17) |
+| 1 | Maze Request Composed | Set difficulty (and first pull) or type a seed, each clearing the other; set label ← Maker, or Open shared link ← Maker | BR-1, BR-7, BR-17 | Link inputs | Opening a link doesn't generate (BR-17) |
 | 2 | Random Seed Picked | Pick random seed ← Maker | BR-1 | | |
 | 3 | Maze Generation Requested | Generate ← Maker | BR-1 | Request | Generate is unavailable while a run is in progress |
 | 4 | Maze Laid Out | Policy: whenever generation is requested, lay out the maze for the current seed | BR-2, BR-3, BR-4 | Seed | Deterministic |
 | 5 | Exit Chosen | Policy: whenever a maze is laid out | BR-5, BR-6 | Maze | |
 | 6a | Maze Accepted | Policy: gate | BR-8, BR-19 | Stats, difficulty, first move | |
-| 6b | Seed Skipped | Policy: gate fails and search is on → try the next seed | BR-9 | | Repeats 4–6 |
-| 6c | Seed Rejected | Gate fails and search is off | BR-10 | Reason | Plain-language reason |
-| 6d | Search Exhausted | No seed passes before 65535 | BR-9 | | Error. No wrap-around (Maker decision) |
+| 6b | Seed Skipped | Policy: a pick by difficulty fails the gate → try the next seed, wrapping 65535 → 0 | BR-9 | | Repeats 4–6 |
+| 6d | No Seed Fits | Every seed tried once and none met the difficulty | BR-9 | | Error: lower the minimums (decision 0004) |
 | 7 | Drawer Modelled | Policy: whenever a maze is accepted | BR-11, BR-14 | Maze, exit, label style | |
 | 8a | Fit Test Passed | Policy: whenever a drawer is modelled, run every fit test | BR-12, BR-13 | Drawer, box shell | Reports the count of blocking walls (56) |
 | 8b | Fit Test Failed | Same | BR-12 | Which test | Blocks every download |
@@ -73,24 +72,24 @@ payment, and changes to the physical box, the reference generator or the accepta
 | BR-4 | The route starts at the closed position: centre column, not pulled out. | Start (2,0) | Invariant | Spec 4 |
 | BR-5 | The exit is in the last row and never straight ahead (column 0, 1, 3 or 4). The exit with the highest score wins, where score = moves + 3 × push-backs + turns. A tie goes to the lowest column. | | Calculation | Spec 4.3 |
 | BR-6 | Stats: moves = steps on the route; push-backs = steps that push the drawer back in; turns = changes of direction; dead ends = positions with one opening, excluding the start and the exit. | | Calculation | Spec 4.3 |
-| BR-7 | Difficulty presets: Easy (30 moves, 0 push-backs), Normal (45, 5; the default), Hard (50, 7). Under Advanced the Maker can edit the two numbers, but never below Easy (moves ≥ 30, push-backs ≥ 0). There is no upper limit: a demand no seed can meet ends in Search Exhausted. | Advanced 25 moves → refused. 70 moves → allowed, may exhaust | Constraint | Spec 3.1; Maker decision on limits |
-| BR-8 | A maze is accepted only if it meets the chosen moves and push-backs **and** its first move is a one-step pull from closed, which reveals the seed. | Seeds 2 and 22 rejected (first move isn't a pull). 70 and 11893 accepted. | Invariant | Spec 4.4 |
-| BR-9 | With search on, the site tries the entered seed, then each next seed, and uses the first acceptable one. If none passes by 65535, the run fails with an error. There is no wrap-around. | Search from 2 lands on 70 | Policy | Spec 4.4; Maker confirmed no wrap |
-| BR-10 | With search off, an unacceptable seed is rejected with the reason in plain language. | "Seed 42 is too easy. Turn on search or pick another seed." | Policy | Spec 3.1 |
+| BR-7 | Difficulty presets: Easy (30 moves, 0 push-backs), Normal (45, 5; the default), Hard (50, 7). The Maker can edit the two numbers (Custom), but never below Easy (moves ≥ 30, push-backs ≥ 0). There is no upper limit: a demand no seed can meet ends in No Seed Fits. | 25 moves → refused under the field. 70 moves → allowed, no seed fits | Constraint | Spec 3.1; Maker decisions 2026-12-20, 2026-12-22 |
+| BR-8 | A pick by difficulty accepts a maze only if it meets the chosen moves and push-backs **and**, unless the Maker unticks it, its first move is a one-step pull from closed, which reveals the seed. A typed seed is used as is. | A Normal pick from 2 lands on 70 (seed 2 has no first pull). Typed seed 2 is used. | Invariant | Spec 4.4; Maker decision 2026-12-22 |
+| BR-9 | A pick by difficulty starts at a random seed, tries each seed once, wrapping from 65535 to 0, and uses the first acceptable one. If none passes, the run ends saying no seed fits. | Hard from 65500 lands on 1131 | Policy | Decision 0004 (supersedes 0002) |
+| BR-10 | Withdrawn 2026-12-22: a typed seed is used as is, so nothing is rejected as too easy (decision 0004). | | | |
 | BR-11 | The seed is engraved behind the drawer's front panel in the chosen style (binary dots by default, hex or decimal). It is hidden when the drawer is closed, shows after the first pull, and must read back as the seed used. | 11893 binary → `0010 1110 0111 0101`; hex → `2E75h` | Invariant | Spec 5.2 |
-| BR-12 | A drawer is released for download only if every fit test passes: logic, route clear, exit clear, walls block, no sideways escape, no second exit, no over-push, first pull clear, no lift, closed mesh. A failure blocks every download and names the failed test. | | Invariant | Spec 3.1, 6 |
+| BR-12 | A drawer is released for download only if every fit test passes: logic, route clear, exit clear, walls block, no sideways escape, no second exit, no over-push, first pull clear (only when a first pull is required: a pick by difficulty with it ticked), no lift, closed mesh. A failure blocks every download and names the failed test. | | Invariant | Spec 3.1, 6 |
 | BR-13 | The test summary reports how many walls blocked. For a correct drawer that is always 56. | | Calculation | Spec 6 |
 | BR-14 | Only the drawer changes between mazes. The box, ribbons and bows are the same for every maze. | | Invariant | Spec 9 |
 | BR-15 | The solution sheet shows the map, the route, the stats, a loading note (direction and steps from the exit column's distance to the centre), "To open" steps with repeated moves merged, and "To close" (the opening steps reversed and inverted). | "Pull out 3 steps" | Calculation | Spec 8 |
 | BR-16 | The on-page map hides the solution route until the Maker asks to show it. | | Policy | Spec 3.1 |
-| BR-17 | The request (seed, difficulty, search, label style) is kept in the link. Opening a link restores the request but doesn't generate until the Maker presses Generate. | `?seed=70&d=normal&search=1&label=binary` | Policy | Spec 3.2 |
+| BR-17 | The seed used and label style are kept in the link. Opening a link restores them but doesn't generate until the Maker presses Generate. | | Policy | Spec 3.2; Maker decision 2026-12-22 (#8) |
 | BR-18 | Downloaded files are named after the seed actually used. | `3_Card_drawer_seed70.stl`, `Solution_sheet_seed70.png` | Constraint | Spec 3.3 |
 | BR-19 | A drawer is acceptable at the difficulty the Maker chose. Easy drawers are checked against Easy's thresholds, not Normal's. | Easy seed with 32 moves, 0 push-backs → acceptable | Invariant | Maker decision 2026-12-20 |
 | BR-20 | Nothing leaves the visitor's device and the site contacts no other site. | | Constraint | Spec 1 |
 | BR-21 | The site costs nothing to host and does all its work on the visitor's device. | | Constraint | Spec 1, 10 |
 | BR-22 | Generating and testing takes under 3 s on a mid-range phone and under 1 s on a desktop. The page stays responsive and shows progress. 50 generations in a row don't degrade it. | | Constraint | Spec 5, 11 |
 | BR-23 | There are ten bow options and the Maker prints only one. Every bow fits the same box. Holly is two files (green leaves, red berries). Bows B and H need a 5 mm brim. | | Constraint | Spec 9 |
-| BR-24 | When search moves past the entered seed, the result says so. | "Seed 42 didn't pass, so I used seed 70" | Policy | Spec 3.1 |
+| BR-24 | Withdrawn 2026-12-22: there is no search from a typed seed; every result shows the seed used and asks the Maker to note it (decision 0004). | | | |
 | BR-25 | The Maker downloads everything for the present as one zip named after the seed used, and can also download the drawer on its own. Later slices add their files (fixed parts and chosen bow, solution sheet) to the zip. | `Gift_Card_Slide_and_Seek_seed70.zip` holds `3_Card_drawer_seed70.stl` and `Solution_sheet_seed70.png` | Policy | Maker decision 2026-12-21 (#4); sheet added 2026-12-22 (#5) |
 | BR-26 | Downloads belong to the latest run only: a failed fit test blocks both, and starting another run withdraws the previous ones until a new drawer is released. | | Invariant | Maker decision 2026-12-21 (#4) |
 

@@ -41,14 +41,15 @@ serveRuns(async (data) => {
   // Anything that throws in an async handler never reaches the page's onerror, so every failure in a run
   // is answered here; otherwise the page would wait forever with Generate disabled.
   try {
-    const outcome = requestMaze({ seed: data.seed, search: data.search }, { onTry });
+    const { fault, ...request } = data;
+    const outcome = requestMaze(request, { onTry });
     if (outcome.kind !== 'accepted') {
       send({ type: 'done', outcome: toPlain(outcome) });
       return;
     }
     const { M, box } = await warmUp();
     const onPhase = (phase: RunPhase) => send({ type: 'phase', phase });
-    const drawer = makeDrawer(M, outcome.maze, { onPhase, box, fault: data.fault });
+    const drawer = makeDrawer(M, outcome.maze, { firstPullRequired: outcome.firstPullRequired, onPhase, box, fault });
     const { message, transfer } = await released(outcome, drawer);
     send({ type: 'done', outcome: message }, transfer);
   } catch {
@@ -74,7 +75,7 @@ async function released(
   const png: FileBytes = { kind: 'png', name: sheetFileName(seed), bytes: await sheetPng(sheetLayout(outcome.maze, drawer.label)) };
   const zip: FileBytes = { kind: 'zip', name: bundleFileName(seed), bytes: zipFiles([stl, png].map(({ name, bytes }) => ({ name, bytes }))) };
   const files: DrawerFile[] = [zip, stl, png].map((f) => ({ ...f, bytes: f.bytes.buffer }));
-  message.drawer = { released: true, wallsBlocked: drawer.wallsBlocked, files };
+  message.drawer = { released: true, wallsBlocked: drawer.wallsBlocked, firstPullTested: drawer.firstPullTested, files };
   return { message, transfer: files.map((f) => f.bytes) };
 }
 

@@ -8,7 +8,7 @@ const VIEWPORTS = { desktop: DESKTOP, phone: PHONE };
 
 const STEPS = ['1 Your maze', '2 Check your maze', '3 Box & bow', '4 Download your gift box'];
 const SECTIONS = ['Fixed parts', 'Bow', 'Print notes'];
-const SEARCH_LABEL = 'Find the next seed if this one is too easy';
+const FIRST_PULL_LABEL = 'The first move is a pull';
 
 // Pine & Ribbon tokens from the agreed wireframes (Theme artboard).
 type Mode = 'light' | 'dark';
@@ -83,11 +83,24 @@ async function useMode(page: Page, mode: Mode) {
     .toBe(rgb(MODES[mode].bg));
 }
 
-async function generate(page: Page, seed: number | string, search: boolean) {
+async function generate(page: Page, seed: number | string) {
   await page.getByLabel('Seed', { exact: true }).fill(String(seed));
-  await page.getByLabel(SEARCH_LABEL).setChecked(search);
   await generateButton(page).click();
   await expect(generateButton(page)).toBeEnabled();
+}
+
+/** Ask for more moves than any seed has, so the run ends with no seed found. */
+async function askTooMuch(page: Page) {
+  await page.getByRole('textbox', { name: 'Moves', exact: true }).fill('65');
+  await page.getByRole('textbox', { name: 'Push-backs', exact: true }).fill('5');
+  await generateButton(page).click();
+  await expect(generateButton(page)).toBeEnabled();
+}
+
+/** Type a seed and take it away again, so neither a difficulty nor a seed is chosen, then press Generate. */
+async function chooseNothing(page: Page) {
+  await page.getByLabel('Seed', { exact: true }).fill('70');
+  await generate(page, '');
 }
 
 async function openAllSections(page: Page) {
@@ -143,7 +156,10 @@ test('each step holds what works today', async ({ page }) => {
   await open(page);
   const maze = step(page, 0);
   await expect(maze.getByLabel('Seed', { exact: true })).toBeVisible();
-  await expect(maze.getByLabel(SEARCH_LABEL)).toBeVisible();
+  await expect(maze.getByRole('group', { name: 'Difficulty' })).toBeVisible();
+  await expect(maze.getByRole('textbox', { name: 'Moves', exact: true })).toBeVisible();
+  await expect(maze.getByRole('textbox', { name: 'Push-backs', exact: true })).toBeVisible();
+  await expect(maze.getByLabel(FIRST_PULL_LABEL)).toBeVisible();
   await expect(maze.getByRole('button', { name: 'Generate maze' })).toBeVisible();
 
   const check = step(page, 1);
@@ -165,26 +181,26 @@ test('each step holds what works today', async ({ page }) => {
 
 test('the only controls are the ones that work (desktop)', async ({ page }) => {
   await open(page, DESKTOP);
-  expect(await page.getByRole('button').allInnerTexts()).toEqual(['Generate maze']);
+  expect(await page.getByRole('button').allInnerTexts()).toEqual(['Easy', 'Normal', 'Hard', 'Generate maze']);
   await expect(page.getByRole('link')).toHaveCount(10);
   await expect(page.getByRole('navigation', { name: 'Steps' }).getByRole('link')).toHaveCount(4);
   await expect(page.getByRole('region', { name: 'Fixed parts' }).getByRole('link')).toHaveCount(5);
   await expect(page.getByTestId('bow-files').getByRole('link')).toHaveCount(1);
-  await expect(page.getByRole('textbox')).toHaveCount(1);
-  await expect(page.getByRole('textbox', { name: 'Seed', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('textbox')).toHaveCount(3);
+  for (const name of ['Moves', 'Push-backs', 'Seed']) await expect(page.getByRole('textbox', { name, exact: true })).toHaveCount(1);
   await expect(page.getByRole('checkbox')).toHaveCount(1);
-  await expect(page.getByRole('checkbox', { name: SEARCH_LABEL })).toHaveCount(1);
+  await expect(page.getByRole('checkbox', { name: FIRST_PULL_LABEL })).toHaveCount(1);
   await expect(page.getByRole('radio')).toHaveCount(10);
 });
 
 test('the only controls are the ones that work (phone)', async ({ page }) => {
   await open(page, PHONE);
   expect((await page.getByRole('button').allInnerTexts()).map((t) => t.trim()).sort()).toEqual(
-    ['Bow', 'Fixed parts', 'Generate maze', 'Print notes'],
+    ['Bow', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Normal', 'Print notes'],
   );
   await expect(page.getByRole('link')).toHaveCount(4);
   await expect(page.getByRole('navigation', { name: 'Steps' }).getByRole('link')).toHaveCount(4);
-  await expect(page.getByRole('textbox')).toHaveCount(1);
+  await expect(page.getByRole('textbox')).toHaveCount(3);
   await expect(page.getByRole('checkbox')).toHaveCount(1);
   await expect(page.getByRole('radio')).toHaveCount(0);
 });
@@ -203,16 +219,14 @@ test('messages are styled by what they mean (light)', async ({ page }) => {
   const notice = rgb(MODES.light.notice);
   const problem = rgb(MODES.light.problem);
 
-  for (const [seed, search] of [[2, false], [42, false], ['abc', false]] as const) {
-    await generate(page, seed, search);
-    await expect(alert).toBeVisible();
-    expect(await bgColour(alert), `seed ${seed}`).toBe(notice);
-  }
-  await generate(page, 2, true);
-  await expect(page.getByTestId('search-note')).toBeVisible();
-  expect(await bgColour(page.getByTestId('search-note')), 'search note').toBe(notice);
+  await generate(page, 'abc');
+  await expect(alert).toBeVisible();
+  expect(await bgColour(alert), 'invalid seed').toBe(notice);
+  await chooseNothing(page);
+  await expect(alert).toBeVisible();
+  expect(await bgColour(alert), 'nothing chosen').toBe(notice);
 
-  await generate(page, 65482, true);
+  await askTooMuch(page);
   await expect(alert).toBeVisible();
   expect(await bgColour(alert), 'no seed found').toBe(problem);
 
@@ -224,7 +238,7 @@ test('messages are styled by what they mean (light)', async ({ page }) => {
   });
   await page.goto('/');
   await useMode(page, 'light');
-  await generate(page, 70, false);
+  await generate(page, 70);
   await expect(alert).toBeVisible();
   expect(await bgColour(alert), 'failed run').toBe(problem);
 });
@@ -233,10 +247,10 @@ test('messages are styled by what they mean (dark)', async ({ page }) => {
   await open(page);
   await useMode(page, 'dark');
   const alert = page.getByRole('alert');
-  await generate(page, 42, false);
+  await generate(page, 'abc');
   await expect(alert).toBeVisible();
-  expect(await bgColour(alert), 'too easy').toBe(rgb(MODES.dark.notice));
-  await generate(page, 65482, true);
+  expect(await bgColour(alert), 'invalid seed').toBe(rgb(MODES.dark.notice));
+  await askTooMuch(page);
   await expect(alert).toBeVisible();
   expect(await bgColour(alert), 'no seed found').toBe(rgb(MODES.dark.problem));
 });
@@ -244,7 +258,7 @@ test('messages are styled by what they mean (dark)', async ({ page }) => {
 test('no sideways scrolling on a phone', async ({ page }) => {
   await open(page, PHONE);
   expect(await noSidewaysScroll(page), 'before a run').toBe(true);
-  await generate(page, 70, false);
+  await generate(page, 70);
   await expect(page.getByTestId('seed-used')).toHaveText('70');
   expect(await noSidewaysScroll(page), 'after a run').toBe(true);
   await openAllSections(page);
@@ -254,7 +268,7 @@ test('no sideways scrolling on a phone', async ({ page }) => {
 test('every control is at least 44 by 44 on a phone', async ({ page }) => {
   await open(page, PHONE);
   await openAllSections(page);
-  await generate(page, 70, false);
+  await generate(page, 70);
   await expect(page.getByTestId('seed-used')).toHaveText('70');
   const small = await page.evaluate(() => {
     const out: string[] = [];
@@ -283,7 +297,6 @@ test('Generate maze can be pressed from anywhere on a phone', async ({ page }) =
   await page.getByLabel('Seed', { exact: true }).fill('123');
   await expect(page.getByText('Seed 123', { exact: true })).toBeVisible();
   await page.getByLabel('Seed', { exact: true }).fill('70');
-  await page.getByLabel(SEARCH_LABEL).setChecked(false);
 
   const reachable = async (where: string) => {
     await expect(button, where).toBeInViewport();
@@ -309,7 +322,7 @@ test('Generate maze can be pressed from anywhere on a phone', async ({ page }) =
 
 test('a phone can generate, download a part and pick a bow by keyboard', async ({ page }) => {
   await open(page, PHONE);
-  await generate(page, 70, false);
+  await generate(page, 70);
   await expect(page.getByTestId('seed-used')).toHaveText('70');
 
   await toggle(page, 'Fixed parts').click();
@@ -424,15 +437,15 @@ const lowContrast = (page: Page) =>
 const STATES: Record<string, (page: Page) => Promise<void>> = {
   start: async () => {},
   accepted: async (page) => {
-    await generate(page, 2, true);
-    await expect(page.getByTestId('search-note')).toBeVisible();
+    await generate(page, 70);
+    await expect(page.getByTestId('seed-note')).toBeVisible();
   },
-  rejected: async (page) => {
-    await generate(page, 42, false);
+  refused: async (page) => {
+    await generate(page, 'abc');
     await expect(page.getByRole('alert')).toBeVisible();
   },
   'none found': async (page) => {
-    await generate(page, 65482, true);
+    await askTooMuch(page);
     await expect(page.getByRole('alert')).toBeVisible();
   },
 };
@@ -586,8 +599,8 @@ test("a phone in dark mode stays on the site's own origin", async ({ page, conte
   await open(page, PHONE);
   await useMode(page, 'dark');
   await openAllSections(page);
-  await generate(page, 2, true);
-  await expect(page.getByTestId('seed-used')).toHaveText('70');
+  await generate(page, 2);
+  await expect(page.getByTestId('seed-used')).toHaveText('2');
 
   const origin = new URL(baseURL!).origin; // the config always sets baseURL
   expect(requests.length).toBeGreaterThan(0);

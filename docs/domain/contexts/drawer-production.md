@@ -31,7 +31,7 @@ Execution (makes the drawer) and enforcer (the fit-test gate).
 | Box shell | The fixed box top and base the drawer moves in, with the pin that follows the grooves |
 | Groove | Channel cut under the drawer for each position and opening, plus the exit channel |
 | Seed label | The seed engraved behind the front panel: binary dots (default), hex or decimal |
-| Fit test | One of the checks that the drawer works in the box: route clear, exit clear, walls block, no sideways escape, no second exit, no over-push, first pull clear, no lift, closed mesh |
+| Fit test | One of the checks that the drawer works in the box: route clear, exit clear, walls block, no sideways escape, no second exit, no over-push, first pull clear (only when the Maker asked for a first pull), no lift, closed mesh |
 | Released | All fit tests passed, so the drawer may be downloaded |
 
 ## Business decisions (rules owned here)
@@ -43,7 +43,7 @@ BR-11, BR-12, BR-13
 ## Verification metrics
 - Drawer volume is within ±0.5% of the reference (seed 70 → 17106.2 mm³; seed 11893 → 17094.1 mm³).
 - Size 97.0 × 99.5 × 5.0 mm.
-- Downloaded drawers pass the acceptance suite at the chosen difficulty.
+- Downloaded drawers pass the acceptance suite at the chosen difficulty (a typed seed's drawer: at its own stats, and without the first-pull check).
 
 ## In the code
 `src/drawer/` (no DOM): `drawer.ts` models the drawer and box shell as the reference generator does, `stl.ts` writes the

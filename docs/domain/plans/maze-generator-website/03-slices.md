@@ -57,6 +57,7 @@ the puzzle I give is fair, solvable and starts with the pull that reveals its nu
 - AC-6 Given a seed that is too easy with search off, When the Maker generates, Then it is rejected with a message that says it is too easy and suggests turning on search or picking another seed.
 - AC-7 Given seed 2 at Normal with search on, When the Maker generates, Then seed 70 is used and the result says "Seed 2 didn't pass, so I used seed 70".
 - AC-8 Given a starting seed with no acceptable seed between it and 65535, When the Maker generates with search on, Then the run ends with a plain-language error and no maze, and search does not wrap around to 0.
+*(Delivered as written; AC-3 to AC-8 were later replaced by S4 (#6, decision 0004): a typed seed is used as is, and picks by difficulty wrap.)*
 - AC-9 Given a seed below 0, above 65535 or not a whole number, When the Maker generates, Then it is refused and the seed range is explained.
 - AC-10 Given a run is in progress, Then Generate can't be pressed again and progress text is shown.
 - AC-11 Given the site is open, When it is used end to end, Then it makes no requests to any other site.
@@ -98,17 +99,10 @@ so that I can load and test the box without the Recipient seeing the solution.
 **Relationships:** Blocked by S1 (needs an accepted maze). AC-8 relies on S2's fit tests.
 
 ## Slice S4 (#6): Maker chooses how hard the maze is
-**Story:** As a Maker, I want to choose Easy, Normal or Hard, or set my own minimums, so that the puzzle suits the Recipient.
-**Business rules made true:** BR-7, BR-19
-**Acceptance criteria:**
-- AC-1 Given no choice, Then Normal (45 moves, 5 push-backs) is selected.
-- AC-2 Given Easy, Hard or Normal is chosen, Then the Advanced fields show 30/0, 50/7 or 45/5.
-- AC-3 Given Advanced minimum moves below 30 or minimum push-backs below 0, When the Maker generates, Then it is refused, with the Easy floor explained.
-- AC-4 Given an Advanced demand no seed can meet up to 65535, When the Maker generates with search on, Then the run ends with a plain-language error that explains no seed passed.
-- AC-5 Given Easy, When the Maker generates, Then the maze is accepted if it has at least 30 moves and a first pull, even with 0 push-backs.
-- AC-6 Given Hard, When the Maker generates, Then every accepted maze has at least 50 moves and 7 push-backs.
-- AC-7 Given an Easy drawer, When it is checked by the acceptance suite at Easy's thresholds, Then it passes.
-**Out of scope:** difficulty in the shared link (S6).
+**Story:** As a Maker, I want to pick Easy, Normal or Hard, or my own minimums, and get a random maze that fits, or type a seed and get exactly that maze, so that the puzzle suits the Recipient.
+**Business rules made true:** BR-7, BR-8, BR-9, BR-19 (decision 0004; BR-10 withdrawn)
+**Acceptance criteria:** on the branch (`factory/6-maze-difficulty`): presets and Custom, each side clearing the other, the Easy floor refused under the field, a random start that wraps, no seed fits, a typed seed used as is, the first pull optional, the seed note, and an Easy drawer read back at Easy's thresholds.
+**Out of scope:** the shared link (S6, which now carries the seed used).
 **Relationships:** Blocked by S1. AC-7 needs S2 (a downloadable drawer).
 
 ## Slice S5 (#7): Maker chooses how the seed is engraved
@@ -123,15 +117,10 @@ so that I can load and test the box without the Recipient seeing the solution.
 **Out of scope:** label styles other than these three.
 **Relationships:** Blocked by S2 (the drawer and its binary label).
 
-## Slice S6 (#8): Maker shares a maze request by link, or picks a random seed
-**Story:** As a Maker, I want a link that restores my maze request, and a Random button, so that I can reproduce a maze later or try seeds quickly.
+## Slice S6 (#8): Maker shares a link that rebuilds the same maze
+**Story:** As a Maker, I want a link that rebuilds exactly the maze I made, so that I can reprint it later or send it to someone with a printer.
 **Business rules made true:** BR-17, BR-1
-**Acceptance criteria:**
-- AC-1 Given the Maker changes the seed, difficulty, search or label style, Then the link updates to match (for example `?seed=70&d=normal&search=1&label=binary`).
-- AC-2 Given the Maker opens a link with `seed=70&d=hard&search=0&label=hex`, Then those inputs are restored and nothing is generated until Generate is pressed.
-- AC-3 Given the same link opened twice, When the Maker generates each time, Then the mazes and drawers are identical.
-- AC-4 Given a link with an invalid seed or unknown values, Then the defaults are used for those inputs, and nothing is generated.
-- AC-5 Given the Maker presses Random, Then the seed becomes a whole number from 0 to 65535.
+**Acceptance criteria:** see #8 (rewritten 2026-12-22): the link holds the seed used and the label style, restores them without generating, and gives identical mazes. The Random button moved to S4 (a pick by difficulty starts at a random seed).
 **Out of scope:** saving mazes on a server.
 **Relationships:** Blocked by S4 (difficulty choice) and S5 (label style choice).
 
