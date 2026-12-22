@@ -35,3 +35,10 @@ BR-15, BR-16
 
 ## Verification metrics
 - The seed 70 sheet matches the reference: same steps, same map.
+
+## In the code
+`src/solution/`: `solution.ts` (step lists, loading note, map walls), `sheet.ts` (the sheet as drawing calls) and `paint.ts`
+(the PNG). The sheet reads only `MazeForSheet` (seed, exit, route, stats, openings) from Maze Accepted.
+
+Solution Sheet Ready and Solution Revealed have no code type yet: the sheet travels as one of a released drawer's files, and
+the page's route toggle reveals it (follow-up #22).

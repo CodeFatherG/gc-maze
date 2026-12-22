@@ -1,0 +1,107 @@
+// The solution sheet tells the Maker how to load, close and open the box. It must say the same things in the
+// same places as the reference generator's sheet, so these tests compare its drawing with drawings recorded
+// from the reference (test/fixtures/solution/README.md), and check the step and loading-note rules directly.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { layOutMaze, type Cell } from '../src/maze/maze.ts';
+import { labelText } from '../src/drawer/label.ts';
+import { stepLists, loadingNote } from '../src/solution/solution.ts';
+import { sheetLayout, type MazeForSheet, type SheetOp } from '../src/solution/sheet.ts';
+
+type TextOp = Extract<SheetOp, { op: 'text' }>;
+type LineOp = Extract<SheetOp, { op: 'line' }>;
+type EllipseOp = Extract<SheetOp, { op: 'ellipse' }>;
+
+const fixture = (name: string) => JSON.parse(fs.readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
+
+const textOps = (ops: SheetOp[]) =>
+  ops.filter((o): o is TextOp => o.op === 'text').map(({ x, y, text, size, bold, fill }) => ({ x, y, text, size, bold, fill }));
+const lineKeys = (ops: SheetOp[]) =>
+  ops
+    .filter((o): o is LineOp => o.op === 'line')
+    .map(({ points, fill, width, joint }) => JSON.stringify({ points, fill, width, joint: joint ?? null }))
+    .sort();
+const dots = (ops: SheetOp[]) => ops.filter((o): o is EllipseOp => o.op === 'ellipse').map(({ box, fill }) => ({ box, fill }));
+
+function expectSameDrawing(seed: number): void {
+  const reference = fixture(`solution/sheet-seed${seed}.json`);
+  const layout = sheetLayout(layOutMaze(seed), labelText(seed));
+  assert.equal(layout.width, reference.width);
+  assert.equal(layout.height, reference.height);
+  assert.deepEqual(textOps(layout.ops), textOps(reference.ops));
+  assert.deepEqual(lineKeys(layout.ops), lineKeys(reference.ops));
+  assert.deepEqual(dots(layout.ops), dots(reference.ops));
+}
+
+test('the seed 70 sheet layout matches the reference generator', () => {
+  expectSameDrawing(70);
+});
+
+test('the seed 11893 sheet layout matches the released sheet', () => {
+  expectSameDrawing(11893);
+});
+
+test('repeated moves merge and closing reverses opening', () => {
+  const route: Cell[] = [[2, 0], [2, 1], [2, 2], [2, 3], [3, 3], [3, 2]];
+  assert.deepEqual(stepLists(route), {
+    opening: ['Pull out 3 steps', 'Slide right 1 step', 'Push in 1 step', 'Pull the drawer all the way out'],
+    closing: ['Pull out 1 step', 'Slide left 1 step', 'Push in 3 steps', 'Closed: drawer is flush with the front'],
+  });
+});
+
+const INVERSE: Record<string, string> = { 'Pull out': 'Push in', 'Push in': 'Pull out', 'Slide right': 'Slide left', 'Slide left': 'Slide right' };
+const parseStep = (line: string) => {
+  const m = line.match(/^(Pull out|Push in|Slide right|Slide left) (\d+) (step|steps)$/);
+  assert.ok(m, `"${line}" reads as "<move> <n> step(s)"`);
+  const n = Number(m[2]);
+  assert.equal(m[3], n === 1 ? 'step' : 'steps', `"${line}" uses the right plural`);
+  return { move: m[1], n };
+};
+
+test('every golden maze\'s step lists are merged, inverse and complete', () => {
+  for (const golden of fixture('golden-mazes.json')) {
+    const { opening, closing } = stepLists(layOutMaze(golden.seed).route);
+    assert.equal(opening.at(-1), 'Pull the drawer all the way out', `seed ${golden.seed}`);
+    assert.equal(closing.at(-1), 'Closed: drawer is flush with the front', `seed ${golden.seed}`);
+    const open = opening.slice(0, -1).map(parseStep);
+    const close = closing.slice(0, -1).map(parseStep);
+    for (let i = 1; i < open.length; i++) {
+      assert.notEqual(open[i].move, open[i - 1].move, `seed ${golden.seed}: lines ${i} and ${i + 1} share a move`);
+    }
+    assert.equal(open.reduce((sum, s) => sum + s.n, 0), golden.moves, `seed ${golden.seed}: steps add up to the moves`);
+    assert.deepEqual(close, [...open].reverse().map((s) => ({ move: INVERSE[s.move], n: s.n })), `seed ${golden.seed}`);
+  }
+});
+
+test('the loading note gives the side and steps from the exit column', () => {
+  const note = (steps: string, side: string) => [
+    'To load it: put the card in the',
+    `drawer. Slide the drawer ${steps}`,
+    `${side} of centre, push its back end into`,
+    'the box, then follow "To close".',
+  ];
+  assert.deepEqual(loadingNote(4), note('2 steps', 'right'));
+  assert.deepEqual(loadingNote(3), note('1 step', 'right'));
+  assert.deepEqual(loadingNote(1), note('1 step', 'left'));
+  assert.deepEqual(loadingNote(0), note('2 steps', 'left'));
+});
+
+test('a long route makes the sheet taller', () => {
+  // 60 alternating slides never merge, so "To open" has 60 lines plus the last one.
+  const route: Cell[] = [[2, 0]];
+  for (let i = 0; i < 60; i++) route.push([i % 2 === 0 ? 3 : 2, 0]);
+  const maze: MazeForSheet = {
+    seed: 1,
+    exitCol: 3,
+    route,
+    stats: { moves: 60, pushes: 0, turns: 59, deadEnds: 0 },
+    isOpen: () => true,
+  };
+  const layout = sheetLayout(maze, labelText(1));
+  assert.equal(layout.height, 340 + 40 * 61);
+  const last = layout.ops.find((o): o is TextOp => o.op === 'text' && o.text === '61. Pull the drawer all the way out');
+  assert.ok(last, 'the last "To open" line is drawn');
+  assert.equal(last.x, 640);
+  assert.equal(last.y, 300 + 60 * 40);
+});

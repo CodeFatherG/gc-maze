@@ -46,10 +46,18 @@ BR-11, BR-12, BR-13
 - Downloaded drawers pass the acceptance suite at the chosen difficulty.
 
 ## In the code
-`site/drawer/` (no DOM): `drawer.js` models the drawer and box shell as the reference generator does, `stl.js` writes the
-drawer file, `fit-tests.js` runs the fit tests in the reference's order, and `make-drawer.js` releases a drawer only when all
+`src/drawer/` (no DOM): `drawer.ts` models the drawer and box shell as the reference generator does, `stl.ts` writes the
+drawer file, `fit-tests.ts` runs the fit tests in the reference's order, and `make-drawer.ts` releases a drawer only when all
 pass. The geometry kernel is manifold-3d 4.0.0 (Apache-2.0), the reference's own kernel, served from `site/vendor/manifold/`
 with its licence. Downloads and the zip belong to Maker Session (BR-25, BR-26).
+
+The drawer reads only `MazeForDrawer` (seed, exit, route, openings) from Maze Accepted. Events as code types:
+
+| Event | Type |
+|---|---|
+| Drawer Released | `DrawerReleased` (`src/drawer/make-drawer.ts`) |
+| Fit Test Failed | `FitTestFailed`, naming a `FitTestName` |
+| Drawer Modelled · Fit Testing Started | the worker's `phase` message (`RunPhase`: `'modelling'`, `'testing'`) |
 
 ## Open questions
 None.

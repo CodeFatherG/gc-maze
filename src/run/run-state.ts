@@ -1,0 +1,91 @@
+// What step 2 shows during and after a maze run. Pure: the worker and React live in useMazeRun.js.
+import type { MazeStats } from '../maze/maze.ts';
+import type { MazeMap, RunOutcome, RunPhase } from '../worker/protocol.ts';
+import { describeOutcome, outcomeTone, fitSummary, type OutcomeTone } from '../session/session.ts';
+
+export interface RunAlert {
+  text: string;
+  tone: OutcomeTone;
+}
+/** What step 2 shows for an accepted maze. */
+export interface RunResult {
+  seedUsed: number;
+  stats: MazeStats;
+  note: string | null;
+  label: string;
+  summary: string | null;
+  released: boolean;
+  map: MazeMap | null;
+  routeShown: boolean;
+}
+export interface RunState {
+  running: boolean;
+  started: boolean;
+  status: string;
+  alert: RunAlert | null;
+  result: RunResult | null;
+}
+export type RunAction =
+  | { type: 'start' }
+  | { type: 'progress'; seed: number }
+  | { type: 'phase'; phase: RunPhase }
+  /** The page's own seed check failed: the text the Maker typed. */
+  | { type: 'invalid'; seedEntered: string }
+  | { type: 'finish'; outcome: RunOutcome }
+  | { type: 'toggle-route' };
+
+export const BUILDING = 'Building maze…';
+const PHASES: Record<RunPhase, string> = { modelling: 'Modelling drawer…', testing: 'Testing fit…' };
+
+export const initialRun: Readonly<RunState> = Object.freeze({ running: false, started: false, status: '', alert: null, result: null });
+
+const cleared: Pick<RunState, 'status' | 'alert' | 'result' | 'started'> = { status: '', alert: null, result: null, started: true };
+
+/** alert text + tone for an outcome, or null when there is nothing to warn about. */
+function alertFor(outcome: RunOutcome): RunAlert | null {
+  const { alert } = describeOutcome(outcome);
+  return alert ? { text: alert, tone: outcomeTone(outcome) } : null;
+}
+
+export function runReducer(state: RunState, action: RunAction): RunState {
+  switch (action.type) {
+    case 'start':
+      return { ...state, ...cleared, running: true, status: BUILDING };
+    case 'progress':
+      return { ...state, status: `${BUILDING} (trying seed ${action.seed})` };
+    case 'phase':
+      return { ...state, status: PHASES[action.phase] ?? state.status };
+    case 'invalid':
+      return { ...state, ...cleared, running: false, alert: alertFor({ kind: 'invalid-seed', seedEntered: action.seedEntered }) };
+    case 'finish': {
+      const { outcome } = action;
+      if (outcome.kind === 'accepted') {
+        // The drawer's files are offered only when it passed every fit test.
+        const released = Boolean(outcome.drawer?.released);
+        return {
+          ...state,
+          running: false,
+          alert: alertFor(outcome),
+          // The status region is the live region: say the run finished and which seed it used.
+          status: `Done. Using seed ${outcome.seedUsed}.`,
+          result: {
+            seedUsed: outcome.seedUsed,
+            stats: outcome.stats,
+            note: describeOutcome(outcome).note,
+            label: outcome.label ?? '',
+            summary: outcome.drawer?.released ? fitSummary(outcome.drawer.wallsBlocked) : null,
+            released,
+            // The map preview; its route stays hidden until the Maker asks (every run starts hidden).
+            map: outcome.map ?? null,
+            routeShown: false,
+          },
+        };
+      }
+      return { ...state, running: false, status: '', result: null, alert: alertFor(outcome) };
+    }
+    case 'toggle-route':
+      return state.result ? { ...state, result: { ...state.result, routeShown: !state.result.routeShown } } : state;
+    default:
+      return state;
+  }
+}
