@@ -82,6 +82,9 @@ test('a run shows each phase in order and never blocks the page', async ({ brows
     longest.push(run.longestTask);
     shown.push(run.phases);
   }
+  // Judged before the phases, so the times are printed even when a slow page also skipped a phase.
+  assertMedianUnder('longest main-thread task in a run', 200, longest);
+
   for (const phases of shown) {
     expect(phases, 'phases in the order shown').toEqual([...phases].sort((a, b) => a - b));
     expect(phases[0], 'the first phase shown').toBe(0);
@@ -92,7 +95,6 @@ test('a run shows each phase in order and never blocks the page', async ({ brows
     const runs = shown.filter((phases) => phases.includes(i)).length;
     expect(runs, `runs that showed ${phase}, of ${JSON.stringify(shown)}`).toBeGreaterThan(MEASUREMENTS / 2);
   }
-  assertMedianUnder('longest main-thread task in a run', 200, longest);
 });
 
 /** What the status line says in each phase of a run, in order. */
