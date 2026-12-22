@@ -131,7 +131,7 @@ export default function CheckStep({
           ))}
         </Box>
         <Box component="p" sx={{ m: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <Box component="span" sx={label}>Seed label (big dot = 1)</Box>{' '}
+          <Box component="span" sx={label}>{result?.labelStyle === 'binary' ? 'Seed label (big dot = 1)' : 'Seed label'}</Box>{' '}
           <Box component="span" data-testid="seed-label"
             sx={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', fontSize: '1.25rem', fontWeight: 700,
               letterSpacing: '0.05em' }}>

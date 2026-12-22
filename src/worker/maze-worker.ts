@@ -4,6 +4,7 @@
 import type { ManifoldToplevel } from 'manifold-3d';
 import { prepareMazes, requestMaze, type MazeAccepted, type MazeOutcome } from '../maze/maze.ts';
 import { loadEngine } from '../drawer/engine.ts';
+import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../drawer/label.ts';
 import { makeDrawer, prepareBox, type DrawerReleased, type FitTestFailed, type PreparedBox } from '../drawer/make-drawer.ts';
 import { zipFiles } from '../download/zip.ts';
 import { drawerFileName, bundleFileName, sheetFileName } from '../session/session.ts';
@@ -35,7 +36,7 @@ serveRuns(async (data) => {
   // Anything that throws in an async handler never reaches the page's onerror, so every failure in a run
   // is answered here; otherwise the page would wait forever with Generate disabled.
   try {
-    const { fault, ...request } = data;
+    const { fault, labelStyle = DEFAULT_LABEL_STYLE, ...request } = data;
     const outcome = requestMaze(request);
     if (outcome.kind !== 'accepted') {
       send({ type: 'done', outcome: toPlain(outcome) });
@@ -43,8 +44,8 @@ serveRuns(async (data) => {
     }
     const { M, box } = await loadKernel();
     const onPhase = (phase: RunPhase) => send({ type: 'phase', phase });
-    const drawer = makeDrawer(M, outcome.maze, { onPhase, box, fault });
-    const { message, transfer } = await released(outcome, drawer);
+    const drawer = makeDrawer(M, outcome.maze, { onPhase, box, fault, labelStyle });
+    const { message, transfer } = await released(outcome, drawer, labelStyle);
     send({ type: 'done', outcome: message }, transfer);
   } catch {
     send({ type: 'done', outcome: { kind: 'error' } });
@@ -58,15 +59,16 @@ serveRuns(async (data) => {
 async function released(
   outcome: MazeAccepted,
   drawer: DrawerReleased | FitTestFailed,
+  labelStyle: LabelStyle,
 ): Promise<{ message: MazeAcceptedView; transfer: ArrayBuffer[] }> {
-  const message: MazeAcceptedView = { ...acceptedView(outcome), label: drawer.label };
+  const message: MazeAcceptedView = { ...acceptedView(outcome), label: drawer.label, labelStyle };
   if (!drawer.released) {
     message.drawer = { released: false, failedTest: drawer.failedTest };
     return { message, transfer: [] };
   }
   const seed = outcome.seedUsed;
   const stl: FileBytes = { kind: 'stl', name: drawerFileName(seed), bytes: drawer.stl };
-  const png: FileBytes = { kind: 'png', name: sheetFileName(seed), bytes: await sheetPng(sheetLayout(outcome.maze, drawer.label)) };
+  const png: FileBytes = { kind: 'png', name: sheetFileName(seed), bytes: await sheetPng(sheetLayout(outcome.maze, drawer.label, labelStyle)) };
   const zip: FileBytes = { kind: 'zip', name: bundleFileName(seed), bytes: zipFiles([stl, png].map(({ name, bytes }) => ({ name, bytes }))) };
   const files: DrawerFile[] = [zip, stl, png].map((f) => ({ ...f, bytes: f.bytes.buffer }));
   message.drawer = { released: true, wallsBlocked: drawer.wallsBlocked, files };

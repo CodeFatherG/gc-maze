@@ -4,8 +4,9 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { noSeedFits } from '../maze/sizes.ts';
 import { parseSeed } from '../session/session.ts';
-import { postRun, listen, type FileKind, type RunOutcome, type RunRequest } from '../worker/protocol.ts';
-import type { Difficulty } from '../maze/maze.ts';
+import { postRun, listen, type FileKind, type RunOutcome } from '../worker/protocol.ts';
+import type { LabelStyle } from '../drawer/label.ts';
+import type { Difficulty, MazeRequest } from '../maze/maze.ts';
 import { initialRun, runReducer, type RunState } from './run-state.ts';
 
 /** A file the Maker can save from the latest released drawer. */
@@ -26,12 +27,12 @@ export type MazeChoice =
 const randomStart = (): number => crypto.getRandomValues(new Uint16Array(1))[0];
 
 /**
- * [state, request(choice), save(kind), sheetUrl (the latest released solution sheet, or null),
+ * [state, request(choice, labelStyle), save(kind), sheetUrl (the latest released solution sheet, or null),
  *  toggleRoute() (show or hide the route on the map)]
  */
 export function useMazeRun(): [
   state: RunState,
-  request: (choice: MazeChoice) => void,
+  request: (choice: MazeChoice, labelStyle: LabelStyle) => void,
   save: (kind: FileKind) => void,
   sheetUrl: string | null,
   toggleRoute: () => void,
@@ -85,12 +86,12 @@ export function useMazeRun(): [
     return w;
   };
 
-  const request = (choice: MazeChoice) => {
+  const request = (choice: MazeChoice, labelStyle: LabelStyle) => {
     if (running.current) return;
     files.current = {};
     // A sheet left marked for printing must not print in place of the page any more.
     delete document.documentElement.dataset.printSheet;
-    let run: RunRequest;
+    let run: MazeRequest;
     if (choice.by === 'difficulty') {
       const none = noSeedFits(choice.difficulty);
       if (none) {
@@ -120,7 +121,7 @@ export function useMazeRun(): [
       dispatch({ type: 'start' });
     });
     try {
-      postRun(getWorker(), run);
+      postRun(getWorker(), { ...run, labelStyle });
     } catch {
       // Creating or messaging the worker can throw (e.g. workers blocked); onerror never sees that.
       worker.current = null;

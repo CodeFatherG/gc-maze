@@ -1,4 +1,5 @@
 // What step 2 shows during and after a maze run. Pure: the worker and React live in useMazeRun.ts.
+import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../drawer/label.ts';
 import type { MazeStats, NoSeedFits } from '../maze/maze.ts';
 import type { MazeMap, RunOutcome, RunPhase } from '../worker/protocol.ts';
 import { describeOutcome, outcomeTone, fitSummary, NOTHING_CHOSEN, type OutcomeTone } from '../session/session.ts';
@@ -12,6 +13,8 @@ export interface RunResult {
   seedUsed: number;
   stats: MazeStats;
   label: string;
+  /** The style this drawer was engraved in, which may no longer be the one chosen in step 1. */
+  labelStyle: LabelStyle;
   summary: string | null;
   released: boolean;
   map: MazeMap | null;
@@ -76,6 +79,7 @@ export function runReducer(state: RunState, action: RunAction): RunState {
             seedUsed: outcome.seedUsed,
             stats: outcome.stats,
             label: outcome.label ?? '',
+            labelStyle: outcome.labelStyle ?? DEFAULT_LABEL_STYLE,
             summary: outcome.drawer?.released ? fitSummary(outcome.drawer.wallsBlocked) : null,
             released,
             // The map preview; its route stays hidden until the Maker asks (every run starts hidden).

@@ -1,6 +1,7 @@
 // Step 1: the maze request. Two ways to ask, and using one clears the other: by difficulty (Easy, Normal or Hard fill in
 // the moves and push-backs, which the Maker may change, never below Easy), which picks a random seed that fits; or by a
-// typed seed, used as it is. Whether the maze is close to the numbers or has at least that many is a setting of its own.
+// typed seed, used as it is. Whether the maze is close to the numbers or has at least that many is a setting of its own,
+// and so is how the seed is engraved.
 // On a phone, the Generate bar stays fixed at the bottom and repeats what Generate will use.
 import { useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import Box from '@mui/material/Box';
@@ -12,12 +13,14 @@ import ToggleButton from '@mui/material/ToggleButton';
 import StepHeading from './StepHeading.tsx';
 import { PHONE, BAR_HEIGHT, c, card, hint, visuallyHidden } from './styles.ts';
 import { ring } from '../theme/theme.ts';
+import { DEFAULT_LABEL_STYLE, LABEL_STYLES, type LabelStyle } from '../drawer/label.ts';
 import { PRESETS, type Meaning, type Preset } from '../maze/difficulty.ts';
 import { checkNumbers, presetOf, rangeText } from '../session/session.ts';
 import type { MazeChoice } from '../run/useMazeRun.ts';
 
 const PRESET_NAMES: Record<Preset, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const MEANING_NAMES: Record<Meaning, string> = { close: 'Close to', 'at-least': 'At least' };
+const LABEL_STYLE_NAMES: Record<LabelStyle, string> = { binary: 'Binary dots', hex: 'Hex', decimal: 'Decimal' };
 
 const label = {
   display: 'block', fontSize: '0.8125rem', fontWeight: 600, lineHeight: 1.45, mb: '0.5rem',
@@ -86,11 +89,12 @@ function NumberField({ id, name, value, error, inputRef, onChange }: {
 
 export default function MazeStep({
   running, onRequest,
-}: { running: boolean; onRequest: (choice: MazeChoice) => void }) {
+}: { running: boolean; onRequest: (choice: MazeChoice, labelStyle: LabelStyle) => void }) {
   const [seed, setSeed] = useState('');
   const [moves, setMoves] = useState(String(PRESETS.normal.moves));
   const [pushes, setPushes] = useState(String(PRESETS.normal.pushes));
   const [meaning, setMeaning] = useState<Meaning>('close');
+  const [labelStyle, setLabelStyle] = useState<LabelStyle>(DEFAULT_LABEL_STYLE);
   const [errors, setErrors] = useState<{ moves: string | null; pushes: string | null }>({ moves: null, pushes: null });
   const [cleared, setCleared] = useState('');
   const movesRef = useRef<HTMLInputElement>(null);
@@ -133,15 +137,15 @@ export default function MazeStep({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (seed.trim()) return onRequest({ by: 'seed', seedText: seed });
-    if (!difficultySet) return onRequest({ by: 'nothing' });
+    if (seed.trim()) return onRequest({ by: 'seed', seedText: seed }, labelStyle);
+    if (!difficultySet) return onRequest({ by: 'nothing' }, labelStyle);
     const check = checkNumbers(moves, pushes);
     setErrors({ moves: check.moves, pushes: check.pushes });
     if (!check.size) {
       (check.moves ? movesRef : pushesRef).current?.focus();
       return;
     }
-    onRequest({ by: 'difficulty', difficulty: { ...check.size, meaning } });
+    onRequest({ by: 'difficulty', difficulty: { ...check.size, meaning } }, labelStyle);
   };
 
   return (
@@ -206,6 +210,21 @@ export default function MazeStep({
           />
           <Box component="p" id="seed-hint" sx={hint}>
             Any whole number from 0 to 65535. The same seed always gives the same maze, with no difficulty check.
+          </Box>
+        </div>
+
+        <div role="group" aria-labelledby="label-style-label" aria-describedby="label-style-hint">
+          <Box component="span" id="label-style-label" sx={label}>Seed label</Box>
+          {/* Widths follow the names, so "Binary dots" stays on one line. */}
+          <Box sx={{ display: 'flex', gap: '0.5rem', '& > button': { flex: '1 1 auto' } }}>
+            {LABEL_STYLES.map((name) => (
+              <Choice key={name} value={name} chosen={labelStyle === name} onChoose={() => setLabelStyle(name)}>
+                {LABEL_STYLE_NAMES[name]}
+              </Choice>
+            ))}
+          </Box>
+          <Box component="p" id="label-style-hint" sx={hint}>
+            Engraved behind the front panel. It shows after the first pull.
           </Box>
         </div>
 
