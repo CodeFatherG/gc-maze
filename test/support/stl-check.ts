@@ -152,7 +152,7 @@ export function shapeDifference(a: Manifold, b: Manifold): number {
   return v;
 }
 
-// ---- seed label (binary dots), drawer in the box frame (see DRAWER_MIN)
+// ---- seed label, drawer in the box frame (see DRAWER_MIN)
 const DOT_X = (() => {
   const xs = Array.from({ length: 16 }, (_, i) => i * 3.0 + Math.floor(i / 4) * 2.0);
   return xs.map((x) => x - xs[15] / 2);
@@ -183,6 +183,88 @@ export async function decodeBinaryLabel(drawer: Manifold): Promise<{ centresEmpt
     bits += (await solidAt(drawer, x + 0.9, LABEL_YC, z)) ? '0' : '1';
   }
   return { centresEmpty, bits, seed: parseInt(bits, 2) };
+}
+
+/** Seven-segment characters by the bars that are engraved: a top, b/c right, d bottom, e/f left, g middle. */
+const CHARACTERS: Readonly<Record<string, string>> = {
+  abcdef: '0', bc: '1', abdeg: '2', abcdg: '3', bcfg: '4', acdfg: '5', acdefg: '6', abc: '7', abcdefg: '8', abcdfg: '9',
+  abcefg: 'A', cdefg: 'b', adef: 'C', bcdeg: 'd', adefg: 'E', aefg: 'F', cefg: 'h',
+};
+const CHAR = { w: 2.6, h: 3.6, s: 0.7, gap: 1.0, yc: 3.0 };
+const BARS: ReadonlyArray<readonly [bar: string, x: number, y: number]> = [
+  ['a', CHAR.w / 2, CHAR.h - CHAR.s / 2],
+  ['b', CHAR.w - CHAR.s / 2, CHAR.h * 0.75],
+  ['c', CHAR.w - CHAR.s / 2, CHAR.h * 0.25],
+  ['d', CHAR.w / 2, CHAR.s / 2],
+  ['e', CHAR.s / 2, CHAR.h * 0.25],
+  ['f', CHAR.s / 2, CHAR.h * 0.75],
+  ['g', CHAR.w / 2, CHAR.h / 2],
+];
+
+export interface SeedLabel {
+  style: 'binary' | 'hex' | 'decimal';
+  text: string;
+  seed: number;
+}
+
+/**
+ * Read the engraved seed back in whichever style it is in. Throws when it can't be read. Seven-segment characters are
+ * centred on x = 0, so each possible length is tried; a reading counts only when nothing is engraved outside its
+ * characters, since a narrow character such as 1 or C leaves blanks that could pass for the end of a shorter label.
+ */
+export async function decodeSeedLabel(drawer: Manifold): Promise<SeedLabel> {
+  const dots = await decodeBinaryLabel(drawer);
+  if (dots.centresEmpty.every(Boolean)) {
+    return { style: 'binary', text: dots.bits.match(/.{4}/g)!.join(' '), seed: dots.seed }; // always 16 bits
+  }
+  const M = await manifold();
+  const foot = await labelFootprint(drawer);
+  try {
+    for (let n = 1; n <= 6; n++) {
+      const total = n * (CHAR.w + CHAR.gap) - CHAR.gap;
+      const [x0, y0] = [-total / 2, CHAR.yc - CHAR.h / 2];
+      const block = M.CrossSection.square([total + 0.02, CHAR.h + 0.02]).translate([x0 - 0.01, y0 - 0.01]);
+      const outside = foot.subtract(block);
+      const strays = outside.area() > 1e-3;
+      block.delete();
+      outside.delete();
+      if (strays) continue;
+      let text = '';
+      for (let i = 0; i < n; i++) {
+        let bars = '';
+        for (const [bar, x, y] of BARS) {
+          if (!(await solidAt(drawer, x0 + i * (CHAR.w + CHAR.gap) + x, y0 + y, BODY_T - 0.3))) bars += bar;
+        }
+        text += CHARACTERS[bars] ?? '?';
+      }
+      if (/^[0-9AbCdEF]{4}h$/.test(text)) return { style: 'hex', text, seed: parseInt(text, 16) };
+      if (/^[0-9]+$/.test(text)) return { style: 'decimal', text, seed: Number(text) };
+    }
+  } finally {
+    foot.delete();
+  }
+  throw new Error('no readable seed label on top of the drawer');
+}
+
+/** Volume (mm³) by which two drawers differ on the strip that carries the seed label, in its top 1 mm. */
+export async function labelStripDifference(a: Manifold, b: Manifold): Promise<number> {
+  const M = await manifold();
+  const strip = M.Manifold.cube([BODY_W - 2, PANEL_T + END_D, 1]).translate([-(BODY_W / 2 - 1), 0, BODY_T - 1]);
+  const [ours, theirs] = [a.intersect(strip), b.intersect(strip)];
+  const difference = shapeDifference(ours, theirs);
+  for (const m of [strip, ours, theirs]) m.delete();
+  return difference;
+}
+
+/** Area (mm²) engraved less than `depth` behind the panel front. */
+export async function engravedNearFront(drawer: Manifold, depth: number): Promise<number> {
+  const M = await manifold();
+  const foot = await labelFootprint(drawer);
+  const front = M.CrossSection.square([BODY_W, depth]).translate([-BODY_W / 2, 0]);
+  const near = foot.intersect(front);
+  const area = near.area();
+  for (const x of [foot, front, near]) x.delete();
+  return area;
 }
 
 /**

@@ -27,7 +27,7 @@ test('an accepted seed shows its stats and announces the seed used', () => {
   const s = after({ type: 'start' }, { type: 'finish', outcome: accepted(70) });
   assert.equal(s.running, false);
   assert.deepEqual(s.result, {
-    seedUsed: 70, stats: STATS, label: '', summary: null, released: false, map: null, routeShown: false,
+    seedUsed: 70, stats: STATS, label: '', labelStyle: 'binary', summary: null, released: false, map: null, routeShown: false,
   });
   assert.equal(s.status, 'Done. Using seed 70.');
   assert.equal(s.alert, null);
@@ -80,6 +80,11 @@ test('a released drawer shows its label and fit summary and offers downloads', (
     "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear");
   assert.equal(s.result?.released, true);
   assert.equal(s.alert, null);
+});
+
+test('the result keeps the style its drawer was engraved in', () => {
+  const outcome = { ...accepted(70), label: '0046h', labelStyle: 'hex' } satisfies MazeAcceptedView;
+  assert.equal(after({ type: 'start' }, { type: 'finish', outcome }).result?.labelStyle, 'hex');
 });
 
 test('a drawer that failed a fit test shows the maze but no downloads, as a problem', () => {
