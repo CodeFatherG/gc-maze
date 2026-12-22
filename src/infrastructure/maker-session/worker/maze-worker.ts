@@ -10,7 +10,8 @@ import { drawerFileName, sheetFileName } from '../../../domain/maker-session/ses
 import { mapWalls } from '../../../domain/solution-guide/solution.ts';
 import { sheetLayout } from '../../../domain/solution-guide/sheet.ts';
 import { sheetPng } from '../../solution-guide/paint.ts';
-import { serveRuns, send, type DrawerFile, type FileKind, type MazeAcceptedView, type RunOutcome, type RunPhase } from './protocol.ts';
+import { serveRuns, send } from './protocol.ts';
+import type { FileKind, MazeAcceptedView, OfferedFile, RunOutcome, RunPhase } from '../../../domain/maker-session/index.ts';
 
 // Warm up as soon as the worker starts, so the first run is quick: load the kernel and prepare the box, and while the
 // kernel downloads, build what mazes are made from. A failure here is silent; the next run tries again and reports it then.
@@ -68,9 +69,10 @@ async function released(
   const seed = outcome.seedUsed;
   const stl: FileBytes = { kind: 'stl', name: drawerFileName(seed), bytes: drawer.stl };
   const png: FileBytes = { kind: 'png', name: sheetFileName(seed), bytes: await sheetPng(sheetLayout(outcome.maze, drawer.label, labelStyle)) };
-  const files: DrawerFile[] = [stl, png].map((f) => ({ ...f, bytes: f.bytes.buffer }));
-  message.drawer = { released: true, wallsBlocked: drawer.wallsBlocked, files };
-  return { message, transfer: files.map((f) => f.bytes) };
+  const [file, sheet]: OfferedFile[] = [stl, png].map((f) => ({ ...f, bytes: f.bytes.buffer }));
+  message.drawer = { released: true, wallsBlocked: drawer.wallsBlocked, file };
+  message.sheet = { file: sheet };
+  return { message, transfer: [file.bytes, sheet.bytes] };
 }
 
 /** A file's bytes before they are handed to the page. */

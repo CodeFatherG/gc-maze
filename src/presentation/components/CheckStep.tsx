@@ -14,7 +14,7 @@ import { PHONE, TONES, c, card, hint, message, outlined, visuallyHidden } from '
 import { stepLists } from '../../domain/maker-session/index.ts';
 import type { LabelStyle } from '../../domain/maker-session/index.ts';
 import type { Cell, MazeStats } from '../../domain/maker-session/index.ts';
-import type { FileKind } from '../../infrastructure/maker-session/worker/protocol.ts';
+import type { FileKind } from '../../domain/maker-session/index.ts';
 import type { RunState } from '../../domain/maker-session/index.ts';
 import { SEED_NOTE } from '../../domain/maker-session/index.ts';
 

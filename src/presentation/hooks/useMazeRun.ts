@@ -7,7 +7,8 @@ import { noSeedFits } from '../../domain/maker-session/index.ts';
 import { saveFile } from '../../infrastructure/maker-session/index.ts';
 import type { ZipEntry } from '../../infrastructure/maker-session/index.ts';
 import { parseSeed } from '../../domain/maker-session/index.ts';
-import { postRun, listen, type FileKind, type RunOutcome } from '../../infrastructure/maker-session/worker/protocol.ts';
+import { postRun, listen } from '../../infrastructure/maker-session/index.ts';
+import type { FileKind, RunOutcome } from '../../domain/maker-session/index.ts';
 import type { LabelStyle } from '../../domain/maker-session/index.ts';
 import type { Difficulty, MazeRequest } from '../../domain/maker-session/index.ts';
 import { initialRun, runReducer, type RunAction, type RunState } from '../../domain/maker-session/index.ts';
@@ -65,8 +66,10 @@ export function useMazeRun(): [
       worker.current = null;
     }
     const drawer = outcome.kind === 'accepted' ? outcome.drawer : undefined;
+    const sheet = outcome.kind === 'accepted' ? outcome.sheet : undefined;
     if (drawer?.released) {
-      files.current = Object.fromEntries(drawer.files.map((f) => [f.kind, { name: f.name, bytes: f.bytes }]));
+      const offered = sheet ? [drawer.file, sheet.file] : [drawer.file];
+      files.current = Object.fromEntries(offered.map((f) => [f.kind, { name: f.name, bytes: f.bytes }]));
       showSheet(files.current.png?.bytes ?? null);
     }
     dispatch({ type: 'finish', outcome });

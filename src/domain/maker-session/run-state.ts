@@ -1,7 +1,7 @@
 // What steps 2 and 4 show during and after a maze run. Pure: the worker and React live in useMazeRun.ts.
 import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../drawer-production/index.ts';
 import type { MazeStats, NoSeedFits } from '../maze-design/index.ts';
-import type { MazeMap, RunOutcome, RunPhase } from '../../infrastructure/maker-session/worker/protocol.ts';
+import type { MazeMap, RunOutcome, RunPhase } from './views.ts';
 import {
   describeOutcome, outcomeTone, fitSummary, MAZE_IN_PROGRESS, NO_DRAWER, NO_MAZE_YET, NOTHING_CHOSEN, type OutcomeTone,
 } from './session.ts';

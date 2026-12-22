@@ -1,65 +1,6 @@
 // The page and the maze worker: the messages they exchange, and the only place either side touches the raw
 // worker messaging, so every message between them is checked against these types.
-import type { Cell, InvalidDifficulty, InvalidSeed, MazeAccepted, MazeRequest, MazeStats, NoSeedFits } from '../../../domain/maze-design/maze.ts';
-import type { Fault } from '../../../domain/drawer-production/make-drawer.ts';
-import type { FitTestName } from '../../../domain/drawer-production/fit-tests.ts';
-import type { LabelStyle } from '../../../domain/drawer-production/label.ts';
-import type { MapWalls } from '../../../domain/solution-guide/solution.ts';
-
-/**
- * One maze run, as the page asks for it: a typed seed or a pick by difficulty, and how to engrave the seed (binary dots
- * when left out). `fault` is test-only; the page never sends it.
- */
-export type RunRequest = MazeRequest & { labelStyle?: LabelStyle; fault?: Fault };
-
-export type FileKind = 'stl' | 'png';
-/** A file the Maker can save; its bytes are transferred, not copied. */
-export interface DrawerFile {
-  kind: FileKind;
-  name: string;
-  bytes: ArrayBuffer;
-}
-
-/** Drawer Released, as the page sees it: the files to offer. */
-export interface DrawerReleasedView {
-  released: true;
-  wallsBlocked: number;
-  files: DrawerFile[];
-}
-/** Fit Test Failed, as the page sees it. */
-export interface FitTestFailedView {
-  released: false;
-  failedTest: FitTestName;
-}
-
-/** The map preview: closed edges, the route, and the exit. */
-export interface MazeMap {
-  walls: MapWalls;
-  route: Cell[];
-  exitCol: number;
-}
-
-/** Maze Accepted, as the page sees it: plain data only (no maze functions), plus the drawer's outcome. */
-export type MazeAcceptedView = Omit<MazeAccepted, 'maze'> & {
-  exitCol: number;
-  moveSequence: string;
-  stats: MazeStats;
-  /** Always sent by the worker; the page still copes without it and simply shows no map. */
-  map?: MazeMap;
-  /** The seed label as engraved, and the style it is engraved in. */
-  label?: string;
-  labelStyle?: LabelStyle;
-  drawer?: DrawerReleasedView | FitTestFailedView;
-};
-
-/** The run failed in the worker (or the worker could not run). */
-export interface RunFailed {
-  kind: 'error';
-}
-
-export type RunOutcome = MazeAcceptedView | InvalidSeed | InvalidDifficulty | NoSeedFits | RunFailed;
-
-export type RunPhase = 'modelling' | 'testing';
+import type { RunOutcome, RunPhase, RunRequest } from '../../../domain/maker-session/index.ts';
 
 export type WorkerMessage =
   | { type: 'phase'; phase: RunPhase }

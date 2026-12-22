@@ -1,7 +1,7 @@
 // The map preview: the same map as the solution sheet, in cell units. The route isn't on the page at all
 // until the Maker asks for it, so the Recipient can't see it by accident.
 import Box from '@mui/material/Box';
-import type { MazeMap as MazeMapData } from '../../infrastructure/maker-session/worker/protocol.ts';
+import type { MazeMap as MazeMapData } from '../../domain/maker-session/index.ts';
 
 // Brighter than the sheet's red so the route stands out on both card colours (at least 3:1, WCAG 1.4.11).
 const ROUTE = '#E0203A';
