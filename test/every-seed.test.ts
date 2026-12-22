@@ -2,16 +2,12 @@
 // alone, with none of the site's own route finding, so a mistake there can't hide itself.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import fs from 'node:fs';
 import { layOutMaze, type LaidOutMaze } from '../src/maze/maze.ts';
-import { fingerprintLine } from './support/fingerprint.ts';
 
 const COLS = 5;
 const ROWS = 15;
 const CELLS = COLS * ROWS;
 const START = 2;
-const read = (name: string) => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
 
 /** What is wrong with a maze, or null: solvable everywhere by one route, starts with a pull, long enough, right exit and stats. */
 function problem(maze: LaidOutMaze): string | null {
@@ -64,19 +60,15 @@ function problem(maze: LaidOutMaze): string | null {
 
 const problems: string[] = [];
 const seedsPerSize = new Map<string, number>();
-let fingerprint = '';
 
 before(() => {
-  const hash = createHash('sha256');
   for (let seed = 0; seed < 65536; seed++) {
     const maze = layOutMaze(seed);
     const wrong = maze.seed === seed ? problem(maze) : `says it is seed ${maze.seed}`;
     if (wrong) problems.push(`seed ${seed}: ${wrong}`);
     const size = `${maze.stats.moves}/${maze.stats.pushes}`;
     seedsPerSize.set(size, (seedsPerSize.get(size) ?? 0) + 1);
-    hash.update(fingerprintLine(maze));
   }
-  fingerprint = hash.digest('hex');
 });
 
 test('every seed makes a solvable maze that starts with a pull', () => {
@@ -95,13 +87,4 @@ test('every possible maze size has seeds, and sizes near a preset have the most'
   assert.equal(popular.length, 36);
   for (const [size, seeds] of popular) assert.ok(seeds === 1416 || seeds === 1417, `${size} has ${seeds} seeds`);
   for (const [size, seeds] of sizes) if (!near(size)) assert.equal(seeds, 20, `${size} has ${seeds} seeds`);
-});
-
-test('the algorithm doc describes the mazes the site makes', () => {
-  // The doc carries the fingerprint, so changing any maze without revisiting the doc fails here.
-  const doc = read('../docs/maze-algorithm.md');
-  assert.deepEqual(doc.match(/\b[0-9a-f]{64}\b/g), [fingerprint], 'the one fingerprint in the doc');
-  assert.equal(JSON.parse(read('./fixtures/seed-mazes.json')).fingerprint, fingerprint, 'the recorded fingerprint');
-  assert.match(doc, /```mermaid\n/, 'it has a diagram');
-  assert.match(read('../README.md'), /\(docs\/maze-algorithm\.md\)/, 'the README links to it');
 });

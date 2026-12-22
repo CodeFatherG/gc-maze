@@ -10,8 +10,8 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
   `site/maze-worker.js` (both git-ignored).
 - Leave `site/vendor/` (third-party) and `test/fixtures/` (recorded data) as they are.
 - A seed must always make the same maze. If you change `src/maze/` or a preset so that any maze changes, get the user's
-  approval, and update `docs/maze-algorithm.md`, its fingerprint and `test/fixtures/seed-mazes.json`; `test/every-seed.test.ts`
-  fails until you do.
+  approval, and update `docs/maze-algorithm.md`, its fingerprint and `test/fixtures/seed-mazes.json`; the browser test
+  `test/e2e/every-seed.spec.ts` fails until the fixture is updated.
 - Node: the version in `.node-version` (22.18 or later; it runs the `.ts` build and tests directly).
 
 ## References

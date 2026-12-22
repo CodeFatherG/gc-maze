@@ -157,7 +157,7 @@ E---o   .---.---.
 People note their seed to print the same present again, so a change that gives any seed another maze breaks that promise. This
 includes changing a preset's numbers, because step 1 uses them.
 
-The tests make all 65,536 mazes, in Node and in a browser, and compare one fingerprint of the lot:
+The browser tests make all 65,536 mazes and compare one fingerprint of the lot:
 
 `b54257ad48a60e047890f5269cef5e960c5977e89982296e9ce26acc3bcc7e04`
 
