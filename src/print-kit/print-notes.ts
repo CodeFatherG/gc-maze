@@ -54,6 +54,17 @@ function wrap(text: string, lead: string, indent: string): string[] {
 const item = (text: string): string[] => wrap(text, '- ', '  ');
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
+/**
+ * The bow's files and its advice. A bow in more than one file gets a line of its own with the advice under it, so the
+ * advice reads as being for the whole bow, not for its last part.
+ */
+function bowLines(bow: Bow): string[] {
+  const parts = bow.files.map(({ what, file, colour }) => `${what}: ${file}, print 1. ${capital(colour)}.`);
+  const advice = [...(needsBrim(bow) ? [] : [NO_BRIM]), ...bow.notes].flatMap((note) => wrap(note, '    ', '    '));
+  if (parts.length === 1) return [...item(parts[0]), ...advice];
+  return [...item(`${bow.label} bow, ${parts.length} files:`), ...advice, ...parts.flatMap((part) => wrap(part, '  - ', '    '))];
+}
+
 /** The print notes for a gift box with this bow, as UTF-8-ready text with CRLF line endings. */
 export function printNotesText(bow: Bow): string {
   const { setup, colours, assembly } = PRINT_NOTES;
@@ -69,8 +80,7 @@ export function printNotesText(bow: Bow): string {
     'PARTS TO PRINT',
     ...item('Card drawer: print 1. Green.'),
     ...FIXED_PARTS.flatMap((part) => item(`${part.name}: ${part.file}, print ${part.copies}. ${partNote(part)}`)),
-    ...bow.files.flatMap(({ what, file, colour }) => item(`${what}: ${file}, print 1. ${capital(colour)}.`)),
-    ...[...(needsBrim(bow) ? [] : [NO_BRIM]), ...bow.notes].flatMap((note) => wrap(note, '    ', '    ')),
+    ...bowLines(bow),
     '',
     'ASSEMBLY ORDER',
     ...assembly.flatMap((step, i) => wrap(step, `${i + 1}. `, '   ')),

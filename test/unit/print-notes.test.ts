@@ -70,9 +70,21 @@ test('holly is two lines in their own colours; B and H carry warnings and the re
   for (const letter of 'ACDEFGIJ') {
     const lines = linesOf(printNotesText(bow(letter)));
     const noBrim = lines.indexOf('    No brim needed.');
-    assert.match(lines[noBrim - 1] ?? '', /7_Bow_/, `${letter}: said right under the bow`);
+    assert.match(lines[noBrim - 1] ?? '', /7_Bow_|bow, \d files:$/, `${letter}: said right under the bow`);
     assert.doesNotMatch(lines.join('\n'), /5 mm brim|delicate/, letter);
   }
   for (const letter of 'BH') assert.doesNotMatch(printNotesText(bow(letter)), /No brim/, letter);
   assert.doesNotMatch(printNotesText(bow('B')), /delicate/);
+});
+
+test("a bow in more than one file gets its advice once, for the whole bow, above its parts", () => {
+  const lines = linesOf(printNotesText(bow('J')));
+  const at = lines.indexOf('- J holly bow, 2 files:');
+  assert.ok(at >= 0);
+  assert.deepEqual(lines.slice(at + 1, at + 4), [
+    '    No brim needed.',
+    '  - Holly leaves: 7_Bow_J_holly_leaves_green.stl, print 1. Green.',
+    '  - Holly berries: 7_Bow_J_holly_berries_red.stl, print 1. Red.',
+  ]);
+  assert.equal(lines.filter((l) => l.includes('No brim')).length, 1);
 });
