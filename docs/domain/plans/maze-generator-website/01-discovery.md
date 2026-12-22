@@ -11,7 +11,7 @@ Python reference generator and install its geometry libraries. As a result each 
 can't easily be reused or given again.
 
 **Value after:** anyone with a 3D printer can turn a seed into a new maze that has been checked and is ready to print,
-for free, in the browser. Reprinting only the drawer gives a new maze in the same box.
+for free, in the browser. A new maze in the same box needs only a new drawer, made from another seed.
 
 ## Actors
 
