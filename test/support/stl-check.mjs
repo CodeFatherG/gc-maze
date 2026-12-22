@@ -1,0 +1,239 @@
+// Checks that read a drawer back out of its STL bytes alone (frozen with the #4 acceptance tests).
+// Independent of the site's code: uses the manifold-3d npm package and the numbers in the spec
+// (Secret_Present_Box/05_Website_scope/SPEC.md §5.1), the way the STL acceptance suite does
+// (secret_box_tests/stl_check.py).
+import { execFileSync } from 'node:child_process';
+import Module from 'manifold-3d';
+
+// ---- design constants (mm), from the spec
+export const W = 97.0;
+export const RIM = 1.0;
+export const PANEL_T = 3.0;
+export const END_D = 2.5;
+export const BODY_W = 61.2;
+export const BODY_T = 5.0;
+export const GROOVE_D = 2.2;
+export const PITCH = 6.0;
+export const PIN_Y = 7.0;
+export const FLOOR = 2.4;
+export const SLOT_TOP = 7.8;
+export const COLS = 5;
+export const ROWS = 15;
+export const LABEL_YC = (PANEL_T + END_D) / 2;
+export const DRAWER_EXTENTS = [97.0, 99.5, 5.0];
+/** Where each exported part's minimum corner sits in the assembled box's frame. */
+export const DRAWER_MIN = [-W / 2, -4.0, 0.0];
+export const UPPER_MIN = [-W / 2 - RIM, -RIM, SLOT_TOP];
+export const colX = (c) => -(c - 2) * PITCH;
+export const rowY = (r) => PIN_Y + r * PITCH;
+
+let engine = null;
+/** The geometry kernel (manifold-3d), loaded once. */
+export async function manifold() {
+  if (!engine) {
+    engine = await Module();
+    engine.setup();
+  }
+  return engine;
+}
+
+// ---- reading
+/** Binary STL → { header, count, positions: Float32Array (9 per triangle) }. Throws if malformed. */
+export function readBinaryStl(bytes) {
+  const buf = Buffer.from(bytes.buffer ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : bytes);
+  if (buf.length < 84) throw new Error(`STL too small: ${buf.length} bytes`);
+  const count = buf.readUInt32LE(80);
+  if (buf.length !== 84 + 50 * count) {
+    throw new Error(`binary STL size ${buf.length} doesn't match ${count} triangles`);
+  }
+  const positions = new Float32Array(count * 9);
+  for (let t = 0; t < count; t++) {
+    for (let j = 0; j < 9; j++) positions[t * 9 + j] = buf.readFloatLE(84 + t * 50 + 12 + j * 4);
+  }
+  return { header: buf.subarray(0, 80).toString('latin1'), count, positions };
+}
+
+/** Merge vertices with exactly equal float32 coordinates → { verts: Float32Array, tris: Uint32Array }. */
+export function weld({ positions, count }) {
+  const ids = new Map();
+  const verts = [];
+  const tris = new Uint32Array(count * 3);
+  for (let k = 0; k < count * 3; k++) {
+    const x = positions[k * 3];
+    const y = positions[k * 3 + 1];
+    const z = positions[k * 3 + 2];
+    const key = `${x},${y},${z}`;
+    let id = ids.get(key);
+    if (id === undefined) {
+      id = verts.length / 3;
+      ids.set(key, id);
+      verts.push(x, y, z);
+    }
+    tris[k] = id;
+  }
+  return { verts: new Float32Array(verts), tris };
+}
+
+/** Mesh quality, as a slicer would see it. */
+export function meshReport(stl) {
+  const { verts, tris } = weld(stl);
+  const n = tris.length / 3;
+  let nan = 0;
+  for (const v of stl.positions) if (!Number.isFinite(v)) nan++;
+  const directed = new Map();
+  const undirected = new Map();
+  let degenerate = 0;
+  let signedVolume = 0;
+  const p = (i) => [verts[i * 3], verts[i * 3 + 1], verts[i * 3 + 2]];
+  for (let t = 0; t < n; t++) {
+    const [a, b, c] = [tris[t * 3], tris[t * 3 + 1], tris[t * 3 + 2]];
+    const [A, B, C] = [p(a), p(b), p(c)];
+    const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
+    const v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+    const cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    if (a === b || b === c || a === c || Math.hypot(...cross) / 2 < 1e-9) degenerate++;
+    signedVolume += (A[0] * (B[1] * C[2] - B[2] * C[1]) - A[1] * (B[0] * C[2] - B[2] * C[0]) + A[2] * (B[0] * C[1] - B[1] * C[0])) / 6;
+    for (const [x, y] of [[a, b], [b, c], [c, a]]) {
+      directed.set(`${x}>${y}`, (directed.get(`${x}>${y}`) || 0) + 1);
+      const k = x < y ? `${x}-${y}` : `${y}-${x}`;
+      undirected.set(k, (undirected.get(k) || 0) + 1);
+    }
+  }
+  // connected bodies through shared vertices
+  const parent = Array.from({ length: verts.length / 3 }, (_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  for (let t = 0; t < n; t++) {
+    parent[find(tris[t * 3])] = find(tris[t * 3 + 1]);
+    parent[find(tris[t * 3 + 1])] = find(tris[t * 3 + 2]);
+  }
+  const bodies = new Set();
+  for (let t = 0; t < n; t++) bodies.add(find(tris[t * 3]));
+  return {
+    triangles: n,
+    nan,
+    degenerate,
+    edgesNotSharedByTwo: [...undirected.values()].filter((v) => v !== 2).length,
+    directedEdgesRepeated: [...directed.values()].filter((v) => v !== 1).length,
+    bodies: bodies.size,
+    signedVolume,
+  };
+}
+
+/** STL bytes → Manifold, moved by `offset`. Throws if the kernel rejects the mesh. */
+export async function stlToManifold(bytes, offset = [0, 0, 0]) {
+  const M = await manifold();
+  const { verts, tris } = weld(readBinaryStl(bytes));
+  const m = new M.Manifold(new M.Mesh({ numProp: 3, vertProperties: verts, triVerts: tris }));
+  const status = m.status();
+  if (status !== 'NoError') throw new Error(`not a valid solid: ${status}`);
+  return m.translate(offset);
+}
+
+export function extents(m) {
+  const { min, max } = m.boundingBox();
+  return { min, size: [0, 1, 2].map((i) => max[i] - min[i]) };
+}
+
+/** Volume of the parts of `a` not in `b` plus the parts of `b` not in `a` (mm³). */
+export function shapeDifference(a, b) {
+  const ab = a.subtract(b);
+  const ba = b.subtract(a);
+  const v = ab.volume() + ba.volume();
+  ab.delete();
+  ba.delete();
+  return v;
+}
+
+// ---- seed label (binary dots), drawer in the box frame (see DRAWER_MIN)
+const DOT_X = (() => {
+  const xs = Array.from({ length: 16 }, (_, i) => i * 3.0 + Math.floor(i / 4) * 2.0);
+  return xs.map((x) => x - xs[15] / 2);
+})();
+
+/** True if there is material at (x, y, z): a 0.02 mm probe cube overlaps the drawer. */
+async function solidAt(drawer, x, y, z) {
+  const M = await manifold();
+  const h = 0.01;
+  const probe = M.Manifold.cube([2 * h, 2 * h, 2 * h]).translate([x - h, y - h, z - h]);
+  const hit = drawer.intersect(probe);
+  const solid = hit.volume() > 1e-9;
+  hit.delete();
+  probe.delete();
+  return solid;
+}
+
+/**
+ * Read the binary label back: every dot centre must be empty; a dot is a 1 when it is still empty
+ * 0.9 mm from its centre (big dot, r 1.2) and a 0 when that point is solid (small dot, r 0.6).
+ */
+export async function decodeBinaryLabel(drawer) {
+  const z = BODY_T - 0.3;
+  const centresEmpty = [];
+  let bits = '';
+  for (const x of DOT_X) {
+    centresEmpty.push(!(await solidAt(drawer, x, LABEL_YC, z)));
+    bits += (await solidAt(drawer, x + 0.9, LABEL_YC, z)) ? '0' : '1';
+  }
+  return { centresEmpty, bits, seed: parseInt(bits, 2) };
+}
+
+/**
+ * Where the label shows, seen from above: the label strip minus the drawer's material just under
+ * its top face. Returns a CrossSection in the box frame (drawer closed).
+ */
+async function labelFootprint(drawer) {
+  const M = await manifold();
+  const strip = M.CrossSection.square([BODY_W - 2, PANEL_T + END_D]).translate([-(BODY_W / 2 - 1), 0]);
+  const section = drawer.slice(BODY_T - 0.3);
+  const foot = strip.subtract(section);
+  strip.delete();
+  section.delete();
+  return foot;
+}
+
+/** What hides the label from above: the box top just above the slot, plus the 12 mm front ribbon (y −1…1). */
+async function cover(boxTop) {
+  const M = await manifold();
+  const top = boxTop.slice(SLOT_TOP + 0.1);
+  const ribbon = M.CrossSection.square([12, 2]).translate([-6, -1]);
+  const all = top.add(ribbon);
+  top.delete();
+  ribbon.delete();
+  return all;
+}
+
+/**
+ * Label visibility. `drawer` and `boxTop` are in the box frame (drawer closed).
+ * → { labelArea, visibleWhenClosed, coveredAfterFirstPull } (mm²)
+ */
+export async function labelVisibility(drawer, boxTop) {
+  const foot = await labelFootprint(drawer);
+  const cov = await cover(boxTop);
+  const shown = foot.subtract(cov);
+  const pulled = foot.translate([0, -PITCH]);
+  const hidden = pulled.intersect(cov);
+  const out = {
+    labelArea: foot.area(),
+    visibleWhenClosed: shown.area(),
+    coveredAfterFirstPull: hidden.area(),
+  };
+  for (const x of [foot, cov, shown, pulled, hidden]) x.delete();
+  return out;
+}
+
+// ---- zip, read with Python's own zipfile module (an independent implementation)
+/** → { ok: true when `zipfile -t` finds no bad entry, names: [...], entries: { name: Buffer } } */
+export function readZip(path) {
+  const script = [
+    'import base64, json, sys, zipfile',
+    'z = zipfile.ZipFile(sys.argv[1])',
+    'bad = z.testzip()',
+    'print(json.dumps({"ok": bad is None, "names": z.namelist(),',
+    '  "entries": {n: base64.b64encode(z.read(n)).decode() for n in z.namelist()}}))',
+  ].join('\n');
+  execFileSync('python3', ['-I', '-m', 'zipfile', '-t', path]);
+  const out = JSON.parse(execFileSync('python3', ['-I', '-c', script, path], { maxBuffer: 64 << 20 }));
+  const entries = {};
+  for (const [n, b64] of Object.entries(out.entries)) entries[n] = Buffer.from(b64, 'base64');
+  return { ok: out.ok, names: out.names, entries };
+}

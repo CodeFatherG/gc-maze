@@ -1,5 +1,5 @@
 // A Box & bow card: on a phone an accordion that starts closed; on a desktop always open, with no toggle.
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Accordion from '@mui/material/Accordion';
@@ -7,8 +7,15 @@ import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { PHONE_QUERY, card } from './styles.js';
+import { ring } from '../theme/theme.js';
 
-const heading = { m: '0 0 0.75rem', fontSize: '1rem', fontWeight: 700, lineHeight: 1.45 };
+const FOCUSABLE = 'a[href], button, input';
+
+const heading = (theme) => ({
+  m: '0 0 0.75rem', fontSize: '1rem', fontWeight: 700, lineHeight: 1.45,
+  // A heading that takes focus when its toggle goes away shows the same ring.
+  '&[tabindex="-1"]:focus': ring(theme),
+});
 
 function Chevron() {
   return (
@@ -19,10 +26,11 @@ function Chevron() {
 }
 
 /** One phone accordion. Mounted only on a phone, so every move to a phone starts it closed. */
-function PhoneFold({ id, title, sx, children }) {
+function PhoneFold({ id, title, sx, children, sectionRef }) {
   const [open, setOpen] = useState(false);
   return (
     <Accordion
+      ref={sectionRef}
       component="section"
       id={id}
       aria-labelledby={`${id}-title`}
@@ -49,13 +57,47 @@ function PhoneFold({ id, title, sx, children }) {
   );
 }
 
+/** Where keyboard focus should go once the section has switched between phone and desktop. */
+function planFocus(section, toPhone) {
+  const active = document.activeElement;
+  if (!section || !active || !section.contains(active)) return null;
+  const toggle = section.querySelector('h3 button');
+  if (toPhone) return { to: 'toggle' }; // the body is about to fold away
+  if (active === toggle) return { to: 'heading' }; // the toggle is about to go away
+  const body = section.querySelector(`[id$="-body"]`);
+  return { to: 'body', index: [...body.querySelectorAll(FOCUSABLE)].indexOf(active) };
+}
+
 export default function Fold({ id, title, sx, bodySx, children }) {
   const phone = useMediaQuery(PHONE_QUERY, { noSsr: true });
+  const section = useRef(null);
+  const wasPhone = useRef(phone);
+  const plan = useRef(null);
+  // Never leave keyboard focus on something that just disappeared: read it before the switch renders.
+  if (wasPhone.current !== phone) {
+    plan.current = planFocus(section.current, phone);
+    wasPhone.current = phone;
+  }
+  useLayoutEffect(() => {
+    const p = plan.current;
+    plan.current = null;
+    const el = section.current;
+    if (!p || !el) return;
+    if (p.to === 'toggle') el.querySelector('h3 button')?.focus();
+    else if (p.to === 'heading') {
+      const h = el.querySelector('h3');
+      h.tabIndex = -1;
+      h.focus();
+    } else {
+      el.querySelector(`[id$="-body"]`)?.querySelectorAll(FOCUSABLE)[p.index]?.focus();
+    }
+  }, [phone]);
+
   if (phone) {
-    return <PhoneFold id={id} title={title} sx={sx}><Box sx={bodySx}>{children}</Box></PhoneFold>;
+    return <PhoneFold id={id} title={title} sx={sx} sectionRef={section}><Box sx={bodySx}>{children}</Box></PhoneFold>;
   }
   return (
-    <Card component="section" id={id} aria-labelledby={`${id}-title`} sx={{ ...card, ...sx }}>
+    <Card ref={section} component="section" id={id} aria-labelledby={`${id}-title`} sx={{ ...card, ...sx }}>
       <Box component="h3" id={`${id}-title`} sx={heading}>{title}</Box>
       <Box id={`${id}-body`} sx={bodySx}>{children}</Box>
     </Card>

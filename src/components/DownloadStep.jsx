@@ -13,7 +13,8 @@ export default function DownloadStep() {
         Download your gift box
       </StepHeading>
       <Box component="p" sx={(t) => ({ m: 0, color: t.vars.palette.pine.text2 })}>
-        The full gift box download comes here once the drawer can be built. For now, the box parts and bow are in step 3.
+        Your drawer downloads from step 2 once it passes every fit test, and the box parts and bow are in step 3. One
+        download with everything comes here next.
       </Box>
     </Card>
   );

@@ -1,7 +1,8 @@
 // What step 2 shows during and after a maze run. Pure: the worker and React live in useMazeRun.js.
-import { describeOutcome, outcomeTone } from '../../site/session/session.js';
+import { describeOutcome, outcomeTone, fitSummary } from '../../site/session/session.js';
 
 export const BUILDING = 'Building maze…';
+const PHASES = { modelling: 'Modelling drawer…', testing: 'Testing fit…' };
 
 export const initialRun = Object.freeze({ running: false, started: false, status: '', alert: null, result: null });
 
@@ -19,18 +20,29 @@ export function runReducer(state, action) {
       return { ...state, ...cleared, running: true, status: BUILDING };
     case 'progress':
       return { ...state, status: `${BUILDING} (trying seed ${action.seed})` };
+    case 'phase':
+      return { ...state, status: PHASES[action.phase] ?? state.status };
     case 'invalid':
       return { ...state, ...cleared, running: false, alert: alertFor({ kind: 'invalid-seed', seedEntered: action.seedEntered }) };
     case 'finish': {
       const { outcome } = action;
       if (outcome.kind === 'accepted') {
+        // The drawer's files are offered only when it passed every fit test.
+        const released = Boolean(outcome.drawer?.released);
         return {
           ...state,
           running: false,
-          alert: null,
+          alert: alertFor(outcome),
           // The status region is the live region: say the run finished and which seed it used.
           status: `Done. Using seed ${outcome.seedUsed}.`,
-          result: { seedUsed: outcome.seedUsed, stats: outcome.stats, note: describeOutcome(outcome).note },
+          result: {
+            seedUsed: outcome.seedUsed,
+            stats: outcome.stats,
+            note: describeOutcome(outcome).note,
+            label: outcome.label ?? '',
+            summary: released ? fitSummary(outcome.drawer.wallsBlocked) : null,
+            released,
+          },
         };
       }
       return { ...state, running: false, status: '', result: null, alert: alertFor(outcome) };

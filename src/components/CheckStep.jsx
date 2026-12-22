@@ -2,6 +2,7 @@
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
 import StepHeading from './StepHeading.jsx';
 import { PHONE, c, card, hint } from './styles.js';
 
@@ -24,7 +25,14 @@ const STATS = [
   ['Dead ends', 'dead-ends', 'deadEnds'],
 ];
 
-export default function CheckStep({ run }) {
+const download = {
+  minHeight: 48, px: '1.25rem', border: '2px solid', borderColor: 'primary.main', borderRadius: '12px',
+  fontWeight: 700, lineHeight: 1.45, transition: 'none',
+  '&:hover': { borderColor: 'primary.dark' },
+  '&.Mui-disabled': { opacity: 0.6, borderColor: 'primary.main' },
+};
+
+export default function CheckStep({ run, onSave }) {
   const { status, alert, result, started } = run;
   return (
     <Card
@@ -79,6 +87,31 @@ export default function CheckStep({ run }) {
               </Box>
             </Box>
           ))}
+        </Box>
+        <Box component="p" sx={{ m: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+          <Box component="span" sx={label}>Seed label (big dot = 1)</Box>{' '}
+          <Box component="span" data-testid="seed-label"
+            sx={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', fontSize: '1.25rem', fontWeight: 700,
+              letterSpacing: '0.05em' }}>
+            {result?.label ?? ''}
+          </Box>
+        </Box>
+        <Box component="p" data-testid="fit-summary" hidden={!result?.summary}
+          sx={{ m: 0, borderRadius: '10px', p: '0.75rem 0.875rem', bgcolor: c('pine.okBg'), color: c('pine.okText'),
+            fontSize: '0.9375rem', fontWeight: 600 }}>
+          {result?.summary ?? ''}
+        </Box>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <Button variant="contained" disableElevation data-testid="download-zip" disabled={!result?.released}
+            onClick={() => onSave('zip')}
+            sx={{ ...download, '&.Mui-disabled': { ...download['&.Mui-disabled'], bgcolor: 'primary.main', color: 'primary.contrastText' } }}>
+            Download everything (.zip)
+          </Button>
+          <Button variant="outlined" data-testid="download-stl" disabled={!result?.released} onClick={() => onSave('stl')}
+            sx={{ ...download, bgcolor: 'background.paper', color: 'primary.main',
+              '&.Mui-disabled': { ...download['&.Mui-disabled'], color: 'primary.main' } }}>
+            Download drawer only (.stl)
+          </Button>
         </Box>
       </Box>
     </Card>

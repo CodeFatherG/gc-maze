@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = path.join(ROOT, 'site');
-const STATIC = new Set(['.html', '.js', '.css', '.png', '.stl', '.json', '.svg', '.txt']);
+const STATIC = new Set(['.html', '.js', '.css', '.png', '.stl', '.json', '.svg', '.txt', '.wasm']);
+// Licence texts that ship beside vendored code (#4's geometry engine) have no extension. (Amended 2026-12-22.)
+const LICENCE = /^(LICENSE|LICENCE|NOTICE|COPYING)$/;
 
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -22,7 +24,7 @@ test('npm run build makes a static site in site/', () => {
 
   for (const file of walk(SITE)) {
     const rel = path.relative(SITE, file);
-    if (rel === '_headers') continue;
+    if (rel === '_headers' || LICENCE.test(path.basename(file))) continue;
     assert.ok(STATIC.has(path.extname(file).toLowerCase()), `${rel} is a plain static file`);
   }
   for (const server of ['functions', 'site/functions', 'site/_worker.js', 'site/_routes.json', 'site/_redirects']) {

@@ -1,8 +1,10 @@
-// #17: measure how the page looks so the rebuilt page can be compared with the #15 page side by side:
+// #17: measure how the page looks so the rebuilt page can be compared with the page before the move
+// (main at 7ccdabf: #15's layout plus #4's drawer downloads; amended 2026-12-22) side by side:
 // the same parts, in the same colours, in the same arrangement. (Amended 2026-12-21: the owner relaxed
 // "exactly", so sizes, spacing, fonts, corners and control shapes may differ.)
-// The #15 page is served from test/fixtures/look-baseline/ by a small server like serve.mjs (same headers),
-// so both pages are measured in the same browser with the same fonts.
+// The old page is served from test/fixtures/look-baseline/ by a small server like serve.mjs (same headers),
+// with every file the fixture lacks taken from site/, so both pages are measured in the same browser with
+// the same fonts and run the same domain code. ("#15" below means that old page.)
 // Items are found by role, label, test id or text, so they work on both pages' markup.
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -21,19 +23,21 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.png': 'image/png',
   '.stl': 'model/stl',
+  '.wasm': 'application/wasm',
 };
 
-/** Serve the #15 page (fixed_parts/ from the real site) under the site's own headers. */
+/** Serve the old page (its own page files; everything else from the real site) under the site's own headers. */
 export async function startBaselineServer() {
   const rules = parseHeaders(await fs.readFile(path.join(SITE, '_headers'), 'utf8'));
   const headers = rules.filter((r) => r.pattern === '/*').flatMap((r) => r.headers);
   const server = http.createServer(async (req, res) => {
     const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     const rel = urlPath.endsWith('/') ? urlPath + 'index.html' : urlPath;
-    const root = rel.startsWith('/fixed_parts/') ? SITE : BASELINE;
-    const file = path.resolve(root, '.' + rel);
-    if (!file.startsWith(root + path.sep)) return res.writeHead(404).end();
+    const inFixture = path.resolve(BASELINE, '.' + rel);
+    const inSite = path.resolve(SITE, '.' + rel);
+    if (!inFixture.startsWith(BASELINE + path.sep) || !inSite.startsWith(SITE + path.sep)) return res.writeHead(404).end();
     try {
+      const file = await fs.access(inFixture).then(() => inFixture, () => inSite);
       const body = await fs.readFile(file);
       for (const [name, value] of headers) res.setHeader(name, value);
       res.setHeader('Content-Type', TYPES[path.extname(file)] || 'application/octet-stream');
@@ -87,6 +91,10 @@ function items(page) {
     ['result', 'step-2', page.getByTestId('result')],
     ['result-title', 'result', page.getByTestId('result').getByText('Your result', { exact: true })],
     ['note', 'result', page.getByTestId('search-note')],
+    ['seed-label', 'result', page.getByTestId('seed-label')],
+    ['fit-summary', 'result', page.getByTestId('fit-summary')],
+    ['download-zip', 'result', page.getByRole('button', { name: 'Download everything (.zip)' })],
+    ['download-stl', 'result', page.getByRole('button', { name: 'Download drawer only (.stl)' })],
     ['seed-used', 'result', page.getByTestId('seed-used')],
     ...['moves', 'pushes', 'turns', 'dead-ends'].map((s) => [`stat-${s}`, 'result', page.getByTestId(`stat-${s}`)]),
     ...['Moves', 'Push-backs', 'Turns', 'Dead ends'].map((s) => [`stat-label-${s}`, 'result',
@@ -113,7 +121,7 @@ function items(page) {
     ['notes-h3', 'notes', notes.getByRole('heading', { level: 3 })],
     ...[0, 1, 2].map((i) => [`notes-h4-${i + 1}`, 'notes', notes.getByRole('heading', { level: 4 }).nth(i)]),
     ['assembly', 'notes', notes.getByRole('list', { name: 'Assembly order' })],
-    ['download-text', 'step-4', step(3).getByText(/^The full gift box download comes here/)],
+    ['download-text', 'step-4', step(3).getByText(/^Your drawer downloads from step 2/)],
   ];
   return list.map(([key, parent, locator, opts = {}]) => ({ key, parent, locator, border: !!opts.border }));
 }

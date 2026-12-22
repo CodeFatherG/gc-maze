@@ -27,7 +27,7 @@ test('progress says which seed is being tried', () => {
 test('an accepted seed shows its stats and announces the seed used', () => {
   const s = after({ type: 'start' }, { type: 'finish', outcome: accepted(70, 70) });
   assert.equal(s.running, false);
-  assert.deepEqual(s.result, { seedUsed: 70, stats: STATS, note: null });
+  assert.deepEqual(s.result, { seedUsed: 70, stats: STATS, note: null, label: '', summary: null, released: false });
   assert.equal(s.status, 'Done. Using seed 70.');
   assert.equal(s.alert, null);
 });
@@ -60,4 +60,31 @@ test('a bad seed is a notice, clears earlier output and hides the hint without r
   assert.equal(s.result, null);
   assert.equal(s.status, '');
   assert.equal(s.started, true);
+});
+
+test('the drawer phases replace the building message (#4)', () => {
+  assert.equal(after({ type: 'start' }, { type: 'phase', phase: 'modelling' }).status, 'Modelling drawer…');
+  assert.equal(after({ type: 'start' }, { type: 'phase', phase: 'testing' }).status, 'Testing fit…');
+  assert.equal(after({ type: 'start' }, { type: 'phase', phase: 'other' }).status, 'Building maze…');
+});
+
+test('a released drawer shows its label and fit summary and offers downloads (#4)', () => {
+  const outcome = { ...accepted(11893, 11893), label: '0010 1110 0111 0101', drawer: { released: true, wallsBlocked: 56 } };
+  const s = after({ type: 'start' }, { type: 'finish', outcome });
+  assert.equal(s.result.label, '0010 1110 0111 0101');
+  assert.equal(s.result.summary,
+    "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear");
+  assert.equal(s.result.released, true);
+  assert.equal(s.alert, null);
+});
+
+test('a drawer that failed a fit test shows the maze but no downloads, as a problem (#4)', () => {
+  const outcome = { ...accepted(70, 70), label: 'x', drawer: { released: false, failedTest: 'Walls block' } };
+  const s = after({ type: 'start' }, { type: 'finish', outcome });
+  assert.equal(s.result.released, false);
+  assert.equal(s.result.summary, null);
+  assert.deepEqual(s.alert, {
+    text: "Seed 70's drawer failed the fit test 'Walls block', so it can't be downloaded. Please try another seed.",
+    tone: 'problem',
+  });
 });
