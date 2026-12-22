@@ -14,7 +14,7 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `site/` | The published site: plain static files. `npm run build` adds `site/build/app.js` and `site/maze-worker.js` (both git-ignored) |
 | `site/index.html` | Page shell: loads the bundle; says the site needs JavaScript when it is off |
 | `src/` | All of the site's own code, in TypeScript, bundled by `tools/build.ts` (esbuild) |
-| `src/maze/` | Maze Design: the algorithm that turns every seed into a maze (`docs/maze-algorithm.md`), the presets and Easy floor, and the pick by difficulty (pure, no DOM) |
+| `src/maze/` | Maze Design: the algorithm that turns every seed into a maze (`docs/maze-algorithm.md`), the presets and Easy floor, the range a difficulty gives, and the pick by difficulty (pure, no DOM) |
 | `src/drawer/` | Drawer Production: models the drawer and box shell, writes the STL and runs the fit tests (no DOM) |
 | `src/solution/` | Solution Guide: the step lists, the map and the solution sheet |
 | `src/session/`, `src/download/` | Maker Session: reading the seed, plain-language messages, file names; one zip with every file |

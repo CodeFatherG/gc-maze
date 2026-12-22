@@ -23,7 +23,8 @@ The code is in `src/maze/`:
 | `seed-numbers.ts` | Step 1: shares the seeds between the sizes of maze |
 | `routes.ts` | Step 2: counts every possible way out, and draws one |
 | `maze.ts` | Steps 3 and 4, and the pick by difficulty |
-| `grid.ts`, `difficulty.ts` | The grid, the presets and the limits |
+| `grid.ts`, `difficulty.ts` | The grid, the presets, the limits, and what fits a difficulty |
+| `sizes.ts` | The sizes of maze there are, as a short list the page can use without counting routes |
 
 ## The grid
 
@@ -61,7 +62,9 @@ flowchart TD
   different sizes.
 
 Because this step needs no maze, a pick by difficulty is quick. It looks up seed after seed, from a random start, until one has
-enough moves and push-backs, and makes only that maze. Any demand up to 74 moves and 27 push-backs is met.
+a size that fits, and makes only that maze. A size fits when it is within 2 moves and 1 push-back of the numbers asked for, or, if
+the Maker asked for at least those numbers, when it has them or more. The page knows the 763 sizes, so it refuses a request that none
+fits before looking for a seed.
 
 ## Step 2: the way out
 

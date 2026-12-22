@@ -11,3 +11,5 @@ Easy stays available. Acceptance must be run with each drawer's own difficulty. 
 Drop Easy. Keep the spec as written and only accept-test Normal and Hard.
 ## Amendment (2026-12-22)
 A typed seed is used as is, with no difficulty check: its drawer is judged at its own stats. Every maze starts with a pull (decision 0005), so every fit test applies to every drawer.
+## Amendment (2026-12-22, decision 0006)
+The numbers now mean close to, unless the Maker asks for at least. A drawer is acceptable when it fits what was asked for: an Easy drawer has 30 to 32 moves and at most 1 push-back.
