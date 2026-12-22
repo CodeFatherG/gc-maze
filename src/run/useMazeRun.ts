@@ -2,6 +2,7 @@
 // the maze, then the drawer and its fit tests. The drawer's files can be saved only when every fit test passed, and only for the latest run.
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { noSeedFits } from '../maze/sizes.ts';
 import { parseSeed } from '../session/session.ts';
 import { postRun, listen, type FileKind, type RunOutcome, type RunRequest } from '../worker/protocol.ts';
 import type { Difficulty } from '../maze/maze.ts';
@@ -91,6 +92,14 @@ export function useMazeRun(): [
     delete document.documentElement.dataset.printSheet;
     let run: RunRequest;
     if (choice.by === 'difficulty') {
+      const none = noSeedFits(choice.difficulty);
+      if (none) {
+        flushSync(() => {
+          showSheet(null);
+          dispatch({ type: 'refused', outcome: none });
+        });
+        return;
+      }
       run = { by: 'difficulty', start: randomStart(), difficulty: choice.difficulty };
     } else {
       const seed = choice.by === 'seed' ? parseSeed(choice.seedText) : null;

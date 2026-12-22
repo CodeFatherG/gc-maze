@@ -203,7 +203,7 @@ test('the page must say how the maze is to be picked', () => {
   const head = `import { postRun } from ${from('src/worker/protocol.ts')};\ndeclare const worker: Worker;\n`;
   assertRejected(
     'worker-request-kind',
-    `${head}postRun(worker, { by: 'difficulty', start: 70, difficulty: { minMoves: 45, minPushes: 5 } });\n`,
+    `${head}postRun(worker, { by: 'difficulty', start: 70, difficulty: { moves: 45, pushes: 5, meaning: 'close' } });\n`,
     `${head}postRun(worker, { seed: 70 });\n`,
   );
 });

@@ -13,12 +13,14 @@
 | Move | One step: Right, Left, Out (pull) or In (push) | Maze Design | R, L, O, I | Step (6 mm of travel on the sheet) |
 | Push-back | A move that pushes the drawer back in | Maze Design | | |
 | Dead end | A position with one opening, other than Start and Exit | Maze Design | | |
-| Difficulty | Minimum moves and minimum push-backs. Presets Easy 30/0, Normal 45/5, Hard 50/7, or the Maker's own (Custom). Never below Easy, no upper limit | Maze Design | | |
+| Difficulty | The moves and push-backs asked for, and their meaning. Presets Easy 30/0, Normal 45/5, Hard 50/7, or the Maker's own (Custom). Never below Easy, no upper limit | Maze Design | Close to 45/5 | Size (what a maze has) |
+| Meaning | What the numbers asked for mean: *close to* (within 2 moves and 1 push-back; the default) or *at least* (those numbers or more) | Maze Design | At least 50/7 | |
+| Range | The fewest and most moves and push-backs a difficulty can give, shown before the maze is made | Maze Design, Maker Session | Close to 45/5 → 43 to 47 moves, 4 to 6 push-backs | |
 | First pull | The route starts with a one-step pull from Start. Reveals the seed label. True of every maze | Maze Design, Drawer Production | | |
-| Pick by difficulty | Start at a random seed and go through the seeds, wrapping from 65535 to 0, to the first whose size meets the difficulty | Maze Design | Hard from 70 → 76 | |
+| Pick by difficulty | Start at a random seed and go through the seeds, wrapping from 65535 to 0, to the first whose size fits the difficulty | Maze Design | Close to Hard from 70 → 74 | |
 | Size | A maze's number of moves and push-backs. Each seed has one, known before its maze is made | Maze Design | 44/5 | Dimensions of the drawer |
-| No seed fits | A pick by difficulty that no seed can meet: more than 74 moves or 27 push-backs | Maze Design | 75 moves | |
-| Accepted maze | A typed seed's maze, or a picked maze that meets the difficulty | Maze Design | | Released drawer |
+| No seed fits | A difficulty no maze fits. The page refuses it and suggests numbers that work | Maze Design | Close to 30/12 → try 30/7 | |
+| Accepted maze | A typed seed's maze, or a picked maze that fits the difficulty | Maze Design | | Released drawer |
 | Drawer | The only printed part that changes between mazes | Drawer Production | | Box shell |
 | Box shell | The fixed top and base the drawer slides in | Drawer Production | | Fixed part (its download) |
 | Seed label | The seed engraved behind the front panel: binary dots, hex or decimal | Drawer Production | `0010 1110 0111 0101`, `2E75h` | Seed |

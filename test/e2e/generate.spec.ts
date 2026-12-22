@@ -11,6 +11,7 @@ const ui = (page: Page) => ({
   difficulty: page.getByRole('group', { name: 'Difficulty' }),
   preset: (name: 'Easy' | 'Normal' | 'Hard') =>
     page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name, exact: true }),
+  meaning: (name: 'Close to' | 'At least') => page.getByRole('button', { name, exact: true }),
   moves: page.getByRole('textbox', { name: 'Moves', exact: true }),
   pushes: page.getByRole('textbox', { name: 'Push-backs', exact: true }),
   generate: page.getByRole('button', { name: 'Generate' }),
@@ -95,22 +96,24 @@ test('seed 42 is used as is', async ({ page }) => {
   await expectNoAlert(u);
 });
 
-test('Normal is chosen when the page opens, and there is no checkbox', async ({ page }) => {
+test('close to Normal is chosen when the page opens, and there is no checkbox', async ({ page }) => {
   const u = ui(page);
   await expect(u.preset('Normal')).toHaveAttribute('aria-pressed', 'true');
   await expect(u.preset('Easy')).toHaveAttribute('aria-pressed', 'false');
   await expect(u.preset('Hard')).toHaveAttribute('aria-pressed', 'false');
+  await expect(u.meaning('Close to')).toHaveAttribute('aria-pressed', 'true');
+  await expect(u.meaning('At least')).toHaveAttribute('aria-pressed', 'false');
   await expect(u.moves).toHaveValue('45');
   await expect(u.pushes).toHaveValue('5');
   await expect(u.seed).toHaveValue('');
   await expect(page.getByRole('checkbox')).toHaveCount(0);
 });
 
-test('picking Hard uses a random seed that meets Hard', async ({ page }) => {
-  // From a start of 70, the first seed with at least 50 moves and 7 push-backs is 76.
+test('picking Hard uses a random seed that is close to Hard', async ({ page }) => {
+  // From a start of 70, the first seed within 2 moves and 1 push-back of 50 and 7 is 74.
   const u = await pick(page, 'Hard', 70);
-  await expect(u.seedUsed).toHaveText('76');
-  await expectStats(u, { moves: 70, pushes: 13, turns: 40, deadEnds: 3 });
+  await expect(u.seedUsed).toHaveText('74');
+  await expectStats(u, { moves: 51, pushes: 6, turns: 33, deadEnds: 9 });
   await expectNoAlert(u);
 });
 
@@ -118,16 +121,16 @@ test('every result says to note the seed', async ({ page }) => {
   let u = await generate(page, 70);
   await expect(u.seedNote).toHaveText(SEED_NOTE);
   await expect(u.seedNote).toBeVisible();
-  u = await pick(page, 'Normal', 70);
-  await expect(u.seedUsed).toHaveText('71');
+  u = await pick(page, 'Normal', 71);
+  await expect(u.seedUsed).toHaveText('72');
   await expect(u.seedNote).toHaveText(SEED_NOTE);
   await expect(u.seedNote).toBeVisible();
 });
 
 test('picking by difficulty wraps past 65535 to 0', async ({ page }) => {
-  // The last seed has too few push-backs for Hard, so a pick starting there carries on from 0 and reaches 3.
+  // The last seed has too few push-backs for Hard, so a pick starting there carries on from 0 and reaches 1.
   const u = await pick(page, 'Hard', 65535);
-  await expect(u.seedUsed).toHaveText('3');
+  await expect(u.seedUsed).toHaveText('1');
   await expectNoAlert(u);
 });
 

@@ -110,6 +110,11 @@ so that I can load and test the box without the Recipient seeing the solution.
 **Business rules made true:** BR-2, BR-8, BR-9 (decision 0005)
 **Relationships:** Builds on S4. Lands before the shared link (S6), since it changes the maze every seed makes.
 
+## Maker gets a maze close to the difficulty they chose (#29)
+**Story:** As a Maker, I want a maze close to the numbers I chose, or at least those numbers when I say so, so that the puzzle suits the Recipient.
+**Business rules made true:** BR-7, BR-8, BR-9, BR-19 (decision 0006)
+**Relationships:** Builds on S4 and #28.
+
 ## Slice S5 (#7): Maker chooses how the seed is engraved
 **Story:** As a Maker, I want the seed engraved as binary dots, hex or decimal, so that the clue suits the Recipient.
 **Business rules made true:** BR-11

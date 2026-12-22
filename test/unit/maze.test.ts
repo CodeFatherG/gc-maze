@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  layOutMaze, requestMaze, isAllowedDifficulty, COLS, ROWS, START, EASY, NORMAL, HARD, PRESETS, MAX_SEED,
-  MOST_MOVES, MOST_PUSH_BACKS, type Cell, type Difficulty, type MazeOutcome,
+  layOutMaze, requestMaze, rangeOf, isAllowedDifficulty, COLS, ROWS, START, EASY, NORMAL, HARD, PRESETS, MAX_SEED,
+  MOST_MOVES, MOST_PUSH_BACKS, type Cell, type Difficulty, type MazeOutcome, type Size,
 } from '../../src/maze/maze.ts';
+import { numbersFor } from '../../src/maze/seed-numbers.ts';
 
 /** The outcome when it is Maze Accepted, else undefined (so a wrong kind fails the assertion that reads it). */
 const ifAccepted = (o: MazeOutcome) => (o.kind === 'accepted' ? o : undefined);
@@ -15,9 +16,9 @@ test('the presets are Easy 30/0, Normal 45/5 and Hard 50/7', () => {
   assert.equal(COLS, 5);
   assert.equal(ROWS, 15);
   assert.deepEqual([...START], [2, 0]);
-  assert.deepEqual({ ...EASY }, { minMoves: 30, minPushes: 0 });
-  assert.deepEqual({ ...NORMAL }, { minMoves: 45, minPushes: 5 });
-  assert.deepEqual({ ...HARD }, { minMoves: 50, minPushes: 7 });
+  assert.deepEqual({ ...EASY }, { moves: 30, pushes: 0 });
+  assert.deepEqual({ ...NORMAL }, { moves: 45, pushes: 5 });
+  assert.deepEqual({ ...HARD }, { moves: 50, pushes: 7 });
   assert.deepEqual(Object.keys(PRESETS), ['easy', 'normal', 'hard']);
   assert.equal(PRESETS.easy, EASY);
   assert.equal(PRESETS.normal, NORMAL);
@@ -80,22 +81,25 @@ test('requestMaze: invalid seeds and difficulties are refused', () => {
     assert.equal(o.kind === 'invalid-seed' && o.seedEntered, seed);
   }
   // Below Easy, or not whole numbers.
-  for (const difficulty of [{ minMoves: 29, minPushes: 0 }, { minMoves: 30, minPushes: -1 }, { minMoves: 30.5, minPushes: 0 },
-    { minMoves: 45, minPushes: NaN }]) {
-    const o = requestMaze(pick(70, difficulty));
-    assert.equal(o.kind, 'invalid-difficulty', JSON.stringify(difficulty));
-    assert.equal(isAllowedDifficulty(difficulty), false, JSON.stringify(difficulty));
+  for (const size of [{ moves: 29, pushes: 0 }, { moves: 30, pushes: -1 }, { moves: 30.5, pushes: 0 }, { moves: 45, pushes: NaN }]) {
+    for (const meaning of ['close', 'at-least'] as const) {
+      assert.equal(requestMaze(pick(70, { ...size, meaning })).kind, 'invalid-difficulty', JSON.stringify(size));
+    }
+    assert.equal(isAllowedDifficulty(size), false, JSON.stringify(size));
   }
   assert.equal(isAllowedDifficulty(EASY), true);
-  assert.equal(isAllowedDifficulty({ minMoves: 1000, minPushes: 1000 }), true, 'there is no upper limit');
+  assert.equal(isAllowedDifficulty({ moves: 1000, pushes: 1000 }), true, 'there is no upper limit');
 });
 
-test('requestMaze: every maze Hard picks has at least 50 moves and 7 push-backs', () => {
-  for (let start = 0; start < 65536; start += 1638) {
-    const o = requestMaze(pick(start, HARD));
-    const maze = ifAccepted(o)?.maze;
-    assert.ok(maze, `Hard from ${start}`);
-    assert.ok(maze.stats.moves >= 50 && maze.stats.pushes >= 7, `seed ${maze.seed}`);
+test('requestMaze: every maze a preset picks is close to its numbers', () => {
+  for (const [name, { moves, pushes }] of Object.entries(PRESETS)) {
+    for (let start = 0; start < 65536; start += 1638) {
+      const maze = ifAccepted(requestMaze(pick(start, { moves, pushes, meaning: 'close' })))?.maze;
+      assert.ok(maze, `${name} from ${start}`);
+      const { stats } = maze;
+      assert.ok(Math.abs(stats.moves - moves) <= 2 && Math.abs(stats.pushes - pushes) <= 1 && stats.moves >= 30,
+        `${name} gave seed ${maze.seed}: ${stats.moves}/${stats.pushes}`);
+    }
   }
 });
 
@@ -109,25 +113,74 @@ test('requestMaze: a typed seed is used as is', () => {
 });
 
 test('requestMaze: picking by difficulty takes the first fitting seed from the start, wrapping past 65535 to 0', () => {
-  const picked = (start: number, difficulty: Difficulty) => ifAccepted(requestMaze(pick(start, difficulty)))?.seedUsed;
-  assert.equal(picked(70, HARD), 76);
-  assert.equal(picked(70, NORMAL), 71, 'seed 70 has 44 moves, one too few for Normal');
-  assert.equal(picked(65500, HARD), 65500, 'a start that fits is used');
-  assert.equal(picked(65535, HARD), 3, 'seed 65535 has 4 push-backs, so the pick wraps to 0 and on to 3');
-  assert.equal(picked(0, EASY), 0, 'Easy takes 30 moves and no push-backs');
+  const picked = (start: number, size: Size, meaning: Difficulty['meaning']) =>
+    ifAccepted(requestMaze(pick(start, { ...size, meaning })))?.seedUsed;
+  assert.equal(picked(70, HARD, 'close'), 74);
+  assert.equal(picked(70, NORMAL, 'close'), 70, 'a start that fits is used: 44 moves is close to 45');
+  assert.equal(picked(71, NORMAL, 'close'), 72, 'seed 71 has 57 moves, too many to be close to 45');
+  assert.equal(picked(65500, HARD, 'close'), 65500);
+  assert.equal(picked(65535, HARD, 'close'), 1, 'seed 65535 has 46 moves, so the pick wraps to 0 and on to 1');
+  assert.equal(picked(0, EASY, 'close'), 0);
+  assert.equal(picked(70, EASY, 'close'), 73);
+  assert.equal(picked(70, HARD, 'at-least'), 76);
+  assert.equal(picked(70, NORMAL, 'at-least'), 71, 'seed 70 has 44 moves, one too few');
+  assert.equal(picked(65535, HARD, 'at-least'), 3);
 });
 
-test('requestMaze: every demand up to the hardest maze is met, and one beyond it is refused', () => {
+test('a request finds a maze whenever any seed has one, and is refused with numbers that work when none does', () => {
   assert.deepEqual([MOST_MOVES, MOST_PUSH_BACKS], [74, 27]);
-  for (let minMoves = 30; minMoves <= 74; minMoves++) {
-    for (let minPushes = 0; minPushes <= 27; minPushes++) {
-      const stats = ifAccepted(requestMaze(pick(0, { minMoves, minPushes })))?.maze.stats;
-      assert.ok(stats && stats.moves >= minMoves && stats.pushes >= minPushes, `at least ${minMoves}/${minPushes}`);
+  const sizes = new Map<string, Size>();
+  for (let seed = 0; seed < 65536; seed++) {
+    const { moves, pushes } = numbersFor(seed);
+    sizes.set(`${moves}/${pushes}`, { moves, pushes });
+  }
+  const fitting = ({ moves, pushes, meaning }: Difficulty) => [...sizes.values()].filter((size) => meaning === 'close'
+    ? Math.abs(size.moves - moves) <= 2 && Math.abs(size.pushes - pushes) <= 1
+    : size.moves >= moves && size.pushes >= pushes);
+  const suggested = (difficulty: Difficulty): Size | null => {
+    const outcome = requestMaze(pick(0, difficulty));
+    if (outcome.kind !== 'no-seed-fits') return null;
+    assert.deepEqual(outcome.difficulty, difficulty);
+    return outcome.suggestion;
+  };
+
+  for (const meaning of ['close', 'at-least'] as const) {
+    for (let moves = 30; moves <= 80; moves++) {
+      for (let pushes = 0; pushes <= 30; pushes++) {
+        const asked: Difficulty = { moves, pushes, meaning };
+        const name = `${meaning} ${moves}/${pushes}`;
+        const fit = fitting(asked);
+        if (fit.length) {
+          const stats = ifAccepted(requestMaze(pick(0, asked)))?.maze.stats;
+          assert.ok(stats && fit.some((size) => size.moves === stats.moves && size.pushes === stats.pushes), name);
+          const each = (key: keyof Size) => fit.map((size) => size[key]);
+          assert.deepEqual(rangeOf(asked), {
+            fewest: { moves: Math.min(...each('moves')), pushes: Math.min(...each('pushes')) },
+            most: { moves: Math.max(...each('moves')), pushes: Math.max(...each('pushes')) },
+          }, name);
+          continue;
+        }
+        assert.equal(rangeOf(asked), null, name);
+        const suggestion = suggested(asked);
+        assert.ok(suggestion, name);
+        assert.equal(requestMaze(pick(0, { ...suggestion, meaning })).kind, 'accepted', `${name}: the suggestion works`);
+        // The moves are kept, and no push-backs nearer to those asked for would do.
+        assert.equal(suggestion.moves, Math.min(moves, 74), name);
+        const wouldDo = Array.from({ length: 28 }, (_, count) => count).filter((count) => meaning === 'close'
+          ? sizes.has(`${suggestion.moves}/${count}`)
+          : fitting({ moves: suggestion.moves, pushes: count, meaning }).length > 0);
+        const nearest = Math.min(...wouldDo.map((count) => Math.abs(count - pushes)));
+        assert.equal(Math.abs(suggestion.pushes - pushes), nearest, name);
+      }
     }
   }
-  assert.equal(ifAccepted(requestMaze(pick(0, { minMoves: 65, minPushes: 5 })))?.seedUsed, 21);
-  assert.equal(ifAccepted(requestMaze(pick(0, { minMoves: 74, minPushes: 27 })))?.seedUsed, 4105);
-  for (const difficulty of [{ minMoves: 75, minPushes: 0 }, { minMoves: 30, minPushes: 28 }]) {
-    assert.deepEqual(requestMaze(pick(0, difficulty)), { kind: 'no-seed-fits', difficulty });
+
+  assert.deepEqual(suggested({ moves: 30, pushes: 12, meaning: 'close' }), { moves: 30, pushes: 7 });
+  assert.deepEqual(suggested({ moves: 74, pushes: 0, meaning: 'close' }), { moves: 74, pushes: 3 });
+  assert.deepEqual(suggested({ moves: 77, pushes: 4, meaning: 'close' }), { moves: 74, pushes: 3 }, 'the fewer of two equally near');
+  assert.deepEqual(suggested({ moves: 75, pushes: 5, meaning: 'at-least' }), { moves: 74, pushes: 5 });
+  assert.deepEqual(suggested({ moves: 30, pushes: 28, meaning: 'at-least' }), { moves: 30, pushes: 27 });
+  for (const meaning of ['close', 'at-least'] as const) {
+    assert.deepEqual(suggested({ moves: 1000, pushes: 1000, meaning }), { moves: 74, pushes: 27 });
   }
 });

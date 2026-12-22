@@ -8,3 +8,5 @@ The site makes its own mazes. A seed first gets its number of moves and push-bac
 Every seed now makes another maze than it did, and than the reference generator does. Easy, Normal and Hard sizes have the most seeds. A pick by difficulty makes one maze only, and demands up to 74 moves and 27 push-backs are met. The first-pull option is gone, since every maze starts with a pull. Changing the algorithm, or a preset's numbers, changes what noted seeds make, so a recorded fingerprint of every maze guards it.
 ## Alternatives considered
 Keep the reference's mazes and skip the unfit seeds (some seeds stay unusable). Try random mazes for each seed until one fits (slow, with no limit on how long). Let the seed only number the fitting mazes (needs a list of them all).
+## Amendment (2026-12-22, decision 0006)
+Demands up to 74 moves and 27 push-backs are always met when they mean at least. When they mean close to, some combinations have no maze.

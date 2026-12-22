@@ -1,7 +1,7 @@
 // Step 1: the maze request. Two ways to ask, and using one clears the other: by difficulty (Easy, Normal or Hard fill in
-// the minimum moves and push-backs, which the Maker may change, never below Easy), which picks a random seed that fits;
-// or by a typed seed, used as it is. On a phone, the Generate bar stays fixed at the bottom and repeats what Generate
-// will use.
+// the moves and push-backs, which the Maker may change, never below Easy), which picks a random seed that fits; or by a
+// typed seed, used as it is. Whether the maze is close to the numbers or has at least that many is a setting of its own.
+// On a phone, the Generate bar stays fixed at the bottom and repeats what Generate will use.
 import { useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -12,11 +12,12 @@ import ToggleButton from '@mui/material/ToggleButton';
 import StepHeading from './StepHeading.tsx';
 import { PHONE, BAR_HEIGHT, c, card, hint, visuallyHidden } from './styles.ts';
 import { ring } from '../theme/theme.ts';
-import { PRESETS, type Preset } from '../maze/difficulty.ts';
-import { checkMinimums, presetOf } from '../session/session.ts';
+import { PRESETS, type Meaning, type Preset } from '../maze/difficulty.ts';
+import { checkNumbers, presetOf, rangeText } from '../session/session.ts';
 import type { MazeChoice } from '../run/useMazeRun.ts';
 
 const PRESET_NAMES: Record<Preset, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+const MEANING_NAMES: Record<Meaning, string> = { close: 'Close to', 'at-least': 'At least' };
 
 const label = {
   display: 'block', fontSize: '0.8125rem', fontWeight: 600, lineHeight: 1.45, mb: '0.5rem',
@@ -34,12 +35,35 @@ const field = {
 
 const fieldError = { m: '0.375rem 0 0', fontSize: '0.8125rem', lineHeight: 1.45, fontWeight: 600, color: c('problem.text') };
 
-/** One minimum: a label, a numeric field, and the refusal under it when there is one. */
-function Minimum({ id, name, value, error, inputRef, onChange }: {
+/** One button of a choice, filled in when chosen. */
+function Choice({ value, chosen, onChoose, children }: {
+  value: string; chosen: boolean; onChoose: () => void; children: ReactNode;
+}): ReactNode {
+  return (
+    <ToggleButton
+      value={value}
+      selected={chosen}
+      onChange={onChoose}
+      sx={(theme) => ({
+        flex: '1 1 0', minHeight: 44, borderRadius: '10px', textTransform: 'none', fontSize: '0.9375rem',
+        fontWeight: 700, lineHeight: 1.45, color: 'text.primary', bgcolor: 'background.paper',
+        border: '1px solid', borderColor: c('pine.fieldBorder'),
+        '&:hover': { bgcolor: c('pine.sunken') },
+        '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'primary.main', color: 'primary.contrastText', borderColor: 'primary.main' },
+        '&.Mui-focusVisible': ring(theme),
+      })}
+    >
+      {children}
+    </ToggleButton>
+  );
+}
+
+/** One number: a label, a numeric field, and the refusal under it when there is one. */
+function NumberField({ id, name, value, error, inputRef, onChange }: {
   id: string; name: string; value: string; error: string | null;
   inputRef: Ref<HTMLInputElement>; onChange: (value: string) => void;
 }): ReactNode {
-  const describedBy = error ? `difficulty-hint ${id}-error` : 'difficulty-hint';
+  const describedBy = `difficulty-range difficulty-hint${error ? ` ${id}-error` : ''}`;
   return (
     <Box sx={{ flex: '1 1 0', minWidth: 0 }}>
       <FormLabel htmlFor={id} sx={label}>{name}</FormLabel>
@@ -64,8 +88,9 @@ export default function MazeStep({
   running, onRequest,
 }: { running: boolean; onRequest: (choice: MazeChoice) => void }) {
   const [seed, setSeed] = useState('');
-  const [moves, setMoves] = useState(String(PRESETS.normal.minMoves));
-  const [pushes, setPushes] = useState(String(PRESETS.normal.minPushes));
+  const [moves, setMoves] = useState(String(PRESETS.normal.moves));
+  const [pushes, setPushes] = useState(String(PRESETS.normal.pushes));
+  const [meaning, setMeaning] = useState<Meaning>('close');
   const [errors, setErrors] = useState<{ moves: string | null; pushes: string | null }>({ moves: null, pushes: null });
   const [cleared, setCleared] = useState('');
   const movesRef = useRef<HTMLInputElement>(null);
@@ -73,7 +98,8 @@ export default function MazeStep({
 
   const preset = presetOf(moves, pushes);
   const difficultySet = Boolean(moves.trim() || pushes.trim());
-  const echo = seed.trim() ? `Seed ${seed.trim()}` : preset ? PRESET_NAMES[preset] : difficultySet ? 'Custom' : '';
+  const difficultyEcho = `${preset ? PRESET_NAMES[preset] : 'Custom'}${meaning === 'at-least' ? ', at least' : ''}`;
+  const echo = seed.trim() ? `Seed ${seed.trim()}` : difficultySet ? difficultyEcho : '';
 
   /**
    * Say politely that a side was cleared. The text is emptied first and set a moment later, so the same message
@@ -91,8 +117,8 @@ export default function MazeStep({
   };
   const choosePreset = (name: Preset) => {
     leaveSeed();
-    setMoves(String(PRESETS[name].minMoves));
-    setPushes(String(PRESETS[name].minPushes));
+    setMoves(String(PRESETS[name].moves));
+    setPushes(String(PRESETS[name].pushes));
     setErrors({ moves: null, pushes: null });
   };
   const typeSeed = (value: string) => {
@@ -109,13 +135,13 @@ export default function MazeStep({
     event.preventDefault();
     if (seed.trim()) return onRequest({ by: 'seed', seedText: seed });
     if (!difficultySet) return onRequest({ by: 'nothing' });
-    const check = checkMinimums(moves, pushes);
+    const check = checkNumbers(moves, pushes);
     setErrors({ moves: check.moves, pushes: check.pushes });
-    if (!check.difficulty) {
+    if (!check.size) {
       (check.moves ? movesRef : pushesRef).current?.focus();
       return;
     }
-    onRequest({ by: 'difficulty', difficulty: check.difficulty });
+    onRequest({ by: 'difficulty', difficulty: { ...check.size, meaning } });
   };
 
   return (
@@ -133,33 +159,31 @@ export default function MazeStep({
             <Box component="span" id="difficulty-label" sx={{ ...label, mb: '0.5rem' }}>Difficulty</Box>
             <Box sx={{ display: 'flex', gap: '0.5rem' }}>
               {(Object.keys(PRESETS) as Preset[]).map((name) => (
-                <ToggleButton
-                  key={name}
-                  value={name}
-                  selected={preset === name}
-                  onChange={() => choosePreset(name)}
-                  sx={(theme) => ({
-                    flex: '1 1 0', minHeight: 44, borderRadius: '10px', textTransform: 'none', fontSize: '0.9375rem',
-                    fontWeight: 700, lineHeight: 1.45, color: 'text.primary', bgcolor: 'background.paper',
-                    border: '1px solid', borderColor: c('pine.fieldBorder'),
-                    '&:hover': { bgcolor: c('pine.sunken') },
-                    '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'primary.main', color: 'primary.contrastText', borderColor: 'primary.main' },
-                    '&.Mui-focusVisible': ring(theme),
-                  })}
-                >
+                <Choice key={name} value={name} chosen={preset === name} onChoose={() => choosePreset(name)}>
                   {PRESET_NAMES[name]}
-                </ToggleButton>
+                </Choice>
               ))}
             </Box>
           </Box>
+          <Box role="group" aria-label="What the numbers mean" sx={{ display: 'flex', gap: '0.5rem' }}>
+            {(Object.keys(MEANING_NAMES) as Meaning[]).map((name) => (
+              <Choice key={name} value={name} chosen={meaning === name} onChoose={() => setMeaning(name)}>
+                {MEANING_NAMES[name]}
+              </Choice>
+            ))}
+          </Box>
           <Box sx={{ display: 'flex', gap: '0.75rem' }}>
-            <Minimum id="moves" name="Moves" value={moves} error={errors.moves} inputRef={movesRef}
+            <NumberField id="moves" name="Moves" value={moves} error={errors.moves} inputRef={movesRef}
               onChange={(v) => { leaveSeed(); setMoves(v); setErrors((e) => ({ ...e, moves: null })); }} />
-            <Minimum id="pushes" name="Push-backs" value={pushes} error={errors.pushes} inputRef={pushesRef}
+            <NumberField id="pushes" name="Push-backs" value={pushes} error={errors.pushes} inputRef={pushesRef}
               onChange={(v) => { leaveSeed(); setPushes(v); setErrors((e) => ({ ...e, pushes: null })); }} />
           </Box>
+          <Box component="p" id="difficulty-range" data-testid="difficulty-range" aria-live="polite"
+            sx={{ m: 0, fontSize: '0.9375rem', lineHeight: 1.45, fontWeight: 600 }}>
+            {seed.trim() ? '' : rangeText(moves, pushes, meaning)}
+          </Box>
           <Box component="p" id="difficulty-hint" sx={{ ...hint, m: 0 }}>
-            At least this many. Easy's lowest is 30 moves and 0 push-backs. Generate picks a random seed that meets these.
+            Neither can be lower than Easy's {PRESETS.easy.moves} moves and {PRESETS.easy.pushes} push-backs. Generate picks a random seed that fits.
           </Box>
         </Box>
 
