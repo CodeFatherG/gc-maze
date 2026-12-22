@@ -27,7 +27,7 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `site/fixed_parts/` | Box, ribbon and bow STLs, served unchanged; `thumbs/` holds the bow pictures |
 | `tools/render_bow_thumbnails.py` | Redraws `site/fixed_parts/thumbs/` from the bow STLs (numpy, Pillow). Rerun and commit the PNGs when a bow changes |
 | `site/_headers` | Response headers for the static host (Content-Security-Policy: own origin only) |
-| `tsconfig.json` | The strict type check that covers `src/`, `test/` and `tools/` |
+| `tsconfig.json`, `src/tsconfig.json`, `src/worker/tsconfig.json` | The strict type checks, sharing `tsconfig.base.json`: the page (all of `src/`) against what a browser page offers, the maze worker and what it imports against what a browser worker offers, and `test/` and `tools/` against Node. Page or worker code that uses a Node-only feature, or worker code that uses a page-only one, fails the check |
 | `test/` | `*.test.ts`: Node tests (golden mazes, headers, static site, type check, unit). `e2e/*.spec.ts`: Playwright browser tests |
 | `test/fixtures/look-baseline/` | Frozen copy of the page before React; the look test compares the site with it |
 | `test/fixtures/golden-mazes.json` | Golden mazes from the reference generator |
