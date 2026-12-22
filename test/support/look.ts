@@ -1,7 +1,7 @@
 // Measure how the page looks so it can be compared side by side with the old page it replaced: the same
 // parts, in the same colours, in the same arrangement, with the same words. Sizes, spacing, fonts, corners
 // and control shapes may differ.
-// The old page is served from test/fixtures/look-baseline/ by a small server like serve.mjs (same headers),
+// The old page is served from test/fixtures/look-baseline/ by a small server like serve.ts (same headers),
 // with every file the fixture lacks taken from site/, so both pages are measured in the same browser with
 // the same fonts and run the same domain code. The two domain modules the old page imports by URL (session and
 // print kit) are bundled from the site's sources at start-up, since the site no longer serves them as files.
@@ -26,7 +26,7 @@ const DOMAIN_MODULES: Record<string, string> = {
   '/session/session.js': 'src/session/session.ts',
   '/print-kit/print-kit.js': 'src/print-kit/print-kit.ts',
 };
-const EDGE = 2;
+const EDGE = 2; // px of overlap still counted as "above" / "beside"
 
 /** Where one part is and what colours it shows. */
 interface Measures {
@@ -46,7 +46,7 @@ export interface Look {
   texts: Record<string, string>;
   parents: Record<string, string | null>;
 }
-type Item = [key: string, parent: string | null, locator: Locator, opts?: { border?: boolean }]; // px of overlap still counted as "above" / "beside"
+type Item = [key: string, parent: string | null, locator: Locator, opts?: { border?: boolean }];
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
