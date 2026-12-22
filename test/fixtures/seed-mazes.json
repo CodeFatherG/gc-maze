@@ -1,0 +1,47 @@
+{
+ "fingerprint": "b54257ad48a60e047890f5269cef5e960c5977e89982296e9ce26acc3bcc7e04",
+ "examples": [
+  {
+   "seed": 0,
+   "moves": 30,
+   "pushes": 0,
+   "exitCol": 0,
+   "route": "OOOLLORROLLORROLOROOORROLOLLOL"
+  },
+  {
+   "seed": 1,
+   "moves": 49,
+   "pushes": 7,
+   "exitCol": 3,
+   "route": "ORROLOROOLILIILLOOOOORIIRORROOLILOOROROLLOLOORIRO"
+  },
+  {
+   "seed": 42,
+   "moves": 68,
+   "pushes": 19,
+   "exitCol": 4,
+   "route": "ORIROOOOOOOLIIIIILLIILOOOROLOOOOOOOOORORIILIIIIIIIROOOOORIIROOOLOOOR"
+  },
+  {
+   "seed": 70,
+   "moves": 44,
+   "pushes": 5,
+   "exitCol": 0,
+   "route": "OLORRROOOLIILOLLOROOLOROORRIROOOOLILILLOOROL"
+  },
+  {
+   "seed": 11893,
+   "moves": 43,
+   "pushes": 4,
+   "exitCol": 3,
+   "route": "ORIROOLLLORROLLOORROROLLOROROOLILILOOOORIRO"
+  },
+  {
+   "seed": 65535,
+   "moves": 46,
+   "pushes": 4,
+   "exitCol": 0,
+   "route": "ORROLOLILLOORORROROOOLIILILLOOROLORROOLORROLLL"
+  }
+ ]
+}

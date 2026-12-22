@@ -4,7 +4,7 @@ import { fixRandomStart } from '../support/random-start.ts';
 
 const INVALID = 'Seed must be a whole number from 0 to 65535.';
 const SEED_NOTE = 'Note your seed to make this maze again.';
-const SUMMARY_NO_PULL = "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push";
+const SUMMARY = "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear";
 
 const ui = (page: Page) => ({
   seed: page.getByLabel('Seed', { exact: true }),
@@ -13,7 +13,6 @@ const ui = (page: Page) => ({
     page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name, exact: true }),
   moves: page.getByRole('textbox', { name: 'Moves', exact: true }),
   pushes: page.getByRole('textbox', { name: 'Push-backs', exact: true }),
-  firstPull: page.getByRole('checkbox', { name: 'The first move is a pull' }),
   generate: page.getByRole('button', { name: 'Generate' }),
   status: page.getByRole('status'),
   alert: page.getByRole('alert'),
@@ -69,7 +68,7 @@ test('seed 11893 is accepted with its stats', async ({ page }) => {
   const u = await generate(page, 11893);
   await expect(u.result).toBeVisible();
   await expect(u.seedUsed).toHaveText('11893');
-  await expectStats(u, { moves: 58, pushes: 11, turns: 33, deadEnds: 9 });
+  await expectStats(u, { moves: 43, pushes: 4, turns: 30, deadEnds: 10 });
   await expectNoAlert(u);
 });
 
@@ -77,43 +76,41 @@ test('seed 70 is accepted', async ({ page }) => {
   const u = await generate(page, 70);
   await expect(u.result).toBeVisible();
   await expect(u.seedUsed).toHaveText('70');
-  await expectStats(u, { moves: 46, pushes: 6, turns: 28, deadEnds: 13 });
+  await expectStats(u, { moves: 44, pushes: 5, turns: 29, deadEnds: 11 });
   await expectNoAlert(u);
 });
 
-test("seed 2 is used as is, though its first move isn't a pull", async ({ page }) => {
-  // A typed seed gets no first-pull check, so its drawer is released without the First pull clear test.
+test('seed 2 is used as is, and its first move is a pull', async ({ page }) => {
   const u = await generate(page, 2);
   await expect(u.seedUsed).toHaveText('2');
-  await expectStats(u, { moves: 48, pushes: 8, turns: 24, deadEnds: 13 });
-  await expect(u.summary).toHaveText(SUMMARY_NO_PULL);
+  await expectStats(u, { moves: 43, pushes: 6, turns: 28, deadEnds: 11 });
+  await expect(u.summary).toHaveText(SUMMARY);
   await expectNoAlert(u);
 });
 
-test('seed 42 is used as is, though it is easier than Easy', async ({ page }) => {
+test('seed 42 is used as is', async ({ page }) => {
   const u = await generate(page, 42);
   await expect(u.seedUsed).toHaveText('42');
-  await expectStats(u, { moves: 27, pushes: 0, turns: 16, deadEnds: 12 });
+  await expectStats(u, { moves: 68, pushes: 19, turns: 29, deadEnds: 4 });
   await expectNoAlert(u);
 });
 
-test('Normal with a first pull is chosen when the page opens, and there is no search box', async ({ page }) => {
+test('Normal is chosen when the page opens, and there is no checkbox', async ({ page }) => {
   const u = ui(page);
   await expect(u.preset('Normal')).toHaveAttribute('aria-pressed', 'true');
   await expect(u.preset('Easy')).toHaveAttribute('aria-pressed', 'false');
   await expect(u.preset('Hard')).toHaveAttribute('aria-pressed', 'false');
   await expect(u.moves).toHaveValue('45');
   await expect(u.pushes).toHaveValue('5');
-  await expect(u.firstPull).toBeChecked();
   await expect(u.seed).toHaveValue('');
-  await expect(page.getByLabel('Find the next seed if this one is too easy')).toHaveCount(0);
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
 });
 
 test('picking Hard uses a random seed that meets Hard', async ({ page }) => {
-  // From a start of 70, the first seed with at least 50 moves, 7 push-backs and a first pull is 1131.
+  // From a start of 70, the first seed with at least 50 moves and 7 push-backs is 76.
   const u = await pick(page, 'Hard', 70);
-  await expect(u.seedUsed).toHaveText('1131');
-  await expectStats(u, { moves: 51, pushes: 9, turns: 31, deadEnds: 8 });
+  await expect(u.seedUsed).toHaveText('76');
+  await expectStats(u, { moves: 70, pushes: 13, turns: 40, deadEnds: 3 });
   await expectNoAlert(u);
 });
 
@@ -122,21 +119,21 @@ test('every result says to note the seed', async ({ page }) => {
   await expect(u.seedNote).toHaveText(SEED_NOTE);
   await expect(u.seedNote).toBeVisible();
   u = await pick(page, 'Normal', 70);
-  await expect(u.seedUsed).toHaveText('70');
+  await expect(u.seedUsed).toHaveText('71');
   await expect(u.seedNote).toHaveText(SEED_NOTE);
   await expect(u.seedNote).toBeVisible();
 });
 
 test('picking by difficulty wraps past 65535 to 0', async ({ page }) => {
-  // No seed above 65481 meets Hard, so a pick starting at 65500 carries on from 0 and reaches 1131.
-  const u = await pick(page, 'Hard', 65500);
-  await expect(u.seedUsed).toHaveText('1131');
+  // The last seed has too few push-backs for Hard, so a pick starting there carries on from 0 and reaches 3.
+  const u = await pick(page, 'Hard', 65535);
+  await expect(u.seedUsed).toHaveText('3');
   await expectNoAlert(u);
 });
 
 test('a pick that starts on a fitting seed uses it', async ({ page }) => {
-  const u = await pick(page, 'Normal', 65481);
-  await expect(u.seedUsed).toHaveText('65481');
+  const u = await pick(page, 'Hard', 65500);
+  await expect(u.seedUsed).toHaveText('65500');
   await expectNoAlert(u);
 });
 

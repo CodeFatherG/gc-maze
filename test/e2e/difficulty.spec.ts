@@ -1,12 +1,11 @@
-// The Maker chooses how hard the maze is: Easy, Normal or Hard, or their own moves and push-backs (never below Easy),
-// with or without a first pull; or types a seed instead. Each way clears the other.
+// The Maker chooses how hard the maze is: Easy, Normal or Hard, or their own moves and push-backs (never below Easy);
+// or types a seed instead. Each way clears the other.
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { fixRandomStart } from '../support/random-start.ts';
 import { stlToManifold, readMaze, routeStats, isOpenIn, readBinaryStl, meshReport, DRAWER_MIN } from '../support/stl-check.ts';
 
 const PHONE = { width: 390, height: 844 };
-const SUMMARY_NO_PULL = "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push";
 
 const ui = (page: Page) => ({
   seed: page.getByRole('textbox', { name: 'Seed', exact: true }),
@@ -14,13 +13,11 @@ const ui = (page: Page) => ({
     page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name, exact: true }),
   moves: page.getByRole('textbox', { name: 'Moves', exact: true }),
   pushes: page.getByRole('textbox', { name: 'Push-backs', exact: true }),
-  firstPull: page.getByRole('checkbox', { name: 'The first move is a pull' }),
   generate: page.getByRole('button', { name: 'Generate maze' }),
   status: page.getByRole('status'),
   alert: page.getByRole('alert'),
   result: page.getByTestId('result'),
   seedUsed: page.getByTestId('seed-used'),
-  summary: page.getByTestId('fit-summary'),
   stl: page.getByRole('button', { name: 'Download drawer only (.stl)' }),
   // The phone's Generate bar repeats what Generate will use.
   echo: page.locator('.generate-bar > span[aria-hidden="true"]'),
@@ -106,10 +103,6 @@ test('typing a seed clears the difficulty, and using the difficulty clears the s
   await u.seed.fill('70');
   await u.moves.fill('45');
   await expect(u.seed).toHaveValue('');
-
-  await u.seed.fill('70');
-  await u.firstPull.uncheck();
-  await expect(u.seed).toHaveValue('');
 });
 
 test('moves or push-backs below Easy are refused under the field and nothing runs', async ({ page }) => {
@@ -160,32 +153,31 @@ test('with neither a difficulty nor a seed, Generate asks for one and nothing ru
 });
 
 test('a demand no seed meets ends saying so', async ({ page }) => {
-  // No seed has more than 64 moves.
+  // The maze has 75 positions and a route never visits one twice, so no route is longer than 74 moves.
   const u = ui(page);
-  await u.moves.fill('65');
+  await u.moves.fill('75');
   await run(u);
-  await expect(u.alert).toHaveText('No seed has at least 65 moves and 5 push-backs with a first pull. Lower the minimums.');
+  await expect(u.alert).toHaveText('No seed has at least 75 moves and 5 push-backs. Lower the minimums.');
   await expect(u.result).toBeHidden();
 });
 
-test('with the first pull unticked, a maze without one can be picked and its drawer released', async ({ page }) => {
-  // From a start of 2, Normal without a first pull takes seed 2 itself (48 moves, 8 push-backs, first move a slide).
+test('a demand near the longest possible maze is met', async ({ page }) => {
   const u = ui(page);
-  await fixRandomStart(page, 2);
-  await u.firstPull.uncheck();
+  await fixRandomStart(page, 0);
+  await u.moves.fill('65');
   await run(u);
-  await expect(u.seedUsed).toHaveText('2');
-  await expect(u.summary).toHaveText(SUMMARY_NO_PULL);
+  await expect(u.seedUsed).toHaveText('21');
+  await expect(page.getByTestId('stat-moves')).toHaveText('71');
   await expect(u.stl).toBeEnabled();
 });
 
 test('an Easy drawer read back from its file meets Easy, not Normal', async ({ page }) => {
-  // From a start of 10, Easy takes seed 10: 32 moves and no push-backs, too few for Normal's 45 and 5.
+  // From a start of 0, Easy takes seed 0: 30 moves and no push-backs, too few for Normal's 45 and 5.
   const u = ui(page);
-  await fixRandomStart(page, 10);
+  await fixRandomStart(page, 0);
   await u.preset('Easy').click();
   await run(u);
-  await expect(u.seedUsed).toHaveText('10');
+  await expect(u.seedUsed).toHaveText('0');
   const drawer = await stlToManifold(await download(page, u.stl), DRAWER_MIN);
   const { open, exits } = await readMaze(drawer);
   expect(open.size, 'a perfect 5 x 15 maze has 74 openings').toBe(74);
@@ -193,12 +185,12 @@ test('an Easy drawer read back from its file meets Easy, not Normal', async ({ p
   expect(exits[0]).not.toBe(2);
   expect(isOpenIn(open, [2, 0], [2, 1]), 'the first move is a pull').toBe(true);
   const stats = routeStats(open, exits[0]);
-  expect(stats).toEqual({ moves: 32, pushes: 0 });
+  expect(stats).toEqual({ moves: 30, pushes: 0 });
   expect(stats.moves >= 30 && stats.pushes >= 0, "meets Easy's 30 and 0").toBe(true);
   expect(stats.moves >= 45 && stats.pushes >= 5, "would fail Normal's 45 and 5").toBe(false);
 });
 
-test('a typed seed without a first pull reads back as a sound maze with no first pull', async ({ page }) => {
+test("a typed seed's drawer reads back as a sound maze that starts with a pull", async ({ page }) => {
   const u = ui(page);
   await u.seed.fill('2');
   await run(u);
@@ -211,6 +203,6 @@ test('a typed seed without a first pull reads back as a sound maze with no first
   expect(open.size).toBe(74);
   expect(exits).toHaveLength(1);
   expect(exits[0]).not.toBe(2);
-  expect(isOpenIn(open, [2, 0], [2, 1]), 'the first move is not a pull').toBe(false);
-  expect(routeStats(open, exits[0])).toEqual({ moves: 48, pushes: 8 });
+  expect(isOpenIn(open, [2, 0], [2, 1]), 'the first move is a pull').toBe(true);
+  expect(routeStats(open, exits[0])).toEqual({ moves: 43, pushes: 6 });
 });

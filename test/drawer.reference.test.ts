@@ -4,7 +4,6 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { layOutMaze } from '../src/maze/maze.ts';
 import { loadEngine } from '../src/drawer/engine.ts';
 import { makeDrawer, type DrawerReleased } from '../src/drawer/make-drawer.ts';
 import { labelText } from '../src/drawer/label.ts';
@@ -18,6 +17,7 @@ import {
   DRAWER_MIN,
   UPPER_MIN,
 } from './support/stl-check.ts';
+import { referenceMaze } from './support/reference-maze.ts';
 
 const fixture = (name: string) => fs.readFileSync(new URL(`./fixtures/reference/${name}`, import.meta.url));
 const released: Record<number, DrawerReleased> = {};
@@ -25,7 +25,7 @@ const released: Record<number, DrawerReleased> = {};
 before(async () => {
   const M = await loadEngine();
   for (const seed of [70, 11893]) {
-    const result = makeDrawer(M, layOutMaze(seed), { firstPullRequired: true });
+    const result = makeDrawer(M, referenceMaze(seed));
     assert.equal(result.released, true, `seed ${seed} is released`);
     if (result.released) released[seed] = result;
   }

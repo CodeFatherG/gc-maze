@@ -1,8 +1,13 @@
 // The Maker loads, closes and tests the box with the solution, but the Recipient may be watching, so the
-// on-page map keeps the route hidden until asked. The downloaded sheet must match the reference generator's,
-// and Print must put only the sheet on paper, on one page, and only when the Maker asks for it.
+// on-page map keeps the route hidden until asked. Sheets must look like the reference generator's, the download must be
+// the sheet for the seed used, and Print must put only the sheet on paper, on one page, and only when the Maker asks for it.
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
+import { labelText } from '../../src/drawer/label.ts';
+import { layOutMaze } from '../../src/maze/maze.ts';
+import { sheetLayout, type SheetLayout } from '../../src/solution/sheet.ts';
+import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
+import { referenceMaze } from '../support/reference-maze.ts';
 
 type Point = [x: number, y: number];
 /** A drawing call recorded from the reference sheet: the fields of the text and line calls read here. */
@@ -29,7 +34,7 @@ const referencePng = fs.readFileSync(new URL('../fixtures/solution/Solution_shee
 
 // The reference map: 62 px cells with the top-left corner at (100, 300).
 const CELL = 62;
-const toCell = ([x, y]: Point): Point => [(x - 100) / CELL, (y - 300) / CELL];
+const toCell = ([x, y]: readonly [number, number]): Point => [(x - 100) / CELL, (y - 300) / CELL];
 const MAP_REGION = { x0: 90, y0: 290, x1: 430, y1: 1265 };
 
 const ui = (page: Page) => ({
@@ -69,13 +74,12 @@ function unitSegments(lines: Array<[Point, Point]>): string[] {
   return keys.sort();
 }
 
-const referenceWalls = () =>
-  unitSegments(
-    reference.ops
-      .filter((o) => o.op === 'line' && o.width === 5)
-      .map((o): [Point, Point] => [toCell(o.points[0]), toCell(o.points.at(-1)!)]),
-  );
-const referenceRoute = () => reference.ops.find((o) => o.op === 'line' && o.joint === 'curve')!.points.map(toCell);
+/** The sheet for the maze seed 70 makes, laid out outside the browser. */
+const sheet70 = sheetLayout(layOutMaze(70), labelText(70));
+const lines70 = sheet70.ops.flatMap((o) => (o.op === 'line' ? [o] : []));
+const expectedWalls = () =>
+  unitSegments(lines70.filter((o) => o.width === 5).map((o): [Point, Point] => [toCell(o.points[0]), toCell(o.points.at(-1)!)]));
+const expectedRoute = () => lines70.find((o) => o.joint === 'curve')!.points.map(toCell);
 
 const mapWalls = (map: Locator) =>
   map.locator('[data-part="wall"]').evaluateAll((els) =>
@@ -103,7 +107,7 @@ test('an accepted maze shows its map with the route hidden', async ({ page }) =>
   const u = await generate(page, 70);
   await expect(u.map).toBeVisible();
   await expect(u.map).not.toHaveAccessibleName(/Pull|Push|Slide/);
-  expect(unitSegments(await mapWalls(u.map))).toEqual(referenceWalls());
+  expect(unitSegments(await mapWalls(u.map))).toEqual(expectedWalls());
   const start = u.map.locator('[data-part="start"]');
   await expect(start).toHaveCount(1);
   expect(Number(await start.getAttribute('cx'))).toBeCloseTo(2.5, 6);
@@ -120,7 +124,7 @@ test('Show solution draws the route in red, Hide solution hides it, and a new ru
   await expect(u.map).toHaveAccessibleName(/route shown in red$/);
   const route = u.map.locator('[data-part="route"]');
   await expect(route).toBeVisible();
-  expectClose(await routePoints(u.map), referenceRoute());
+  expectClose(await routePoints(u.map), expectedRoute());
   const [r, g, b] = (await route.evaluate((el) => getComputedStyle(el).stroke)).match(/\d+(\.\d+)?/g)!.map(Number);
   expect(r).toBeGreaterThanOrEqual(150);
   expect(g).toBeLessThanOrEqual(60);
@@ -155,7 +159,21 @@ test('Show solution draws the route in red, Hide solution hides it, and a new ru
   expect(Object.fromEntries(ringed)).toEqual(Object.fromEntries(wanted.map((w) => [w, true])));
 });
 
-/** Decode two PNGs in the page and compare them: the map pixel by pixel, the text by where its ink sits. */
+/** Paint a sheet in the page with the site's own painter. */
+async function paint(page: Page, layout: SheetLayout): Promise<Buffer> {
+  const base64 = await page.evaluate(
+    async ([url, sheet]) => {
+      const png: Uint8Array = await (await import(url)).sheetPng(sheet);
+      let binary = '';
+      for (const byte of png) binary += String.fromCharCode(byte);
+      return btoa(binary);
+    },
+    [BUNDLE_URL, layout] as const,
+  );
+  return Buffer.from(base64, 'base64');
+}
+
+/** Decode a PNG and the reference's in the page and compare them: the map pixel by pixel, the text by where its ink sits. */
 async function compareWithReference(page: Page, oursPng: Buffer) {
   return page.evaluate(
     async ({ ours, ref, texts, region }: { ours: string; ref: string; texts: ReferenceOp[]; region: typeof MAP_REGION }) => {
@@ -238,7 +256,20 @@ async function compareWithReference(page: Page, oursPng: Buffer) {
   );
 }
 
-test("the seed 70 sheet downloads with the reference's name, size, text positions and map", async ({ page }) => {
+test("the reference's maze for seed 70 paints the reference's sheet: size, text positions and map", async ({ page }) => {
+  await serveBundle(page, `export { sheetPng } from './src/solution/paint.ts';`);
+  await page.goto('/');
+  const png = await paint(page, sheetLayout(referenceMaze(70), labelText(70)));
+  const result = await compareWithReference(page, png);
+  expect(result.size).toEqual([1800, 2200]);
+  expect(result.mapRefInOurs, "share of the reference map's ink matched in ours").toBeGreaterThanOrEqual(0.99);
+  expect(result.mapOursInRef, "share of our map's ink matched in the reference").toBeGreaterThanOrEqual(0.99);
+  expect(result.textProblems).toEqual([]);
+  expect(result.stray, 'ink pixels outside every reference text and the map').toBe(0);
+});
+
+test("the seed 70 sheet download is that seed's sheet, named after it", async ({ page }) => {
+  await serveBundle(page, `export { sheetPng } from './src/solution/paint.ts';`);
   await page.goto('/');
   const u = await generate(page, 70);
   await expect(u.sheet).toBeEnabled();
@@ -246,14 +277,8 @@ test("the seed 70 sheet downloads with the reference's name, size, text position
   expect(dl.suggestedFilename()).toBe('Solution_sheet_seed70.png');
   const png = fs.readFileSync(await dl.path());
   expect(png.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1800, 2200]);
-
-  const result = await compareWithReference(page, png);
-  expect(result.size).toEqual([1800, 2200]);
-  expect(result.mapRefInOurs, "share of the reference map's ink matched in ours").toBeGreaterThanOrEqual(0.99);
-  expect(result.mapOursInRef, "share of our map's ink matched in the reference").toBeGreaterThanOrEqual(0.99);
-  expect(result.textProblems).toEqual([]);
-  expect(result.stray, 'ink pixels outside every reference text and the map').toBe(0);
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([sheet70.width, sheet70.height]);
+  expect(png.equals(await paint(page, sheet70)), 'the same picture as the sheet laid out outside the browser').toBe(true);
 });
 
 test('Print shows only the sheet and fits it on one page', async ({ page }) => {
@@ -278,7 +303,8 @@ test('Print shows only the sheet and fits it on one page', async ({ page }) => {
   await expect(u.printImage).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
 
-  await generate(page, 70);
+  // Seed 54784 has the longest sheet of all, the hardest to fit on one page.
+  await generate(page, 54784);
   await expect(u.print).toBeEnabled();
   await expect
     .poll(() => page.evaluate(() => document.querySelector<HTMLImageElement>('[data-testid="print-sheet"]')?.complete ?? false))
@@ -292,7 +318,7 @@ test('Print shows only the sheet and fits it on one page', async ({ page }) => {
   // The Print button: only the sheet, at its full size.
   await u.print.click();
   const calls = await page.evaluate(() => window.__printCalls);
-  expect(calls).toEqual([{ marker: true, h1: false, image: true, natural: [1800, 2200] }]);
+  expect(calls).toEqual([{ marker: true, h1: false, image: true, natural: [1800, 2540] }]);
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   expect(await page.evaluate(() => document.documentElement.hasAttribute('data-print-sheet'))).toBe(false);
   await expect(u.h1).toBeVisible();

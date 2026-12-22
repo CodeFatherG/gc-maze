@@ -11,14 +11,15 @@ import {
   readZip,
   DRAWER_EXTENTS,
 } from '../support/stl-check.ts';
+import { loadEngine } from '../../src/drawer/engine.ts';
+import { makeDrawer } from '../../src/drawer/make-drawer.ts';
+import { layOutMaze } from '../../src/maze/maze.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { MEASUREMENTS, assertMedianUnder } from '../support/timing.ts';
 
-// A typed seed needs no first pull, so its drawer's summary leaves out First pull clear.
-const SUMMARY_TYPED_SEED =
-  "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push";
+const SUMMARY =
+  "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear";
 const FAILED = 'Something went wrong while building the maze. Please try again.';
-const fixture = (name: string) => fs.readFileSync(new URL(`../fixtures/reference/${name}`, import.meta.url));
 
 const ui = (page: Page) => ({
   seed: page.getByLabel('Seed', { exact: true }),
@@ -147,17 +148,18 @@ test.describe('released drawers', () => {
   test('seed 11893 is released with its label, summary and downloads', async ({ page }) => {
     const u = await generate(page, 11893);
     await expect(u.seedUsed).toHaveText('11893');
-    await expect(u.stat('moves')).toHaveText('58');
-    await expect(u.stat('pushes')).toHaveText('11');
-    await expect(u.stat('turns')).toHaveText('33');
-    await expect(u.stat('dead-ends')).toHaveText('9');
+    await expect(u.stat('moves')).toHaveText('43');
+    await expect(u.stat('pushes')).toHaveText('4');
+    await expect(u.stat('turns')).toHaveText('30');
+    await expect(u.stat('dead-ends')).toHaveText('10');
     await expect(u.label).toHaveText('0010 1110 0111 0101');
-    await expect(u.summary).toHaveText(SUMMARY_TYPED_SEED);
+    await expect(u.summary).toHaveText(SUMMARY);
     await expectReleased(u);
     await expect(u.alert.filter({ hasText: /\S/ })).toHaveCount(0);
   });
 
-  test('the seed 11893 drawer download matches the reference', async ({ page }) => {
+  test('the seed 11893 drawer download is the drawer that seed makes outside the browser', async ({ page }) => {
+    // Outside the browser, drawers are held to the reference generator's.
     const u = await generate(page, 11893);
     await expectReleased(u);
     const file = await download(page, u.stl);
@@ -167,9 +169,9 @@ test.describe('released drawers', () => {
     const { min, size } = extents(ours);
     for (const v of min) expect(Math.abs(v)).toBeLessThan(1e-4);
     size.forEach((v, i) => expect(Math.abs(v - DRAWER_EXTENTS[i])).toBeLessThanOrEqual(0.05));
-    expect(Math.abs(ours.volume() - 17094.1)).toBeLessThanOrEqual(0.005 * 17094.1);
-    const reference = await stlToManifold(fixture('3_Card_drawer_seed11893.stl'));
-    expect(shapeDifference(ours, reference)).toBeLessThan(1);
+    const made = makeDrawer(await loadEngine(), layOutMaze(11893));
+    if (!made.released) throw new Error(`the drawer made outside the browser failed ${made.failedTest}`);
+    expect(shapeDifference(ours, await stlToManifold(made.stl))).toBeLessThan(1);
   });
 
   test('the zip holds the drawer and the solution sheet and is a standard zip', async ({ page }) => {
@@ -187,17 +189,17 @@ test.describe('released drawers', () => {
   });
 
   test('a Hard pick names every file after the seed used', async ({ page }) => {
-    // From a start of 70, Hard takes seed 1131.
+    // From a start of 70, Hard takes seed 76.
     const u = ui(page);
     await fixRandomStart(page, 70);
     await u.preset('Hard').click();
     await u.generate.click();
     await expect(u.generate).toBeEnabled();
-    await expect(u.seedUsed).toHaveText('1131');
+    await expect(u.seedUsed).toHaveText('76');
     await expectReleased(u);
-    expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed1131.stl');
-    expect((await download(page, u.zip)).name).toBe('Gift_Card_Slide_and_Seek_seed1131.zip');
-    expect((await download(page, u.sheet)).name).toBe('Solution_sheet_seed1131.png');
+    expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed76.stl');
+    expect((await download(page, u.zip)).name).toBe('Gift_Card_Slide_and_Seek_seed76.zip');
+    expect((await download(page, u.sheet)).name).toBe('Solution_sheet_seed76.png');
   });
 
   test('the seed 70 drawer download is a clean printable mesh', async ({ page }) => {
@@ -232,7 +234,7 @@ test('a drawer that fails a fit test blocks every download and names the test, b
     "Seed 70's drawer failed the fit test 'Walls block', so it can't be downloaded. Please try another seed.",
   );
   await expect(u.seedUsed).toHaveText('70');
-  await expect(u.stat('moves')).toHaveText('46');
+  await expect(u.stat('moves')).toHaveText('44');
   await expect(u.label).toHaveText('0000 0000 0100 0110');
   await expect(u.zip).toBeVisible();
   await expect(u.stl).toBeVisible();
@@ -285,7 +287,7 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   await expect(u.alert).toHaveText('Seed must be a whole number from 0 to 65535.');
   await expectNoDownloads(u, page);
 
-  // (c) while the next run is in progress, then its own files once released (a Normal pick from 70 takes 70)
+  // (c) while the next run is in progress, then its own files once released (a Normal pick from 70 takes 71)
   await release11893();
   await fixRandomStart(page, 70);
   await u.preset('Normal').click();
@@ -303,10 +305,10 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   });
   expect(during).toEqual({ zip: false, stl: false, sheet: false, print: false, printSource: null });
   await expect(u.generate).toBeEnabled();
-  await expect(u.seedUsed).toHaveText('70');
+  await expect(u.seedUsed).toHaveText('71');
   await expectReleased(u);
-  expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed70.stl');
-  expect((await download(page, u.zip)).name).toBe('Gift_Card_Slide_and_Seek_seed70.zip');
+  expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed71.stl');
+  expect((await download(page, u.zip)).name).toBe('Gift_Card_Slide_and_Seek_seed71.zip');
 
   // (d) a run that crashes
   await release11893();

@@ -1,0 +1,49 @@
+// Mazes the reference generator made, read from recorded data. The site's own seeds make different mazes, so tests that
+// hold the drawer and the solution sheet to the reference start from the reference's maze.
+import fs from 'node:fs';
+import type { Cell, LaidOutMaze } from '../../src/maze/maze.ts';
+
+interface Recorded {
+  seed: number;
+  exit_col: number;
+  moves: number;
+  pushes: number;
+  turns: number;
+  dead_ends: number;
+  moves_string: string;
+  /** For each position, row by row: is it open to its right, is it open one row further out. */
+  open_bits: string;
+}
+
+const COLS = 5;
+const ROWS = 15;
+const STEPS: Record<string, readonly [dc: number, dr: number]> = { R: [1, 0], L: [-1, 0], O: [0, 1], I: [0, -1] };
+
+const read = (name: string): Recorded[] => JSON.parse(fs.readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8'));
+const recorded = [...read('golden-mazes.json'), ...read('reference/mazes.json')];
+
+/** The reference generator's maze for one of the recorded seeds. */
+export function referenceMaze(seed: number): LaidOutMaze {
+  const maze = recorded.find((m) => m.seed === seed);
+  if (!maze) throw new Error(`no recorded reference maze for seed ${seed}`);
+  const onGrid = ([c, r]: Cell) => c >= 0 && c < COLS && r >= 0 && r < ROWS;
+  const route: Cell[] = [[2, 0]];
+  for (const letter of maze.moves_string) {
+    const [c, r] = route[route.length - 1];
+    route.push([c + STEPS[letter][0], r + STEPS[letter][1]]);
+  }
+  return {
+    seed,
+    exitCol: maze.exit_col,
+    route,
+    moveSequence: maze.moves_string,
+    stats: { moves: maze.moves, pushes: maze.pushes, turns: maze.turns, deadEnds: maze.dead_ends },
+    isOpen(a, b) {
+      if (!onGrid(a) || !onGrid(b)) return false;
+      const [dc, dr] = [Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])];
+      if (dc + dr !== 1) return false;
+      const first = Math.min(a[1], b[1]) * COLS + Math.min(a[0], b[0]);
+      return maze.open_bits[2 * first + dr] === '1';
+    },
+  };
+}

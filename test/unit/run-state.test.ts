@@ -7,7 +7,7 @@ import type { MazeAcceptedView } from '../../src/worker/protocol.ts';
 const STATS = { moves: 46, pushes: 6, turns: 28, deadEnds: 13 };
 // No map: the result then shows none, which the reducer must cope with.
 const accepted = (seedUsed: number): MazeAcceptedView =>
-  ({ kind: 'accepted', seedUsed, firstPullRequired: true, stats: STATS, exitCol: 1, moveSequence: '' });
+  ({ kind: 'accepted', seedUsed, stats: STATS, exitCol: 1, moveSequence: '' });
 const after = (...actions: RunAction[]) => actions.reduce(runReducer, initialRun);
 
 test('the page starts idle with the hint showing', () => {
@@ -23,10 +23,6 @@ test('start: running, building, earlier output cleared, hint hidden', () => {
   assert.equal(s.result, null);
 });
 
-test('progress says which seed is being tried', () => {
-  assert.equal(after({ type: 'start' }, { type: 'progress', seed: 12 }).status, 'Building maze… (trying seed 12)');
-});
-
 test('an accepted seed shows its stats and announces the seed used', () => {
   const s = after({ type: 'start' }, { type: 'finish', outcome: accepted(70) });
   assert.equal(s.running, false);
@@ -39,10 +35,10 @@ test('an accepted seed shows its stats and announces the seed used', () => {
 
 test('no seed found and a failed run are problems', () => {
   const none = after({ type: 'start' }, {
-    type: 'finish', outcome: { kind: 'no-seed-fits', difficulty: { minMoves: 65, minPushes: 5 }, firstPull: true },
+    type: 'finish', outcome: { kind: 'no-seed-fits', difficulty: { minMoves: 75, minPushes: 5 } },
   });
   assert.deepEqual(none.alert, {
-    text: 'No seed has at least 65 moves and 5 push-backs with a first pull. Lower the minimums.', tone: 'problem',
+    text: 'No seed has at least 75 moves and 5 push-backs. Lower the minimums.', tone: 'problem',
   });
   assert.equal(none.result, null);
   assert.equal(none.status, '');
@@ -77,21 +73,13 @@ test('the drawer phases replace the building message', () => {
 });
 
 test('a released drawer shows its label and fit summary and offers downloads', () => {
-  const outcome = { ...accepted(11893), label: '0010 1110 0111 0101', drawer: { released: true, wallsBlocked: 56, firstPullTested: true, files: [] } } satisfies MazeAcceptedView;
+  const outcome = { ...accepted(11893), label: '0010 1110 0111 0101', drawer: { released: true, wallsBlocked: 56, files: [] } } satisfies MazeAcceptedView;
   const s = after({ type: 'start' }, { type: 'finish', outcome });
   assert.equal(s.result?.label, '0010 1110 0111 0101');
   assert.equal(s.result?.summary,
     "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear");
   assert.equal(s.result?.released, true);
   assert.equal(s.alert, null);
-});
-
-test("a released drawer whose first pull wasn't tested leaves it out of the summary", () => {
-  const outcome = { ...accepted(2), firstPullRequired: false, label: 'x',
-    drawer: { released: true, wallsBlocked: 56, firstPullTested: false, files: [] } } satisfies MazeAcceptedView;
-  const s = after({ type: 'start' }, { type: 'finish', outcome });
-  assert.equal(s.result?.summary, "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push");
-  assert.equal(s.result?.released, true);
 });
 
 test('a drawer that failed a fit test shows the maze but no downloads, as a problem', () => {
