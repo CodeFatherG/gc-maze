@@ -28,7 +28,7 @@ export function useGiftBox(
   files: () => readonly ZipEntry[],
   bow: Bow,
 ): [state: GiftBoxState, download: () => void] {
-  const [progress, setProgress] = useState<{ state: GiftBoxState; bow: Bow }>({ state: 'idle', bow });
+  const [state, setState] = useState<GiftBoxState>('idle');
   const fetching = useRef<AbortController | null>(null);
 
   // A layout effect, so a new run has dropped the download before the press on Generate returns.
@@ -36,9 +36,12 @@ export function useGiftBox(
     if (!released) return;
     return () => {
       fetching.current?.abort();
-      setProgress((p) => ({ ...p, state: 'idle' }));
+      setState('idle');
     };
   }, [released]);
+
+  // A failure told before another bow was picked says nothing about that bow's files. One that comes later is still told.
+  useLayoutEffect(() => setState((s) => (s === 'failed' ? 'idle' : s)), [bow]);
 
   const download = async () => {
     if (!released || seed === null) return;
@@ -47,20 +50,18 @@ export function useGiftBox(
     fetching.current = controller;
     const { signal } = controller;
     const own = files();
-    setProgress({ state: 'loading', bow });
+    setState('loading');
     try {
       const parts = await Promise.all(partFiles(bow).map((name) => fetchPart(name, signal)));
       if (signal.aborted) return;
       saveFile(bundleFileName(seed), zipFiles([...own, ...parts]), 'application/zip');
-      setProgress({ state: 'idle', bow });
+      setState('idle');
     } catch {
       if (signal.aborted) return;
       controller.abort(); // stop fetching the other parts
-      setProgress({ state: 'failed', bow });
+      setState('failed');
     }
   };
 
-  // A failure says nothing about another bow's files.
-  const state = progress.state === 'failed' && progress.bow !== bow ? 'idle' : progress.state;
   return [state, () => void download()];
 }
