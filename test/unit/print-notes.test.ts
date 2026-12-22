@@ -42,6 +42,11 @@ test('a long item wraps between words, under its own indent', () => {
   assert.deepEqual(assembly.filter((l) => /^\d\. /.test(l)).map((l) => l[0]), ['1', '2', '3', '4']);
 });
 
+test('a new maze comes from another seed, not from reprinting the same drawer', () => {
+  assert.ok(PRINT_NOTES.setup.includes('For a new maze in the same box, make one from another seed and print only its drawer.'));
+  assert.doesNotMatch(PRINT_NOTES.setup.join(' '), /reprinting only the drawer/i);
+});
+
 test('the page notes are all in the file, word for word', () => {
   const text = flat(printNotesText(bow('A')));
   for (const item of [...PRINT_NOTES.setup, ...PRINT_NOTES.colours]) assert.ok(text.includes(`- ${item}`), item);
@@ -55,13 +60,19 @@ test('the parts to print give the count: the side ribbon three times, the rest o
   assert.ok(text.includes('- Card drawer: print 1. Green.'));
 });
 
-test('holly is two lines in their own colours; only B and H carry warnings, indented under the bow', () => {
+test('holly is two lines in their own colours; B and H carry warnings and the rest say they need no brim', () => {
   const holly = flat(printNotesText(bow('J')));
   assert.ok(holly.includes('- Holly leaves: 7_Bow_J_holly_leaves_green.stl, print 1. Green.'));
   assert.ok(holly.includes('- Holly berries: 7_Bow_J_holly_berries_red.stl, print 1. Red.'));
   const h = linesOf(printNotesText(bow('H')));
   const bowLine = h.findIndex((l) => l.startsWith('- H twisted loops bow:'));
   assert.deepEqual(h.slice(bowLine + 1, bowLine + 3), ['    Print with a 5 mm brim.', '    The most delicate bow to print.']);
-  for (const letter of 'ACDEFGIJ') assert.doesNotMatch(printNotesText(bow(letter)), /brim|delicate/, letter);
+  for (const letter of 'ACDEFGIJ') {
+    const lines = linesOf(printNotesText(bow(letter)));
+    const noBrim = lines.indexOf('    No brim needed.');
+    assert.match(lines[noBrim - 1] ?? '', /7_Bow_/, `${letter}: said right under the bow`);
+    assert.doesNotMatch(lines.join('\n'), /5 mm brim|delicate/, letter);
+  }
+  for (const letter of 'BH') assert.doesNotMatch(printNotesText(bow(letter)), /No brim/, letter);
   assert.doesNotMatch(printNotesText(bow('B')), /delicate/);
 });

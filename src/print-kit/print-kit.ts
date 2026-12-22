@@ -44,11 +44,16 @@ export const FIXED_PARTS: readonly FixedPart[] = Object.freeze([
   part('1_Box_top_glue_on.stl', 'Box top', 'green', 'Green. Glues onto the base; print with 10–15% infill.'),
   part('2_Box_base.stl', 'Box base', 'green', 'Green. The drawer slides into it.'),
   part('4_Ribbon_top_cross.stl', 'Ribbon cross', 'red', 'Red. Glues into the groove on the top.'),
-  part('5_Ribbon_side_x3.stl', 'Side ribbon', 'red', 'Red. Print 3 copies: they cross the joint between top and base.', 3),
+  part('5_Ribbon_side_x3.stl', 'Side ribbon', 'red', 'Red. They cross the joint between top and base.', 3),
   part('6_Ribbon_front_short.stl', 'Short front ribbon', 'red', 'Red. Sits above the drawer slot.'),
 ]);
 
+/** What the Maker reads about a part: its note, then how many to print when it is more than one. */
+export const partNote = ({ what, copies }: FixedPart): string => (copies > 1 ? `${what} Print ${copies} copies.` : what);
+
 const BRIM = 'Print with a 5 mm brim.';
+/** Said for every bow that needs no brim, so a Maker printing from the notes alone knows. */
+export const NO_BRIM = 'No brim needed.';
 const DELICATE = 'The most delicate bow to print.';
 
 function bow(letter: string, name: string, { colour = 'red', files, notes = [], best = '' }: BowSpec): Bow {
@@ -81,6 +86,8 @@ export const BOWS: readonly Bow[] = Object.freeze([
     ],
   }),
 ]);
+
+export const needsBrim = (bow: Bow): boolean => bow.notes.includes(BRIM);
 
 /** 'A'..'J' → the bow, or undefined. */
 export function bowByLetter(letter: string): Bow | undefined {

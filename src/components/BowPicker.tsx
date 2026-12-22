@@ -5,7 +5,7 @@ import FormControl from '@mui/material/FormControl';
 import FormLabel from '@mui/material/FormLabel';
 import RadioGroup from '@mui/material/RadioGroup';
 import Radio from '@mui/material/Radio';
-import { BOWS, PARTS_DIR, bowByLetter } from '../print-kit/print-kit.ts';
+import { BOWS, NO_BRIM, PARTS_DIR, bowByLetter, needsBrim } from '../print-kit/print-kit.ts';
 import { ring } from '../theme/theme.ts';
 import { PHONE, c, visuallyHidden } from './styles.ts';
 import { partLink, small } from './FixedParts.tsx';
@@ -59,6 +59,8 @@ export default function BowPicker({
         </Box>
         <Box component="ul" data-testid="bow-notes"
           sx={{ color: c('pine.bowWarning'), fontWeight: 600, pl: '1.2rem', m: '0.5rem 0 0', '&:empty': { display: 'none' } }}>
+          {/* Not a warning: plain text, so it doesn't read like one. */}
+          {!needsBrim(bow) && <Box component="li" sx={{ color: 'text.secondary', fontWeight: 400 }}>{NO_BRIM}</Box>}
           {bow.notes.map((n) => <li key={n}>{n}</li>)}
         </Box>
       </Box>
