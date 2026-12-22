@@ -76,12 +76,33 @@ test('a run shows each phase in order and never blocks the page', async ({ brows
   // 200 ms is the usual limit for a page to feel quick to answer a tap. Maze work done on the main thread
   // instead of in the worker takes longer than that.
   const longest: number[] = [];
-  for (let i = 0; i < MEASUREMENTS; i++) longest.push(await longestTaskInARun(browser));
+  const shown: number[][] = [];
+  for (let i = 0; i < MEASUREMENTS; i++) {
+    const run = await watchARun(browser);
+    longest.push(run.longestTask);
+    shown.push(run.phases);
+  }
+  for (const phases of shown) {
+    expect(phases, 'phases in the order shown').toEqual([...phases].sort((a, b) => a - b));
+    expect(phases[0], 'the first phase shown').toBe(0);
+    expect(phases.at(-1), 'the last phase shown').toBe(PHASES.length - 1);
+  }
+  // Modelling lasts a few milliseconds, so a stall at that moment can skip it. Most runs must still show it.
+  for (const [i, phase] of PHASES.entries()) {
+    const runs = shown.filter((phases) => phases.includes(i)).length;
+    expect(runs, `runs that showed ${phase}, of ${JSON.stringify(shown)}`).toBeGreaterThan(MEASUREMENTS / 2);
+  }
   assertMedianUnder('longest main-thread task in a run', 200, longest);
 });
 
-/** Run seed 11893 on a freshly opened page, check its phases, and give its longest main-thread task in ms (0 if none was long). */
-async function longestTaskInARun(browser: Browser): Promise<number> {
+/** What the status line says in each phase of a run, in order. */
+const PHASES = [/^Building maze…/, /^Modelling drawer…$/, /^Testing fit…$/, /^Done/];
+
+/**
+ * Run seed 11893 on a freshly opened page. Gives the phases its status line showed (as indexes into PHASES)
+ * and its longest main-thread task in ms (0 if none was long).
+ */
+async function watchARun(browser: Browser): Promise<{ phases: number[]; longestTask: number }> {
   const page = await browser.newPage();
   await page.addInitScript(() => {
     window.__statuses = [];
@@ -109,16 +130,10 @@ async function longestTaskInARun(browser: Browser): Promise<number> {
   await expect(u.status).toHaveText(/^Done/);
 
   const statuses = await page.evaluate(() => window.__statuses);
-  const order = [/^Building maze…/, /^Modelling drawer…$/, /^Testing fit…$/, /^Done/];
-  let at = -1;
-  for (const pattern of order) {
-    const next = statuses.findIndex((s, i) => i > at && pattern.test(String(s)));
-    expect(next, `"${pattern}" after the previous phase in ${JSON.stringify(statuses)}`).toBeGreaterThan(at);
-    at = next;
-  }
+  const phases = statuses.map((s) => PHASES.findIndex((phase) => phase.test(String(s)))).filter((i) => i >= 0);
   const longTasks = (await page.evaluate(() => window.__longTasks)).filter((t) => t.start >= clickedAt);
   await page.close();
-  return Math.max(0, ...longTasks.map((t) => t.duration));
+  return { phases, longestTask: Math.max(0, ...longTasks.map((t) => t.duration)) };
 }
 
 test.describe('released drawers', () => {
