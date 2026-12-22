@@ -65,9 +65,9 @@ test('describeOutcome: no seed fits, a refused difficulty and invalid seeds', ()
   assert.equal(INVALID_SEED_MESSAGE, 'Seed must be a whole number from 0 to 65535.');
 });
 
-test('the page asks for a difficulty or a seed, and reminds the Maker to note the seed', () => {
+test('the page asks for a difficulty or a seed, and says how to make the maze again', () => {
   assert.equal(NOTHING_CHOSEN, 'Choose a difficulty or enter a seed.');
-  assert.equal(SEED_NOTE, 'Note your seed to make this maze again.');
+  assert.equal(SEED_NOTE, "To make this maze again, save this page's link or note your seed.");
 });
 
 test("numbers below Easy or not whole are refused, naming Easy's floor", () => {

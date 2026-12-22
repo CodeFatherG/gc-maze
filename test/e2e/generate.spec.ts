@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { fixRandomStart } from '../support/random-start.ts';
 
 const INVALID = 'Seed must be a whole number from 0 to 65535.';
-const SEED_NOTE = 'Note your seed to make this maze again.';
+const SEED_NOTE = "To make this maze again, save this page's link or note your seed.";
 const SUMMARY = "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear";
 
 const ui = (page: Page) => ({
@@ -117,7 +117,7 @@ test('picking Hard uses a random seed that is close to Hard', async ({ page }) =
   await expectNoAlert(u);
 });
 
-test('every result says to note the seed', async ({ page }) => {
+test('every result says how to make the maze again', async ({ page }) => {
   let u = await generate(page, 70);
   await expect(u.seedNote).toHaveText(SEED_NOTE);
   await expect(u.seedNote).toBeVisible();
