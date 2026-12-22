@@ -35,6 +35,10 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
 
 ## Testing
 - Run `npm test` before calling an implementation done, and report the results with the other test evidence.
+- Tests check the product: what the site does and the files it makes for the Maker. Don't add tests for docs, agent
+  rules, repo layout, ignore files or moved folders. Check those by hand (`git grep`, `ls`) and say in the PR that
+  they are untested by choice. When such a change alters something the product shows (a name on the solution sheet),
+  update the product test that already checks it.
 - A failed browser test keeps a recording (`test-results/<test>/trace.zip`, opened with `npx playwright show-trace`).
   Read it before deciding why the test failed.
 - A failed test is never retried automatically, and a failure is never hidden by loosening an assertion or raising a
