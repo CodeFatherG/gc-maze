@@ -14,7 +14,7 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
 ## Checks
 | Command | What it runs |
 |---|---|
-| `npm run typecheck` | `tsc` in strict mode, three checks: `src/` without Node (page), `src/worker/` without Node or page-only features (worker), and `test/` and `tools/` with Node |
+| `npm run typecheck` | `tsc` in strict mode, three checks: all of `src/` without Node (page), the maze worker and what it imports without Node or page-only features (worker), and `test/`, `tools/` and the Playwright config with Node |
 | `npm run test:unit` | Node tests (`test/**/*.test.ts`) |
 | `npm run test:e2e` | build, then Playwright browser tests (`test/e2e/*.spec.ts`) |
 | `npm test` | all three, in that order (what CI runs) |
