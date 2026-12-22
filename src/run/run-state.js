@@ -42,11 +42,16 @@ export function runReducer(state, action) {
             label: outcome.label ?? '',
             summary: released ? fitSummary(outcome.drawer.wallsBlocked) : null,
             released,
+            // The map preview; its route stays hidden until the Maker asks (every run starts hidden).
+            map: outcome.map ?? null,
+            routeShown: false,
           },
         };
       }
       return { ...state, running: false, status: '', result: null, alert: alertFor(outcome) };
     }
+    case 'toggle-route':
+      return state.result ? { ...state, result: { ...state.result, routeShown: !state.result.routeShown } } : state;
     default:
       return state;
   }
