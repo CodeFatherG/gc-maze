@@ -3,9 +3,9 @@ import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import { TONES, hint, message, outlined } from './styles.ts';
-import type { LabelStyle } from '../../domain/drawer-production/label.ts';
-import { linkQuery } from '../../domain/maker-session/link.ts';
-import { LINK_COPIED, LINK_NOT_COPIED } from '../../domain/maker-session/session.ts';
+import type { LabelStyle } from '../../domain/maker-session/index.ts';
+import { linkQuery } from '../../domain/maker-session/index.ts';
+import { LINK_COPIED, LINK_NOT_COPIED } from '../../domain/maker-session/index.ts';
 
 /** Some computers have a share menu too, but copying is quicker there. */
 const opensShareMenu = (): boolean =>

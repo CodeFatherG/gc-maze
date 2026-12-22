@@ -7,11 +7,11 @@ import CheckStep from './components/CheckStep.tsx';
 import BoxStep from './components/BoxStep.tsx';
 import DownloadStep from './components/DownloadStep.tsx';
 import { useGiftBox } from './hooks/useGiftBox.ts';
-import { DEFAULT_BOW, bowByLetter, type Bow } from '../domain/print-kit/print-kit.ts';
-import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../domain/drawer-production/label.ts';
+import { DEFAULT_BOW, bowByLetter, type Bow } from '../domain/print-kit/index.ts';
+import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../domain/maker-session/index.ts';
 import { useLinkAddress } from './hooks/useLinkAddress.ts';
 import { useMazeRun, type MazeChoice } from './hooks/useMazeRun.ts';
-import { readLink } from '../domain/maker-session/link.ts';
+import { readLink } from '../domain/maker-session/index.ts';
 import { PHONE, PHONE_QUERY, BAR_HEIGHT } from './components/styles.ts';
 
 export default function App() {

@@ -2,7 +2,7 @@
 // generator's check_logic and check_geometry, in the same order, plus a closed-mesh check
 // on the exact bytes the Maker will download.
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
-import { COLS, ROWS, START, type Cell } from '../maze-design/maze.ts';
+import { COLS, ROWS, START, type Cell } from '../maze-design/index.ts';
 import { DIMENSIONS, type MazeForDrawer } from './drawer.ts';
 import { tileShell, tiledCollider, type ShellTiles } from './collision.ts';
 

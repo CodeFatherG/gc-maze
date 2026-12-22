@@ -13,9 +13,9 @@ import Button from '@mui/material/Button';
 import Choice from './Choice.tsx';
 import StepHeading from './StepHeading.tsx';
 import { PHONE, BAR_HEIGHT, TONES, c, card, hint, label, message, visuallyHidden } from './styles.ts';
-import { PRESETS, type Meaning, type Preset } from '../../domain/maze-design/difficulty.ts';
-import { UNUSABLE_LINK, type OpenedLink } from '../../domain/maker-session/link.ts';
-import { checkNumbers, presetOf, rangeText } from '../../domain/maker-session/session.ts';
+import { PRESETS, type Meaning, type Preset } from '../../domain/maker-session/index.ts';
+import { UNUSABLE_LINK, type OpenedLink } from '../../domain/maker-session/index.ts';
+import { checkNumbers, presetOf, rangeText } from '../../domain/maker-session/index.ts';
 import type { MazeChoice } from '../hooks/useMazeRun.ts';
 
 const PRESET_NAMES: Record<Preset, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };

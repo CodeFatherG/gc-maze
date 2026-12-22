@@ -1,6 +1,6 @@
 // Maker Session: the shared link. The page address holds the seed used and the label style, which is all it takes to
 // make the same maze and drawer again.
-import { DEFAULT_LABEL_STYLE, LABEL_STYLES, type LabelStyle } from '../drawer-production/label.ts';
+import { DEFAULT_LABEL_STYLE, LABEL_STYLES, type LabelStyle } from '../drawer-production/index.ts';
 import { parseSeed } from './session.ts';
 
 /** What the page was opened with: no link to a maze, a maze, or a link whose maze can't be told. */

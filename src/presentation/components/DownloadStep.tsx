@@ -4,11 +4,11 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import StepHeading from './StepHeading.tsx';
 import { PHONE, TONES, c, card, hint, message } from './styles.ts';
-import { giftBoxContents } from '../../domain/maker-session/gift-box.ts';
+import { giftBoxContents } from '../../domain/maker-session/index.ts';
 import type { GiftBoxState } from '../hooks/useGiftBox.ts';
-import type { Bow } from '../../domain/print-kit/print-kit.ts';
-import { whyNoDownload, type RunState } from '../../domain/maker-session/run-state.ts';
-import { bundleFileName, GETTING_FILES, PARTS_NOT_LOADED } from '../../domain/maker-session/session.ts';
+import type { Bow } from '../../domain/print-kit/index.ts';
+import { whyNoDownload, type RunState } from '../../domain/maker-session/index.ts';
+import { bundleFileName, GETTING_FILES, PARTS_NOT_LOADED } from '../../domain/maker-session/index.ts';
 
 const button = {
   minHeight: 56, px: '1.5rem', border: '2px solid', borderColor: 'primary.main', borderRadius: '12px',

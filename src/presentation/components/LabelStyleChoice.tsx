@@ -3,7 +3,7 @@
 import Box from '@mui/material/Box';
 import Choice from './Choice.tsx';
 import { hint, label } from './styles.ts';
-import { LABEL_STYLES, LABEL_STYLE_NAMES, type LabelStyle } from '../../domain/drawer-production/label.ts';
+import { LABEL_STYLES, LABEL_STYLE_NAMES, type LabelStyle } from '../../domain/maker-session/index.ts';
 
 export default function LabelStyleChoice({ chosen, busy, mazeShown, onChoose }: {
   chosen: LabelStyle; busy: boolean; mazeShown: boolean; onChoose: (style: LabelStyle) => void;

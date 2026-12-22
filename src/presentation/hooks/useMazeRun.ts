@@ -3,14 +3,14 @@
 // be saved only when every fit test passed, and only for the latest run.
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { noSeedFits } from '../../domain/maze-design/sizes.ts';
-import { saveFile } from '../../infrastructure/maker-session/save-file.ts';
-import type { ZipEntry } from '../../infrastructure/maker-session/zip.ts';
-import { parseSeed } from '../../domain/maker-session/session.ts';
+import { noSeedFits } from '../../domain/maker-session/index.ts';
+import { saveFile } from '../../infrastructure/maker-session/index.ts';
+import type { ZipEntry } from '../../infrastructure/maker-session/index.ts';
+import { parseSeed } from '../../domain/maker-session/index.ts';
 import { postRun, listen, type FileKind, type RunOutcome } from '../../infrastructure/maker-session/worker/protocol.ts';
-import type { LabelStyle } from '../../domain/drawer-production/label.ts';
-import type { Difficulty, MazeRequest } from '../../domain/maze-design/maze.ts';
-import { initialRun, runReducer, type RunAction, type RunState } from '../../domain/maker-session/run-state.ts';
+import type { LabelStyle } from '../../domain/maker-session/index.ts';
+import type { Difficulty, MazeRequest } from '../../domain/maker-session/index.ts';
+import { initialRun, runReducer, type RunAction, type RunState } from '../../domain/maker-session/index.ts';
 
 /** A file the Maker can save from the latest released drawer. */
 interface SavedFile {

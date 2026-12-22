@@ -1,6 +1,6 @@
 // Solution Guide: the solution sheet as a list of drawing calls, in the reference generator's order and at
 // its positions, sizes and colours (its solution_sheet()). paint.js turns it into a PNG.
-import { COLS, ROWS, type AcceptedMaze, type Cell } from '../maze-design/maze.ts';
+import { COLS, ROWS, type AcceptedMaze, type Cell } from '../maze-design/index.ts';
 import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../drawer-production/label.ts';
 import { stepLists, loadingNote, mapWalls, type StepLists, type Wall } from './solution.ts';
 

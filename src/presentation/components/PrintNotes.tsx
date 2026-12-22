@@ -1,6 +1,6 @@
 // Printer setup, colours and assembly order, from the same notes the full download carries.
 import Box from '@mui/material/Box';
-import { PRINT_NOTES } from '../../domain/print-kit/print-notes.ts';
+import { PRINT_NOTES } from '../../domain/print-kit/index.ts';
 import { PHONE, c } from './styles.ts';
 
 const list = { m: 0, pl: '1.2rem', fontSize: '0.875rem', lineHeight: 1.6, color: c('pine.text2') };

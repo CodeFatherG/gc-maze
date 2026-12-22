@@ -1,12 +1,12 @@
 // The full download: fetches the box parts and the chosen bow, and saves them in one zip with the drawer, the sheet and
 // the print notes for that bow.
 import { useLayoutEffect, useRef, useState } from 'react';
-import { PARTS_DIR, type Bow } from '../../domain/print-kit/print-kit.ts';
-import { printNotesText } from '../../domain/print-kit/print-notes.ts';
-import { bundleFileName, PRINT_NOTES_FILE } from '../../domain/maker-session/session.ts';
-import { partFiles } from '../../domain/maker-session/gift-box.ts';
-import { saveFile } from '../../infrastructure/maker-session/save-file.ts';
-import { zipFiles, type ZipEntry } from '../../infrastructure/maker-session/zip.ts';
+import { PARTS_DIR, type Bow } from '../../domain/print-kit/index.ts';
+import { printNotesText } from '../../domain/print-kit/index.ts';
+import { bundleFileName, PRINT_NOTES_FILE } from '../../domain/maker-session/index.ts';
+import { partFiles } from '../../domain/maker-session/index.ts';
+import { saveFile } from '../../infrastructure/maker-session/index.ts';
+import { zipFiles, type ZipEntry } from '../../infrastructure/maker-session/index.ts';
 
 export type GiftBoxState = 'idle' | 'loading' | 'failed';
 

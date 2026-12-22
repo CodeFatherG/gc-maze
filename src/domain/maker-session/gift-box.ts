@@ -1,6 +1,6 @@
 // Maker Session: what the full download holds for the present, as files to fetch and as a list for the Maker.
-import { LABEL_STYLE_NAMES, type LabelStyle } from '../drawer-production/label.ts';
-import { FIXED_PARTS, type Bow } from '../print-kit/print-kit.ts';
+import { LABEL_STYLE_NAMES, type LabelStyle } from '../drawer-production/index.ts';
+import { FIXED_PARTS, type Bow } from '../print-kit/index.ts';
 import { PRINT_NOTES_FILE } from './session.ts';
 
 /** The files that come from the Print Kit: every box part, then the chosen bow. */

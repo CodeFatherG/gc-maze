@@ -1,7 +1,7 @@
 // The five box parts, the same for every maze.
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
-import { FIXED_PARTS, PARTS_DIR, partNote } from '../../domain/print-kit/print-kit.ts';
+import { FIXED_PARTS, PARTS_DIR, partNote } from '../../domain/print-kit/index.ts';
 import { c, hint } from './styles.ts';
 
 export const partLink = { display: 'inline-flex', alignItems: 'center', minHeight: 44, fontWeight: 700, fontSize: '0.9375rem' };

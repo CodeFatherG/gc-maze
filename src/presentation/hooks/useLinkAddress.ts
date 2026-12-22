@@ -1,7 +1,7 @@
 // Keeps the page address a link to the last maze made, so the Maker can save it or send it on.
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { linkQuery, type OpenedLink } from '../../domain/maker-session/link.ts';
-import type { RunResult } from '../../domain/maker-session/run-state.ts';
+import { linkQuery, type OpenedLink } from '../../domain/maker-session/index.ts';
+import type { RunResult } from '../../domain/maker-session/index.ts';
 
 /** Change the address in place: no page load, and nothing added for Back to step through. */
 function replaceAddress(url: string): void {

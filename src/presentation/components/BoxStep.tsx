@@ -1,7 +1,7 @@
 // Step 3: the box parts, the bow and the print notes. The chosen bow comes from the page, since step 4 downloads it.
 import { useState } from 'react';
 import Box from '@mui/material/Box';
-import { bowByLetter, type Bow } from '../../domain/print-kit/print-kit.ts';
+import { bowByLetter, type Bow } from '../../domain/print-kit/index.ts';
 import Fold from './Fold.tsx';
 import FixedParts from './FixedParts.tsx';
 import BowPicker from './BowPicker.tsx';

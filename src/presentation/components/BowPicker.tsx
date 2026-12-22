@@ -5,7 +5,7 @@ import FormControl from '@mui/material/FormControl';
 import FormLabel from '@mui/material/FormLabel';
 import RadioGroup from '@mui/material/RadioGroup';
 import Radio from '@mui/material/Radio';
-import { BOWS, NO_BRIM, PARTS_DIR, bowByLetter, needsBrim } from '../../domain/print-kit/print-kit.ts';
+import { BOWS, NO_BRIM, PARTS_DIR, bowByLetter, needsBrim } from '../../domain/print-kit/index.ts';
 import { ring } from '../theme/theme.ts';
 import { PHONE, c, visuallyHidden } from './styles.ts';
 import { partLink, small } from './FixedParts.tsx';

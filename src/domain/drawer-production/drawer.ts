@@ -4,7 +4,7 @@
 // Frame (the reference's): x = width (+ to the viewer's right), y = depth (front face of the panel at
 // y = 0, + into the box), z = up. The drawer's bottom is at z = 0; in the box it sits at z = FLOOR.
 import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d';
-import { COLS, ROWS, type AcceptedMaze, type Cell } from '../maze-design/maze.ts';
+import { COLS, ROWS, type AcceptedMaze, type Cell } from '../maze-design/index.ts';
 import { DEFAULT_LABEL_STYLE, labelText, type LabelStyle } from './label.ts';
 import { scoped, type Scope } from './scope.ts';
 
