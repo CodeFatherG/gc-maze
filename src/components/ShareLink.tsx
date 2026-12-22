@@ -20,7 +20,9 @@ export default function ShareLink({ seed, labelStyle }: { seed: number; labelSty
   const [last, setLast] = useState<{ link: string; outcome: 'copied' | 'not-copied' } | null>(null);
   // Built from the maze, not read from the address: that may hold a step, or the browser may have refused to change it.
   const link = new URL(linkQuery(seed, labelStyle), location.href).href;
-  const outcome = last?.link === link ? last.outcome : null;
+  // Forgotten, not just hidden: coming back to this link later must not say it was copied then.
+  if (last && last.link !== link) setLast(null);
+  const outcome = last?.outcome ?? null;
   const shares = opensShareMenu();
 
   const send = async () => {
