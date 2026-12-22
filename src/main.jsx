@@ -12,6 +12,17 @@ const theme = buildTheme();
 const global = {
   // Keyboard focus and in-page links scroll controls clear of the fixed Generate bar (WCAG 2.4.11).
   [PHONE]: { html: { scrollPaddingBottom: `calc(${BAR_HEIGHT} + 0.75rem)` } },
+  // The solution sheet prints only when the Maker asks (Print solution sheet marks the page): then the page
+  // gives way to the sheet, fitted to one sheet of paper. Any other print shows the page, never the sheet.
+  'img.print-sheet': { display: 'none' },
+  '@media print': {
+    'html[data-print-sheet] #root': { display: 'none !important' },
+    'html[data-print-sheet], html[data-print-sheet] body': { margin: 0, padding: 0, background: '#fff' },
+    'html[data-print-sheet] img.print-sheet': {
+      display: 'block', width: 'auto', height: 'auto', maxWidth: '100%', maxHeight: '100vh', margin: '0 auto',
+      breakInside: 'avoid',
+    },
+  },
 };
 
 const root = createRoot(document.getElementById('root'));

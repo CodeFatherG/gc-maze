@@ -7,7 +7,10 @@ import { initialRun, runReducer } from './run-state.js';
 
 const TYPES = { zip: 'application/zip', stl: 'model/stl', png: 'image/png' };
 
-/** [state, request(seedText, search), save(kind), sheetUrl (the latest released solution sheet, or null)] */
+/**
+ * [state, request(seedText, search), save(kind), sheetUrl (the latest released solution sheet, or null),
+ *  toggleRoute() (show or hide the route on the map)]
+ */
 export function useMazeRun() {
   const [state, dispatch] = useReducer(runReducer, initialRun);
   const [sheetUrl, setSheetUrl] = useState(null);
@@ -118,5 +121,7 @@ export function useMazeRun() {
     };
   }, []);
 
-  return [state, request, save, sheetUrl];
+  const toggleRoute = () => dispatch({ type: 'toggle-route' });
+
+  return [state, request, save, sheetUrl, toggleRoute];
 }

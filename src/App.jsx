@@ -9,7 +9,7 @@ import { useMazeRun } from './run/useMazeRun.js';
 import { PHONE, BAR_HEIGHT } from './components/styles.js';
 
 export default function App() {
-  const [run, request, save] = useMazeRun();
+  const [run, request, save, sheetUrl, toggleRoute] = useMazeRun();
   return (
     <>
       <TopBar />
@@ -28,7 +28,7 @@ export default function App() {
         </Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'flex-start', [PHONE]: { gap: '1rem' } }}>
           <MazeStep running={run.running} onRequest={request} />
-          <CheckStep run={run} onSave={save} />
+          <CheckStep run={run} onSave={save} sheetUrl={sheetUrl} onToggleRoute={toggleRoute} />
         </Box>
         <BoxStep />
         <DownloadStep />

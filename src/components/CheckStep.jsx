@@ -1,9 +1,12 @@
-// Step 2: progress, messages styled by how serious they are, and the accepted maze's stats.
+// Step 2: progress, messages styled by how serious they are, the accepted maze's stats and map, and the
+// downloads: the drawer, the solution sheet, and everything in one zip.
+import { createPortal } from 'react-dom';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import StepHeading from './StepHeading.jsx';
+import MazeMap from './MazeMap.jsx';
 import { PHONE, c, card, hint } from './styles.js';
 
 const TONES = {
@@ -32,7 +35,22 @@ const download = {
   '&.Mui-disabled': { opacity: 0.6, borderColor: 'primary.main' },
 };
 
-export default function CheckStep({ run, onSave }) {
+/**
+ * Print only the solution sheet: the page is marked so the print styles show the sheet alone, until the
+ * browser says printing is over (or the next run starts). Printing the page any other way prints the page.
+ */
+function printSheet() {
+  const html = document.documentElement;
+  html.dataset.printSheet = '';
+  const done = () => {
+    delete html.dataset.printSheet;
+    window.removeEventListener('afterprint', done);
+  };
+  window.addEventListener('afterprint', done);
+  window.print();
+}
+
+export default function CheckStep({ run, onSave, sheetUrl, onToggleRoute }) {
   const { status, alert, result, started } = run;
   return (
     <Card
@@ -96,6 +114,16 @@ export default function CheckStep({ run, onSave }) {
             {result?.label ?? ''}
           </Box>
         </Box>
+        <Box data-solution-guide="" hidden={!result?.map}
+          sx={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
+          {result?.map && <MazeMap map={result.map} seed={result.seedUsed} routeShown={result.routeShown} />}
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxWidth: '16rem' }}>
+            <Button variant="outlined" onClick={onToggleRoute}
+              sx={{ ...download, minHeight: 44, bgcolor: 'background.paper', color: 'primary.main' }}>
+              {result?.routeShown ? 'Hide solution' : 'Show solution'}
+            </Button>
+          </Box>
+        </Box>
         <Box component="p" data-testid="fit-summary" hidden={!result?.summary}
           sx={{ m: 0, borderRadius: '10px', p: '0.75rem 0.875rem', bgcolor: c('pine.okBg'), color: c('pine.okText'),
             fontSize: '0.9375rem', fontWeight: 600 }}>
@@ -112,8 +140,23 @@ export default function CheckStep({ run, onSave }) {
               '&.Mui-disabled': { ...download['&.Mui-disabled'], color: 'primary.main' } }}>
             Download drawer only (.stl)
           </Button>
+          <Button variant="outlined" data-solution-guide="" disabled={!result?.released} onClick={() => onSave('png')}
+            sx={{ ...download, bgcolor: 'background.paper', color: 'primary.main',
+              '&.Mui-disabled': { ...download['&.Mui-disabled'], color: 'primary.main' } }}>
+            Download solution sheet (.png)
+          </Button>
+          <Button variant="outlined" data-solution-guide="" disabled={!result?.released || !sheetUrl} onClick={printSheet}
+            sx={{ ...download, bgcolor: 'background.paper', color: 'primary.main',
+              '&.Mui-disabled': { ...download['&.Mui-disabled'], color: 'primary.main' } }}>
+            Print solution sheet
+          </Button>
         </Box>
       </Box>
+      {createPortal(
+        <img className="print-sheet" data-testid="print-sheet" src={sheetUrl ?? undefined}
+          alt={result ? `Solution sheet for seed ${result.seedUsed}` : 'Solution sheet'} />,
+        document.body,
+      )}
     </Card>
   );
 }
