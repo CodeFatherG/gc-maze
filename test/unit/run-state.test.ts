@@ -35,10 +35,10 @@ test('an accepted seed shows its stats and announces the seed used', () => {
 
 test('no seed found and a failed run are problems', () => {
   const none = after({ type: 'start' }, {
-    type: 'finish', outcome: { kind: 'no-seed-fits', difficulty: { minMoves: 75, minPushes: 5 } },
+    type: 'finish', outcome: { kind: 'no-seed-fits', difficulty: { moves: 75, pushes: 5, meaning: 'at-least' }, suggestion: { moves: 74, pushes: 5 } },
   });
   assert.deepEqual(none.alert, {
-    text: 'No seed has at least 75 moves and 5 push-backs. Lower the minimums.', tone: 'problem',
+    text: 'No maze has at least 75 moves and 5 push-backs. Try 74 moves and 5 push-backs.', tone: 'problem',
   });
   assert.equal(none.result, null);
   assert.equal(none.status, '');

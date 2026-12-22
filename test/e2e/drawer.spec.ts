@@ -189,17 +189,17 @@ test.describe('released drawers', () => {
   });
 
   test('a Hard pick names every file after the seed used', async ({ page }) => {
-    // From a start of 70, Hard takes seed 76.
+    // From a start of 70, Hard takes seed 74.
     const u = ui(page);
     await fixRandomStart(page, 70);
     await u.preset('Hard').click();
     await u.generate.click();
     await expect(u.generate).toBeEnabled();
-    await expect(u.seedUsed).toHaveText('76');
+    await expect(u.seedUsed).toHaveText('74');
     await expectReleased(u);
-    expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed76.stl');
-    expect((await download(page, u.zip)).name).toBe('Gift_Card_Slide_and_Seek_seed76.zip');
-    expect((await download(page, u.sheet)).name).toBe('Solution_sheet_seed76.png');
+    expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed74.stl');
+    expect((await download(page, u.zip)).name).toBe('Gift_Card_Slide_and_Seek_seed74.zip');
+    expect((await download(page, u.sheet)).name).toBe('Solution_sheet_seed74.png');
   });
 
   test('the seed 70 drawer download is a clean printable mesh', async ({ page }) => {
@@ -287,9 +287,9 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   await expect(u.alert).toHaveText('Seed must be a whole number from 0 to 65535.');
   await expectNoDownloads(u, page);
 
-  // (c) while the next run is in progress, then its own files once released (a Normal pick from 70 takes 71)
+  // (c) while the next run is in progress, then its own files once released (a Normal pick from 71 takes 72)
   await release11893();
-  await fixRandomStart(page, 70);
+  await fixRandomStart(page, 71);
   await u.preset('Normal').click();
   const during = await page.evaluate(() => {
     const byName = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === name);
@@ -305,10 +305,10 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   });
   expect(during).toEqual({ zip: false, stl: false, sheet: false, print: false, printSource: null });
   await expect(u.generate).toBeEnabled();
-  await expect(u.seedUsed).toHaveText('71');
+  await expect(u.seedUsed).toHaveText('72');
   await expectReleased(u);
-  expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed71.stl');
-  expect((await download(page, u.zip)).name).toBe('Gift_Card_Slide_and_Seek_seed71.zip');
+  expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed72.stl');
+  expect((await download(page, u.zip)).name).toBe('Gift_Card_Slide_and_Seek_seed72.zip');
 
   // (d) a run that crashes
   await release11893();
