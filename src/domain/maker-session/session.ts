@@ -102,8 +102,8 @@ export const GETTING_FILES = 'Getting your files together…';
 export const PARTS_NOT_LOADED =
   "Some of the box or bow files didn't load, so nothing was downloaded. Check your connection and try again.";
 
-/** Downloaded files are named after the seed actually used (BR-18). */
-export const drawerFileName = (seed: number): string => `3_Card_drawer_seed${seed}.stl`;
+/** Downloaded files are named after the seed actually used (BR-18). The drawer and the sheet are named by the
+ * contexts that make them; Maker Session names what it puts together. */
 export const bundleFileName = (seed: number): string => `Gift_Card_Slide_and_Seek_seed${seed}.zip`;
 export const sheetFileName = (seed: number): string => `Solution_sheet_seed${seed}.png`;
 /** The same for every seed: the notes depend only on the bow. */

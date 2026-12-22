@@ -8,6 +8,9 @@ export const DEFAULT_LABEL_STYLE: LabelStyle = 'binary';
 /** What the Maker calls each style. */
 export const LABEL_STYLE_NAMES: Record<LabelStyle, string> = { binary: 'Binary dots', hex: 'Hex', decimal: 'Decimal' };
 
+/** Only binary dots need a key to read them (the solution sheet gives one). */
+export const labelHasDots = (style: LabelStyle): boolean => style === 'binary';
+
 /** 11893 → '0010 1110 0111 0101' in binary, '2E75h' in hex, '11893' in decimal. */
 export function labelText(seed: number, style: LabelStyle = DEFAULT_LABEL_STYLE): string {
   switch (style) {

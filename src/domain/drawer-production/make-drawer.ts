@@ -8,6 +8,9 @@ import { toBinaryStl } from './stl.ts';
 import { labelText, type LabelStyle } from './label.ts';
 import { dispose } from './scope.ts';
 
+/** The drawer file Drawer Production publishes, named after the seed used (BR-18), so anyone can tell its maze. */
+export const drawerFileName = (seed: number): string => `3_Card_drawer_seed${seed}.stl`;
+
 /** Test only: test the drawer in a box without its pin, to prove the fit tests notice. */
 export type Fault = 'no-pin';
 const FAULTS = new Set<string>(['no-pin']);
@@ -25,6 +28,8 @@ export interface DrawerReleased {
   label: string;
   wallsBlocked: number;
   stl: Uint8Array<ArrayBuffer>;
+  /** The name the drawer file is published under. */
+  fileName: string;
 }
 /** Fit Test Failed: the drawer is not released; names the first test it failed. */
 export interface FitTestFailed {
@@ -58,7 +63,7 @@ export function prepareBox(M: ManifoldToplevel, { pin = true }: { pin?: boolean 
 /**
  * maze: an accepted maze from Maze Design. options: onPhase('modelling' | 'testing'); box from
  * prepareBox() to reuse; fault: 'no-pin' (test only: test the drawer in a box without its pin); labelStyle.
- * → { released: true, label, wallsBlocked, stl } | { released: false, label, failedTest }
+ * → { released: true, label, wallsBlocked, stl, fileName } | { released: false, label, failedTest }
  */
 export function makeDrawer(
   M: ManifoldToplevel,
@@ -78,7 +83,7 @@ export function makeDrawer(
     onPhase('testing');
     const result = runFitTests(M, { maze, drawer, shell: useBox.shell, stl }, { shellTiles: useBox.tiles });
     if (!result.passed) return { released: false, label, failedTest: result.failedTest };
-    return { released: true, label, wallsBlocked: result.wallsBlocked, stl };
+    return { released: true, label, wallsBlocked: result.wallsBlocked, stl, fileName: drawerFileName(maze.seed) };
   } finally {
     dispose(drawer);
     ownBox?.dispose();
