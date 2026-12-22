@@ -8,9 +8,12 @@ const ASCENT = 0.93;
 
 import type { Rgb, SheetLayout } from './sheet.ts';
 
-/** The parts of a 2D canvas context the sheet uses (a page canvas or an OffscreenCanvas). */
+/**
+ * The parts of a 2D canvas context the sheet uses (a page canvas or an OffscreenCanvas). Described by the
+ * offscreen context, which both the page and the worker know, since the sheet is painted in the worker.
+ */
 export type SheetContext = Pick<
-  CanvasRenderingContext2D,
+  OffscreenCanvasRenderingContext2D,
   | 'fillStyle' | 'fillRect' | 'font' | 'textBaseline' | 'fillText' | 'measureText' | 'strokeStyle' | 'lineWidth'
   | 'lineCap' | 'lineJoin' | 'beginPath' | 'moveTo' | 'lineTo' | 'stroke' | 'ellipse' | 'fill'
 >;
