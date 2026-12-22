@@ -1,8 +1,10 @@
-// What step 2 shows during and after a maze run. Pure: the worker and React live in useMazeRun.ts.
+// What steps 2 and 4 show during and after a maze run. Pure: the worker and React live in useMazeRun.ts.
 import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../drawer/label.ts';
 import type { MazeStats, NoSeedFits } from '../maze/maze.ts';
 import type { MazeMap, RunOutcome, RunPhase } from '../worker/protocol.ts';
-import { describeOutcome, outcomeTone, fitSummary, NOTHING_CHOSEN, type OutcomeTone } from '../session/session.ts';
+import {
+  describeOutcome, outcomeTone, fitSummary, MAZE_IN_PROGRESS, NO_DRAWER, NO_MAZE_YET, NOTHING_CHOSEN, type OutcomeTone,
+} from '../session/session.ts';
 
 export interface RunAlert {
   text: string;
@@ -95,4 +97,11 @@ export function runReducer(state: RunState, action: RunAction): RunState {
     default:
       return state;
   }
+}
+
+/** Why the full download can't be used yet, in the Maker's words, or null when a released drawer is ready. */
+export function whyNoDownload({ running, started, result }: RunState): string | null {
+  if (result?.released) return null;
+  if (running) return MAZE_IN_PROGRESS;
+  return started ? NO_DRAWER : NO_MAZE_YET;
 }

@@ -32,6 +32,12 @@ test('the page only requests its own origin', async ({ page, context, baseURL })
   await generate.click();
   await expect(generate).toBeEnabled();
   await expect(page.getByTestId('seed-used')).toHaveText('72');
+  const [zip] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download everything (.zip)' }).click(),
+  ]);
+  expect(zip.suggestedFilename()).toBe('Gift_Card_Slide_and_Seek_seed72.zip');
+  expect(requests.filter((url) => url.endsWith('.stl')).length, 'the box and bow files were fetched').toBeGreaterThan(0);
 
   const origin = new URL(baseURL!).origin; // the config always sets baseURL
   expect(requests.length).toBeGreaterThan(0);

@@ -1,13 +1,12 @@
 // Runs maze requests off the page's main thread so the page stays responsive: the maze, then the drawer
-// and its fit tests, then the files (drawer, solution sheet, and the zip holding both).
+// and its fit tests, then the files (drawer and solution sheet).
 // The messages in and out are described in protocol.ts: a run request in; the drawer phases, then the outcome out (plain data; file bytes are transferred).
 import type { ManifoldToplevel } from 'manifold-3d';
 import { prepareMazes, requestMaze, type MazeAccepted, type MazeOutcome } from '../maze/maze.ts';
 import { loadEngine } from '../drawer/engine.ts';
 import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../drawer/label.ts';
 import { makeDrawer, prepareBox, type DrawerReleased, type FitTestFailed, type PreparedBox } from '../drawer/make-drawer.ts';
-import { zipFiles } from '../download/zip.ts';
-import { drawerFileName, bundleFileName, sheetFileName } from '../session/session.ts';
+import { drawerFileName, sheetFileName } from '../session/session.ts';
 import { mapWalls } from '../solution/solution.ts';
 import { sheetLayout } from '../solution/sheet.ts';
 import { sheetPng } from '../solution/paint.ts';
@@ -69,8 +68,7 @@ async function released(
   const seed = outcome.seedUsed;
   const stl: FileBytes = { kind: 'stl', name: drawerFileName(seed), bytes: drawer.stl };
   const png: FileBytes = { kind: 'png', name: sheetFileName(seed), bytes: await sheetPng(sheetLayout(outcome.maze, drawer.label, labelStyle)) };
-  const zip: FileBytes = { kind: 'zip', name: bundleFileName(seed), bytes: zipFiles([stl, png].map(({ name, bytes }) => ({ name, bytes }))) };
-  const files: DrawerFile[] = [zip, stl, png].map((f) => ({ ...f, bytes: f.bytes.buffer }));
+  const files: DrawerFile[] = [stl, png].map((f) => ({ ...f, bytes: f.bytes.buffer }));
   message.drawer = { released: true, wallsBlocked: drawer.wallsBlocked, files };
   return { message, transfer: files.map((f) => f.bytes) };
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { BOWS, DEFAULT_BOW, PARTS_DIR, bowByLetter } from '../../src/print-kit/print-kit.ts';
+import { BOWS, DEFAULT_BOW, FIXED_PARTS, PARTS_DIR, bowByLetter } from '../../src/print-kit/print-kit.ts';
 
 const supplied = JSON.parse(fs.readFileSync(new URL('../fixtures/fixed-parts.sha256.json', import.meta.url), 'utf8'));
 
@@ -11,6 +11,11 @@ test('ten bows, A to J, in order, with their picker labels', () => {
     'A rosette', 'B classic', 'C pom-pom', 'D flat', 'E curling ribbon', 'F star', 'G big floppy',
     'H twisted loops', 'I snowflake (best in white)', 'J holly',
   ]);
+});
+
+test('the five box parts are the supplied parts that are not bows; only the side ribbon is printed more than once', () => {
+  assert.deepEqual(FIXED_PARTS.map((p) => p.file).sort(), Object.keys(supplied).filter((f) => !f.startsWith('7_Bow_')).sort());
+  assert.deepEqual(FIXED_PARTS.filter((p) => p.copies !== 1).map((p) => [p.name, p.copies]), [['Side ribbon', 3]]);
 });
 
 test('every bow file is a supplied part, and every supplied bow is offered once', () => {
@@ -57,6 +62,7 @@ test('bowByLetter finds a bow or gives undefined; the default is a real bow', ()
 
 test('the catalogue cannot be changed by the page', () => {
   assert.ok(Object.isFrozen(BOWS));
+  assert.ok(Object.isFrozen(FIXED_PARTS) && FIXED_PARTS.every((p) => Object.isFrozen(p)));
   for (const bow of BOWS) {
     assert.ok(Object.isFrozen(bow) && Object.isFrozen(bow.files) && Object.isFrozen(bow.notes), bow.label);
     for (const f of bow.files) assert.ok(Object.isFrozen(f));

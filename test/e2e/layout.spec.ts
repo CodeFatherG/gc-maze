@@ -171,17 +171,24 @@ test('each step holds what works today', async ({ page }) => {
   await expect(box.getByRole('group', { name: 'Choose a bow' })).toBeVisible();
   await expect(box.getByRole('region', { name: 'Print notes' })).toBeVisible();
 
-  const download = step(page, 3);
-  await expect(download).toBeVisible();
-  await expect(download.locator('a, button, input, select, textarea')).toHaveCount(0);
-  await expect(download).toContainText(/download/i);
-  await expect(download).toContainText(/step 3/i);
+  const everything = step(page, 3).getByRole('button', { name: 'Download everything (.zip)' });
+  await expect(step(page, 3).locator('a, button, input, select, textarea')).toHaveCount(1);
+  await expect(everything).toBeVisible();
+  await expect(everything).toBeDisabled();
+
+  await generate(page, 70);
+  await expect(everything).toBeEnabled();
+  await expect(page.getByRole('button', { name: /everything/i }), 'offered in one place only').toHaveCount(1);
+  for (const name of ['Download drawer only (.stl)', 'Download solution sheet (.png)', 'Print solution sheet']) {
+    await expect(check.getByRole('button', { name })).toBeEnabled();
+  }
+  await expect(check).toContainText("They're also in the full download in step 4.");
 });
 
 test('the only controls are the ones that work (desktop)', async ({ page }) => {
   await open(page, DESKTOP);
   expect(await page.getByRole('button').allInnerTexts()).toEqual(
-    ['Easy', 'Normal', 'Hard', 'Close to', 'At least', 'Binary dots', 'Hex', 'Decimal', 'Generate maze'],
+    ['Easy', 'Normal', 'Hard', 'Close to', 'At least', 'Binary dots', 'Hex', 'Decimal', 'Generate maze', 'Download everything (.zip)'],
   );
   await expect(page.getByRole('link')).toHaveCount(10);
   await expect(page.getByRole('navigation', { name: 'Steps' }).getByRole('link')).toHaveCount(4);
@@ -196,7 +203,7 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
 test('the only controls are the ones that work (phone)', async ({ page }) => {
   await open(page, PHONE);
   expect((await page.getByRole('button').allInnerTexts()).map((t) => t.trim()).sort()).toEqual(
-    ['At least', 'Binary dots', 'Bow', 'Close to', 'Decimal', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Hex', 'Normal', 'Print notes'],
+    ['At least', 'Binary dots', 'Bow', 'Close to', 'Decimal', 'Download everything (.zip)', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Hex', 'Normal', 'Print notes'],
   );
   await expect(page.getByRole('link')).toHaveCount(4);
   await expect(page.getByRole('navigation', { name: 'Steps' }).getByRole('link')).toHaveCount(4);
@@ -448,6 +455,12 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
   refused: async (page) => {
     await generate(page, 'abc');
     await expect(page.getByRole('alert')).toBeVisible();
+  },
+  'part not loaded': async (page) => {
+    await page.route('**/7_Bow_A_rosette.stl', (route) => route.abort());
+    await generate(page, 70);
+    await page.getByRole('button', { name: 'Download everything (.zip)' }).click();
+    await expect(step(page, 3).getByText(/didn't load/)).toBeVisible();
   },
   'none found': async (page) => {
     await askTooMuch(page);

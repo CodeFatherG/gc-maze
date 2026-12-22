@@ -3,6 +3,8 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { noSeedFits } from '../maze/sizes.ts';
+import { saveFile } from '../download/save-file.ts';
+import type { ZipEntry } from '../download/zip.ts';
 import { parseSeed } from '../session/session.ts';
 import { postRun, listen, type FileKind, type RunOutcome } from '../worker/protocol.ts';
 import type { LabelStyle } from '../drawer/label.ts';
@@ -15,7 +17,7 @@ interface SavedFile {
   bytes: ArrayBuffer;
 }
 
-const TYPES: Record<FileKind, string> = { zip: 'application/zip', stl: 'model/stl', png: 'image/png' };
+const TYPES: Record<FileKind, string> = { stl: 'model/stl', png: 'image/png' };
 
 /** What the Maker asked for in step 1: a typed seed, a pick by difficulty, or nothing at all. */
 export type MazeChoice =
@@ -28,7 +30,7 @@ const randomStart = (): number => crypto.getRandomValues(new Uint16Array(1))[0];
 
 /**
  * [state, request(choice, labelStyle), save(kind), sheetUrl (the latest released solution sheet, or null),
- *  toggleRoute() (show or hide the route on the map)]
+ *  toggleRoute() (show or hide the route on the map), releasedFiles() (the latest released drawer and sheet, or none)]
  */
 export function useMazeRun(): [
   state: RunState,
@@ -36,6 +38,7 @@ export function useMazeRun(): [
   save: (kind: FileKind) => void,
   sheetUrl: string | null,
   toggleRoute: () => void,
+  releasedFiles: () => ZipEntry[],
 ] {
   const [state, dispatch] = useReducer(runReducer, initialRun);
   const [sheetUrl, setSheetUrl] = useState<string | null>(null);
@@ -129,19 +132,11 @@ export function useMazeRun(): [
     }
   };
 
-  /** Save one of the latest run's files through a temporary link. */
+  /** Save one of the latest run's files. */
   const save = (kind: FileKind) => {
     const file = files.current[kind];
     if (!file) return;
-    const url = URL.createObjectURL(new Blob([file.bytes], { type: TYPES[kind] }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = file.name;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    // Some browsers read the URL after click() returns, so release it a little later.
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    saveFile(file.name, file.bytes, TYPES[kind]);
   };
 
   useEffect(() => {
@@ -160,5 +155,8 @@ export function useMazeRun(): [
 
   const toggleRoute = () => dispatch({ type: 'toggle-route' });
 
-  return [state, request, save, sheetUrl, toggleRoute];
+  const releasedFiles = () =>
+    [files.current.stl, files.current.png].filter((f) => f !== undefined).map(({ name, bytes }) => ({ name, bytes: new Uint8Array(bytes) }));
+
+  return [state, request, save, sheetUrl, toggleRoute, releasedFiles];
 }

@@ -156,6 +156,21 @@ so that I can load and test the box without the Recipient seeing the solution.
 **Out of scope:** changing box dimensions.
 **Relationships:** None.
 
+## Maker downloads the whole gift box in one place at the end (#13)
+**Story:** As a Maker, I want to download everything for my gift box in one place at the end, after I've picked my bow, so that I leave with every file I need in one go.
+**Business rules made true:** BR-25 (the box parts and chosen bow join the zip), BR-26
+**Acceptance criteria:**
+- AC-1 Given a maze that passed every fit test, Then "Download everything" sits in step 4, under the bow picker, and nowhere else.
+- AC-2 Given a chosen bow, Then the zip holds exactly the drawer, the solution sheet, the five box parts and that bow's files.
+- AC-3 Given a maze that passed, Then step 4 lists what the download holds.
+- AC-4 Given another bow is picked, Then the list and the next download follow it, without a new Generate.
+- AC-5 Given a maze that passed, Then the drawer and the sheet can still be downloaded on their own in step 2.
+- AC-6 Given no drawer has passed, Then the button can't be used and step 4 says why.
+- AC-7 Given a box or bow file that doesn't load, Then nothing is saved and the Maker is asked to try again.
+- AC-8 Given the zip is still being put together, Then another run drops it, and another bow doesn't change it.
+**Out of scope:** the print notes in the download (#40).
+**Relationships:** Builds on S2, S3 and S7.
+
 ## Slice S8 (#9): Release verified on phones, desktops and the acceptance suite
 **Story:** As a Maker, I want the site to work reliably on my phone or computer, with drawers that pass the independent acceptance checks,
 so that I can trust it for a real present.

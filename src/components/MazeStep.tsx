@@ -14,7 +14,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import StepHeading from './StepHeading.tsx';
 import { PHONE, BAR_HEIGHT, TONES, c, card, hint, message, visuallyHidden } from './styles.ts';
 import { ring } from '../theme/theme.ts';
-import { DEFAULT_LABEL_STYLE, LABEL_STYLES, type LabelStyle } from '../drawer/label.ts';
+import { DEFAULT_LABEL_STYLE, LABEL_STYLES, LABEL_STYLE_NAMES, type LabelStyle } from '../drawer/label.ts';
 import { PRESETS, type Meaning, type Preset } from '../maze/difficulty.ts';
 import { UNUSABLE_LINK, type OpenedLink } from '../session/link.ts';
 import { checkNumbers, presetOf, rangeText } from '../session/session.ts';
@@ -22,7 +22,6 @@ import type { MazeChoice } from '../run/useMazeRun.ts';
 
 const PRESET_NAMES: Record<Preset, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const MEANING_NAMES: Record<Meaning, string> = { close: 'Close to', 'at-least': 'At least' };
-const LABEL_STYLE_NAMES: Record<LabelStyle, string> = { binary: 'Binary dots', hex: 'Hex', decimal: 'Decimal' };
 
 const label = {
   display: 'block', fontSize: '0.8125rem', fontWeight: 600, lineHeight: 1.45, mb: '0.5rem',

@@ -1,7 +1,8 @@
 // What step 2 shows during and after a maze run (one run at a time; messages from the Maker Session).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initialRun, runReducer, type RunAction } from '../../src/run/run-state.ts';
+import { initialRun, runReducer, whyNoDownload, type RunAction } from '../../src/run/run-state.ts';
+import { MAZE_IN_PROGRESS, NO_DRAWER, NO_MAZE_YET } from '../../src/session/session.ts';
 import type { MazeAcceptedView } from '../../src/worker/protocol.ts';
 
 const STATS = { moves: 46, pushes: 6, turns: 28, deadEnds: 13 };
@@ -96,4 +97,24 @@ test('a drawer that failed a fit test shows the maze but no downloads, as a prob
     text: "Seed 70's drawer failed the fit test 'Walls block', so it can't be downloaded. Please try another seed.",
     tone: 'problem',
   });
+});
+
+test('only a released drawer can be downloaded; anything else says why not', () => {
+  const start: RunAction = { type: 'start' };
+  const released = { ...accepted(70), drawer: { released: true, wallsBlocked: 56, files: [] } } satisfies MazeAcceptedView;
+  const failed = { ...accepted(70), drawer: { released: false, failedTest: 'Walls block' } } satisfies MazeAcceptedView;
+  assert.equal(whyNoDownload(initialRun), NO_MAZE_YET);
+  assert.equal(whyNoDownload(after(start)), MAZE_IN_PROGRESS);
+  assert.equal(whyNoDownload(after(start, { type: 'finish', outcome: released })), null);
+  assert.equal(whyNoDownload(after(start, { type: 'finish', outcome: released }, start)), MAZE_IN_PROGRESS);
+  const noDrawer: RunAction[] = [
+    { type: 'finish', outcome: failed },
+    { type: 'finish', outcome: { kind: 'error' } },
+    { type: 'invalid', seedEntered: 'abc' },
+    { type: 'nothing-chosen' },
+    { type: 'refused', outcome: { kind: 'no-seed-fits', difficulty: { moves: 30, pushes: 12, meaning: 'close' }, suggestion: { moves: 30, pushes: 7 } } },
+  ];
+  for (const action of noDrawer) {
+    assert.equal(whyNoDownload(after(start, { type: 'finish', outcome: released }, action)), NO_DRAWER, JSON.stringify(action));
+  }
 });
