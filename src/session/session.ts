@@ -1,6 +1,7 @@
 // Maker Session: reads what the Maker typed and says what happened in plain language.
-import { EASY, PRESETS, type Difficulty, type Preset } from '../maze/difficulty.ts';
+import { EASY, PRESETS, type Difficulty, type Meaning, type Preset, type Size } from '../maze/difficulty.ts';
 import { MAX_SEED } from '../maze/grid.ts';
+import { noSeedFits, rangeOf, type NoSeedFits } from '../maze/sizes.ts';
 import type { RunOutcome } from '../worker/protocol.ts';
 
 /** What the page says about an outcome: a warning, or null when there is nothing to warn about. */
@@ -14,11 +15,11 @@ export type OutcomeTone = 'problem' | 'notice' | null;
 export const INVALID_SEED_MESSAGE = `Seed must be a whole number from 0 to ${MAX_SEED}.`;
 export const NOTHING_CHOSEN = 'Choose a difficulty or enter a seed.';
 export const SEED_NOTE = 'Note your seed to make this maze again.';
-export const MOVES_TOO_FEW = `Moves can't be below ${EASY.minMoves}, Easy's lowest.`;
-export const PUSHES_TOO_FEW = `Push-backs can't be below ${EASY.minPushes}, Easy's lowest.`;
-export const MOVES_NOT_WHOLE = `Moves must be a whole number, ${EASY.minMoves} or more.`;
-export const PUSHES_NOT_WHOLE = `Push-backs must be a whole number, ${EASY.minPushes} or more.`;
-const BELOW_EASY = `Moves can't be below ${EASY.minMoves} and push-backs can't be below ${EASY.minPushes}, Easy's lowest.`;
+export const MOVES_TOO_FEW = `Moves can't be below ${EASY.moves}, Easy's lowest.`;
+export const PUSHES_TOO_FEW = `Push-backs can't be below ${EASY.pushes}, Easy's lowest.`;
+export const MOVES_NOT_WHOLE = `Moves must be a whole number, ${EASY.moves} or more.`;
+export const PUSHES_NOT_WHOLE = `Push-backs must be a whole number, ${EASY.pushes} or more.`;
+const BELOW_EASY = `Moves can't be below ${EASY.moves} and push-backs can't be below ${EASY.pushes}, Easy's lowest.`;
 
 /** Text typed by the Maker → integer 0..65535, or null. Digits only (leading zeros ok). */
 export function parseSeed(text: string): number | null {
@@ -33,39 +34,58 @@ export function parseSeed(text: string): number | null {
   return n <= MAX_SEED ? n : null;
 }
 
-/** A minimum as typed → a whole number (negative allowed, so it can be refused as below Easy), or null. */
-function parseMinimum(text: string): number | null {
+/** A number of moves or push-backs as typed → a whole number (negative allowed, so it can be refused as below Easy), or null. */
+function parseCount(text: string): number | null {
   const t = text.trim();
   if (!/^-?[0-9]+$/.test(t)) return null;
   const n = Number(t);
   return Number.isSafeInteger(n) ? n : null;
 }
 
-/** What the Maker typed for the minimums → the difficulty, or the reason each field is refused. */
-export interface MinimumCheck {
-  difficulty: Difficulty | null;
+/** What the Maker typed for the moves and push-backs → the numbers, or the reason each field is refused. */
+export interface NumberCheck {
+  size: Size | null;
   moves: string | null;
   pushes: string | null;
 }
 
-/** Check the typed minimums against Easy's floor. There is no upper limit. */
-export function checkMinimums(movesText: string, pushesText: string): MinimumCheck {
-  const minMoves = parseMinimum(movesText);
-  const minPushes = parseMinimum(pushesText);
-  const moves = minMoves === null ? MOVES_NOT_WHOLE : minMoves < EASY.minMoves ? MOVES_TOO_FEW : null;
-  const pushes = minPushes === null ? PUSHES_NOT_WHOLE : minPushes < EASY.minPushes ? PUSHES_TOO_FEW : null;
-  const ok = moves === null && pushes === null && minMoves !== null && minPushes !== null;
-  return { difficulty: ok ? { minMoves, minPushes } : null, moves, pushes };
+/** Check the typed numbers against Easy's floor. There is no upper limit. */
+export function checkNumbers(movesText: string, pushesText: string): NumberCheck {
+  const askedMoves = parseCount(movesText);
+  const askedPushes = parseCount(pushesText);
+  const moves = askedMoves === null ? MOVES_NOT_WHOLE : askedMoves < EASY.moves ? MOVES_TOO_FEW : null;
+  const pushes = askedPushes === null ? PUSHES_NOT_WHOLE : askedPushes < EASY.pushes ? PUSHES_TOO_FEW : null;
+  const ok = moves === null && pushes === null && askedMoves !== null && askedPushes !== null;
+  return { size: ok ? { moves: askedMoves, pushes: askedPushes } : null, moves, pushes };
 }
 
-/** The preset whose numbers the minimums hold, or null (Custom, or not numbers). */
+/** The preset with these numbers, or null (Custom, or not numbers). */
 export function presetOf(movesText: string, pushesText: string): Preset | null {
-  const minMoves = parseMinimum(movesText);
-  const minPushes = parseMinimum(pushesText);
-  for (const [name, d] of Object.entries(PRESETS) as Array<[Preset, Difficulty]>) {
-    if (d.minMoves === minMoves && d.minPushes === minPushes) return name;
+  const moves = parseCount(movesText);
+  const pushes = parseCount(pushesText);
+  for (const [name, size] of Object.entries(PRESETS) as Array<[Preset, Size]>) {
+    if (size.moves === moves && size.pushes === pushes) return name;
   }
   return null;
+}
+
+const plural = (count: number, word: string): string => (count === 1 ? word : `${word}s`);
+const sizeText = ({ moves, pushes }: Size): string => `${moves} ${plural(moves, 'move')} and ${pushes} ${plural(pushes, 'push-back')}`;
+const span = (fewest: number, most: number, word: string): string =>
+  fewest === most ? `${most} ${plural(most, word)}` : `${fewest} to ${most} ${word}s`;
+
+const noFitText = ({ difficulty, suggestion }: NoSeedFits): string =>
+  `No maze has ${difficulty.meaning === 'close' ? 'close to' : 'at least'} ${sizeText(difficulty)}. Try ${sizeText(suggestion)}.`;
+
+/** What the typed numbers will give, or what to ask for instead; empty when a number is refused under its field. */
+export function rangeText(movesText: string, pushesText: string, meaning: Meaning): string {
+  const { size } = checkNumbers(movesText, pushesText);
+  if (!size) return '';
+  const difficulty: Difficulty = { ...size, meaning };
+  const none = noSeedFits(difficulty);
+  if (none) return noFitText(none);
+  const { fewest, most } = rangeOf(difficulty)!; // some maze fits (checked above)
+  return `You'll get ${span(fewest.moves, most.moves, 'move')} and ${span(fewest.pushes, most.pushes, 'push-back')}.`;
 }
 
 /** Downloaded files are named after the seed actually used (BR-18). */
@@ -87,10 +107,8 @@ export function describeOutcome(outcome: RunOutcome): OutcomeMessage {
             ? `Seed ${outcome.seedUsed}'s drawer failed the fit test '${outcome.drawer.failedTest}', so it can't be downloaded. Please try another seed.`
             : null,
       };
-    case 'no-seed-fits': {
-      const { minMoves, minPushes } = outcome.difficulty;
-      return { alert: `No seed has at least ${minMoves} moves and ${minPushes} push-backs. Lower the minimums.` };
-    }
+    case 'no-seed-fits':
+      return { alert: noFitText(outcome) };
     case 'invalid-difficulty':
       return { alert: BELOW_EASY };
     case 'invalid-seed':

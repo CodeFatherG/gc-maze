@@ -1,5 +1,5 @@
 // What step 2 shows during and after a maze run. Pure: the worker and React live in useMazeRun.ts.
-import type { MazeStats } from '../maze/maze.ts';
+import type { MazeStats, NoSeedFits } from '../maze/maze.ts';
 import type { MazeMap, RunOutcome, RunPhase } from '../worker/protocol.ts';
 import { describeOutcome, outcomeTone, fitSummary, NOTHING_CHOSEN, type OutcomeTone } from '../session/session.ts';
 
@@ -31,6 +31,8 @@ export type RunAction =
   | { type: 'invalid'; seedEntered: string }
   /** Neither a difficulty nor a seed was chosen. */
   | { type: 'nothing-chosen' }
+  /** No maze fits the difficulty, so there is nothing to run. */
+  | { type: 'refused'; outcome: NoSeedFits }
   | { type: 'finish'; outcome: RunOutcome }
   | { type: 'toggle-route' };
 
@@ -57,6 +59,8 @@ export function runReducer(state: RunState, action: RunAction): RunState {
       return { ...state, ...cleared, running: false, alert: alertFor({ kind: 'invalid-seed', seedEntered: action.seedEntered }) };
     case 'nothing-chosen':
       return { ...state, ...cleared, running: false, alert: { text: NOTHING_CHOSEN, tone: 'notice' } };
+    case 'refused':
+      return { ...state, ...cleared, running: false, alert: alertFor(action.outcome) };
     case 'finish': {
       const { outcome } = action;
       if (outcome.kind === 'accepted') {

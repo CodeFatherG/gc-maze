@@ -2,14 +2,17 @@
 // The same seed must give the same maze everywhere and for good, since Makers note seeds to print a maze again.
 // docs/maze-algorithm.md explains the algorithm; a change that changes any maze must update it.
 import { CELLS, COLS, EXIT_COLUMNS, MAX_SEED, ROWS, START_CELL, cellOf, onGrid, type Cell } from './grid.ts';
-import { MOST_MOVES, MOST_PUSH_BACKS, isAllowedDifficulty, type Difficulty } from './difficulty.ts';
+import { fits, isAllowedDifficulty, type Difficulty } from './difficulty.ts';
 import { drawRoute } from './routes.ts';
 import { SEED_COUNT, numbersFor } from './seed-numbers.ts';
+import { noSeedFits, type NoSeedFits } from './sizes.ts';
 
 export { COLS, MAX_SEED, ROWS, START, type Cell } from './grid.ts';
 export {
-  EASY, NORMAL, HARD, PRESETS, MOST_MOVES, MOST_PUSH_BACKS, isAllowedDifficulty, type Difficulty, type Preset,
+  EASY, NORMAL, HARD, PRESETS, MOST_MOVES, MOST_PUSH_BACKS, isAllowedDifficulty, type Difficulty, type Meaning, type Preset,
+  type Size,
 } from './difficulty.ts';
+export { rangeOf, type NoSeedFits, type SizeRange } from './sizes.ts';
 
 export interface MazeStats {
   moves: number;
@@ -28,7 +31,7 @@ export interface LaidOutMaze {
   isOpen(a: Cell, b: Cell): boolean;
 }
 
-/** An accepted maze: a typed seed's maze, or a picked maze that meets the difficulty. */
+/** An accepted maze: a typed seed's maze, or a picked maze that fits the difficulty. */
 export type AcceptedMaze = LaidOutMaze;
 
 /** Maze Accepted: the typed seed, or the seed a pick by difficulty settled on. */
@@ -45,11 +48,6 @@ export interface InvalidSeed {
 /** The difficulty is below Easy or not whole numbers. */
 export interface InvalidDifficulty {
   kind: 'invalid-difficulty';
-  difficulty: Difficulty;
-}
-/** No Seed Fits: the demand is beyond the hardest maze there is. */
-export interface NoSeedFits {
-  kind: 'no-seed-fits';
   difficulty: Difficulty;
 }
 export type MazeOutcome = MazeAccepted | InvalidSeed | InvalidDifficulty | NoSeedFits;
@@ -224,7 +222,7 @@ export function isValidSeed(seed: number): boolean {
 
 /**
  * One maze request. A typed seed is laid out as it is. A pick by difficulty goes through the seeds from `start`, wrapping
- * from 65535 to 0, and takes the first whose maze meets the difficulty; only that maze is made.
+ * from 65535 to 0, and takes the first whose maze fits the difficulty; only that maze is made.
  */
 export function requestMaze(request: MazeRequest): MazeOutcome {
   if (request.by === 'seed') {
@@ -235,12 +233,11 @@ export function requestMaze(request: MazeRequest): MazeOutcome {
   const { start, difficulty } = request;
   if (!isValidSeed(start)) return { kind: 'invalid-seed', seedEntered: start };
   if (!isAllowedDifficulty(difficulty)) return { kind: 'invalid-difficulty', difficulty };
-  if (difficulty.minMoves <= MOST_MOVES && difficulty.minPushes <= MOST_PUSH_BACKS) {
-    for (let i = 0; i < SEED_COUNT; i++) {
-      const seed = (start + i) % SEED_COUNT;
-      const { moves, pushes } = numbersFor(seed);
-      if (moves >= difficulty.minMoves && pushes >= difficulty.minPushes) return { kind: 'accepted', seedUsed: seed, maze: layOutMaze(seed) };
-    }
+  const none = noSeedFits(difficulty);
+  if (none) return none;
+  for (let i = 0; i < SEED_COUNT; i++) {
+    const seed = (start + i) % SEED_COUNT;
+    if (fits(numbersFor(seed), difficulty)) return { kind: 'accepted', seedUsed: seed, maze: layOutMaze(seed) };
   }
-  return { kind: 'no-seed-fits', difficulty };
+  throw new Error(`no seed has a size that fits ${JSON.stringify(difficulty)}`);
 }
