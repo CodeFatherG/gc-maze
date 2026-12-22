@@ -1,16 +1,18 @@
 // Drawer Production: keeps the geometry kernel and the fixed box ready, so only the first drawer waits for them, and
 // releases a drawer for an accepted maze only when every fit test passes.
-import type { ManifoldToplevel } from 'manifold-3d';
 import {
   makeDrawer, prepareBox, type DrawerReleased, type Fault, type FitTestFailed, type LabelStyle, type MazeForDrawer,
   type PreparedBox,
 } from '../../domain/drawer-production/index.ts';
 import { loadEngine } from '../../infrastructure/drawer-production/index.ts';
 
-let ready: Promise<{ M: ManifoldToplevel; box: PreparedBox }> | null = null;
+/** The loaded kernel, as infrastructure gives it. */
+type Kernel = Awaited<ReturnType<typeof loadEngine>>;
+
+let ready: Promise<{ M: Kernel; box: PreparedBox }> | null = null;
 
 /** The kernel and the box, loaded once. A failure is forgotten, so the next call tries again. */
-function kernelAndBox(): Promise<{ M: ManifoldToplevel; box: PreparedBox }> {
+function kernelAndBox(): Promise<{ M: Kernel; box: PreparedBox }> {
   if (!ready) {
     ready = loadEngine().then((M) => ({ M, box: prepareBox(M) }));
     ready.catch(() => {
