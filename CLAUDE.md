@@ -35,4 +35,5 @@ npm run build && npx playwright test --repeat-each=5
   timing, order or shared state. Fix the cause. Never make it pass by re-running until it is green, by
   loosening an assertion, or by adding retries, unless the user approves that change.
 - A timing check (a speed or "never blocks" budget) must still fail on a real slowdown, but must not fail on
-  one slow sample from a busy machine.
+  one slow sample from a busy machine. Take five measurements and judge them with `assertMedianUnder`
+  (`test/support/timing.ts`), and base the limit on a stated target.
