@@ -15,6 +15,7 @@ const global = {
   // The solution sheet prints only when the Maker asks (Print solution sheet marks the page): then the page
   // gives way to the sheet, fitted to one sheet of paper. Any other print shows the page, never the sheet.
   'img.print-sheet': { display: 'none' },
+  '@page': { margin: '10mm' },
   '@media print': {
     'html[data-print-sheet] #root': { display: 'none !important' },
     'html[data-print-sheet], html[data-print-sheet] body': { margin: 0, padding: 0, background: '#fff' },
