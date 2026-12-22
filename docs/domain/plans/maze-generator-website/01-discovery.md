@@ -11,7 +11,7 @@ Python reference generator and install its geometry libraries. As a result each 
 can't easily be reused or given again.
 
 **Value after:** anyone with a 3D printer can turn a seed into a new maze that has been checked and is ready to print,
-for free, in the browser. Reprinting only the drawer gives a new maze in the same box.
+for free, in the browser. A new maze in the same box needs only a new drawer, made from another seed.
 
 ## Actors
 
@@ -90,7 +90,7 @@ payment, and changes to the physical box, the reference generator or the accepta
 | BR-22 | Generating and testing takes under 3 s on a mid-range phone and under 1 s on a desktop. The page stays responsive and shows progress. 50 generations in a row don't degrade it. | | Constraint | Spec 5, 11 |
 | BR-23 | There are ten bow options and the Maker prints only one. Every bow fits the same box. Holly is two files (green leaves, red berries). Bows B and H need a 5 mm brim. | | Constraint | Spec 9 |
 | BR-24 | Withdrawn 2026-12-22: there is no search from a typed seed; every result shows the seed used and asks the Maker to note it (decision 0004). | | | |
-| BR-25 | The Maker downloads everything for the present as one zip, named after the seed used, once the bow is chosen: the drawer, the solution sheet, the five box parts and the chosen bow. If a part doesn't load, nothing is saved. The drawer and the sheet can also be downloaded on their own. | `Gift_Card_Slide_and_Seek_seed70.zip` with A rosette holds 8 files; with J holly, 9 | Policy | Maker decisions 2026-12-21 (#4), 2026-12-22 (#5, #13) |
+| BR-25 | The Maker downloads everything for the present as one zip, named after the seed used, once the bow is chosen: the drawer, the solution sheet, the five box parts, the chosen bow and the print notes for that bow. If a part doesn't load, nothing is saved. The drawer and the sheet can also be downloaded on their own. | `Gift_Card_Slide_and_Seek_seed70.zip` with A rosette holds 9 files; with J holly, 10 | Policy | Maker decisions 2026-12-21 (#4), 2026-12-22 (#5, #13, #40) |
 | BR-26 | Downloads belong to the latest run only: a failed fit test blocks them all, and starting another run withdraws the previous ones, also a zip still being put together, until a new drawer is released. While there is nothing to download, the page says why. | | Invariant | Maker decisions 2026-12-21 (#4), 2026-12-22 (#13) |
 
 ## Hotspots / open questions

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { BOWS, DEFAULT_BOW, FIXED_PARTS, PARTS_DIR, bowByLetter } from '../../src/print-kit/print-kit.ts';
+import { BOWS, DEFAULT_BOW, FIXED_PARTS, PARTS_DIR, bowByLetter, needsBrim, partNote } from '../../src/print-kit/print-kit.ts';
 
 const supplied = JSON.parse(fs.readFileSync(new URL('../fixtures/fixed-parts.sha256.json', import.meta.url), 'utf8'));
 
@@ -40,6 +40,19 @@ test('holly is green leaves and red berries; every other bow is one file', () =>
 test('colours: red A to H, white I', () => {
   for (const bow of BOWS.slice(0, 8)) assert.equal(bow.colour, 'red', bow.label);
   assert.equal(bowByLetter('I')?.colour, 'white');
+});
+
+test("the side ribbon's count comes from the catalogue, not from its note", () => {
+  const side = FIXED_PARTS.find((p) => p.copies > 1);
+  assert.ok(side);
+  assert.equal(side.name, 'Side ribbon');
+  assert.doesNotMatch(side.what, /\d|copies/);
+  assert.equal(partNote(side), `${side.what} Print 3 copies.`);
+  for (const part of FIXED_PARTS.filter((p) => p.copies === 1)) assert.equal(partNote(part), part.what);
+});
+
+test('only B and H need a brim', () => {
+  assert.deepEqual(BOWS.filter(needsBrim).map((b) => b.letter), ['B', 'H']);
 });
 
 test('only B and H carry print warnings; H is the most delicate', () => {

@@ -148,16 +148,20 @@ for (const { name, files } of BOWS) {
 test('B classic and H twisted loops warn about the brim', async ({ page }) => {
   await chooseBow(page, /^B classic/);
   await expect(bowNotes(page)).toContainText(/5 mm brim/i);
+  await expect(bowNotes(page)).not.toContainText(/no brim/i);
   await chooseBow(page, /^H twisted loops/);
   await expect(bowNotes(page)).toContainText(/5 mm brim/i);
   await expect(bowNotes(page)).toContainText(/most delicate/i);
+  await expect(bowNotes(page)).not.toContainText(/no brim/i);
 });
 
-test('other bows carry no brim warning', async ({ page }) => {
+test('other bows say they need no brim, and carry no warning', async ({ page }) => {
   for (const { name } of BOWS.filter((b) => !/^\^[BH] /.test(b.name.source))) {
     await chooseBow(page, name);
-    await expect(bowFiles(page)).toBeVisible();
-    await expect(bowFiles(page)).not.toContainText(/brim/i);
+    await expect(bowNotes(page)).toHaveText('No brim needed.');
+    // Plain text, not the bold warning style.
+    await expect(bowNotes(page).getByRole('listitem')).toHaveCSS('font-weight', '400');
+    await expect(bowFiles(page)).not.toContainText(/5 mm brim/i);
     await expect(bowFiles(page)).not.toContainText(/most delicate/i);
   }
 });
@@ -173,7 +177,7 @@ test('the print notes cover printer, material, colours and assembly order', asyn
     /orientation it loads in/i,
     /green for the box top, box base and drawer/i,
     /red for the ribbons/i,
-    /reprinting only the drawer gives a new maze in the same box/i,
+    /for a new maze in the same box, make one from another seed and print only its drawer/i,
   ]) {
     await expect(notes).toContainText(phrase);
   }

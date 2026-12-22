@@ -28,3 +28,5 @@ BR-14, BR-23
 
 ## In the code
 `src/print-kit/print-kit.ts`: the box parts (`FixedPart`) and the bow catalogue (`Bow`, `BowFile`). The fixed parts are served from `site/fixed_parts/`.
+`src/print-kit/print-notes.ts`: the print notes (`PRINT_NOTES`), shown on the page, and `printNotesText`, the same notes
+with the parts to print for the chosen bow, as the text file in the full download.

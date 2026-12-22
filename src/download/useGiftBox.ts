@@ -1,7 +1,9 @@
-// The full download: fetches the box parts and the chosen bow, and saves them in one zip with the drawer and sheet.
+// The full download: fetches the box parts and the chosen bow, and saves them in one zip with the drawer, the sheet and
+// the print notes for that bow.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { PARTS_DIR, type Bow } from '../print-kit/print-kit.ts';
-import { bundleFileName } from '../session/session.ts';
+import { printNotesText } from '../print-kit/print-notes.ts';
+import { bundleFileName, PRINT_NOTES_FILE } from '../session/session.ts';
 import { partFiles } from './gift-box.ts';
 import { saveFile } from './save-file.ts';
 import { zipFiles, type ZipEntry } from './zip.ts';
@@ -50,11 +52,12 @@ export function useGiftBox(
     fetching.current = controller;
     const { signal } = controller;
     const own = files();
+    const notes: ZipEntry = { name: PRINT_NOTES_FILE, bytes: new TextEncoder().encode(printNotesText(bow)) };
     setState('loading');
     try {
       const parts = await Promise.all(partFiles(bow).map((name) => fetchPart(name, signal)));
       if (signal.aborted) return;
-      saveFile(bundleFileName(seed), zipFiles([...own, ...parts]), 'application/zip');
+      saveFile(bundleFileName(seed), zipFiles([...own, ...parts, notes]), 'application/zip');
       setState('idle');
     } catch {
       if (signal.aborted) return;

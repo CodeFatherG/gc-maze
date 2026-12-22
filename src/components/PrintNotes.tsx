@@ -1,5 +1,6 @@
-// Printer setup, colours and assembly order.
+// Printer setup, colours and assembly order, from the same notes the full download carries.
 import Box from '@mui/material/Box';
+import { PRINT_NOTES } from '../print-kit/print-notes.ts';
 import { PHONE, c } from './styles.ts';
 
 const list = { m: 0, pl: '1.2rem', fontSize: '0.875rem', lineHeight: 1.6, color: c('pine.text2') };
@@ -11,32 +12,26 @@ export const notesGrid = {
 };
 
 export default function PrintNotes() {
+  const [first, ...rest] = PRINT_NOTES.assembly;
   return (
     <>
       <div>
         <Box component="h4" sx={h4}>Printer setup</Box>
         <Box component="ul" sx={list}>
-          <li>A1 mini or any printer with a 180 mm bed or bigger, a 0.4 mm nozzle and PLA.</li>
-          <li>No supports and no AMS.</li>
-          <li>Print every part in the orientation it loads in.</li>
-          <li>Reprinting only the drawer gives a new maze in the same box.</li>
+          {PRINT_NOTES.setup.map((note) => <li key={note}>{note}</li>)}
         </Box>
       </div>
       <div>
         <Box component="h4" sx={h4}>Colours</Box>
         <Box component="ul" sx={list}>
-          <li>Colours: green for the box top, box base and drawer; red for the ribbons and the bow
-            (white for the snowflake; holly is green leaves and red berries).</li>
-          <li>Every bow glues onto the centre of the ribbon cross, so none needs a different box.</li>
+          {PRINT_NOTES.colours.map((note) => <li key={note}>{note}</li>)}
         </Box>
       </div>
       <div>
         <Box component="h4" id="assembly-title" sx={h4}>Assembly order</Box>
         <Box component="ol" aria-labelledby="assembly-title" sx={list}>
-          <li><strong>Test the drawer in the base before gluing anything.</strong></li>
-          <li>Glue the top onto the base (the pegs line them up).</li>
-          <li>Glue the ribbons into their grooves (the side strips cross the joint).</li>
-          <li>Glue the bow to the middle of the ribbon cross.</li>
+          <li><strong>{first}</strong></li>
+          {rest.map((step) => <li key={step}>{step}</li>)}
         </Box>
       </div>
     </>
