@@ -1,5 +1,5 @@
 // The gift box page in four steps.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import TopBar from './components/TopBar.tsx';
 import MazeStep from './components/MazeStep.tsx';
@@ -11,7 +11,7 @@ import { DEFAULT_BOW, bowByLetter, type Bow } from './print-kit/print-kit.ts';
 import { useLinkAddress } from './run/useLinkAddress.ts';
 import { useMazeRun } from './run/useMazeRun.ts';
 import { readLink } from './session/link.ts';
-import { PHONE, BAR_HEIGHT } from './components/styles.ts';
+import { PHONE, PHONE_QUERY, BAR_HEIGHT } from './components/styles.ts';
 
 export default function App() {
   const [run, request, save, sheetUrl, toggleRoute, releasedFiles] = useMazeRun();
@@ -19,6 +19,15 @@ export default function App() {
   useLinkAddress(run.result, link);
   const [bow, setBow] = useState<Bow>(() => bowByLetter(DEFAULT_BOW)!); // the default is in the catalogue
   const [giftBox, download] = useGiftBox(run.result?.released ?? false, run.result?.seedUsed ?? null, releasedFiles, bow);
+  const checkStep = useRef<HTMLDivElement>(null);
+  /**
+   * On a phone, Generate can be pressed far from step 2, so bring step 2 on screen at the press. The page has already
+   * been updated by then. The move isn't animated: step 2 can change height during a run and leave an animation off target.
+   */
+  const generate: typeof request = (choice, labelStyle) => {
+    request(choice, labelStyle);
+    if (window.matchMedia(PHONE_QUERY).matches) checkStep.current?.scrollIntoView();
+  };
   return (
     <>
       <TopBar />
@@ -36,8 +45,8 @@ export default function App() {
           </Box>
         </Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'flex-start', [PHONE]: { gap: '1rem' } }}>
-          <MazeStep link={link} running={run.running} onRequest={request} />
-          <CheckStep run={run} onSave={save} sheetUrl={sheetUrl} onToggleRoute={toggleRoute} />
+          <MazeStep link={link} running={run.running} onRequest={generate} />
+          <CheckStep ref={checkStep} run={run} onSave={save} sheetUrl={sheetUrl} onToggleRoute={toggleRoute} />
         </Box>
         <BoxStep letter={bow.letter} onChoose={setBow} />
         <DownloadStep run={run} bow={bow} state={giftBox} onDownload={download} />

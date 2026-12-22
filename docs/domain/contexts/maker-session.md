@@ -40,6 +40,7 @@ BR-10, BR-17, BR-18, BR-24, BR-25, BR-26
 ## Verification metrics
 - A link reopens the seed used and label style of the maze it was made from, so it gives the same maze and drawer.
 - Every rejection and failure message says what happened and what to do next.
+- On a phone, pressing Generate brings Check your maze on screen at once, so the Maker sees the progress, then the result or the message.
 
 ## In the code
 `src/session/session.ts` (reading the seed, messages, file names), `src/session/link.ts` (the shared link), `src/download/` (the full download: what it holds, fetching the parts, the zip), the page in `src/` and the maze
