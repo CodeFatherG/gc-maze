@@ -1,4 +1,4 @@
-# CAD / geometry stack used by Secret_Present_Box (generator, design source, STL test suite)
+# CAD / geometry stack for the Python tools and the reference material (generator, acceptance suite)
 numpy
 trimesh
 manifold3d

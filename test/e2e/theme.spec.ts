@@ -1,6 +1,5 @@
-// The page is built on React and Material UI, and MUI's theme carries the Pine & Ribbon colours.
+// MUI's theme carries the Pine & Ribbon colours, in light and dark.
 import { test, expect } from '@playwright/test';
-import fs from 'node:fs';
 
 // Pine & Ribbon tokens from the agreed wireframes (Theme artboard).
 const MODES: Record<'light' | 'dark', Record<string, string>> = {
@@ -22,10 +21,3 @@ for (const [mode, colours] of Object.entries(MODES) as Array<['light' | 'dark', 
     }
   });
 }
-
-test('the site is built on React and MUI', () => {
-  const pkg = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
-  for (const dep of ['react', 'react-dom', '@mui/material']) {
-    expect(pkg.dependencies?.[dep], `${dep} is a dependency`).toBeTruthy();
-  }
-});

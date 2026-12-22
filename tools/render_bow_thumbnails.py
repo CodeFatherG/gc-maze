@@ -7,8 +7,8 @@ Reads site/fixed_parts/7_Bow_*.stl and writes site/fixed_parts/thumbs/bow-a.png 
 (240 x 184 px, the bow on its own). Needs numpy and Pillow (both in sandbox/requirements.txt).
 Rerun it whenever a bow STL changes, then commit the PNGs: CI has no Python.
 
-The shaded z-buffer renderer is a cut-down port of the box designer's zr.py
-(Secret_Present_Box 06_Design_source), with the same camera and colours as its bow sheet.
+The shaded z-buffer renderer is a cut-down port of the box designer's own renderer,
+with the same camera and colours as its bow sheet.
 """
 from pathlib import Path
 

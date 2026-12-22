@@ -5,7 +5,7 @@ The site's solution sheet must say the same things in the same places as the ref
 differ between browsers and PIL, so the tests compare drawing calls (text, position, size, colour,
 lines, dot) rather than pixels, plus each text's ink box in the reference image.
 
-    python3 tools/record_reference_sheet.py <maze_drawer.py> <seed> <out.json> [<out.png>]
+    python3 tools/record_reference_sheet.py <reference generator script> <seed> <out.json> [<out.png>]
 """
 import importlib.util
 import json
@@ -23,7 +23,7 @@ def main(argv):
     gen_path, seed, out_json = argv[0], int(argv[1]), argv[2]
     tmp = tempfile.TemporaryDirectory()
     out_png = argv[3] if len(argv) > 3 else f"{tmp.name}/sheet.png"
-    spec = importlib.util.spec_from_file_location("maze_drawer", gen_path)
+    spec = importlib.util.spec_from_file_location("reference_generator", gen_path)
     md = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(md)
 

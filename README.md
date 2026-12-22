@@ -1,6 +1,6 @@
 # gc-maze
 
-A free, static website for the **Secret Present Box**: a 3D-printed present whose drawer opens only
+**Gift Card Slide & Seek** is a free, static website for a 3D-printed gift box whose drawer opens only
 when the recipient solves a hidden maze by feel. The Maker picks a difficulty or enters a seed, and gets a
 maze that starts with the pull that reveals its seed number, and a drawer to print that has passed every
 fit test in the box. Every seed makes a maze: [how a seed becomes a maze](docs/maze-algorithm.md).
@@ -35,6 +35,7 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `test/fixtures/fixed-parts.sha256.json` | Fingerprints of the supplied fixed parts and bows |
 | `docs/maze-algorithm.md` | How a seed becomes a maze, in plain words with diagrams |
 | `docs/domain/` | Domain model, glossary, decisions and delivery plan |
+| `reference/` | Git-ignored source material that seeded the repo (reference generator, acceptance suite, spec). Not part of the project and may be missing: see CLAUDE.md |
 
 ## Run it locally
 

@@ -1,5 +1,5 @@
 // Solution Guide: the solution sheet as a list of drawing calls, in the reference generator's order and at
-// its positions, sizes and colours (solution_sheet() in maze_drawer.py). paint.js turns it into a PNG.
+// its positions, sizes and colours (its solution_sheet()). paint.js turns it into a PNG.
 import { COLS, ROWS, type AcceptedMaze, type Cell } from '../maze/maze.ts';
 import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../drawer/label.ts';
 import { stepLists, loadingNote, mapWalls, type StepLists, type Wall } from './solution.ts';
@@ -52,7 +52,7 @@ export function sheetLayout(maze: MazeForSheet, label: string, labelStyle: Label
   const { seed, exitCol, route, stats, isOpen } = maze;
   const lists = stepLists(route);
   const ops: SheetOp[] = [
-    text(60, 40, `Secret Present Box: solution (seed ${seed})`, 46, { bold: true }),
+    text(60, 40, `Gift Card Slide & Seek: solution (seed ${seed})`, 46, { bold: true }),
     text(60, 110, "Keep this away from the person you're giving it to!", 28, { fill: WARNING }),
     text(60, 160, 'Hold the box with the pull tab facing you. 1 step = 6 mm (about the width of a pencil).', 26),
     text(

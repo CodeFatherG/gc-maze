@@ -1,6 +1,6 @@
 # Context map
 
-Product: **Secret Present Box maze generator**, a free site where a Maker turns a seed into a maze drawer that has been checked and is ready to print.
+Product: **Gift Card Slide & Seek**, a free site where a Maker turns a seed into a maze drawer that has been checked and is ready to print.
 
 ```mermaid
 flowchart LR

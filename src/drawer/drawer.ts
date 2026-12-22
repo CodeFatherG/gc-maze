@@ -1,6 +1,5 @@
 // Drawer Production: the drawer and the box shell it slides in. A line-by-line port of the reference
-// generator (Secret_Present_Box/05_Website_scope/maze_drawer.py, build_lower / build_upper /
-// build_drawer / seed_label), so the same seed gives the same drawer.
+// generator (its build_lower / build_upper / build_drawer / seed_label), so the same seed gives the same drawer.
 //
 // Frame (the reference's): x = width (+ to the viewer's right), y = depth (front face of the panel at
 // y = 0, + into the box), z = up. The drawer's bottom is at z = 0; in the box it sits at z = FLOOR.

@@ -10,9 +10,20 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
   `site/maze-worker.js` (both git-ignored).
 - Leave `site/vendor/` (third-party) and `test/fixtures/` (recorded data) as they are.
 - A seed must always make the same maze. If you change `src/maze/` or a preset so that any maze changes, get the user's
-  approval, and update `docs/maze-algorithm.md`, its fingerprint and `test/fixtures/seed-mazes.json`; `test/every-seed.test.ts`
-  fails until you do.
+  approval, and update `docs/maze-algorithm.md`, its fingerprint and `test/fixtures/seed-mazes.json`; the browser test
+  `test/e2e/every-seed.spec.ts` fails until the fixture is updated.
 - Node: the version in `.node-version` (22.18 or later; it runs the `.ts` build and tests directly).
+
+## References
+- `reference/` holds source material that seeded this repo: the reference generator, the acceptance suite, the spec and
+  the original parts. It is git-ignored, it is not a deliverable, and it will be deleted once it is no longer needed.
+  It may be missing (a fresh clone, a worktree, CI): work from what the repo already holds.
+- Treat it as read-only. Don't edit it, fix it, test it or file tickets against it.
+- No committed file names it: not its folder, paths or file names, nor the product name it uses. Refer to it only by
+  concept ("the reference generator", "the acceptance suite", "the reference spec").
+- When the project needs something from it, copy that piece into the project layout (data under `test/fixtures/`) and
+  say in plain words what it came from.
+- The product is Gift Card Slide & Seek.
 
 ## Checks
 | Command | What it runs |
@@ -24,6 +35,10 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
 
 ## Testing
 - Run `npm test` before calling an implementation done, and report the results with the other test evidence.
+- Tests check the product: what the site does and the files it makes for the Maker. Don't add tests for docs, agent
+  rules, repo layout, ignore files or moved folders. Check those by hand (`git grep`, `ls`) and say in the PR that
+  they are untested by choice. When such a change alters something the product shows (a name on the solution sheet),
+  update the product test that already checks it.
 - A failed browser test keeps a recording (`test-results/<test>/trace.zip`, opened with `npx playwright show-trace`).
   Read it before deciding why the test failed.
 - A failed test is never retried automatically, and a failure is never hidden by loosening an assertion or raising a

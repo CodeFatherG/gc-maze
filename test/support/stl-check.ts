@@ -1,7 +1,6 @@
 // Checks that read a drawer back out of its STL bytes alone, so they can't share a mistake with the site's code.
-// Independent of the site's code: uses the manifold-3d npm package and the numbers in the spec
-// (Secret_Present_Box/05_Website_scope/SPEC.md §5.1), the way the STL acceptance suite does
-// (secret_box_tests/stl_check.py).
+// Independent of the site's code: uses the manifold-3d npm package and the numbers in the reference spec (§5.1),
+// the way the STL acceptance suite does.
 import { execFileSync } from 'node:child_process';
 import Module, { type CrossSection, type Manifold, type ManifoldToplevel, type Vec3 } from 'manifold-3d';
 

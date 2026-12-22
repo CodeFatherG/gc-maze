@@ -163,7 +163,8 @@ vite.config.ts.timestamp-*
 test-results/
 playwright-report/
 
-Secret_Present_Box/
+# Reference material: source material that seeded the repo, never committed (see CLAUDE.md)
+/reference/
 
 # Built page bundle and maze worker (npm run build); the static host builds them
 site/build/

@@ -34,5 +34,5 @@
 | Run | One Generate press through to release or failure | Maker Session | | |
 | Fixed part | Box top, base and ribbons, the same for every maze | Print Kit | | Drawer |
 | Bow option | One of ten bows, A–J. Print only one | Print Kit | J holly (two files) | |
-| Reference generator | The Python generator that is the source of truth for the drawer, box and solution sheet; no longer for mazes | External | `maze_drawer.py` | |
+| Reference generator | The Python generator that is the source of truth for the drawer, box and solution sheet; no longer for mazes | External | | |
 | Acceptance suite | External tests that check downloaded drawers from their geometry | External | | Fit test |
