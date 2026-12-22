@@ -4,10 +4,10 @@
 
 | Context | Classification | Purpose | Rules owned |
 |---|---|---|---|
-| **Maze Design** | Core | Turns a seed into an acceptable hidden maze identical to the reference: layout, exit, stats, difficulty gate, search. | BR-1, BR-2, BR-3, BR-4, BR-5, BR-6, BR-7, BR-8, BR-9, BR-19 |
+| **Maze Design** | Core | Turns a seed into an acceptable hidden maze identical to the reference: layout, exit, stats, difficulty gate, pick by difficulty. | BR-1, BR-2, BR-3, BR-4, BR-5, BR-6, BR-7, BR-8, BR-9, BR-19 |
 | **Drawer Production** | Core | Turns an accepted maze into a drawer that is guaranteed to fit the fixed box, with the seed engraved, and releases it only when every fit test passes. | BR-11, BR-12, BR-13 |
 | **Solution Guide** | Supporting | Tells the Maker (never the Recipient) how to load, close and open the box: the solution sheet and the map preview. | BR-15, BR-16 |
-| **Maker Session** | Supporting | The Maker's request, progress, results and shareable link. It explains rejections in plain language and names the files. | BR-10, BR-17, BR-18, BR-24, BR-25, BR-26 |
+| **Maker Session** | Supporting | The Maker's request, progress, results and shareable link. It explains refusals in plain language and names the files. | BR-10, BR-17, BR-18, BR-24, BR-25, BR-26 |
 | **Print Kit** | Generic | The parts that never change (box, ribbons, ten bows) and how to print and assemble them. | BR-14, BR-23 |
 | *(product-wide)* | | Privacy, free hosting, speed | BR-20, BR-21, BR-22 |
 
@@ -17,7 +17,7 @@ language of walls, grooves, pins and fit. They change for different reasons. For
 
 ## Message flows
 
-### Generate a maze (happy path, search on)
+### Generate a maze (happy path, pick by difficulty)
 
 ```mermaid
 sequenceDiagram
@@ -26,8 +26,8 @@ sequenceDiagram
   participant MD as Maze Design
   participant DP as Drawer Production
   participant SG as Solution Guide
-  Maker->>MS: Generate (seed 42, Normal, search on, binary)
-  MS->>MD: Request Maze
+  Maker->>MS: Generate (Normal, first pull, binary)
+  MS->>MD: Request Maze (random start 42)
   MD-->>MD: Maze Laid Out · Exit Chosen · Seed Skipped (42…69)
   MD-->>MS: Maze Accepted (seed 70, stats)
   MD-->>DP: Maze Accepted
@@ -35,7 +35,7 @@ sequenceDiagram
   DP-->>MS: Drawer Released (56 walls block, all tests passed)
   MD-->>SG: Maze Accepted
   SG-->>MS: Solution Sheet Ready
-  MS-->>Maker: Results: "Seed 42 didn't pass, so I used seed 70", stats, tests, map, downloads
+  MS-->>Maker: Results: seed used 70 (note it to make the maze again), stats, tests, map, downloads
 ```
 
 ### Unhappy paths
@@ -46,13 +46,10 @@ sequenceDiagram
   participant MS as Maker Session
   participant MD as Maze Design
   participant DP as Drawer Production
-  Maker->>MS: Generate (seed 2, Normal, search off)
+  Maker->>MS: Generate (Custom 70 moves)
   MS->>MD: Request Maze
-  MD-->>MS: Seed Rejected (first move isn't a pull)
-  MS-->>Maker: "Seed 2's first move isn't a pull…"
-  Maker->>MS: Generate (seed 65500, Advanced 70 moves, search on)
-  MS->>MD: Request Maze
-  MD-->>MS: Search Exhausted (no seed up to 65535)
+  MD-->>MS: No Seed Fits
+  MS-->>Maker: "No seed has at least 70 moves… Lower the minimums."
   Note over DP: If a drawer ever fails a fit test
   DP-->>MS: Fit Test Failed (which test)
   MS-->>Maker: Downloads blocked, failed test named
@@ -64,7 +61,7 @@ sequenceDiagram
 sequenceDiagram
   actor Maker
   participant MS as Maker Session
-  Maker->>MS: Change seed / difficulty / search / label
+  Maker->>MS: Generate (seed used, label)
   MS-->>Maker: Link updated
   Maker->>MS: Open shared link
   MS-->>Maker: Request restored (nothing generated until Generate)
@@ -81,10 +78,9 @@ stateDiagram-v2
   [*] --> Requested
   Requested --> LaidOut: Maze Laid Out
   LaidOut --> Accepted: gate passes (BR-8, BR-19)
-  LaidOut --> Skipped: gate fails, search on (BR-9)
-  Skipped --> Requested: next seed
-  LaidOut --> Rejected: gate fails, search off (BR-10)
-  Skipped --> Exhausted: past 65535 (BR-9)
+  LaidOut --> Skipped: pick by difficulty, gate fails (BR-9)
+  Skipped --> Requested: next seed (wraps 65535 → 0)
+  Skipped --> NoSeedFits: every seed tried (BR-9)
   Accepted --> [*]
 ```
 
@@ -92,9 +88,9 @@ stateDiagram-v2
 BR-5 (exit never straight ahead, best score, tie to lowest column), BR-8 (difficulty and first pull), BR-19 (at the chosen level).
 **Calculations:** BR-6 stats.
 **Handled commands:**
-- Request Maze (seed, difficulty, search) → accepted when the seed is 0–65535 and the difficulty is at least Easy (BR-1, BR-7). Otherwise refused.
+- Request Maze (a typed seed; or a difficulty, first pull and random start) → accepted when the seed is 0–65535 and the difficulty is at least Easy (BR-1, BR-7). Otherwise refused.
 **Created events:** Maze Laid Out (seed, openings) · Exit Chosen (exit column, stats) · Maze Accepted (seed entered,
-seed used, openings, exit, route, stats) · Seed Skipped (seed) · Seed Rejected (seed, reason: too easy / no first pull) · Search Exhausted (start seed).
+seed used, openings, exit, route, stats) · Seed Skipped (seed) · No Seed Fits (difficulty, first pull).
 **Throughput / contention:** one Maker, one run at a time. A maze never changes once accepted.
 
 **Value concepts:**

@@ -14,7 +14,7 @@ flowchart LR
 
   REF -- "Conformist · Published Language<br/>golden mazes, constants" --> MD
   REF -- "Conformist<br/>drawer + box shape, fit tests" --> DP
-  MS -- "Customer/Supplier<br/>Maze Requested → Maze Accepted / Seed Rejected / Search Exhausted" --> MD
+  MS -- "Customer/Supplier<br/>Maze Requested → Maze Accepted / No Seed Fits" --> MD
   MD -- "Customer/Supplier<br/>Maze Accepted (maze, route, exit, stats)" --> DP
   MD -- "Customer/Supplier<br/>Maze Accepted" --> SG
   DP -- "Drawer Released / Fit Test Failed" --> MS
@@ -33,7 +33,7 @@ U = upstream, D = downstream. Arrows point downstream.
 | Reference generator | Drawer Production | Conformist | The drawer and box shapes, the label styles and the fit tests (BR-11, BR-12). |
 | Maze Design | Drawer Production | Customer/Supplier | Maze Accepted: the maze, its exit and the seed used. |
 | Maze Design | Solution Guide | Customer/Supplier | Maze Accepted: the route, its stats and the exit. |
-| Maker Session | Maze Design | Customer/Supplier | Maze Requested: seed, difficulty, search, label style. |
+| Maker Session | Maze Design | Customer/Supplier | Maze Requested: a typed seed, or a difficulty with a random start and whether a first pull is required. |
 | Drawer Production | Acceptance suite | Published Language | The drawer file, named with its seed (BR-18). The suite decodes it from its geometry alone. |
 | Print Kit | Maker Session | Open Host | The fixed parts, the bow options and the print notes. These never change between mazes (BR-14). |
 

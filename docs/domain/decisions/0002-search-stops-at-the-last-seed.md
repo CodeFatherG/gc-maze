@@ -1,5 +1,5 @@
 # 0002. Search stops at seed 65535 and does not wrap around
-Date: 2026-12-20 · Status: accepted
+Date: 2026-12-20 · Status: superseded by 0004 (2026-12-22)
 ## Context
 Search tries seed, seed+1, … A high starting seed could run out even though acceptable seeds exist lower down.
 ## Decision
