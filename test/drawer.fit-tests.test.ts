@@ -4,11 +4,11 @@
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { layOutMaze, COLS, ROWS, type Cell, type LaidOutMaze } from '../src/maze/maze.ts';
-import { loadEngine } from '../src/drawer/engine.ts';
-import { buildDrawer, buildShell, type ShellParts } from '../src/drawer/drawer.ts';
-import { toBinaryStl } from '../src/drawer/stl.ts';
-import { runFitTests, FIT_TESTS, type FitTestName, type FitTestParts, type FitTestReport } from '../src/drawer/fit-tests.ts';
+import { layOutMaze, COLS, ROWS, type Cell, type LaidOutMaze } from '../src/domain/maze-design/maze.ts';
+import { loadEngine } from '../src/infrastructure/drawer-production/engine.ts';
+import { buildDrawer, buildShell, type ShellParts } from '../src/domain/drawer-production/drawer.ts';
+import { toBinaryStl } from '../src/domain/drawer-production/stl.ts';
+import { runFitTests, FIT_TESTS, type FitTestName, type FitTestParts, type FitTestReport } from '../src/domain/drawer-production/fit-tests.ts';
 import { referenceMaze } from './support/reference-maze.ts';
 import { colX, rowY, FLOOR, SLOT_TOP, GROOVE_D, PANEL_T, PIN_Y, W } from './support/stl-check.ts';
 

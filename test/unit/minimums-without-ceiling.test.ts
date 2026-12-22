@@ -2,8 +2,8 @@
 // error. One far beyond the hardest maze (74 moves, 27 push-backs) is refused at once, with the nearest numbers that work.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkNumbers } from '../../src/session/session.ts';
-import { requestMaze, type Difficulty } from '../../src/maze/maze.ts';
+import { checkNumbers } from '../../src/domain/maker-session/session.ts';
+import { requestMaze, type Difficulty } from '../../src/domain/maze-design/maze.ts';
 
 test('a whole number of any size is accepted, and no seed fits it', () => {
   const long = '123456789012345678901234567890';

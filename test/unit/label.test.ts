@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { labelText } from '../../src/drawer/label.ts';
+import { labelText } from '../../src/domain/drawer-production/label.ts';
 
 for (const [style, seed, text] of [
   ['binary', 0, '0000 0000 0000 0000'],

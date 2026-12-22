@@ -1,8 +1,8 @@
 import type { ManifoldToplevel } from 'manifold-3d';
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadEngine } from '../../src/drawer/engine.ts';
-import { toBinaryStl } from '../../src/drawer/stl.ts';
+import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts';
+import { toBinaryStl } from '../../src/domain/drawer-production/stl.ts';
 
 let M: ManifoldToplevel;
 let bytes: Uint8Array;

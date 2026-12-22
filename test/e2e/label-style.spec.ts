@@ -3,8 +3,8 @@
 // The choice sits beside the maze, so a Maker who likes a maze can change its label without finding it again.
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { layOutMaze } from '../../src/maze/maze.ts';
-import { sheetLayout } from '../../src/solution/sheet.ts';
+import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
+import { sheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { DRAWER_MIN, decodeSeedLabel, meshReport, readBinaryStl, readZip, stlToManifold } from '../support/stl-check.ts';
@@ -103,7 +103,7 @@ test('binary dots are engraved unless the Maker chooses otherwise', async ({ pag
 
 for (const [name, style, text] of [['Hex', 'hex', '2E75h'], ['Decimal', 'decimal', '11893']] as const) {
   test(`choosing ${name} engraves, shows and prints the seed that way`, async ({ page }) => {
-    await serveBundle(page, `export { sheetPng } from './src/solution/paint.ts';`);
+    await serveBundle(page, `export { sheetPng } from './src/infrastructure/solution-guide/paint.ts';`);
     await page.goto('/');
     const u = ui(page);
     await u.style(name).click();
@@ -167,7 +167,7 @@ test('choosing a style before there is a maze makes nothing', async ({ page }) =
 });
 
 test('choosing another style re-engraves the maze shown, and the style stays chosen', async ({ page }) => {
-  await serveBundle(page, `export { sheetPng } from './src/solution/paint.ts';`);
+  await serveBundle(page, `export { sheetPng } from './src/infrastructure/solution-guide/paint.ts';`);
   await page.goto('/');
   const u = ui(page);
   await fixRandomStart(page, 70); // from 70, Hard takes seed 74

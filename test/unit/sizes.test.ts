@@ -1,9 +1,9 @@
 // The page's own list of maze sizes must be the sizes the seeds have, or it would promise mazes that don't exist.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fits } from '../../src/maze/difficulty.ts';
-import { seedShares } from '../../src/maze/seed-numbers.ts';
-import { possibleSizes } from '../../src/maze/sizes.ts';
+import { fits } from '../../src/domain/maze-design/difficulty.ts';
+import { seedShares } from '../../src/domain/maze-design/seed-numbers.ts';
+import { possibleSizes } from '../../src/domain/maze-design/sizes.ts';
 
 test('the sizes the page knows are exactly the sizes that have seeds', () => {
   assert.deepEqual(possibleSizes(), seedShares().map(({ moves, pushes }) => ({ moves, pushes })));

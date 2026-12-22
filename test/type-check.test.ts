@@ -21,7 +21,7 @@ const PROBES = path.join(ROOT, 'node_modules', '.cache', 'type-probe');
 
 // The three checks: what the page, the maze worker, and the tests and tools may each use.
 const PAGE = 'src/tsconfig.json';
-const WORKER = 'src/worker/tsconfig.json';
+const WORKER = 'src/infrastructure/maker-session/worker/tsconfig.json';
 const NODE = 'tsconfig.json';
 const BROWSER = [
   { where: 'page', project: PAGE },
@@ -90,7 +90,7 @@ const fromNodeTypes = (file: string) => file.includes('node_modules/@types/node/
 const from = (file: string) => JSON.stringify(path.join(ROOT, file));
 
 test("the type check passes on the site's code", () => {
-  for (const projectDir of ['src', 'src/worker', '.']) {
+  for (const projectDir of ['src', 'src/infrastructure/maker-session/worker', '.']) {
     const run = tsc(['-p', projectDir]);
     assert.equal(run.status, 0, `type errors in the ${projectDir} check:\n${run.output}`);
   }
@@ -131,8 +131,8 @@ test("page and worker code cannot load Node's built-in modules", () => {
 
 test('code the maze worker loads cannot use page-only features', () => {
   const head =
-    `import { requestMaze } from ${from('src/maze/maze.ts')};\n` +
-    `import { serveRuns } from ${from('src/worker/protocol.ts')};\n` +
+    `import { requestMaze } from ${from('src/domain/maze-design/maze.ts')};\n` +
+    `import { serveRuns } from ${from('src/infrastructure/maker-session/worker/protocol.ts')};\n` +
     `serveRuns(() => {});\n` +
     `export const kind: string = requestMaze({ by: 'seed', seed: 70 }).kind;\n`;
   assertRejected(
@@ -174,15 +174,15 @@ test('the worker check covers every file the built worker loads', async () => {
   const build = await esbuild.build({ ...workerOptions, absWorkingDir: ROOT, write: false, metafile: true, logLevel: 'silent' });
   assert.ok(build.metafile, 'the build reports what it bundled');
   const bundled = Object.keys(build.metafile.inputs).filter((file) => file.startsWith('src/')).sort();
-  assert.ok(bundled.includes('src/worker/maze-worker.ts'), 'the worker bundle starts from the maze worker');
-  const listed = checkedFiles('src/worker');
+  assert.ok(bundled.includes('src/infrastructure/maker-session/worker/maze-worker.ts'), 'the worker bundle starts from the maze worker');
+  const listed = checkedFiles('src/infrastructure/maker-session/worker');
   const unchecked = bundled.filter((file) => !listed.includes(file));
   assert.deepEqual(unchecked, [], 'every file the worker loads is checked with the worker rules');
   assert.deepEqual(listed.filter(fromNodeTypes), [], "the worker check never loads Node's types");
 });
 
 test('the type check rejects a seed given to the maze as text', () => {
-  const head = `import { requestMaze } from ${from('src/maze/maze.ts')};\n`;
+  const head = `import { requestMaze } from ${from('src/domain/maze-design/maze.ts')};\n`;
   assertRejected(
     'maze-seed',
     `${head}requestMaze({ by: 'seed', seed: 70 });\n`,
@@ -191,7 +191,7 @@ test('the type check rejects a seed given to the maze as text', () => {
 });
 
 test('the type check rejects a seed sent to the maze worker as text', () => {
-  const head = `import { postRun } from ${from('src/worker/protocol.ts')};\ndeclare const worker: Worker;\n`;
+  const head = `import { postRun } from ${from('src/infrastructure/maker-session/worker/protocol.ts')};\ndeclare const worker: Worker;\n`;
   assertRejected(
     'worker-seed',
     `${head}postRun(worker, { by: 'seed', seed: 70 });\n`,
@@ -200,7 +200,7 @@ test('the type check rejects a seed sent to the maze worker as text', () => {
 });
 
 test('the page must say how the maze is to be picked', () => {
-  const head = `import { postRun } from ${from('src/worker/protocol.ts')};\ndeclare const worker: Worker;\n`;
+  const head = `import { postRun } from ${from('src/infrastructure/maker-session/worker/protocol.ts')};\ndeclare const worker: Worker;\n`;
   assertRejected(
     'worker-request-kind',
     `${head}postRun(worker, { by: 'difficulty', start: 70, difficulty: { moves: 45, pushes: 5, meaning: 'close' } });\n`,
@@ -211,8 +211,8 @@ test('the page must say how the maze is to be picked', () => {
 test('only an accepted maze can be made into a drawer', () => {
   const head =
     `import type { ManifoldToplevel } from 'manifold-3d';\n` +
-    `import { requestMaze } from ${from('src/maze/maze.ts')};\n` +
-    `import { makeDrawer } from ${from('src/drawer/make-drawer.ts')};\n` +
+    `import { requestMaze } from ${from('src/domain/maze-design/maze.ts')};\n` +
+    `import { makeDrawer } from ${from('src/domain/drawer-production/make-drawer.ts')};\n` +
     `declare const M: ManifoldToplevel;\n` +
     `const outcome = requestMaze({ by: 'seed', seed: 70 });\n`;
   assertRejected(
@@ -223,7 +223,7 @@ test('only an accepted maze can be made into a drawer', () => {
 });
 
 test('the page and the maze worker talk only through the typed messages', () => {
-  const typed = path.join('src', 'worker', 'protocol.ts');
+  const typed = path.join('src', 'infrastructure', 'maker-session', 'worker', 'protocol.ts');
   const direct = filesIn('src')
     .filter((file) => file !== typed)
     .filter((file) => /\bpostMessage\s*\(|\bonmessage\b/.test(fs.readFileSync(path.join(ROOT, file), 'utf8')));
@@ -238,7 +238,7 @@ test('every proposed change runs the type check', () => {
   assert.ok(steps.every((step) => /^tsc -p \S+$/.test(step)), `each step checks one project, and any failure stops it: ${scripts.typecheck}`);
   assert.deepEqual(
     steps.map((step) => step.split(' ')[2]).sort(),
-    ['.', 'src', 'src/worker'],
+    ['.', 'src', 'src/infrastructure/maker-session/worker'],
     'the type check covers the page, the maze worker, and the tests and tools',
   );
   assert.match(scripts.test ?? '', /\bnpm run typecheck\b/, 'npm test runs the type check');

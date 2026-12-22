@@ -1,8 +1,8 @@
 // Painting the sheet: what lands on the canvas must sit where the reference puts it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { paintSheet, type SheetContext } from '../../src/solution/paint.ts';
-import type { SheetLayout } from '../../src/solution/sheet.ts';
+import { paintSheet, type SheetContext } from '../../src/infrastructure/solution-guide/paint.ts';
+import type { SheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 
 /** One recorded call on the stand-in context, with the drawing state at that moment. */
 interface Call {

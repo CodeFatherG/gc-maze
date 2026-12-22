@@ -4,7 +4,7 @@
 // can't regress silently.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TOKENS, ROLES } from '../../src/theme/tokens.ts';
+import { TOKENS, ROLES } from '../../src/presentation/theme/tokens.ts';
 
 // Token names as the stylesheet spelled them (textMuted -> text-muted), so the pairs below read as before.
 const kebab = (k: string): string => k.replace(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`);

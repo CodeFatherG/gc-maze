@@ -13,9 +13,9 @@ import {
   readZip,
   DRAWER_EXTENTS,
 } from '../support/stl-check.ts';
-import { loadEngine } from '../../src/drawer/engine.ts';
-import { makeDrawer } from '../../src/drawer/make-drawer.ts';
-import { layOutMaze } from '../../src/maze/maze.ts';
+import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts';
+import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
+import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { MEASUREMENTS, assertMedianUnder } from '../support/timing.ts';
 

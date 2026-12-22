@@ -1,8 +1,8 @@
 // What the full download holds: the drawer and sheet for the seed used, the box parts, the chosen bow and the print notes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { giftBoxContents, partFiles } from '../../src/download/gift-box.ts';
-import { bowByLetter, type Bow } from '../../src/print-kit/print-kit.ts';
+import { giftBoxContents, partFiles } from '../../src/domain/maker-session/gift-box.ts';
+import { bowByLetter, type Bow } from '../../src/domain/print-kit/print-kit.ts';
 
 const bow = (letter: string): Bow => {
   const found = bowByLetter(letter);

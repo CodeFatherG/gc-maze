@@ -2,8 +2,8 @@
 import type { ManifoldToplevel } from 'manifold-3d';
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadEngine } from '../../src/drawer/engine.ts';
-import { buildDrawer, buildShell, DIMENSIONS } from '../../src/drawer/drawer.ts';
+import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts';
+import { buildDrawer, buildShell, DIMENSIONS } from '../../src/domain/drawer-production/drawer.ts';
 import { referenceMaze } from '../support/reference-maze.ts';
 
 let M: ManifoldToplevel;
