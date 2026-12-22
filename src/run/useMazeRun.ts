@@ -3,7 +3,8 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { parseSeed } from '../session/session.ts';
-import { postRun, listen, type FileKind, type RunOutcome } from '../worker/protocol.ts';
+import { postRun, listen, type FileKind, type RunOutcome, type RunRequest } from '../worker/protocol.ts';
+import type { Difficulty } from '../maze/maze.ts';
 import { initialRun, runReducer, type RunState } from './run-state.ts';
 
 /** A file the Maker can save from the latest released drawer. */
@@ -14,13 +15,22 @@ interface SavedFile {
 
 const TYPES: Record<FileKind, string> = { zip: 'application/zip', stl: 'model/stl', png: 'image/png' };
 
+/** What the Maker asked for in step 1: a typed seed, a pick by difficulty, or nothing at all. */
+export type MazeChoice =
+  | { by: 'seed'; seedText: string }
+  | { by: 'difficulty'; difficulty: Difficulty; firstPull: boolean }
+  | { by: 'nothing' };
+
+/** A random seed 0..65535 to start a pick by difficulty from. */
+const randomStart = (): number => crypto.getRandomValues(new Uint16Array(1))[0];
+
 /**
- * [state, request(seedText, search), save(kind), sheetUrl (the latest released solution sheet, or null),
+ * [state, request(choice), save(kind), sheetUrl (the latest released solution sheet, or null),
  *  toggleRoute() (show or hide the route on the map)]
  */
 export function useMazeRun(): [
   state: RunState,
-  request: (seedText: string, search: boolean) => void,
+  request: (choice: MazeChoice) => void,
   save: (kind: FileKind) => void,
   sheetUrl: string | null,
   toggleRoute: () => void,
@@ -75,18 +85,24 @@ export function useMazeRun(): [
     return w;
   };
 
-  const request = (seedText: string, search: boolean) => {
+  const request = (choice: MazeChoice) => {
     if (running.current) return;
     files.current = {};
     // A sheet left marked for printing must not print in place of the page any more.
     delete document.documentElement.dataset.printSheet;
-    const seed = parseSeed(seedText);
-    if (seed === null) {
-      flushSync(() => {
-        showSheet(null);
-        dispatch({ type: 'invalid', seedEntered: seedText });
-      });
-      return;
+    let run: RunRequest;
+    if (choice.by === 'difficulty') {
+      run = { by: 'difficulty', start: randomStart(), difficulty: choice.difficulty, firstPull: choice.firstPull };
+    } else {
+      const seed = choice.by === 'seed' ? parseSeed(choice.seedText) : null;
+      if (seed === null) {
+        flushSync(() => {
+          showSheet(null);
+          dispatch(choice.by === 'seed' ? { type: 'invalid', seedEntered: choice.seedText } : { type: 'nothing-chosen' });
+        });
+        return;
+      }
+      run = { by: 'seed', seed };
     }
     running.current = true;
     // Render now, so Generate is disabled, the downloads are gone and the status says so before this
@@ -96,7 +112,7 @@ export function useMazeRun(): [
       dispatch({ type: 'start' });
     });
     try {
-      postRun(getWorker(), { seed, search });
+      postRun(getWorker(), run);
     } catch {
       // Creating or messaging the worker can throw (e.g. workers blocked); onerror never sees that.
       worker.current = null;

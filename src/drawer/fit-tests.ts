@@ -134,13 +134,15 @@ function closedMesh(stl: Uint8Array): boolean {
 /**
  * Run the fit tests on a drawer (reference frame) in the box shell.
  * parts: { maze, drawer, shell, stl }. options: stopAtFirstFailure (default true);
- * shellTiles: tiles of this shell from tileShell(), to reuse them across runs.
+ * shellTiles: tiles of this shell from tileShell(), to reuse them across runs; firstPullRequired (default true):
+ * when false, First pull clear is not run (the Maker didn't ask for a first pull) and is left out of the results.
  * → { passed, failedTest, wallsBlocked, results: [{ name, passed }] }
  */
 export function runFitTests(
   M: ManifoldToplevel,
   { maze, drawer, shell, stl }: FitTestParts,
-  { stopAtFirstFailure = true, shellTiles }: { stopAtFirstFailure?: boolean; shellTiles?: ShellTiles } = {},
+  { stopAtFirstFailure = true, shellTiles, firstPullRequired = true }:
+    { stopAtFirstFailure?: boolean; shellTiles?: ShellTiles; firstPullRequired?: boolean } = {},
 ): FitTestReport {
   const tiles = shellTiles ?? tileShell(M, shell);
   const collider = tiledCollider(M, tiles, drawer);
@@ -193,6 +195,7 @@ export function runFitTests(
   const results: FitTestResult[] = [];
   try {
     for (const name of FIT_TESTS) {
+      if (name === 'First pull clear' && !firstPullRequired) continue;
       const passed = checks[name]();
       results.push({ name, passed });
       if (!passed && stopAtFirstFailure) break;

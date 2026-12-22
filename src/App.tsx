@@ -22,7 +22,7 @@ export default function App() {
           </Box>
           <Box component="p" sx={{ m: '0.625rem 0 0', fontSize: '1.0625rem', color: 'text.secondary', maxWidth: '42.5rem',
             lineHeight: 1.5, [PHONE]: { fontSize: '0.9375rem' } }}>
-            Pick a seed and the site checks that its maze is a fair puzzle. The box and bow are the same every time, so a
+            Pick a difficulty or a seed, and the site makes the maze and checks its drawer fits. The box and bow are the same every time, so a
             new maze needs only a new drawer.
           </Box>
         </Box>
