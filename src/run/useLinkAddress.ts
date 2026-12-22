@@ -8,7 +8,7 @@ function replaceAddress(url: string): void {
   try {
     history.replaceState(history.state, '', url);
   } catch {
-    // Some browsers refuse frequent changes. The maze still shows; only its link is missing.
+    // Some browsers refuse frequent changes. The maze still shows; the address keeps the link it had.
   }
 }
 
