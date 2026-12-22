@@ -1,5 +1,6 @@
 // Maker Session: reads what the Maker typed and says what happened in plain language.
-import { MAX_SEED, EASY, PRESETS, type Difficulty, type Preset } from '../maze/maze.ts';
+import { EASY, PRESETS, type Difficulty, type Preset } from '../maze/difficulty.ts';
+import { MAX_SEED } from '../maze/grid.ts';
 import type { RunOutcome } from '../worker/protocol.ts';
 
 /** What the page says about an outcome: a warning, or null when there is nothing to warn about. */
@@ -73,10 +74,8 @@ export const bundleFileName = (seed: number): string => `Gift_Card_Slide_and_See
 export const sheetFileName = (seed: number): string => `Solution_sheet_seed${seed}.png`;
 
 /** The fit tests a released drawer passed, in the Maker's words. */
-export function fitSummary(wallsBlocked: number, { firstPull = true }: { firstPull?: boolean } = {}): string {
-  const tested = `Route clear · Exit clear · All ${wallsBlocked} walls block · No sideways escape · Can't lift or over-push`;
-  return firstPull ? `${tested} · First pull clear` : tested;
-}
+export const fitSummary = (wallsBlocked: number): string =>
+  `Route clear · Exit clear · All ${wallsBlocked} walls block · No sideways escape · Can't lift or over-push · First pull clear`;
 
 /** A maze outcome → { alert } for the page. */
 export function describeOutcome(outcome: RunOutcome): OutcomeMessage {
@@ -90,8 +89,7 @@ export function describeOutcome(outcome: RunOutcome): OutcomeMessage {
       };
     case 'no-seed-fits': {
       const { minMoves, minPushes } = outcome.difficulty;
-      const pull = outcome.firstPull ? ' with a first pull' : '';
-      return { alert: `No seed has at least ${minMoves} moves and ${minPushes} push-backs${pull}. Lower the minimums.` };
+      return { alert: `No seed has at least ${minMoves} moves and ${minPushes} push-backs. Lower the minimums.` };
     }
     case 'invalid-difficulty':
       return { alert: BELOW_EASY };

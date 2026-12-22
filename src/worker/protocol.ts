@@ -20,8 +20,6 @@ export interface DrawerFile {
 export interface DrawerReleasedView {
   released: true;
   wallsBlocked: number;
-  /** Whether First pull clear was one of the tests passed (only when a first pull was asked for). */
-  firstPullTested: boolean;
   files: DrawerFile[];
 }
 /** Fit Test Failed, as the page sees it. */
@@ -58,7 +56,6 @@ export type RunOutcome = MazeAcceptedView | InvalidSeed | InvalidDifficulty | No
 export type RunPhase = 'modelling' | 'testing';
 
 export type WorkerMessage =
-  | { type: 'progress'; seed: number }
   | { type: 'phase'; phase: RunPhase }
   | { type: 'done'; outcome: RunOutcome };
 

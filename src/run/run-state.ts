@@ -26,7 +26,6 @@ export interface RunState {
 }
 export type RunAction =
   | { type: 'start' }
-  | { type: 'progress'; seed: number }
   | { type: 'phase'; phase: RunPhase }
   /** The page's own seed check failed: the text the Maker typed. */
   | { type: 'invalid'; seedEntered: string }
@@ -52,8 +51,6 @@ export function runReducer(state: RunState, action: RunAction): RunState {
   switch (action.type) {
     case 'start':
       return { ...state, ...cleared, running: true, status: BUILDING };
-    case 'progress':
-      return { ...state, status: `${BUILDING} (trying seed ${action.seed})` };
     case 'phase':
       return { ...state, status: PHASES[action.phase] ?? state.status };
     case 'invalid':
@@ -75,9 +72,7 @@ export function runReducer(state: RunState, action: RunAction): RunState {
             seedUsed: outcome.seedUsed,
             stats: outcome.stats,
             label: outcome.label ?? '',
-            summary: outcome.drawer?.released
-              ? fitSummary(outcome.drawer.wallsBlocked, { firstPull: outcome.drawer.firstPullTested })
-              : null,
+            summary: outcome.drawer?.released ? fitSummary(outcome.drawer.wallsBlocked) : null,
             released,
             // The map preview; its route stays hidden until the Maker asks (every run starts hidden).
             map: outcome.map ?? null,

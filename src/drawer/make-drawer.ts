@@ -24,8 +24,6 @@ export interface DrawerReleased {
   released: true;
   label: string;
   wallsBlocked: number;
-  /** Whether First pull clear was one of the tests it passed. */
-  firstPullTested: boolean;
   stl: Uint8Array<ArrayBuffer>;
 }
 /** Fit Test Failed: the drawer is not released; names the first test it failed. */
@@ -36,8 +34,6 @@ export interface FitTestFailed {
 }
 
 export interface MakeDrawerOptions {
-  /** Whether the drawer must pass First pull clear: only when the Maker asked for a first pull. Always said. */
-  firstPullRequired: boolean;
   onPhase?: (phase: 'modelling' | 'testing') => void;
   box?: PreparedBox;
   fault?: Fault;
@@ -58,14 +54,14 @@ export function prepareBox(M: ManifoldToplevel, { pin = true }: { pin?: boolean 
 }
 
 /**
- * maze: an accepted maze from Maze Design. options: firstPullRequired; onPhase('modelling' | 'testing'); box from
+ * maze: an accepted maze from Maze Design. options: onPhase('modelling' | 'testing'); box from
  * prepareBox() to reuse; fault: 'no-pin' (test only: test the drawer in a box without its pin).
- * → { released: true, label, wallsBlocked, firstPullTested, stl } | { released: false, label, failedTest }
+ * → { released: true, label, wallsBlocked, stl } | { released: false, label, failedTest }
  */
 export function makeDrawer(
   M: ManifoldToplevel,
   maze: MazeForDrawer,
-  { firstPullRequired, onPhase = () => {}, box, fault }: MakeDrawerOptions,
+  { onPhase = () => {}, box, fault }: MakeDrawerOptions = {},
 ): DrawerReleased | FitTestFailed {
   if (fault !== undefined && !FAULTS.has(fault)) throw new Error(`unknown fault "${fault}"`);
   const label = labelText(maze.seed);
@@ -78,9 +74,9 @@ export function makeDrawer(
   try {
     const stl = toBinaryStl(M, drawer, maze.seed);
     onPhase('testing');
-    const result = runFitTests(M, { maze, drawer, shell: useBox.shell, stl }, { shellTiles: useBox.tiles, firstPullRequired });
+    const result = runFitTests(M, { maze, drawer, shell: useBox.shell, stl }, { shellTiles: useBox.tiles });
     if (!result.passed) return { released: false, label, failedTest: result.failedTest };
-    return { released: true, label, wallsBlocked: result.wallsBlocked, firstPullTested: firstPullRequired, stl };
+    return { released: true, label, wallsBlocked: result.wallsBlocked, stl };
   } finally {
     dispose(drawer);
     ownBox?.dispose();
