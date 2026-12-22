@@ -195,7 +195,7 @@ test('the same link gives the same maze, drawer and solution sheet every time', 
   await run(u);
   await expect(page).toHaveURL('/?seed=72&label=decimal');
   const original = await takeAway(page);
-  expect(decodeSeedLabel(await stlToManifold(original.stl, DRAWER_MIN))).toEqual({ style: 'decimal', text: '72', seed: 72 });
+  expect(await decodeSeedLabel(await stlToManifold(original.stl, DRAWER_MIN))).toEqual({ style: 'decimal', text: '72', seed: 72 });
 
   const link = page.url();
   for (const visitor of ['first', 'second']) {
