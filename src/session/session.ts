@@ -33,12 +33,16 @@ export function parseSeed(text: string): number | null {
   return n <= MAX_SEED ? n : null;
 }
 
-/** A minimum as typed → a whole number (negative allowed, so it can be refused as below Easy), or null. */
+/**
+ * A minimum as typed → a whole number (negative allowed, so it can be refused as below Easy), or null. There is no
+ * ceiling: a number too long to hold exactly is still a whole number, far beyond what any seed reaches.
+ */
 function parseMinimum(text: string): number | null {
   const t = text.trim();
   if (!/^-?[0-9]+$/.test(t)) return null;
   const n = Number(t);
-  return Number.isSafeInteger(n) ? n : null;
+  if (Number.isFinite(n)) return n;
+  return t.startsWith('-') ? -Number.MAX_VALUE : Number.MAX_VALUE;
 }
 
 /** What the Maker typed for the minimums → the difficulty, or the reason each field is refused. */
