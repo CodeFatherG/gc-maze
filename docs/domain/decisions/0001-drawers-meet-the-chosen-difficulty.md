@@ -10,4 +10,4 @@ Easy stays available. Acceptance must be run with each drawer's own difficulty. 
 ## Alternatives considered
 Drop Easy. Keep the spec as written and only accept-test Normal and Hard.
 ## Amendment (2026-12-22)
-A typed seed is used as is, with no difficulty or first-pull check: its drawer is judged at its own stats. A pick by difficulty may also leave out the first pull when the Maker unticks it; the drawer then skips First pull clear, and the seed number shows later. Every other fit test still applies.
+A typed seed is used as is, with no difficulty check: its drawer is judged at its own stats. Every maze starts with a pull (decision 0005), so every fit test applies to every drawer.

@@ -4,7 +4,7 @@ Product: **Secret Present Box maze generator**, a free site where a Maker turns 
 
 ```mermaid
 flowchart LR
-  REF[[Reference generator<br/>external · source of truth]]
+  REF[[Reference generator<br/>external · drawer, box and sheet]]
   MS[Maker Session<br/>supporting]
   MD[Maze Design<br/>core]
   DP[Drawer Production<br/>core]
@@ -12,7 +12,6 @@ flowchart LR
   PK[Print Kit<br/>generic]
   ACC[[Acceptance suite<br/>external]]
 
-  REF -- "Conformist · Published Language<br/>golden mazes, constants" --> MD
   REF -- "Conformist<br/>drawer + box shape, fit tests" --> DP
   MS -- "Customer/Supplier<br/>Maze Requested → Maze Accepted / No Seed Fits" --> MD
   MD -- "Customer/Supplier<br/>Maze Accepted (maze, route, exit, stats)" --> DP
@@ -29,11 +28,10 @@ U = upstream, D = downstream. Arrows point downstream.
 
 | Upstream | Downstream | Pattern | What flows (business terms) |
 |---|---|---|---|
-| Reference generator | Maze Design | Conformist + Published Language | The maze rules, the golden mazes and stats per seed. We adopt them exactly (BR-2). |
-| Reference generator | Drawer Production | Conformist | The drawer and box shapes, the label styles and the fit tests (BR-11, BR-12). |
+| Reference generator | Drawer Production | Conformist | The drawer and box shapes, the label styles and the fit tests (BR-11, BR-12). Its mazes are its own: the site has its own algorithm (decision 0005). |
 | Maze Design | Drawer Production | Customer/Supplier | Maze Accepted: the maze, its exit and the seed used. |
 | Maze Design | Solution Guide | Customer/Supplier | Maze Accepted: the route, its stats and the exit. |
-| Maker Session | Maze Design | Customer/Supplier | Maze Requested: a typed seed, or a difficulty with a random start and whether a first pull is required. |
+| Maker Session | Maze Design | Customer/Supplier | Maze Requested: a typed seed, or a difficulty with a random start. |
 | Drawer Production | Acceptance suite | Published Language | The drawer file, named with its seed (BR-18). The suite decodes it from its geometry alone. |
 | Print Kit | Maker Session | Open Host | The fixed parts, the bow options and the print notes. These never change between mazes (BR-14). |
 

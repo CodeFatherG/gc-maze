@@ -1,5 +1,5 @@
 # 0004. Picking by difficulty starts at a random seed and wraps
-Date: 2026-12-22 · Status: accepted (supersedes 0002)
+Date: 2026-12-22 · Status: accepted (supersedes 0002); the first pull and the limits changed by 0005
 ## Context
 The Maker now asks for a maze by difficulty, or types a seed. Searching upward from a typed seed and stopping at 65535 (0002) made a high seed run out though fitting seeds existed lower down, and told the Maker to pick a lower seed they never chose.
 ## Decision

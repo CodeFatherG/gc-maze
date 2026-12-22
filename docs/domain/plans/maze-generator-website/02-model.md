@@ -4,7 +4,7 @@
 
 | Context | Classification | Purpose | Rules owned |
 |---|---|---|---|
-| **Maze Design** | Core | Turns a seed into an acceptable hidden maze identical to the reference: layout, exit, stats, difficulty gate, pick by difficulty. | BR-1, BR-2, BR-3, BR-4, BR-5, BR-6, BR-7, BR-8, BR-9, BR-19 |
+| **Maze Design** | Core | Turns any seed into a hidden maze with the site's own algorithm: layout, exit, stats, pick by difficulty. | BR-1, BR-2, BR-3, BR-4, BR-5, BR-6, BR-7, BR-8, BR-9, BR-19 |
 | **Drawer Production** | Core | Turns an accepted maze into a drawer that is guaranteed to fit the fixed box, with the seed engraved, and releases it only when every fit test passes. | BR-11, BR-12, BR-13 |
 | **Solution Guide** | Supporting | Tells the Maker (never the Recipient) how to load, close and open the box: the solution sheet and the map preview. | BR-15, BR-16 |
 | **Maker Session** | Supporting | The Maker's request, progress, results and shareable link. It explains refusals in plain language and names the files. | BR-10, BR-17, BR-18, BR-24, BR-25, BR-26 |
@@ -26,16 +26,16 @@ sequenceDiagram
   participant MD as Maze Design
   participant DP as Drawer Production
   participant SG as Solution Guide
-  Maker->>MS: Generate (Normal, first pull, binary)
-  MS->>MD: Request Maze (random start 42)
-  MD-->>MD: Maze Laid Out · Exit Chosen · Seed Skipped (42…69)
-  MD-->>MS: Maze Accepted (seed 70, stats)
+  Maker->>MS: Generate (Normal, binary)
+  MS->>MD: Request Maze (random start 70)
+  MD-->>MD: Maze Laid Out · Exit Chosen (seed 71, the first that fits)
+  MD-->>MS: Maze Accepted (seed 71, stats)
   MD-->>DP: Maze Accepted
   DP-->>MS: Drawer Modelled (progress)
   DP-->>MS: Drawer Released (56 walls block, all tests passed)
   MD-->>SG: Maze Accepted
   SG-->>MS: Solution Sheet Ready
-  MS-->>Maker: Results: seed used 70 (note it to make the maze again), stats, tests, map, downloads
+  MS-->>Maker: Results: seed used 71 (note it to make the maze again), stats, tests, map, downloads
 ```
 
 ### Unhappy paths
@@ -46,10 +46,10 @@ sequenceDiagram
   participant MS as Maker Session
   participant MD as Maze Design
   participant DP as Drawer Production
-  Maker->>MS: Generate (Custom 70 moves)
+  Maker->>MS: Generate (Custom 75 moves)
   MS->>MD: Request Maze
   MD-->>MS: No Seed Fits
-  MS-->>Maker: "No seed has at least 70 moves… Lower the minimums."
+  MS-->>Maker: "No seed has at least 75 moves… Lower the minimums."
   Note over DP: If a drawer ever fails a fit test
   DP-->>MS: Fit Test Failed (which test)
   MS-->>Maker: Downloads blocked, failed test named
@@ -70,27 +70,25 @@ sequenceDiagram
 ## Core model (Phase 4)
 
 ### Aggregate: Maze (Maze Design)
-**Description:** The hidden puzzle for one seed. Protects the fact that the puzzle is the reference's puzzle, solvable,
-and of the chosen difficulty.
+**Description:** The hidden puzzle for one seed. Protects the fact that the seed always gives the same puzzle,
+solvable and of the chosen difficulty.
 
 ```mermaid
 stateDiagram-v2
   [*] --> Requested
   Requested --> LaidOut: Maze Laid Out
-  LaidOut --> Accepted: gate passes (BR-8, BR-19)
-  LaidOut --> Skipped: pick by difficulty, gate fails (BR-9)
-  Skipped --> Requested: next seed (wraps 65535 → 0)
-  Skipped --> NoSeedFits: every seed tried (BR-9)
+  Requested --> NoSeedFits: beyond the hardest maze (BR-9)
+  LaidOut --> Accepted: always (BR-8, BR-19)
   Accepted --> [*]
 ```
 
-**Enforced invariants:** BR-1 (seed range), BR-2 (identical to reference), BR-3 (perfect 5 × 15), BR-4 (start closed, centre),
-BR-5 (exit never straight ahead, best score, tie to lowest column), BR-8 (difficulty and first pull), BR-19 (at the chosen level).
+**Enforced invariants:** BR-1 (seed range), BR-2 (one maze per seed), BR-3 (perfect 5 × 15), BR-4 (start closed, centre),
+BR-5 (exit never straight ahead, best score, tie to lowest column), BR-8 (difficulty, first pull), BR-19 (at the chosen level).
 **Calculations:** BR-6 stats.
 **Handled commands:**
-- Request Maze (a typed seed; or a difficulty, first pull and random start) → accepted when the seed is 0–65535 and the difficulty is at least Easy (BR-1, BR-7). Otherwise refused.
+- Request Maze (a typed seed; or a difficulty and random start) → accepted when the seed is 0–65535 and the difficulty is at least Easy (BR-1, BR-7). Otherwise refused.
 **Created events:** Maze Laid Out (seed, openings) · Exit Chosen (exit column, stats) · Maze Accepted (seed entered,
-seed used, openings, exit, route, stats) · Seed Skipped (seed) · No Seed Fits (difficulty, first pull).
+seed used, openings, exit, route, stats) · No Seed Fits (difficulty).
 **Throughput / contention:** one Maker, one run at a time. A maze never changes once accepted.
 
 **Value concepts:**

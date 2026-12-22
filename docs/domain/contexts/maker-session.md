@@ -14,7 +14,7 @@ Gateway (between the Maker and the core).
 | Collaborator | Message | Type |
 |---|---|---|
 | Maker | Compose Request (by difficulty or by seed; each clears the other) · Generate · Open Link · Download | command |
-| Maze Design | Maze Accepted · Seed Skipped · No Seed Fits | event |
+| Maze Design | Maze Accepted · No Seed Fits | event |
 | Drawer Production | Drawer Modelled · Drawer Released · Fit Test Failed | event |
 | Solution Guide | Solution Sheet Ready | event |
 | Print Kit | Fixed parts, bows, print notes | query |
@@ -27,7 +27,7 @@ Gateway (between the Maker and the core).
 ## Ubiquitous language
 | Term | Meaning in this context |
 |---|---|
-| Maze request | A typed seed, or a difficulty (preset or Custom) with or without a first pull; and a label style. With neither, Generate asks for one |
+| Maze request | A typed seed, or a difficulty (preset or Custom); and a label style. With neither, Generate asks for one |
 | Seed used | The typed seed, or the seed a pick by difficulty settled on. The Maker notes it to make the maze again |
 | Shared link | A link that restores a maze request without generating |
 | Run | One press of Generate through to release or failure. Only one run at a time |
@@ -49,7 +49,7 @@ in, `WorkerMessage`s out, ending with a `RunOutcome`. Maker Session's view of ea
 | Maze Accepted | `MazeAcceptedView` (plain data, with the map and the drawer's outcome) |
 | No Seed Fits | `NoSeedFits` (from Maze Design) |
 | Drawer Released · Fit Test Failed | `DrawerReleasedView` · `FitTestFailedView` |
-| Seed Skipped · Drawer Modelled | the `progress` and `phase` messages |
+| Drawer Modelled | the `phase` message |
 | Solution Sheet Ready | no type of its own yet (follow-up #22) |
 
 A failed run is `RunFailed`; a seed that isn't valid is `InvalidSeed`; a difficulty below Easy is `InvalidDifficulty`.
