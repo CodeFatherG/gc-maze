@@ -185,6 +185,11 @@ test('typing a seed clears the difficulty, and using the difficulty clears the s
   await u.seed.fill('70');
   await u.moves.fill('45');
   await expect(u.seed).toHaveValue('');
+
+  // With neither chosen the bar says nothing, never a bare "Seed".
+  await u.seed.fill('70');
+  await u.seed.fill('');
+  await expect(u.echo).toHaveText('');
 });
 
 test('moves or push-backs below Easy are refused under the field and nothing runs', async ({ page }) => {

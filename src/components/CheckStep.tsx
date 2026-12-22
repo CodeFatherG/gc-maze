@@ -1,5 +1,6 @@
 // Step 2: progress, messages styled by how serious they are, the accepted maze's stats and map, and the
 // drawer and solution sheet on their own. The full download is in step 4.
+import type { Ref } from 'react';
 import { createPortal } from 'react-dom';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -62,11 +63,12 @@ function SolutionSteps({ route }: { route: Cell[] }) {
 }
 
 export default function CheckStep({
-  run, onSave, sheetUrl, onToggleRoute,
-}: { run: RunState; onSave: (kind: FileKind) => void; sheetUrl: string | null; onToggleRoute: () => void }) {
+  ref, run, onSave, sheetUrl, onToggleRoute,
+}: { ref: Ref<HTMLDivElement>; run: RunState; onSave: (kind: FileKind) => void; sheetUrl: string | null; onToggleRoute: () => void }) {
   const { status, alert, result, started } = run;
   return (
     <Card
+      ref={ref}
       component="section"
       id="step-check"
       aria-labelledby="step-check-title"
