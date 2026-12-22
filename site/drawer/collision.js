@@ -82,22 +82,27 @@ export function tileShell(M, shell) {
   /** Cut the tile's piece of the shell if not done yet. Returns false if the cell holds no shell. */
   const ready = (tile) => {
     if (!tile.cutDone) {
-      tile.cutDone = true;
+      // Marked done only once the cut has worked: a failed cut must be retried, never taken as empty.
       const [lo, hi] = tile.cell;
       const block = M.Manifold.cube([hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]]);
       const placed = block.translate(lo);
       block.delete();
-      const piece = shell.intersect(placed);
-      placed.delete();
+      let piece;
+      try {
+        piece = shell.intersect(placed);
+      } finally {
+        placed.delete();
+      }
       if (piece.isEmpty()) {
         piece.delete();
       } else {
         const box = piece.boundingBox();
+        tile.triangles = piece.numTri();
         tile.solid = scope.keep(piece);
         tile.min = box.min;
         tile.max = box.max;
-        tile.triangles = piece.numTri();
       }
+      tile.cutDone = true;
     }
     return tile.solid !== null;
   };

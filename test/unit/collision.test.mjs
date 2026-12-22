@@ -64,3 +64,24 @@ test('the tiled collider refuses heights it was not tiled for', () => {
   for (const m of Object.values(box)) dispose(m);
   dispose(drawer);
 });
+
+test('a shell tile whose cut fails is cut again next time, not taken as empty', () => {
+  const box = buildShell(M);
+  let failNext = true;
+  const flaky = {
+    boundingBox: () => box.shell.boundingBox(),
+    intersect: (other) => {
+      if (failNext) {
+        failNext = false;
+        throw new Error('cut failed');
+      }
+      return box.shell.intersect(other);
+    },
+  };
+  const tiles = tileShell(M, flaky);
+  const pinTile = tiles.tiles.find((t) => t.cell[0][0] <= 0 && t.cell[1][0] > 0 && t.cell[0][1] <= 7 && t.cell[1][1] > 7 && t.cell[0][2] === FLOOR);
+  assert.throws(() => tiles.ready(pinTile), /cut failed/);
+  assert.equal(tiles.ready(pinTile), true, 'the second try cuts the pin tile');
+  tiles.dispose();
+  for (const m of Object.values(box)) dispose(m);
+});
