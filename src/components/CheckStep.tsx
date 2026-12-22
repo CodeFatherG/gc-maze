@@ -5,12 +5,16 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import StepHeading from './StepHeading.jsx';
-import MazeMap from './MazeMap.jsx';
+import StepHeading from './StepHeading.tsx';
+import MazeMap from './MazeMap.tsx';
 import { PHONE, c, card, hint, visuallyHidden } from './styles.ts';
 import { stepLists } from '../solution/solution.ts';
+import type { Cell, MazeStats } from '../maze/maze.ts';
+import type { FileKind } from '../worker/protocol.ts';
+import type { RunState } from '../run/run-state.ts';
+import type { SxObject } from './styles.ts';
 
-const TONES = {
+const TONES: Record<'notice' | 'problem', SxObject> = {
   notice: { bgcolor: c('notice.bg'), color: c('notice.text'), borderColor: c('notice.border') },
   problem: { bgcolor: c('problem.bg'), color: c('problem.text'), borderColor: c('problem.border') },
 };
@@ -22,7 +26,7 @@ const message = {
 
 const label = { m: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'text.secondary', lineHeight: 1.45 };
 
-const STATS = [
+const STATS: ReadonlyArray<readonly [name: string, id: string, key: keyof MazeStats]> = [
   ['Moves', 'moves', 'moves'],
   ['Push-backs', 'pushes', 'pushes'],
   ['Turns', 'turns', 'turns'],
@@ -57,16 +61,19 @@ function printSheet() {
 }
 
 /** The steps as text for screen readers, while the Maker has the solution shown (the sheet's lines). */
-function SolutionSteps({ route }) {
+function SolutionSteps({ route }: { route: Cell[] }) {
   const { opening, closing } = stepLists(route);
-  return [['To open', opening], ['To close (for you)', closing]].map(([name, lines]) => (
+  const lists: Array<[name: string, lines: string[]]> = [['To open', opening], ['To close (for you)', closing]];
+  return lists.map(([name, lines]) => (
     <Box component="ol" key={name} aria-label={name} sx={{ ...visuallyHidden, m: 0, p: 0 }}>
       {lines.map((line, i) => <li key={i}>{line}</li>)}
     </Box>
   ));
 }
 
-export default function CheckStep({ run, onSave, sheetUrl, onToggleRoute }) {
+export default function CheckStep({
+  run, onSave, sheetUrl, onToggleRoute,
+}: { run: RunState; onSave: (kind: FileKind) => void; sheetUrl: string | null; onToggleRoute: () => void }) {
   const { status, alert, result, started } = run;
   return (
     <Card
@@ -87,7 +94,7 @@ export default function CheckStep({ run, onSave, sheetUrl, onToggleRoute }) {
         icon={false}
         hidden={!alert}
         data-tone={alert?.tone}
-        sx={{ ...message, display: 'block', ...(alert ? TONES[alert.tone] : {}),
+        sx={{ ...message, display: 'block', ...(alert?.tone ? TONES[alert.tone] : {}),
           '& .MuiAlert-message': { p: 0, overflow: 'visible' } }}
       >
         {alert?.text ?? ''}

@@ -1,5 +1,5 @@
 // Step 1: the maze request. On a phone, the Generate bar stays fixed at the bottom and repeats the seed.
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import FormLabel from '@mui/material/FormLabel';
@@ -7,15 +7,17 @@ import OutlinedInput from '@mui/material/OutlinedInput';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import Button from '@mui/material/Button';
-import StepHeading from './StepHeading.jsx';
+import StepHeading from './StepHeading.tsx';
 import { PHONE, BAR_HEIGHT, c, card, hint } from './styles.ts';
 import { ring } from '../theme/theme.ts';
 
-export default function MazeStep({ running, onRequest }) {
+export default function MazeStep({
+  running, onRequest,
+}: { running: boolean; onRequest: (seedText: string, search: boolean) => void }) {
   const [seed, setSeed] = useState('70');
   const [search, setSearch] = useState(true);
 
-  const submit = (event) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     onRequest(seed, search);
   };

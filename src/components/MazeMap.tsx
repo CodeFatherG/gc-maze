@@ -1,6 +1,7 @@
 // The map preview: the same map as the solution sheet, in cell units. The route isn't on the page at all
 // until the Maker asks for it, so the Recipient can't see it by accident.
 import Box from '@mui/material/Box';
+import type { MazeMap as MazeMapData } from '../worker/protocol.ts';
 
 // Brighter than the sheet's red so the route stands out on both card colours (at least 3:1, WCAG 1.4.11).
 const ROUTE = '#E0203A';
@@ -11,9 +12,8 @@ const ROUTE_WIDTH = 7 / 62;
 const DOT = 12 / 62;
 const TAIL = 25 / 62;
 
-/** map: { walls: [[c1, r1, c2, r2]], route: [[c, r]], exitCol } */
-export default function MazeMap({ map, seed, routeShown }) {
-  const points = [...map.route.map(([c, r]) => [c + 0.5, r + 0.5]), [map.exitCol + 0.5, 15 + TAIL]];
+export default function MazeMap({ map, seed, routeShown }: { map: MazeMapData; seed: number; routeShown: boolean }) {
+  const points: Array<[x: number, y: number]> = [...map.route.map(([c, r]): [number, number] => [c + 0.5, r + 0.5]), [map.exitCol + 0.5, 15 + TAIL]];
   const [sx, sy] = points[0];
   return (
     <Box

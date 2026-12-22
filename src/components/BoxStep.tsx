@@ -2,17 +2,17 @@
 import { useState } from 'react';
 import Box from '@mui/material/Box';
 import { DEFAULT_BOW, bowByLetter } from '../print-kit/print-kit.ts';
-import Fold from './Fold.jsx';
-import FixedParts from './FixedParts.jsx';
-import BowPicker from './BowPicker.jsx';
-import PrintNotes, { notesGrid } from './PrintNotes.jsx';
-import StepHeading from './StepHeading.jsx';
+import Fold from './Fold.tsx';
+import FixedParts from './FixedParts.tsx';
+import BowPicker from './BowPicker.tsx';
+import PrintNotes, { notesGrid } from './PrintNotes.tsx';
+import StepHeading from './StepHeading.tsx';
 import { PHONE } from './styles.ts';
 
 export default function BoxStep() {
   const [letter, setLetter] = useState(DEFAULT_BOW);
   const [announced, setAnnounced] = useState('');
-  const choose = (next) => {
+  const choose = (next: string) => {
     const bow = bowByLetter(next);
     if (!bow) return;
     setLetter(next);

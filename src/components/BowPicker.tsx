@@ -8,10 +8,13 @@ import Radio from '@mui/material/Radio';
 import { BOWS, PARTS_DIR, bowByLetter } from '../print-kit/print-kit.ts';
 import { ring } from '../theme/theme.ts';
 import { PHONE, c, visuallyHidden } from './styles.ts';
-import { partLink, small } from './FixedParts.jsx';
+import { partLink, small } from './FixedParts.tsx';
 
-export default function BowPicker({ letter, announced, onChoose }) {
+export default function BowPicker({
+  letter, announced, onChoose,
+}: { letter: string; announced: string; onChoose: (letter: string) => void }) {
   const bow = bowByLetter(letter);
+  if (!bow) return null; // the letter always comes from the catalogue (BoxStep checks every choice)
   return (
     <>
       <FormControl component="fieldset" sx={{ border: 0, p: 0, m: 0, minWidth: 0, display: 'block' }}>

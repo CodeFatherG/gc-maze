@@ -1,6 +1,9 @@
 // Shared sx pieces: colours come from the theme's CSS variables, so light and dark follow the device.
-import type { Theme } from '@mui/material/styles';
+import type { SxProps, Theme } from '@mui/material/styles';
 import type { PineKey, StatusColours } from '../theme/theme.ts';
+
+/** A plain sx style object (not a list or a function), so it can be spread into another. */
+export type SxObject = Exclude<SxProps<Theme>, ReadonlyArray<unknown> | ((theme: Theme) => unknown)>;
 
 /** A palette colour's path: a Pine & Ribbon colour, or part of a notice or problem message. */
 export type PalettePath = `pine.${PineKey}` | `${'notice' | 'problem'}.${keyof StatusColours}`;

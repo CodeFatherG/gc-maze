@@ -1,10 +1,10 @@
 // The gift box page in four steps.
 import Box from '@mui/material/Box';
-import TopBar from './components/TopBar.jsx';
-import MazeStep from './components/MazeStep.jsx';
-import CheckStep from './components/CheckStep.jsx';
-import BoxStep from './components/BoxStep.jsx';
-import DownloadStep from './components/DownloadStep.jsx';
+import TopBar from './components/TopBar.tsx';
+import MazeStep from './components/MazeStep.tsx';
+import CheckStep from './components/CheckStep.tsx';
+import BoxStep from './components/BoxStep.tsx';
+import DownloadStep from './components/DownloadStep.tsx';
 import { useMazeRun } from './run/useMazeRun.ts';
 import { PHONE, BAR_HEIGHT } from './components/styles.ts';
 

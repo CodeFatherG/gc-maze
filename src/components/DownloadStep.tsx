@@ -1,7 +1,7 @@
 // Step 4: where the full gift box download will go.
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
-import StepHeading from './StepHeading.jsx';
+import StepHeading from './StepHeading.tsx';
 import { PHONE, card } from './styles.ts';
 
 export default function DownloadStep() {

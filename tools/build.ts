@@ -1,4 +1,4 @@
-// Bundles the page (src/main.jsx) into site/build/app.js, the one script site/index.html loads, and the maze
+// Bundles the page (src/main.tsx) into site/build/app.js, the one script site/index.html loads, and the maze
 // worker into site/maze-worker.js beside index.html, where the page starts it.
 // The static host runs `npm ci && npm run build` and publishes site/. `--watch` rebuilds both on change.
 import * as esbuild from 'esbuild';
@@ -15,7 +15,7 @@ const shared: esbuild.BuildOptions = {
 
 export const pageOptions: esbuild.BuildOptions = {
   ...shared,
-  entryPoints: ['src/main.jsx'],
+  entryPoints: ['src/main.tsx'],
   outfile: 'site/build/app.js',
   jsx: 'automatic',
   define: { 'process.env.NODE_ENV': '"production"' },

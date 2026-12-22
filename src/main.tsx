@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import GlobalStyles from '@mui/material/GlobalStyles';
-import App from './App.jsx';
+import App from './App.tsx';
 import { buildTheme } from './theme/theme.ts';
 import { BAR_HEIGHT, PHONE } from './components/styles.ts';
 
@@ -26,7 +26,9 @@ const global = {
   },
 };
 
-const root = createRoot(document.getElementById('root'));
+const container = document.getElementById('root');
+if (!container) throw new Error('the page has no #root'); // site/index.html always has one
+const root = createRoot(container);
 // Render before the page finishes loading, so the page is complete by the load event.
 flushSync(() => {
   root.render(
