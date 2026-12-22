@@ -15,15 +15,16 @@ const opensShareMenu = (): boolean =>
 const isNotAFailure = (error: unknown): boolean =>
   error instanceof DOMException && (error.name === 'AbortError' || error.name === 'InvalidStateError');
 
-/** Shown only with a maze, and keyed by its link, so an earlier link's "Link copied." never stays. */
+/** Shown only with a maze. What happened is kept with the link it happened to, so an earlier link's "Link copied." never stays. */
 export default function ShareLink({ seed, labelStyle }: { seed: number; labelStyle: LabelStyle }) {
-  const [outcome, setOutcome] = useState<'copied' | 'not-copied' | null>(null);
+  const [last, setLast] = useState<{ link: string; outcome: 'copied' | 'not-copied' } | null>(null);
   // Built from the maze, not read from the address: that may hold a step, or the browser may have refused to change it.
   const link = new URL(linkQuery(seed, labelStyle), location.href).href;
+  const outcome = last?.link === link ? last.outcome : null;
   const shares = opensShareMenu();
 
   const send = async () => {
-    setOutcome(null);
+    setLast(null);
     if (shares) {
       try {
         await navigator.share({ url: link });
@@ -34,10 +35,10 @@ export default function ShareLink({ seed, labelStyle }: { seed: number; labelSty
     }
     try {
       await navigator.clipboard.writeText(link);
-      setOutcome('copied');
+      setLast({ link, outcome: 'copied' });
     } catch {
       // Refused, or no clipboard at all.
-      setOutcome('not-copied');
+      setLast({ link, outcome: 'not-copied' });
     }
   };
 

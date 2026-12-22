@@ -84,7 +84,7 @@ export function useMazeRun(): [
       error: () => {
         w.terminate();
         if (worker.current === w) worker.current = null;
-        // Between runs (e.g. while warming up) a failure is silent: the next Generate starts a new worker.
+        // Between runs (e.g. while warming up) a failure is silent: the next run starts a new worker.
         if (running.current) finish({ kind: 'error' });
       },
     });

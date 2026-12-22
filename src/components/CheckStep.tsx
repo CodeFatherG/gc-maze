@@ -109,7 +109,7 @@ export default function CheckStep({
         <Box component="p" data-testid="seed-note" hidden={!result} sx={{ ...hint, m: 0, fontSize: '0.875rem' }}>
           {SEED_NOTE}
         </Box>
-        {result && <ShareLink key={`${result.seedUsed} ${result.labelStyle}`} seed={result.seedUsed} labelStyle={result.labelStyle} />}
+        {result && <ShareLink seed={result.seedUsed} labelStyle={result.labelStyle} />}
         <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.625rem', m: 0 }}>
           {STATS.map(([name, id, key]) => (
             <Box key={id} sx={{ bgcolor: c('pine.sunken'), borderRadius: '10px', p: '0.75rem' }}>
