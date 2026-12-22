@@ -104,6 +104,8 @@ export const PARTS_NOT_LOADED =
 export const drawerFileName = (seed: number): string => `3_Card_drawer_seed${seed}.stl`;
 export const bundleFileName = (seed: number): string => `Gift_Card_Slide_and_Seek_seed${seed}.zip`;
 export const sheetFileName = (seed: number): string => `Solution_sheet_seed${seed}.png`;
+/** The same for every seed: the notes depend only on the bow. */
+export const PRINT_NOTES_FILE = 'Print_notes.txt';
 
 /** The fit tests a released drawer passed, in the Maker's words. */
 export const fitSummary = (wallsBlocked: number): string =>

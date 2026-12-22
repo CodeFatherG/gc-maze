@@ -1,6 +1,7 @@
 // Maker Session: what the full download holds for the present, as files to fetch and as a list for the Maker.
 import { LABEL_STYLE_NAMES, type LabelStyle } from '../drawer/label.ts';
 import { FIXED_PARTS, type Bow } from '../print-kit/print-kit.ts';
+import { PRINT_NOTES_FILE } from '../session/session.ts';
 
 /** The files that come from the Print Kit: every box part, then the chosen bow. */
 export const partFiles = (bow: Bow): string[] => [...FIXED_PARTS, ...bow.files].map(({ file }) => file);
@@ -19,5 +20,6 @@ export function giftBoxContents(seed: number, labelStyle: LabelStyle, bow: Bow):
     { name: 'Solution sheet', detail: `seed ${seed}` },
     { name: 'Box parts', detail: boxParts.join(', ') },
     { name: 'Bow', detail: bow.label },
+    { name: 'Print notes', detail: PRINT_NOTES_FILE },
   ];
 }
