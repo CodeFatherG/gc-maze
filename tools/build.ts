@@ -1,8 +1,9 @@
 // Bundles the page (src/main.jsx) into site/build/app.js, the one script site/index.html loads.
 // The static host runs `npm ci && npm run build` and publishes site/. `--watch` rebuilds on change.
 import * as esbuild from 'esbuild';
+import { pathToFileURL } from 'node:url';
 
-const options = {
+export const pageOptions: esbuild.BuildOptions = {
   entryPoints: ['src/main.jsx'],
   outfile: 'site/build/app.js',
   bundle: true,
@@ -15,9 +16,12 @@ const options = {
   logLevel: 'info',
 };
 
-if (process.argv.includes('--watch')) {
-  const ctx = await esbuild.context(options);
-  await ctx.watch();
-} else {
-  await esbuild.build(options);
+/** Build only when run as a script, so tests can import the options without starting a build. */
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.argv.includes('--watch')) {
+    const ctx = await esbuild.context(pageOptions);
+    await ctx.watch();
+  } else {
+    await esbuild.build(pageOptions);
+  }
 }

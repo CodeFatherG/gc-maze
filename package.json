@@ -4,15 +4,20 @@
   "type": "module",
   "description": "Secret Present Box maze generator: a static site that turns a seed into an accepted hidden maze.",
   "scripts": {
-    "build": "node tools/build.mjs",
+    "build": "node tools/build.ts",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test \"test/**/*.test.mjs\"",
     "test:e2e": "npm run build && playwright test",
-    "serve": "npm run build && node test/support/serve.mjs"
+    "serve": "npm run build && node test/support/serve.mjs",
+    "typecheck": "tsc -p ."
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
-    "esbuild": "0.28.2"
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",
