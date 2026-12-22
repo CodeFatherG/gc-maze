@@ -20,8 +20,7 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
   It may be missing (a fresh clone, a worktree, CI): work from what the repo already holds.
 - Treat it as read-only. Don't edit it, fix it, test it or file tickets against it.
 - No committed file names it: not its folder, paths or file names, nor the product name it uses. Refer to it only by
-  concept ("the reference generator", "the acceptance suite", "the reference spec"). `test/reference-material.test.ts`
-  fails otherwise.
+  concept ("the reference generator", "the acceptance suite", "the reference spec").
 - When the project needs something from it, copy that piece into the project layout (data under `test/fixtures/`) and
   say in plain words what it came from.
 - The product is Gift Card Slide & Seek.
