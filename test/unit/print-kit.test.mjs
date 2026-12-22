@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { BOWS, DEFAULT_BOW, PARTS_DIR, bowByLetter } from '../../site/print-kit/print-kit.js';
+import { BOWS, DEFAULT_BOW, PARTS_DIR, bowByLetter } from '../../src/print-kit/print-kit.ts';
 
 const supplied = JSON.parse(fs.readFileSync(new URL('../fixtures/fixed-parts.sha256.json', import.meta.url), 'utf8'));
 

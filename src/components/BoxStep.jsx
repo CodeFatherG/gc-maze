@@ -1,7 +1,7 @@
 // Step 3: the box parts, the bow and the print notes. The bow choice lives here so it survives a resize.
 import { useState } from 'react';
 import Box from '@mui/material/Box';
-import { DEFAULT_BOW, bowByLetter } from '../../site/print-kit/print-kit.js';
+import { DEFAULT_BOW, bowByLetter } from '../print-kit/print-kit.ts';
 import Fold from './Fold.jsx';
 import FixedParts from './FixedParts.jsx';
 import BowPicker from './BowPicker.jsx';

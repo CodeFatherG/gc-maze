@@ -1,7 +1,7 @@
 // The five box parts, the same for every maze.
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
-import { PARTS_DIR } from '../../site/print-kit/print-kit.js';
+import { PARTS_DIR } from '../print-kit/print-kit.ts';
 import { c, hint } from './styles.js';
 
 const PARTS = [

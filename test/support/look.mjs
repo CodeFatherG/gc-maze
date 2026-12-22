@@ -22,7 +22,7 @@ const ROOT = path.resolve(HERE, '..', '..');
 // URL the old page imports → the site source that provides it.
 const DOMAIN_MODULES = {
   '/session/session.js': 'site/session/session.js',
-  '/print-kit/print-kit.js': 'site/print-kit/print-kit.js',
+  '/print-kit/print-kit.js': 'src/print-kit/print-kit.ts',
 };
 const EDGE = 2; // px of overlap still counted as "above" / "beside"
 

@@ -1,11 +1,35 @@
 // Print Kit: the ten bow options. Only the drawer changes between mazes; these never do (BR-14, BR-23).
+/** One file to print for a bow, in its colour. */
+export interface BowFile {
+  readonly file: string;
+  readonly colour: string;
+  readonly what: string;
+}
+
+export interface Bow {
+  readonly letter: string;
+  readonly name: string;
+  readonly label: string;
+  readonly colour: string;
+  readonly thumbnail: string;
+  readonly files: readonly BowFile[];
+  readonly notes: readonly string[];
+}
+
+interface BowSpec {
+  colour?: string;
+  files: ReadonlyArray<{ file: string; colour?: string; what?: string }>;
+  notes?: readonly string[];
+  best?: string;
+}
+
 export const PARTS_DIR = 'fixed_parts/';
 export const DEFAULT_BOW = 'A';
 
 const BRIM = 'Print with a 5 mm brim.';
 const DELICATE = 'The most delicate bow to print.';
 
-function bow(letter, name, { colour = 'red', files, notes = [], best = '' }) {
+function bow(letter: string, name: string, { colour = 'red', files, notes = [], best = '' }: BowSpec): Bow {
   return Object.freeze({
     letter,
     name,
@@ -17,7 +41,7 @@ function bow(letter, name, { colour = 'red', files, notes = [], best = '' }) {
   });
 }
 
-export const BOWS = Object.freeze([
+export const BOWS: readonly Bow[] = Object.freeze([
   bow('A', 'rosette', { files: [{ file: '7_Bow_A_rosette.stl' }] }),
   bow('B', 'classic', { files: [{ file: '7_Bow_B_classic.stl' }], notes: [BRIM] }),
   bow('C', 'pom-pom', { files: [{ file: '7_Bow_C_pompom.stl' }] }),
@@ -37,6 +61,6 @@ export const BOWS = Object.freeze([
 ]);
 
 /** 'A'..'J' → the bow, or undefined. */
-export function bowByLetter(letter) {
+export function bowByLetter(letter: string): Bow | undefined {
   return BOWS.find((b) => b.letter === letter);
 }
