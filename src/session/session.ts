@@ -34,12 +34,16 @@ export function parseSeed(text: string): number | null {
   return n <= MAX_SEED ? n : null;
 }
 
-/** A number of moves or push-backs as typed → a whole number (negative allowed, so it can be refused as below Easy), or null. */
+/**
+ * A number of moves or push-backs as typed → a whole number (negative allowed, so it can be refused as below Easy), or
+ * null. There is no ceiling: a number too long to hold exactly is still a whole number, far beyond what any maze reaches.
+ */
 function parseCount(text: string): number | null {
   const t = text.trim();
   if (!/^-?[0-9]+$/.test(t)) return null;
   const n = Number(t);
-  return Number.isSafeInteger(n) ? n : null;
+  if (Number.isFinite(n)) return n;
+  return t.startsWith('-') ? -Number.MAX_VALUE : Number.MAX_VALUE;
 }
 
 /** What the Maker typed for the moves and push-backs → the numbers, or the reason each field is refused. */

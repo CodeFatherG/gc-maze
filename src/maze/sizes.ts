@@ -53,9 +53,11 @@ export function noSeedFits(difficulty: Difficulty): NoSeedFits | null {
 }
 
 /** Keeps the moves asked for as far as mazes go, with the nearest push-backs that work; the fewer of two equally near. */
-function suggest({ moves: asked, pushes, meaning }: Difficulty): Size {
-  const moves = Math.min(asked, MOST_MOVES);
-  if (meaning === 'at-least') return { moves, pushes: Math.min(pushes, MOST_PUSH_BACKS) };
+function suggest(asked: Difficulty): Size {
+  const moves = Math.min(asked.moves, MOST_MOVES);
+  // Also keeps the distances below exact: a huge number would round them all to the same.
+  const pushes = Math.min(asked.pushes, MOST_PUSH_BACKS);
+  if (asked.meaning === 'at-least') return { moves, pushes };
   return SIZES.filter((size) => size.moves === moves)
     .reduce((best, size) => (Math.abs(size.pushes - pushes) < Math.abs(best.pushes - pushes) ? size : best));
 }
