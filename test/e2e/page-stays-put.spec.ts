@@ -1,8 +1,9 @@
-// Generate maze moves the page only when that helps: never on a desktop, and on a phone not away from a number the
+// Generate maze moves the page only when that helps: never on a desktop or tablet, and on a phone not away from a number the
 // Maker has to correct in step 1.
 import { test, expect, type Page } from '@playwright/test';
 
-const DESKTOP = { width: 1280, height: 720 };
+// On a tablet the steps stack as on a phone, but Generate sits in step 1, right above step 2.
+const WIDER = { desktop: { width: 1280, height: 720 }, tablet: { width: 800, height: 1000 } };
 const PHONE = { width: 390, height: 844 };
 
 const ui = (page: Page) => ({
@@ -13,23 +14,25 @@ const ui = (page: Page) => ({
   seedUsed: page.getByTestId('seed-used'),
 });
 
-test("on a desktop, Generate maze doesn't move the page", async ({ page }) => {
-  await page.setViewportSize(DESKTOP);
-  await page.goto('/');
-  const u = ui(page);
-  const scrollY = () => page.evaluate(() => window.scrollY);
+for (const [where, viewport] of Object.entries(WIDER)) {
+  test(`on a ${where}, Generate maze doesn't move the page`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    const u = ui(page);
+    const scrollY = () => page.evaluate(() => window.scrollY);
 
-  for (const [seed, outcome] of [['70', u.seedUsed], ['abc', u.alert]] as const) {
-    await u.seed.fill(seed);
-    await u.generate.scrollIntoViewIfNeeded();
-    const before = await scrollY();
-    expect(before, 'scrolled down to the button').toBeGreaterThan(0);
-    await u.generate.click();
-    await expect(outcome).toHaveText(/\S/);
-    await expect(u.generate).toBeEnabled();
-    expect(await scrollY(), `after seed ${seed}`).toBe(before);
-  }
-});
+    for (const [seed, outcome] of [['70', u.seedUsed], ['abc', u.alert]] as const) {
+      await u.seed.fill(seed);
+      await u.generate.scrollIntoViewIfNeeded();
+      const before = await scrollY();
+      expect(before, 'scrolled down to the button').toBeGreaterThan(0);
+      await u.generate.click();
+      await expect(outcome).toHaveText(/\S/);
+      await expect(u.generate).toBeEnabled();
+      expect(await scrollY(), `after seed ${seed}`).toBe(before);
+    }
+  });
+}
 
 test('on a phone, a refused number is on screen after Generate maze', async ({ page }) => {
   await page.setViewportSize(PHONE);
