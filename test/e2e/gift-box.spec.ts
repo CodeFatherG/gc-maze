@@ -356,7 +356,7 @@ test("the print notes give the chosen bow's colour and the warnings the page sho
     for (const line of lines) expect(notes, String(bow)).toContain(line);
     const warnings = (await page.getByTestId('bow-notes').getByRole('listitem').allTextContents()).map(flat);
     for (const warning of warnings) expect(notes, String(bow)).toContain(warning);
-    for (const [word, warning] of [['brim', /brim/i], ['most delicate', /most delicate/i]] as const) {
+    for (const [word, warning] of [['5 mm brim', /5 mm brim/i], ['most delicate', /most delicate/i]] as const) {
       const shown = warnings.some((w) => warning.test(w));
       expect(warning.test(notes), `${bow}: "${word}" in the notes only when the page shows it`).toBe(shown);
     }

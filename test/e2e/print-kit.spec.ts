@@ -159,6 +159,8 @@ test('other bows say they need no brim, and carry no warning', async ({ page }) 
   for (const { name } of BOWS.filter((b) => !/^\^[BH] /.test(b.name.source))) {
     await chooseBow(page, name);
     await expect(bowNotes(page)).toHaveText('No brim needed.');
+    // Plain text, not the bold warning style.
+    await expect(bowNotes(page).getByRole('listitem')).toHaveCSS('font-weight', '400');
     await expect(bowFiles(page)).not.toContainText(/5 mm brim/i);
     await expect(bowFiles(page)).not.toContainText(/most delicate/i);
   }
