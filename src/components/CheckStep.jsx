@@ -47,7 +47,12 @@ function printSheet() {
     window.removeEventListener('afterprint', done);
   };
   window.addEventListener('afterprint', done);
-  window.print();
+  try {
+    window.print();
+  } catch {
+    // No print dialog (blocked or unsupported): don't leave later prints showing the sheet.
+    done();
+  }
 }
 
 export default function CheckStep({ run, onSave, sheetUrl, onToggleRoute }) {
