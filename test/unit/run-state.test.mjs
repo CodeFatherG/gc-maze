@@ -1,4 +1,4 @@
-// #17: what step 2 shows during and after a maze run (one run at a time; messages from the Maker Session).
+// What step 2 shows during and after a maze run (one run at a time; messages from the Maker Session).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { initialRun, runReducer } from '../../src/run/run-state.js';
@@ -27,7 +27,9 @@ test('progress says which seed is being tried', () => {
 test('an accepted seed shows its stats and announces the seed used', () => {
   const s = after({ type: 'start' }, { type: 'finish', outcome: accepted(70, 70) });
   assert.equal(s.running, false);
-  assert.deepEqual(s.result, { seedUsed: 70, stats: STATS, note: null, label: '', summary: null, released: false });
+  assert.deepEqual(s.result, {
+    seedUsed: 70, stats: STATS, note: null, label: '', summary: null, released: false, map: null, routeShown: false,
+  });
   assert.equal(s.status, 'Done. Using seed 70.');
   assert.equal(s.alert, null);
 });
@@ -62,13 +64,13 @@ test('a bad seed is a notice, clears earlier output and hides the hint without r
   assert.equal(s.started, true);
 });
 
-test('the drawer phases replace the building message (#4)', () => {
+test('the drawer phases replace the building message', () => {
   assert.equal(after({ type: 'start' }, { type: 'phase', phase: 'modelling' }).status, 'Modelling drawer…');
   assert.equal(after({ type: 'start' }, { type: 'phase', phase: 'testing' }).status, 'Testing fit…');
   assert.equal(after({ type: 'start' }, { type: 'phase', phase: 'other' }).status, 'Building maze…');
 });
 
-test('a released drawer shows its label and fit summary and offers downloads (#4)', () => {
+test('a released drawer shows its label and fit summary and offers downloads', () => {
   const outcome = { ...accepted(11893, 11893), label: '0010 1110 0111 0101', drawer: { released: true, wallsBlocked: 56 } };
   const s = after({ type: 'start' }, { type: 'finish', outcome });
   assert.equal(s.result.label, '0010 1110 0111 0101');
@@ -78,7 +80,7 @@ test('a released drawer shows its label and fit summary and offers downloads (#4
   assert.equal(s.alert, null);
 });
 
-test('a drawer that failed a fit test shows the maze but no downloads, as a problem (#4)', () => {
+test('a drawer that failed a fit test shows the maze but no downloads, as a problem', () => {
   const outcome = { ...accepted(70, 70), label: 'x', drawer: { released: false, failedTest: 'Walls block' } };
   const s = after({ type: 'start' }, { type: 'finish', outcome });
   assert.equal(s.result.released, false);

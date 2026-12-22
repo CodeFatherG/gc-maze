@@ -1,10 +1,11 @@
-// #17: measure how the page looks so the rebuilt page can be compared with the page before the move
-// (main at 7ccdabf: #15's layout plus #4's drawer downloads; amended 2026-12-22) side by side:
-// the same parts, in the same colours, in the same arrangement. (Amended 2026-12-21: the owner relaxed
-// "exactly", so sizes, spacing, fonts, corners and control shapes may differ.)
+// Measure how the page looks so it can be compared side by side with the old page it replaced: the same
+// parts, in the same colours, in the same arrangement, with the same words. Sizes, spacing, fonts, corners
+// and control shapes may differ.
 // The old page is served from test/fixtures/look-baseline/ by a small server like serve.mjs (same headers),
 // with every file the fixture lacks taken from site/, so both pages are measured in the same browser with
-// the same fonts and run the same domain code. ("#15" below means that old page.)
+// the same fonts and run the same domain code.
+// Parts the old page never had are marked data-solution-guide; their words are left out of the comparison
+// (their own tests check them), so every word the old page had is still compared.
 // Items are found by role, label, test id or text, so they work on both pages' markup.
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -160,6 +161,19 @@ function measure(el, border) {
 
 const normalise = (t) => t.replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
 
+/** text with each added part's words taken out once; throws if a part's words aren't there to take out. */
+function withoutAdded(text, added, where) {
+  let out = text;
+  for (const raw of added) {
+    const words = normalise(raw);
+    if (!words) continue;
+    const at = out.indexOf(words);
+    if (at < 0) throw new Error(`the words of a part marked data-solution-guide aren't in ${where}: "${words}"`);
+    out = normalise(`${out.slice(0, at)} ${out.slice(at + words.length)}`);
+  }
+  return out;
+}
+
 /** Everything compared for one page in its current state: { items: { key: measures | null }, texts }. */
 export async function collect(page) {
   const out = {};
@@ -174,6 +188,12 @@ export async function collect(page) {
   for (const [i, name] of STEPS.entries()) {
     texts[`step-${i + 1}`] = await text(page.getByRole('region', { name, exact: true }));
   }
+  const added = await page.locator('[data-solution-guide]').evaluateAll((els) =>
+    els
+      .filter((el) => el.checkVisibility() && !el.parentElement?.closest('[data-solution-guide]'))
+      .map((el) => el.innerText),
+  );
+  for (const key of ['main', 'step-2']) texts[key] = withoutAdded(texts[key], added, key);
   return { items: out, texts, parents: Object.fromEntries(items(page).map((i) => [i.key, i.parent])) };
 }
 
@@ -188,7 +208,7 @@ function relation(a, b) {
   return a.x + a.w / 2 < b.x + b.w / 2 ? 'left of' : 'right of';
 }
 
-/** Readable differences between the #15 page (base) and the new page (next). */
+/** Readable differences between the old page (base) and the new page (next). */
 export function compareLook(base, next) {
   const out = [];
   const keys = Object.keys(base.items);
@@ -197,13 +217,13 @@ export function compareLook(base, next) {
     const b = next.items[key];
     if (!a && !b) continue;
     if (!a || !b) {
-      out.push(`${key}: ${a ? 'shown on #15, missing now' : 'hidden on #15, shown now'}`);
+      out.push(`${key}: ${a ? 'shown on the old page, missing now' : 'hidden on the old page, shown now'}`);
       continue;
     }
     for (const prop of ['color', 'background', 'borderColor', 'backgroundImage']) {
-      if (a[prop] !== b[prop]) out.push(`${key} ${prop}: #15 ${a[prop]}, now ${b[prop]}`);
+      if (a[prop] !== b[prop]) out.push(`${key} ${prop}: old ${a[prop]}, now ${b[prop]}`);
     }
-    if (a.fixed !== b.fixed) out.push(`${key}: ${a.fixed ? 'fixed to the screen on #15, not now' : 'fixed to the screen now, not on #15'}`);
+    if (a.fixed !== b.fixed) out.push(`${key}: ${a.fixed ? 'fixed to the screen on the old page, not now' : 'fixed to the screen now, not on the old page'}`);
   }
   // Arrangement: every pair of parts with the same parent keeps its relation (fixed parts excluded).
   const shown = keys.filter((k) => base.items[k] && next.items[k] && !base.items[k].fixed && !next.items[k].fixed);
@@ -212,7 +232,7 @@ export function compareLook(base, next) {
       if (base.parents[k1] !== base.parents[k2]) continue;
       const was = relation(base.items[k1], base.items[k2]);
       const now = relation(next.items[k1], next.items[k2]);
-      if (was !== now) out.push(`${k1} ${was} ${k2} on #15, now ${now}`);
+      if (was !== now) out.push(`${k1} ${was} ${k2} on the old page, now ${now}`);
     }
   }
   return out;
@@ -222,5 +242,5 @@ export function compareLook(base, next) {
 export function compareText(base, next) {
   return Object.keys(base.texts)
     .filter((k) => base.texts[k] !== next.texts[k])
-    .map((k) => `${k}:\n  #15: ${base.texts[k]}\n  now: ${next.texts[k]}`);
+    .map((k) => `${k}:\n  old: ${base.texts[k]}\n  now: ${next.texts[k]}`);
 }

@@ -1,0 +1,290 @@
+// The Maker loads, closes and tests the box with the solution, but the Recipient may be watching, so the
+// on-page map keeps the route hidden until asked. The downloaded sheet must match the reference generator's,
+// and Print must put only the sheet on paper, on one page, and only when the Maker asks for it.
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+
+const reference = JSON.parse(
+  fs.readFileSync(new URL('../fixtures/solution/sheet-seed70.json', import.meta.url), 'utf8'),
+);
+const referencePng = fs.readFileSync(new URL('../fixtures/solution/Solution_sheet_seed70.png', import.meta.url));
+
+// The reference map: 62 px cells with the top-left corner at (100, 300).
+const CELL = 62;
+const toCell = ([x, y]) => [(x - 100) / CELL, (y - 300) / CELL];
+const MAP_REGION = { x0: 90, y0: 290, x1: 430, y1: 1265 };
+
+const ui = (page) => ({
+  seed: page.getByLabel('Seed', { exact: true }),
+  search: page.getByLabel('Find the next seed if this one is too easy'),
+  generate: page.getByRole('button', { name: 'Generate maze' }),
+  map: page.getByRole('img', { name: /^Maze map for seed/ }),
+  show: page.getByRole('button', { name: 'Show solution' }),
+  hide: page.getByRole('button', { name: 'Hide solution' }),
+  sheet: page.getByRole('button', { name: 'Download solution sheet (.png)' }),
+  print: page.getByRole('button', { name: 'Print solution sheet' }),
+  printImage: page.getByTestId('print-sheet'),
+  h1: page.getByRole('heading', { level: 1 }),
+});
+
+async function generate(page, seed, { search = false } = {}) {
+  const u = ui(page);
+  await u.seed.fill(String(seed));
+  await u.search.setChecked(search);
+  await u.generate.click();
+  await expect(u.generate).toBeEnabled();
+  return u;
+}
+
+/** Unit wall segments as sorted "c1,r1,c2,r2" keys; longer lines are split into cell-length pieces. */
+function unitSegments(lines) {
+  const keys = [];
+  const round = (v) => Math.round(v * 1e6) / 1e6;
+  for (const [[ax, ay], [bx, by]] of lines) {
+    const steps = Math.round(Math.max(Math.abs(bx - ax), Math.abs(by - ay)));
+    for (let i = 0; i < steps; i++) {
+      const p = [ax + ((bx - ax) * i) / steps, ay + ((by - ay) * i) / steps];
+      const q = [ax + ((bx - ax) * (i + 1)) / steps, ay + ((by - ay) * (i + 1)) / steps];
+      const [s, t] = [p, q].map((v) => v.map(round)).sort((m, n) => m[0] - n[0] || m[1] - n[1]);
+      keys.push(`${s},${t}`);
+    }
+  }
+  return keys.sort();
+}
+
+const referenceWalls = () =>
+  unitSegments(
+    reference.ops
+      .filter((o) => o.op === 'line' && o.width === 5)
+      .map((o) => [toCell(o.points[0]), toCell(o.points.at(-1))]),
+  );
+const referenceRoute = () => reference.ops.find((o) => o.op === 'line' && o.joint === 'curve').points.map(toCell);
+
+const mapWalls = (map) =>
+  map.locator('[data-part="wall"]').evaluateAll((els) =>
+    els.map((el) => [
+      [Number(el.getAttribute('x1')), Number(el.getAttribute('y1'))],
+      [Number(el.getAttribute('x2')), Number(el.getAttribute('y2'))],
+    ]),
+  );
+const routePoints = (map) =>
+  map
+    .locator('[data-part="route"]')
+    .evaluate((el) => el.getAttribute('points').trim().split(/[\s,]+/).map(Number))
+    .then((n) => n.reduce((pts, v, i) => (i % 2 ? pts.at(-1).push(v) : pts.push([v]), pts), []));
+
+function expectClose(actual, expected) {
+  expect(actual.length).toBe(expected.length);
+  actual.forEach((p, i) => {
+    expect(Math.abs(p[0] - expected[i][0]), `point ${i} x`).toBeLessThan(1e-6);
+    expect(Math.abs(p[1] - expected[i][1]), `point ${i} y`).toBeLessThan(1e-6);
+  });
+}
+
+test('an accepted maze shows its map with the route hidden', async ({ page }) => {
+  await page.goto('/');
+  const u = await generate(page, 70);
+  await expect(u.map).toBeVisible();
+  await expect(u.map).not.toHaveAccessibleName(/Pull|Push|Slide/);
+  expect(unitSegments(await mapWalls(u.map))).toEqual(referenceWalls());
+  const start = u.map.locator('[data-part="start"]');
+  await expect(start).toHaveCount(1);
+  expect(Number(await start.getAttribute('cx'))).toBeCloseTo(2.5, 6);
+  expect(Number(await start.getAttribute('cy'))).toBeCloseTo(0.5, 6);
+  await expect(u.map.locator('[data-part="route"]')).toHaveCount(0);
+});
+
+test('Show solution draws the route in red, Hide solution hides it, and a new run starts hidden', async ({ page }) => {
+  await page.goto('/');
+  const u = await generate(page, 70);
+  await expect(u.map).toHaveAccessibleName(/route hidden$/);
+
+  await u.show.click();
+  await expect(u.map).toHaveAccessibleName(/route shown in red$/);
+  const route = u.map.locator('[data-part="route"]');
+  await expect(route).toBeVisible();
+  expectClose(await routePoints(u.map), referenceRoute());
+  const [r, g, b] = (await route.evaluate((el) => getComputedStyle(el).stroke)).match(/\d+(\.\d+)?/g).map(Number);
+  expect(r).toBeGreaterThanOrEqual(150);
+  expect(g).toBeLessThanOrEqual(60);
+  expect(b).toBeLessThanOrEqual(80);
+  await expect(u.hide).toBeVisible();
+
+  await u.hide.focus();
+  await page.keyboard.press('Enter');
+  await expect(route).toHaveCount(0);
+  await expect(u.map).toHaveAccessibleName(/route hidden$/);
+
+  await u.show.click();
+  await expect(route).toBeVisible();
+  await generate(page, 11893);
+  await expect(u.map).toHaveAccessibleName(/^Maze map for seed 11893.*route hidden$/);
+  await expect(u.map.locator('[data-part="route"]')).toHaveCount(0);
+  await expect(u.show).toBeVisible();
+
+  // Every new control is reached by Tab and shows a focus ring.
+  await u.seed.focus();
+  const wanted = ['Show solution', 'Download solution sheet (.png)', 'Print solution sheet'];
+  const ringed = new Map();
+  for (let i = 0; i < 40 && ringed.size < wanted.length; i++) {
+    await page.keyboard.press('Tab');
+    const info = await page.evaluate(() => {
+      const el = document.activeElement;
+      const s = getComputedStyle(el);
+      return { text: el.textContent.trim(), ring: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2 };
+    });
+    if (wanted.includes(info.text)) ringed.set(info.text, info.ring);
+  }
+  expect(Object.fromEntries(ringed)).toEqual(Object.fromEntries(wanted.map((w) => [w, true])));
+});
+
+/** Decode two PNGs in the page and compare them: the map pixel by pixel, the text by where its ink sits. */
+async function compareWithReference(page, oursPng) {
+  return page.evaluate(
+    async ({ ours, ref, texts, region }) => {
+      const decode = async (b64) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0);
+        return { w: bitmap.width, h: bitmap.height, data: ctx.getImageData(0, 0, bitmap.width, bitmap.height).data };
+      };
+      const a = await decode(ours);
+      const b = await decode(ref);
+      // Ink classes: black walls and text, red route and warning, green start dot.
+      const cls = (img, x, y) => {
+        const i = (y * img.w + x) * 4;
+        const [r, g, bl] = [img.data[i], img.data[i + 1], img.data[i + 2]];
+        if (r < 100 && g < 100 && bl < 100) return 1;
+        if (r > 120 && g < 80 && bl < 100) return 2;
+        if (g > 90 && r < 60 && bl < 120) return 3;
+        return 0;
+      };
+      const near = (img, x, y, c) => {
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) if (cls(img, x + dx, y + dy) === c) return true;
+        }
+        return false;
+      };
+      const matched = (from, to) => {
+        let ink = 0;
+        let hit = 0;
+        for (let y = region.y0; y <= region.y1; y++) {
+          for (let x = region.x0; x <= region.x1; x++) {
+            const c = cls(from, x, y);
+            if (!c) continue;
+            ink++;
+            if (near(to, x, y, c)) hit++;
+          }
+        }
+        return ink ? hit / ink : 0;
+      };
+      const textProblems = [];
+      const boxes = [];
+      for (const t of texts) {
+        const want = t.fill[0] > 120 ? 2 : 1;
+        const [x0, y0, x1, y1] = [t.ink[0] - 8, t.ink[1] - 8, t.ink[2] + 8, t.ink[3] + 8];
+        boxes.push([x0, y0, x1, y1]);
+        let minX = Infinity;
+        let maxX = -Infinity;
+        for (let y = Math.max(0, y0); y <= Math.min(a.h - 1, y1); y++) {
+          for (let x = Math.max(0, x0); x <= Math.min(a.w - 1, x1); x++) {
+            if (cls(a, x, y) === want) {
+              minX = Math.min(minX, x);
+              maxX = Math.max(maxX, x);
+            }
+          }
+        }
+        const span = maxX >= minX ? maxX - minX + 1 : 0;
+        if (span < 0.6 * (t.ink[2] - t.ink[0])) textProblems.push(`"${t.text}": ink spans ${span} px of ${t.ink[2] - t.ink[0]}`);
+      }
+      const inside = (x, y) =>
+        (x >= region.x0 && x <= region.x1 && y >= region.y0 && y <= region.y1) ||
+        boxes.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+      let stray = 0;
+      for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) if (cls(a, x, y) && !inside(x, y)) stray++;
+      return {
+        size: [a.w, a.h],
+        mapOursInRef: matched(a, b),
+        mapRefInOurs: matched(b, a),
+        textProblems,
+        stray,
+      };
+    },
+    {
+      ours: oursPng.toString('base64'),
+      ref: referencePng.toString('base64'),
+      texts: reference.ops.filter((o) => o.op === 'text' && o.text.trim()),
+      region: MAP_REGION,
+    },
+  );
+}
+
+test("the seed 70 sheet downloads with the reference's name, size, text positions and map", async ({ page }) => {
+  await page.goto('/');
+  const u = await generate(page, 70);
+  await expect(u.sheet).toBeEnabled();
+  const [dl] = await Promise.all([page.waitForEvent('download'), u.sheet.click()]);
+  expect(dl.suggestedFilename()).toBe('Solution_sheet_seed70.png');
+  const png = fs.readFileSync(await dl.path());
+  expect(png.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1800, 2200]);
+
+  const result = await compareWithReference(page, png);
+  expect(result.size).toEqual([1800, 2200]);
+  expect(result.mapRefInOurs, "share of the reference map's ink matched in ours").toBeGreaterThanOrEqual(0.99);
+  expect(result.mapOursInRef, "share of our map's ink matched in the reference").toBeGreaterThanOrEqual(0.99);
+  expect(result.textProblems).toEqual([]);
+  expect(result.stray, 'ink pixels outside every reference text and the map').toBe(0);
+});
+
+test('Print shows only the sheet and fits it on one page', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__printCalls = [];
+    window.print = () => {
+      const img = document.querySelector('[data-testid="print-sheet"]');
+      window.__printCalls.push({
+        marker: document.documentElement.hasAttribute('data-print-sheet'),
+        h1: document.querySelector('h1').checkVisibility(),
+        image: !!img && img.checkVisibility(),
+        natural: img ? [img.naturalWidth, img.naturalHeight] : null,
+      });
+    };
+  });
+  await page.goto('/');
+  const u = ui(page);
+
+  // Printing the page some other way, before a run: the page as it is, never a sheet.
+  await page.emulateMedia({ media: 'print' });
+  await expect(u.h1).toBeVisible();
+  await expect(u.printImage).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+
+  await generate(page, 70);
+  await expect(u.print).toBeEnabled();
+  await expect
+    .poll(() => page.evaluate(() => document.querySelector('[data-testid="print-sheet"]')?.complete ?? false))
+    .toBe(true);
+
+  // Printing the page some other way, after a released run: still the page, not the sheet.
+  await page.emulateMedia({ media: 'print' });
+  await expect(u.h1).toBeVisible();
+  await expect(u.printImage).toBeHidden();
+
+  // The Print button: only the sheet, at its full size.
+  await u.print.click();
+  const calls = await page.evaluate(() => window.__printCalls);
+  expect(calls).toEqual([{ marker: true, h1: false, image: true, natural: [1800, 2200] }]);
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  expect(await page.evaluate(() => document.documentElement.hasAttribute('data-print-sheet'))).toBe(false);
+  await expect(u.h1).toBeVisible();
+
+  // One page: print with the sheet marker the Print button sets.
+  await page.evaluate(() => document.documentElement.setAttribute('data-print-sheet', ''));
+  for (const format of ['A4', 'Letter']) {
+    const pdf = (await page.pdf({ format })).toString('latin1');
+    expect(pdf.match(/\/Type\s*\/Page(?!s)/g) ?? [], `${format} pages`).toHaveLength(1);
+    expect(pdf, `${format} holds the sheet image`).toMatch(/\/Subtype\s*\/Image/);
+  }
+});
