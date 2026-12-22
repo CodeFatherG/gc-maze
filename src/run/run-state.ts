@@ -15,7 +15,7 @@ export interface RunResult {
   seedUsed: number;
   stats: MazeStats;
   label: string;
-  /** The style this drawer was engraved in, which may no longer be the one chosen in step 1. */
+  /** The style of the last drawer made for this maze. The one chosen differs while another is made, or when that broke. */
   labelStyle: LabelStyle;
   summary: string | null;
   released: boolean;
@@ -31,6 +31,8 @@ export interface RunState {
 }
 export type RunAction =
   | { type: 'start' }
+  /** The maze shown gets a new drawer, in another label style. */
+  | { type: 'restyle' }
   | { type: 'phase'; phase: RunPhase }
   /** The page's own seed check failed: the text the Maker typed. */
   | { type: 'invalid'; seedEntered: string }
@@ -54,10 +56,17 @@ function alertFor(outcome: RunOutcome): RunAlert | null {
   return alert ? { text: alert, tone: outcomeTone(outcome) } : null;
 }
 
+/** The same maze with nothing to download. */
+const withoutDrawer = (result: RunResult): RunResult => ({ ...result, summary: null, released: false });
+
 export function runReducer(state: RunState, action: RunAction): RunState {
   switch (action.type) {
     case 'start':
       return { ...state, ...cleared, running: true, status: BUILDING };
+    case 'restyle':
+      // The maze stays on screen; only its drawer is withdrawn.
+      if (!state.result) return state;
+      return { ...state, running: true, alert: null, status: PHASES.modelling, result: withoutDrawer(state.result) };
     case 'phase':
       return { ...state, status: PHASES[action.phase] ?? state.status };
     case 'invalid':
@@ -84,13 +93,14 @@ export function runReducer(state: RunState, action: RunAction): RunState {
             labelStyle: outcome.labelStyle ?? DEFAULT_LABEL_STYLE,
             summary: outcome.drawer?.released ? fitSummary(outcome.drawer.wallsBlocked) : null,
             released,
-            // The map preview; its route stays hidden until the Maker asks (every run starts hidden).
+            // The map preview; its route stays hidden until the Maker asks. A maze already on screen keeps its route as it was.
             map: outcome.map ?? null,
-            routeShown: false,
+            routeShown: state.result?.routeShown ?? false,
           },
         };
       }
-      return { ...state, running: false, status: '', result: null, alert: alertFor(outcome) };
+      // Generate has already cleared the maze before; one that was only being restyled stays, to try again.
+      return { ...state, running: false, status: '', alert: alertFor(outcome), result: state.result && withoutDrawer(state.result) };
     }
     case 'toggle-route':
       return state.result ? { ...state, result: { ...state.result, routeShown: !state.result.routeShown } } : state;

@@ -8,15 +8,17 @@ import BoxStep from './components/BoxStep.tsx';
 import DownloadStep from './components/DownloadStep.tsx';
 import { useGiftBox } from './download/useGiftBox.ts';
 import { DEFAULT_BOW, bowByLetter, type Bow } from './print-kit/print-kit.ts';
+import { DEFAULT_LABEL_STYLE, type LabelStyle } from './drawer/label.ts';
 import { useLinkAddress } from './run/useLinkAddress.ts';
-import { useMazeRun } from './run/useMazeRun.ts';
+import { useMazeRun, type MazeChoice } from './run/useMazeRun.ts';
 import { readLink } from './session/link.ts';
 import { PHONE, PHONE_QUERY, BAR_HEIGHT } from './components/styles.ts';
 
 export default function App() {
-  const [run, request, save, sheetUrl, toggleRoute, releasedFiles] = useMazeRun();
+  const [run, request, restyle, save, sheetUrl, toggleRoute, releasedFiles] = useMazeRun();
   const [link] = useState(() => readLink(location.search)); // read once, before a maze made here changes the address
   useLinkAddress(run.result, link);
+  const [labelStyle, setLabelStyle] = useState<LabelStyle>(link.kind === 'maze' ? link.labelStyle : DEFAULT_LABEL_STYLE);
   const [bow, setBow] = useState<Bow>(() => bowByLetter(DEFAULT_BOW)!); // the default is in the catalogue
   const [giftBox, download] = useGiftBox(run.result?.released ?? false, run.result?.seedUsed ?? null, releasedFiles, bow);
   const checkStep = useRef<HTMLDivElement>(null);
@@ -24,9 +26,15 @@ export default function App() {
    * On a phone, Generate can be pressed far from step 2, so bring step 2 on screen at the press. The page has already
    * been updated by then. The move isn't animated: step 2 can change height during a run and leave an animation off target.
    */
-  const generate: typeof request = (choice, labelStyle) => {
+  const generate = (choice: MazeChoice) => {
     request(choice, labelStyle);
     if (window.matchMedia(PHONE_QUERY).matches) checkStep.current?.scrollIntoView();
+  };
+  /** The next Generate uses the style, and a maze already shown is engraved in it now. */
+  const chooseStyle = (style: LabelStyle) => {
+    if (run.running) return; // the drawer being made has its style already
+    setLabelStyle(style);
+    restyle(style);
   };
   return (
     <>
@@ -46,7 +54,7 @@ export default function App() {
         </Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'flex-start', [PHONE]: { gap: '1rem' } }}>
           <MazeStep link={link} running={run.running} onRequest={generate} />
-          <CheckStep ref={checkStep} run={run} onSave={save} sheetUrl={sheetUrl} onToggleRoute={toggleRoute} />
+          <CheckStep ref={checkStep} run={run} labelStyle={labelStyle} onStyle={chooseStyle} onSave={save} sheetUrl={sheetUrl} onToggleRoute={toggleRoute} />
         </Box>
         <BoxStep letter={bow.letter} onChoose={setBow} />
         <DownloadStep run={run} bow={bow} state={giftBox} onDownload={download} />

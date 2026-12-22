@@ -31,7 +31,7 @@ export function useGiftBox(
   const [state, setState] = useState<GiftBoxState>('idle');
   const fetching = useRef<AbortController | null>(null);
 
-  // A layout effect, so a new run has dropped the download before the press on Generate returns.
+  // A layout effect, so a new run has dropped the download before the press that started it returns.
   useLayoutEffect(() => {
     if (!released) return;
     return () => {

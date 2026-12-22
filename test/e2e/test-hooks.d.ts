@@ -31,6 +31,8 @@ interface Window {
   __statuses: Array<string | null>;
   __longTasks: Array<{ start: number; duration: number }>;
   __crashNextRun: boolean;
+  __failNextRun: 'crash' | 'fit test' | null;
+  __runs: unknown[];
   __doneAt: number | null;
   __printCalls: PrintCall[];
   __lastWorker: Worker;

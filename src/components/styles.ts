@@ -31,6 +31,12 @@ export const card = {
 
 export const hint = { m: '0.375rem 0 0', fontSize: '0.8125rem', lineHeight: 1.45, color: 'text.secondary' };
 
+/** The name above a field or a choice. */
+export const label = {
+  display: 'block', fontSize: '0.8125rem', fontWeight: 600, lineHeight: 1.45, mb: '0.5rem',
+  color: 'text.primary', '&.Mui-focused': { color: 'text.primary' },
+};
+
 export const stepHeading = {
   display: 'flex',
   alignItems: 'center',
