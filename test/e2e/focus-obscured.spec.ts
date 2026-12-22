@@ -1,4 +1,4 @@
-// Not frozen: #15 code-review follow-up. WCAG 2.2 SC 2.4.11 Focus Not Obscured (Minimum): on a phone,
+// WCAG 2.2 SC 2.4.11 Focus Not Obscured (Minimum): on a phone,
 // the fixed Generate bar must never hide the control keyboard focus has just moved to.
 import { test, expect } from '@playwright/test';
 

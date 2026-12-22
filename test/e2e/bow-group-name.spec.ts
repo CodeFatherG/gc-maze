@@ -1,4 +1,4 @@
-// Not frozen: PR #19 review follow-up. MUI's radio group inside the bow fieldset must carry the
+// MUI's radio group inside the bow fieldset must carry the
 // fieldset's name, so assistive technology never announces an unnamed group.
 import { test, expect } from '@playwright/test';
 

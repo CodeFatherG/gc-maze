@@ -1,4 +1,4 @@
-// Not frozen: PR #18 review follow-up. Crossing the phone breakpoint (rotating, zooming) must not leave
+// Crossing the phone breakpoint (rotating, zooming) must not leave
 // keyboard focus on something that was just hidden or removed.
 import { test, expect } from '@playwright/test';
 

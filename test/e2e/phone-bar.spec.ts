@@ -1,4 +1,4 @@
-// Not frozen: PR #18 review follow-up. A long but valid seed (leading zeros are allowed) must not push
+// A long but valid seed (leading zeros are allowed) must not push
 // Generate maze out of the phone bar.
 import { test, expect } from '@playwright/test';
 

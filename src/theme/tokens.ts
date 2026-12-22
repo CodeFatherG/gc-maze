@@ -1,4 +1,4 @@
-// Pine & Ribbon: the agreed colours (wireframes, Theme artboard). The one place they are defined (#17).
+// Pine & Ribbon: the agreed colours (wireframes, Theme artboard). The one place they are defined.
 // Light is the default; dark follows the device.
 export const TOKENS = Object.freeze({
   light: Object.freeze({

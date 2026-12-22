@@ -1,4 +1,4 @@
-// Issue #17: a visitor with JavaScript off is told the site needs it.
+// A visitor with JavaScript off is told the site needs it.
 import { test, expect } from '@playwright/test';
 
 test.use({ javaScriptEnabled: false });
