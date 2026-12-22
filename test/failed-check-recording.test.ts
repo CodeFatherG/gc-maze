@@ -1,6 +1,6 @@
 // A browser check that fails only sometimes can't be fixed without seeing what the page was doing, so every
 // failed check keeps a recording (a Playwright trace), and CI keeps it with the results it uploads after a
-// failed run. Passing checks keep none, so a green run costs nothing extra.
+// failed run. Passing checks keep no file, though recording adds a little time to every check.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
