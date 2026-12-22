@@ -5,7 +5,7 @@ import { buildDrawer, buildShell, type MazeForDrawer } from './drawer.ts';
 import { tileShell, type ShellTiles } from './collision.ts';
 import { runFitTests, type FitTestName } from './fit-tests.ts';
 import { toBinaryStl } from './stl.ts';
-import { labelText } from './label.ts';
+import { labelText, type LabelStyle } from './label.ts';
 import { dispose } from './scope.ts';
 
 /** Test only: test the drawer in a box without its pin, to prove the fit tests notice. */
@@ -37,6 +37,8 @@ export interface MakeDrawerOptions {
   onPhase?: (phase: 'modelling' | 'testing') => void;
   box?: PreparedBox;
   fault?: Fault;
+  /** How the seed is engraved: binary dots when left out. */
+  labelStyle?: LabelStyle;
 }
 
 /** The fixed box, ready for fit tests. Build once and reuse for every drawer; dispose() when done. */
@@ -55,22 +57,22 @@ export function prepareBox(M: ManifoldToplevel, { pin = true }: { pin?: boolean 
 
 /**
  * maze: an accepted maze from Maze Design. options: onPhase('modelling' | 'testing'); box from
- * prepareBox() to reuse; fault: 'no-pin' (test only: test the drawer in a box without its pin).
+ * prepareBox() to reuse; fault: 'no-pin' (test only: test the drawer in a box without its pin); labelStyle.
  * → { released: true, label, wallsBlocked, stl } | { released: false, label, failedTest }
  */
 export function makeDrawer(
   M: ManifoldToplevel,
   maze: MazeForDrawer,
-  { onPhase = () => {}, box, fault }: MakeDrawerOptions = {},
+  { onPhase = () => {}, box, fault, labelStyle }: MakeDrawerOptions = {},
 ): DrawerReleased | FitTestFailed {
   if (fault !== undefined && !FAULTS.has(fault)) throw new Error(`unknown fault "${fault}"`);
-  const label = labelText(maze.seed);
+  const label = labelText(maze.seed, labelStyle);
   const ownBox = fault === 'no-pin' ? prepareBox(M, { pin: false }) : box ? null : prepareBox(M);
   const useBox = ownBox ?? box;
   if (!useBox) throw new Error('no box'); // unreachable: a box is made whenever none is given
 
   onPhase('modelling');
-  const drawer = buildDrawer(M, maze);
+  const drawer = buildDrawer(M, maze, labelStyle);
   try {
     const stl = toBinaryStl(M, drawer, maze.seed);
     onPhase('testing');

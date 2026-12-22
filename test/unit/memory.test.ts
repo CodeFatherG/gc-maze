@@ -21,6 +21,10 @@ test('every kernel object made for a drawer is freed', async () => {
     makeDrawer(M, layOutMaze(seed), { box });
     assert.equal(liveObjects(), before, `after seed ${seed}`);
   }
+  for (const labelStyle of ['hex', 'decimal'] as const) {
+    makeDrawer(M, layOutMaze(70), { box, labelStyle });
+    assert.equal(liveObjects(), before, `after a ${labelStyle} label`);
+  }
   const ownBoxBefore = liveObjects();
   makeDrawer(M, layOutMaze(70), { box, fault: 'no-pin' });
   assert.equal(liveObjects(), ownBoxBefore, 'after a failed drawer (in a box of its own)');

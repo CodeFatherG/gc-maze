@@ -43,6 +43,19 @@ test('the seed 11893 sheet layout matches the released sheet', () => {
   expectSameDrawing(11893);
 });
 
+test('the sheet shows the label as engraved and explains dots only when there are dots', () => {
+  const maze = referenceMaze(11893);
+  const DOTS = '  (big dot = 1, small dot = 0, MSB on the left)';
+  const binary = textOps(sheetLayout(maze, labelText(11893)).ops);
+  assert.ok(binary.some((t) => t.text === DOTS), 'the binary sheet explains its dots');
+  for (const [style, label] of [['hex', '2E75h'], ['decimal', '11893']] as const) {
+    const expected = binary
+      .filter((t) => t.text !== DOTS)
+      .map((t) => (t.text === '  0010 1110 0111 0101' ? { ...t, text: `  ${label}` } : t));
+    assert.deepEqual(textOps(sheetLayout(maze, label, style).ops), expected, style);
+  }
+});
+
 test('repeated moves merge and closing reverses opening', () => {
   const route: Cell[] = [[2, 0], [2, 1], [2, 2], [2, 3], [3, 3], [3, 2]];
   assert.deepEqual(stepLists(route), {

@@ -1,6 +1,7 @@
 // Solution Guide: the solution sheet as a list of drawing calls, in the reference generator's order and at
 // its positions, sizes and colours (solution_sheet() in maze_drawer.py). paint.js turns it into a PNG.
 import { COLS, ROWS, type AcceptedMaze, type Cell } from '../maze/maze.ts';
+import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../drawer/label.ts';
 import { stepLists, loadingNote, mapWalls, type StepLists, type Wall } from './solution.ts';
 
 /** What the solution sheet reads from an accepted maze. */
@@ -44,10 +45,10 @@ const px = (c: number, r: number): Point => [OX + c * CELL, OY + r * CELL];
 const centre = ([c, r]: Cell): Point => [OX + c * CELL + CELL / 2, OY + r * CELL + CELL / 2];
 
 /**
- * maze: { seed, exitCol, route, stats: { moves, pushes, deadEnds }, isOpen }; label: the engraved label text.
+ * maze: { seed, exitCol, route, stats: { moves, pushes, deadEnds }, isOpen }; label: the label text as engraved, in labelStyle.
  * → { width, height, ops }, ops being text, line and ellipse calls with (x, y) the top-left of a text's line box.
  */
-export function sheetLayout(maze: MazeForSheet, label: string): SheetLayout {
+export function sheetLayout(maze: MazeForSheet, label: string, labelStyle: LabelStyle = DEFAULT_LABEL_STYLE): SheetLayout {
   const { seed, exitCol, route, stats, isOpen } = maze;
   const lists = stepLists(route);
   const ops: SheetOp[] = [
@@ -87,7 +88,7 @@ export function sheetLayout(maze: MazeForSheet, label: string): SheetLayout {
     `Seed ${seed} is engraved behind the front panel`,
     'and shows when the drawer is pulled out 1 step:',
     `  ${label}`,
-    '  (big dot = 1, small dot = 0, MSB on the left)',
+    ...(labelStyle === 'binary' ? ['  (big dot = 1, small dot = 0, MSB on the left)'] : []),
   ];
   notes.forEach((line, i) => ops.push(text(OX, OY + ROWS * CELL + 40 + i * 30, line, 22)));
 

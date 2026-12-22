@@ -43,6 +43,17 @@ test('a prepared box gives the same drawer and can be reused', () => {
   box.dispose();
 });
 
+test('a drawer is labelled in the style asked for, and in binary when none is', () => {
+  const box = prepareBox(M);
+  const make = (options = {}) => makeDrawer(M, layOutMaze(70), { box, ...options });
+  assert.equal(make({ labelStyle: 'hex' }).label, '0046h');
+  assert.equal(make({ labelStyle: 'decimal' }).label, '70');
+  assert.deepEqual(released(make())?.stl, released(make({ labelStyle: 'binary' }))?.stl);
+  assert.notDeepEqual(released(make())?.stl, released(make({ labelStyle: 'hex' }))?.stl);
+  assert.equal(failed(make({ labelStyle: 'hex', fault: 'no-pin' }))?.label, '0046h');
+  box.dispose();
+});
+
 test('an unknown fault is refused', () => {
   // @ts-expect-error the guard must also refuse a fault name the types already refuse
   assert.throws(() => makeDrawer(M, layOutMaze(70), { fault: 'nope' }), /fault/);

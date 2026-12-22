@@ -6,6 +6,7 @@
 // y = 0, + into the box), z = up. The drawer's bottom is at z = 0; in the box it sits at z = FLOOR.
 import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d';
 import { COLS, ROWS, type AcceptedMaze, type Cell } from '../maze/maze.ts';
+import { DEFAULT_LABEL_STYLE, labelText, type LabelStyle } from './label.ts';
 import { scoped, type Scope } from './scope.ts';
 
 /** What Drawer Production reads from an accepted maze. */
@@ -132,21 +133,58 @@ function openings(maze: MazeForDrawer): Array<[Cell, Cell]> {
   return list;
 }
 
-/** The binary seed label: 16 engraved dots on top of the drawer behind the front panel (big = 1). */
-function seedLabel(g: Shapes, seed: number): Manifold {
+const LABEL_DEPTH = 0.6;
+
+/** The seed label, engraved on top of the drawer behind the front panel: hidden when closed, shown by the first pull. */
+function seedLabel(g: Shapes, seed: number, style: LabelStyle): Manifold {
+  return style === 'binary' ? dotLabel(g, seed) : barLabel(g, labelText(seed, style));
+}
+
+/** 16 dots, most significant bit on the left (big = 1). */
+function dotLabel(g: Shapes, seed: number): Manifold {
   const yc = (PANEL_T + END_D) / 2;
   const pitch = 3.0;
   const nibbleGap = 2.0;
-  const depth = 0.6;
   const bits = seed.toString(2).padStart(16, '0');
   const xs = Array.from({ length: 16 }, (_, i) => i * pitch + Math.floor(i / 4) * nibbleGap);
   const off = -xs[15] / 2;
-  const dots = xs.map((x, i) => g.at(g.cyl(depth + 1, bits[i] === '1' ? 1.2 : 0.6, 32), [off + x, yc, BODY_T - depth]));
+  const dots = xs.map((x, i) => g.at(g.cyl(LABEL_DEPTH + 1, bits[i] === '1' ? 1.2 : 0.6, 32), [off + x, yc, BODY_T - LABEL_DEPTH]));
   return g.union(dots);
 }
 
-/** The drawer for an accepted maze ({ seed, exitCol, isOpen }), in the reference's frame. */
-export function buildDrawer(M: ManifoldToplevel, maze: MazeForDrawer): Manifold {
+/** The bars of each seven-segment character: a top, b/c upper and lower right, d bottom, e/f lower and upper left, g middle. */
+const CHARACTER_BARS: Readonly<Record<string, string>> = {
+  0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg',
+  A: 'abcefg', b: 'cdefg', C: 'adef', d: 'bcdeg', E: 'adefg', F: 'aefg', h: 'cefg',
+};
+
+/** Hex or decimal text in seven-segment characters, reading upright from the front. */
+function barLabel(g: Shapes, text: string): Manifold {
+  const [w, h, s, gap] = [2.6, 3.6, 0.7, 1.0]; // character width and height, bar width, space between characters
+  const bars: Readonly<Record<string, readonly [x0: number, y0: number, x1: number, y1: number]>> = {
+    a: [0, h - s, w, h],
+    b: [w - s, h / 2, w, h],
+    c: [w - s, 0, w, h / 2],
+    d: [0, 0, w, s],
+    e: [0, 0, s, h / 2],
+    f: [0, h / 2, s, h],
+    g: [0, h / 2 - s / 2, w, h / 2 + s / 2],
+  };
+  const left = -(text.length * (w + gap) - gap) / 2;
+  // Every character stays 1.2 mm behind the panel front, so none shows through the gaps beside the front ribbon.
+  const front = 3.0 - h / 2;
+  const cuts = [...text].flatMap((character, i) =>
+    [...CHARACTER_BARS[character]].map((bar) => {
+      const [x0, y0, x1, y1] = bars[bar];
+      const x = left + i * (w + gap);
+      return g.box(x + x0, front + y0, BODY_T - LABEL_DEPTH, x + x1, front + y1, BODY_T + 1);
+    }),
+  );
+  return g.union(cuts);
+}
+
+/** The drawer for an accepted maze ({ seed, exitCol, isOpen }), its seed engraved in `labelStyle`, in the reference's frame. */
+export function buildDrawer(M: ManifoldToplevel, maze: MazeForDrawer, labelStyle: LabelStyle = DEFAULT_LABEL_STYLE): Manifold {
   return scoped((s) => {
     const g = shapes(M, s);
     const body = g.box(-BODY_W / 2, PANEL_T - 0.01, 0, BODY_W / 2, PANEL_T + BODY_L, BODY_T);
@@ -177,6 +215,6 @@ export function buildDrawer(M: ManifoldToplevel, maze: MazeForDrawer): Manifold 
     const ex = colX(maze.exitCol);
     const ey = rowY(ROWS - 1);
     cuts.push(g.box(ex - CH_W / 2, ey - CH_W / 2, -1, ex + CH_W / 2, PANEL_T + BODY_L + 1, GROOVE_D));
-    return g.sub(g.sub(drawer, g.union(cuts)), seedLabel(g, maze.seed));
+    return g.sub(g.sub(drawer, g.union(cuts)), seedLabel(g, maze.seed, labelStyle));
   });
 }

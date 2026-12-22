@@ -3,10 +3,14 @@
 import type { Cell, InvalidDifficulty, InvalidSeed, MazeAccepted, MazeRequest, MazeStats, NoSeedFits } from '../maze/maze.ts';
 import type { Fault } from '../drawer/make-drawer.ts';
 import type { FitTestName } from '../drawer/fit-tests.ts';
+import type { LabelStyle } from '../drawer/label.ts';
 import type { MapWalls } from '../solution/solution.ts';
 
-/** One maze run, as the page asks for it: a typed seed or a pick by difficulty. `fault` is test-only; the page never sends it. */
-export type RunRequest = MazeRequest & { fault?: Fault };
+/**
+ * One maze run, as the page asks for it: a typed seed or a pick by difficulty, and how to engrave the seed (binary dots
+ * when left out). `fault` is test-only; the page never sends it.
+ */
+export type RunRequest = MazeRequest & { labelStyle?: LabelStyle; fault?: Fault };
 
 export type FileKind = 'zip' | 'stl' | 'png';
 /** A file the Maker can save; its bytes are transferred, not copied. */
@@ -42,7 +46,9 @@ export type MazeAcceptedView = Omit<MazeAccepted, 'maze'> & {
   stats: MazeStats;
   /** Always sent by the worker; the page still copes without it and simply shows no map. */
   map?: MazeMap;
+  /** The seed label as engraved, and the style it is engraved in. */
   label?: string;
+  labelStyle?: LabelStyle;
   drawer?: DrawerReleasedView | FitTestFailedView;
 };
 

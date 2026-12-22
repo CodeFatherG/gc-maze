@@ -158,6 +158,7 @@ test('each step holds what works today', async ({ page }) => {
   await expect(maze.getByRole('group', { name: 'Difficulty' })).toBeVisible();
   await expect(maze.getByRole('textbox', { name: 'Moves', exact: true })).toBeVisible();
   await expect(maze.getByRole('textbox', { name: 'Push-backs', exact: true })).toBeVisible();
+  await expect(maze.getByRole('group', { name: 'Seed label' })).toBeVisible();
   await expect(maze.getByRole('button', { name: 'Generate maze' })).toBeVisible();
 
   const check = step(page, 1);
@@ -179,7 +180,9 @@ test('each step holds what works today', async ({ page }) => {
 
 test('the only controls are the ones that work (desktop)', async ({ page }) => {
   await open(page, DESKTOP);
-  expect(await page.getByRole('button').allInnerTexts()).toEqual(['Easy', 'Normal', 'Hard', 'Close to', 'At least', 'Generate maze']);
+  expect(await page.getByRole('button').allInnerTexts()).toEqual(
+    ['Easy', 'Normal', 'Hard', 'Close to', 'At least', 'Binary dots', 'Hex', 'Decimal', 'Generate maze'],
+  );
   await expect(page.getByRole('link')).toHaveCount(10);
   await expect(page.getByRole('navigation', { name: 'Steps' }).getByRole('link')).toHaveCount(4);
   await expect(page.getByRole('region', { name: 'Fixed parts' }).getByRole('link')).toHaveCount(5);
@@ -193,7 +196,7 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
 test('the only controls are the ones that work (phone)', async ({ page }) => {
   await open(page, PHONE);
   expect((await page.getByRole('button').allInnerTexts()).map((t) => t.trim()).sort()).toEqual(
-    ['At least', 'Bow', 'Close to', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Normal', 'Print notes'],
+    ['At least', 'Binary dots', 'Bow', 'Close to', 'Decimal', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Hex', 'Normal', 'Print notes'],
   );
   await expect(page.getByRole('link')).toHaveCount(4);
   await expect(page.getByRole('navigation', { name: 'Steps' }).getByRole('link')).toHaveCount(4);

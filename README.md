@@ -31,7 +31,7 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `test/` | `*.test.ts`: Node tests (every seed's maze, headers, static site, type check, unit). `e2e/*.spec.ts`: Playwright browser tests |
 | `test/fixtures/seed-mazes.json` | The maze algorithm's published examples and its fingerprint |
 | `test/fixtures/golden-mazes.json` | Mazes from the reference generator, for the solution sheet's tests |
-| `test/fixtures/reference/` | Reference drawers (seeds 70, 11893), their mazes and the box top from the reference generator |
+| `test/fixtures/reference/` | Reference drawers (seeds 70 and 11893, in each label style), their mazes and the box top from the reference generator |
 | `test/fixtures/fixed-parts.sha256.json` | Fingerprints of the supplied fixed parts and bows |
 | `docs/maze-algorithm.md` | How a seed becomes a maze, in plain words with diagrams |
 | `docs/domain/` | Domain model, glossary, decisions and delivery plan |
