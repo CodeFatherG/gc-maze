@@ -14,12 +14,15 @@ import {
   PUSHES_TOO_FEW,
   MOVES_NOT_WHOLE,
   PUSHES_NOT_WHOLE,
-  drawerFileName,
   bundleFileName,
-  sheetFileName,
+  PRINT_NOTES_FILE,
   fitSummary,
-} from '../../src/session/session.ts';
-import type { MazeAcceptedView } from '../../src/worker/protocol.ts';
+  type MazeAcceptedView,
+  type OfferedFile,
+} from '../../src/domain/maker-session/index.ts';
+
+/** A released drawer's file; these messages never read its bytes. */
+const drawerFile: OfferedFile = { kind: 'stl', name: '3_Card_drawer_seed70.stl', bytes: new ArrayBuffer(0) };
 
 /** Maze Accepted as the page receives it; fields these messages don't read get plain values. */
 const accepted = (fields: Pick<MazeAcceptedView, 'seedUsed'> & Partial<MazeAcceptedView>): MazeAcceptedView => ({
@@ -114,10 +117,11 @@ test('describeOutcome: unknown outcome is a plain failure, not a crash', () => {
   assert.match(describeOutcome({ kind: 'weird' }).alert, /went wrong/);
 });
 
-test('files are named after the seed used', () => {
-  assert.equal(drawerFileName(11893), '3_Card_drawer_seed11893.stl');
+// The drawer and the sheet are named by the contexts that make them; Maker Session names what it puts together.
+test('the full download is named after the seed used', () => {
   assert.equal(bundleFileName(70), 'Gift_Card_Slide_and_Seek_seed70.zip');
-  assert.equal(sheetFileName(70), 'Solution_sheet_seed70.png');
+  assert.equal(bundleFileName(11893), 'Gift_Card_Slide_and_Seek_seed11893.zip');
+  assert.equal(PRINT_NOTES_FILE, 'Print_notes.txt');
 });
 
 test('the fit summary reports the walls that blocked', () => {
@@ -133,7 +137,7 @@ test('describeOutcome: a drawer that failed a fit test names the test', () => {
     { alert: "Seed 70's drawer failed the fit test 'Walls block', so it can't be downloaded. Please try another seed." },
   );
   assert.deepEqual(
-    describeOutcome(accepted({ seedUsed: 70, drawer: { released: true, wallsBlocked: 56, files: [] } })),
+    describeOutcome(accepted({ seedUsed: 70, drawer: { released: true, wallsBlocked: 56, file: drawerFile } })),
     { alert: null },
   );
 });
@@ -159,5 +163,5 @@ test('outcomeTone: a drawer that failed a fit test is a problem', () => {
     outcomeTone(accepted({ seedUsed: 70, drawer: { released: false, failedTest: 'Walls block' } })),
     'problem',
   );
-  assert.equal(outcomeTone(accepted({ seedUsed: 70, drawer: { released: true, wallsBlocked: 0, files: [] } })), null);
+  assert.equal(outcomeTone(accepted({ seedUsed: 70, drawer: { released: true, wallsBlocked: 0, file: drawerFile } })), null);
 });

@@ -4,10 +4,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import type { Cell } from '../src/maze/maze.ts';
-import { labelText } from '../src/drawer/label.ts';
-import { stepLists, loadingNote } from '../src/solution/solution.ts';
-import { sheetLayout, type MazeForSheet, type SheetOp } from '../src/solution/sheet.ts';
+import type { Cell } from '../src/domain/maze-design/index.ts';
+import { labelText } from '../src/domain/drawer-production/index.ts';
+import {
+  stepLists, loadingNote, sheetLayout, type EngravedLabel, type MazeForSheet, type SheetLayout, type SheetOp,
+} from '../src/domain/solution-guide/index.ts';
+import { makeSolutionSheet } from '../src/application/solution-guide/index.ts';
 import { referenceMaze } from './support/reference-maze.ts';
 
 type TextOp = Extract<SheetOp, { op: 'text' }>;
@@ -23,11 +25,13 @@ const lineKeys = (ops: SheetOp[]) =>
     .filter((o): o is LineOp => o.op === 'line')
     .map(({ points, fill, width, joint }) => JSON.stringify({ points, fill, width, joint: joint ?? null }))
     .sort();
+/** A seed's label as the drawer engraves it by default: binary dots. */
+const dotsLabel = (seed: number): EngravedLabel => ({ text: labelText(seed), dots: true });
 const dots = (ops: SheetOp[]) => ops.filter((o): o is EllipseOp => o.op === 'ellipse').map(({ box, fill }) => ({ box, fill }));
 
 function expectSameDrawing(seed: number): void {
   const reference = fixture(`solution/sheet-seed${seed}.json`);
-  const layout = sheetLayout(referenceMaze(seed), labelText(seed));
+  const layout = sheetLayout(referenceMaze(seed), dotsLabel(seed));
   assert.equal(layout.width, reference.width);
   assert.equal(layout.height, reference.height);
   assert.deepEqual(textOps(layout.ops), textOps(reference.ops));
@@ -46,14 +50,30 @@ test('the seed 11893 sheet layout matches the released sheet', () => {
 test('the sheet shows the label as engraved and explains dots only when there are dots', () => {
   const maze = referenceMaze(11893);
   const DOTS = '  (big dot = 1, small dot = 0, MSB on the left)';
-  const binary = textOps(sheetLayout(maze, labelText(11893)).ops);
+  const binary = textOps(sheetLayout(maze, dotsLabel(11893)).ops);
   assert.ok(binary.some((t) => t.text === DOTS), 'the binary sheet explains its dots');
   for (const [style, label] of [['hex', '2E75h'], ['decimal', '11893']] as const) {
     const expected = binary
       .filter((t) => t.text !== DOTS)
       .map((t) => (t.text === '  0010 1110 0111 0101' ? { ...t, text: `  ${label}` } : t));
-    assert.deepEqual(textOps(sheetLayout(maze, label, style).ops), expected, style);
+    assert.deepEqual(textOps(sheetLayout(maze, { text: label, dots: false }).ops), expected, style);
   }
+});
+
+// Solution Guide makes and names the sheet, and tells Maker Session it is ready; the page offers what it publishes.
+test('a finished sheet is published ready, named after the seed, as painted', async () => {
+  const maze = referenceMaze(70);
+  const painted: SheetLayout[] = [];
+  const png = new Uint8Array([137, 80, 78, 71]);
+  const paint = async (layout: SheetLayout) => {
+    painted.push(layout);
+    return png;
+  };
+  const ready = await makeSolutionSheet(maze, dotsLabel(70), paint);
+  assert.equal(ready.seed, 70);
+  assert.equal(ready.fileName, 'Solution_sheet_seed70.png');
+  assert.equal(ready.png, png);
+  assert.deepEqual(painted, [sheetLayout(maze, dotsLabel(70))]);
 });
 
 test('repeated moves merge and closing reverses opening', () => {
@@ -112,7 +132,7 @@ test('a long route makes the sheet taller', () => {
     stats: { moves: 60, pushes: 0, turns: 59, deadEnds: 0 },
     isOpen: () => true,
   };
-  const layout = sheetLayout(maze, labelText(1));
+  const layout = sheetLayout(maze, dotsLabel(1));
   assert.equal(layout.height, 340 + 40 * 61);
   const last = layout.ops.find((o): o is TextOp => o.op === 'text' && o.text === '61. Pull the drawer all the way out');
   assert.ok(last, 'the last "To open" line is drawn');

@@ -1,7 +1,7 @@
 // Mazes the reference generator made, read from recorded data. The site's own seeds make different mazes, so tests that
 // hold the drawer and the solution sheet to the reference start from the reference's maze.
 import fs from 'node:fs';
-import type { Cell, LaidOutMaze } from '../../src/maze/maze.ts';
+import type { Cell, LaidOutMaze } from '../../src/domain/maze-design/index.ts';
 
 interface Recorded {
   seed: number;
