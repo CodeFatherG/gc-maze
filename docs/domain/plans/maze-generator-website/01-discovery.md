@@ -77,7 +77,7 @@ payment, and changes to the physical box, the reference generator or the accepta
 | BR-9 | A pick by difficulty starts at a random seed, tries each seed once, wrapping from 65535 to 0, and uses the first acceptable one. If none passes, the run ends saying no seed fits. | Hard from 65500 lands on 1131 | Policy | Decision 0004 (supersedes 0002) |
 | BR-10 | Withdrawn 2026-12-22: a typed seed is used as is, so nothing is rejected as too easy (decision 0004). | | | |
 | BR-11 | The seed is engraved behind the drawer's front panel in the chosen style (binary dots by default, hex or decimal). It is hidden when the drawer is closed, shows after the first pull, and must read back as the seed used. | 11893 binary → `0010 1110 0111 0101`; hex → `2E75h` | Invariant | Spec 5.2 |
-| BR-12 | A drawer is released for download only if every fit test passes: logic, route clear, exit clear, walls block, no sideways escape, no second exit, no over-push, first pull clear, no lift, closed mesh. A failure blocks every download and names the failed test. | | Invariant | Spec 3.1, 6 |
+| BR-12 | A drawer is released for download only if every fit test passes: logic, route clear, exit clear, walls block, no sideways escape, no second exit, no over-push, first pull clear (only when a first pull is required: a pick by difficulty with it ticked), no lift, closed mesh. A failure blocks every download and names the failed test. | | Invariant | Spec 3.1, 6 |
 | BR-13 | The test summary reports how many walls blocked. For a correct drawer that is always 56. | | Calculation | Spec 6 |
 | BR-14 | Only the drawer changes between mazes. The box, ribbons and bows are the same for every maze. | | Invariant | Spec 9 |
 | BR-15 | The solution sheet shows the map, the route, the stats, a loading note (direction and steps from the exit column's distance to the centre), "To open" steps with repeated moves merged, and "To close" (the opening steps reversed and inverted). | "Pull out 3 steps" | Calculation | Spec 8 |
@@ -89,7 +89,7 @@ payment, and changes to the physical box, the reference generator or the accepta
 | BR-21 | The site costs nothing to host and does all its work on the visitor's device. | | Constraint | Spec 1, 10 |
 | BR-22 | Generating and testing takes under 3 s on a mid-range phone and under 1 s on a desktop. The page stays responsive and shows progress. 50 generations in a row don't degrade it. | | Constraint | Spec 5, 11 |
 | BR-23 | There are ten bow options and the Maker prints only one. Every bow fits the same box. Holly is two files (green leaves, red berries). Bows B and H need a 5 mm brim. | | Constraint | Spec 9 |
-| BR-24 | When search moves past the entered seed, the result says so. | "Seed 42 didn't pass, so I used seed 70" | Policy | Spec 3.1 |
+| BR-24 | Withdrawn 2026-12-22: there is no search from a typed seed; every result shows the seed used and asks the Maker to note it (decision 0004). | | | |
 | BR-25 | The Maker downloads everything for the present as one zip named after the seed used, and can also download the drawer on its own. Later slices add their files (fixed parts and chosen bow, solution sheet) to the zip. | `Gift_Card_Slide_and_Seek_seed70.zip` holds `3_Card_drawer_seed70.stl` and `Solution_sheet_seed70.png` | Policy | Maker decision 2026-12-21 (#4); sheet added 2026-12-22 (#5) |
 | BR-26 | Downloads belong to the latest run only: a failed fit test blocks both, and starting another run withdraws the previous ones until a new drawer is released. | | Invariant | Maker decision 2026-12-21 (#4) |
 

@@ -78,12 +78,19 @@ export default function MazeStep({
   const difficultySet = Boolean(moves.trim() || pushes.trim());
   const echo = seed.trim() ? `Seed ${seed.trim()}` : preset ? PRESET_NAMES[preset] : difficultySet ? 'Custom' : '';
 
-  /** Using the difficulty side empties the seed. */
+  /**
+   * Say politely that a side was cleared. The text is emptied first and set a moment later, so the same message
+   * is announced again the next time it happens.
+   */
+  const announce = (text: string) => {
+    setCleared('');
+    setTimeout(() => setCleared(text), 100);
+  };
+  /** Using the difficulty side empties the seed (announced only if it held something). */
   const leaveSeed = () => {
-    if (seed) {
-      setSeed('');
-      setCleared('Seed cleared.');
-    }
+    if (!seed) return;
+    setSeed('');
+    if (seed.trim()) announce('Seed cleared.');
   };
   const choosePreset = (name: Preset) => {
     leaveSeed();
@@ -97,7 +104,7 @@ export default function MazeStep({
       setMoves('');
       setPushes('');
       setErrors({ moves: null, pushes: null });
-      setCleared('Difficulty cleared.');
+      announce('Difficulty cleared.');
     }
   };
 
