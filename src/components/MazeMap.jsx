@@ -2,7 +2,8 @@
 // until the Maker asks for it, so the Recipient can't see it by accident.
 import Box from '@mui/material/Box';
 
-const ROUTE = 'rgb(200, 0, 30)';
+// Brighter than the sheet's red so the route stands out on both card colours (at least 3:1, WCAG 1.4.11).
+const ROUTE = '#E0203A';
 const START_DOT = 'rgb(0, 140, 60)';
 // Line widths and the exit tail as on the sheet (62 px cells there).
 const WALL = 5 / 62;

@@ -7,7 +7,8 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import StepHeading from './StepHeading.jsx';
 import MazeMap from './MazeMap.jsx';
-import { PHONE, c, card, hint } from './styles.js';
+import { PHONE, c, card, hint, visuallyHidden } from './styles.js';
+import { stepLists } from '../../site/solution/solution.js';
 
 const TONES = {
   notice: { bgcolor: c('notice.bg'), color: c('notice.text'), borderColor: c('notice.border') },
@@ -53,6 +54,16 @@ function printSheet() {
     // No print dialog (blocked or unsupported): don't leave later prints showing the sheet.
     done();
   }
+}
+
+/** The steps as text for screen readers, while the Maker has the solution shown (the sheet's lines). */
+function SolutionSteps({ route }) {
+  const { opening, closing } = stepLists(route);
+  return [['To open', opening], ['To close (for you)', closing]].map(([name, lines]) => (
+    <Box component="ol" key={name} aria-label={name} sx={{ ...visuallyHidden, m: 0, p: 0 }}>
+      {lines.map((line, i) => <li key={i}>{line}</li>)}
+    </Box>
+  ));
 }
 
 export default function CheckStep({ run, onSave, sheetUrl, onToggleRoute }) {
@@ -122,6 +133,7 @@ export default function CheckStep({ run, onSave, sheetUrl, onToggleRoute }) {
         <Box data-solution-guide="" hidden={!result?.map}
           sx={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
           {result?.map && <MazeMap map={result.map} seed={result.seedUsed} routeShown={result.routeShown} />}
+          {result?.map && result.routeShown && <SolutionSteps route={result.map.route} />}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxWidth: '16rem' }}>
             <Button variant="outlined" onClick={onToggleRoute}
               sx={{ ...download, minHeight: 44, bgcolor: 'background.paper', color: 'primary.main' }}>
