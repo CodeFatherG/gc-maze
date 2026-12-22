@@ -31,4 +31,3 @@ BR-14, BR-23
 bow catalogue (`Bow`, `BowFile`); the fixed parts are served from `site/fixed_parts/`. `print-notes.ts` has the print
 notes (`PRINT_NOTES`), shown on the page, and `printNotesText`, the same notes with the parts to print for the chosen
 bow, as the text file in the full download. It uses no other context.
-

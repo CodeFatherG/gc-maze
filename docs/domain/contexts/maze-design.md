@@ -63,4 +63,3 @@ for the page and the refusal. It uses no other context. How it works: `docs/maze
 | No Seed Fits | `NoSeedFits`, carrying a suggestion that works |
 
 A seed that isn't a whole number in range gives `InvalidSeed`; a difficulty below Easy gives `InvalidDifficulty`. `requestMaze` takes a `MazeRequest` (`by: 'seed'` or `by: 'difficulty'`) and returns one `MazeOutcome`.
-

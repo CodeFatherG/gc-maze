@@ -17,7 +17,6 @@ interface SavedFile {
 
 const TYPES: Record<FileKind, string> = { stl: 'model/stl', png: 'image/png' };
 
-
 /** A random seed 0..65535 to start a pick by difficulty from. */
 const randomStart = (): number => crypto.getRandomValues(new Uint16Array(1))[0];
 

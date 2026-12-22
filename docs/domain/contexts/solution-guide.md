@@ -48,4 +48,3 @@ explain), passed on by Maker Session. `src/application/solution-guide/` makes th
 | Solution Sheet Ready | `SolutionSheetReady`: the seed, the painted sheet and its `fileName` |
 
 Solution Revealed has no code type: the page's route toggle reveals the route.
-

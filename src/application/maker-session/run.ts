@@ -17,16 +17,16 @@ export interface RunOptions {
 }
 
 /**
- * Get ready for the first run: build what mazes are made from, and load the drawer kernel and box. A failure here is
- * silent; the run that needs them tries again and reports it then.
+ * Get ready for the first run: start loading the drawer kernel and box, and while the kernel downloads, build what mazes
+ * are made from. A failure here is silent; the run that needs them tries again and reports it then.
  */
 export function prepareRuns(): void {
+  warmUpDrawers().catch(() => {});
   try {
     prepareMazes();
   } catch {
     // The next run builds them again.
   }
-  warmUpDrawers().catch(() => {});
 }
 
 /** Carry one request through the maze, the drawer and the sheet. Any failure is a failed run, never a throw. */

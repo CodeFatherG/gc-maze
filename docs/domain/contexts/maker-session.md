@@ -67,4 +67,3 @@ Maker Session's view of each event:
 | Solution Sheet Ready | `SolutionSheetReadyView`, the accepted maze's `sheet` (only with a released drawer) |
 
 A failed run is `RunFailed`; a seed that isn't valid is `InvalidSeed`; a difficulty below Easy is `InvalidDifficulty`.
-
