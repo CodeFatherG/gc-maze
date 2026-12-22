@@ -1,4 +1,5 @@
-// Not frozen: PR #10 review follow-ups (worker failures, completion announced to assistive tech).
+// Not frozen: PR #10 review follow-ups (worker failures, completion announced to assistive tech),
+// and #4's warm-up: a worker that fails before any run stays quiet until Generate.
 import { test, expect } from '@playwright/test';
 
 const FAILED = 'Something went wrong while building the maze. Please try again.';
@@ -54,4 +55,59 @@ test('finishing a run is announced with the seed used', async ({ page }) => {
   await generate(page, 'abc', false);
   await expect(page.getByRole('alert')).toHaveText('Seed must be a whole number from 0 to 65535.');
   await expect(status).toHaveText('');
+});
+
+test('a warm-up failure shows nothing until Generate, then an error', async ({ page, context }) => {
+  // The worker loads the geometry kernel as soon as the page opens; that load fails here.
+  let blocked = 0;
+  await context.route('**/*.wasm', (route) => {
+    blocked++;
+    return route.abort();
+  });
+  await page.goto('/');
+  await expect.poll(() => blocked).toBeGreaterThan(0);
+  await expect(page.getByRole('alert')).toBeHidden();
+  await expect(page.getByRole('status')).toHaveText('');
+  await expect(page.getByRole('button', { name: 'Generate' })).toBeEnabled();
+
+  await generate(page, 70, false);
+  await expect(page.getByRole('alert')).toHaveText(FAILED);
+  await expect(page.getByRole('button', { name: 'Generate' })).toBeEnabled();
+});
+
+test('a worker that fails while idle shows nothing and the next run works', async ({ page }) => {
+  await page.addInitScript(() => {
+    const Real = window.Worker;
+    window.Worker = class extends Real {
+      constructor(...args) {
+        super(...args);
+        window.__lastWorker = this;
+      }
+    };
+  });
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => Boolean(window.__lastWorker))).toBe(true);
+  // Simulate the worker dying between runs: the page should quietly start a new one on Generate.
+  await page.evaluate(() => {
+    const crash = new ErrorEvent('error', { message: 'idle crash', cancelable: true });
+    window.__lastWorker.dispatchEvent(crash);
+  });
+  await expect(page.getByRole('alert')).toBeHidden();
+  await generate(page, 70, false);
+  await expect(page.getByTestId('seed-used')).toHaveText('70');
+  await expect(page.getByRole('button', { name: 'Download drawer only (.stl)' })).toBeEnabled();
+});
+
+test('when the geometry engine script fails to load, Generate works again once it can load', async ({ page, context }) => {
+  // A failed module script is remembered by the worker that tried it, so recovery needs a new worker.
+  await context.route('**/vendor/manifold/manifold.js', (route) => route.abort());
+  await page.goto('/');
+  await generate(page, 70, false);
+  await expect(page.getByRole('alert')).toHaveText(FAILED);
+  await expect(page.getByRole('button', { name: 'Generate' })).toBeEnabled();
+
+  await context.unroute('**/vendor/manifold/manifold.js');
+  await generate(page, 70, false);
+  await expect(page.getByTestId('seed-used')).toHaveText('70');
+  await expect(page.getByRole('button', { name: 'Download drawer only (.stl)' })).toBeEnabled();
 });

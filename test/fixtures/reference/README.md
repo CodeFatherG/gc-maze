@@ -1,0 +1,13 @@
+# Reference parts
+
+Fixed shapes the drawer tests compare against. They come from the Secret Present Box seed material
+(`Secret_Present_Box/05_Website_scope/`), which is not part of this repository.
+
+| File | How it was made |
+| --- | --- |
+| `3_Card_drawer_seed70.stl` | `python3 maze_drawer.py --seed 70` (reference generator) |
+| `3_Card_drawer_seed11893.stl` | `python3 maze_drawer.py --seed 11893`; byte-identical to the released `02_STL_parts/box/3_Card_drawer_seed11893.stl` |
+| `1_Box_top_glue_on.stl` | Copied from `fixed_parts/1_Box_top_glue_on.stl` |
+
+Generated 2026-12-21 with manifold3d 4.0.0 and trimesh 5.2.5 (Python 3.11). Each file was moved to the
+origin by the generator's export, so tests put them back in the box's frame before comparing.

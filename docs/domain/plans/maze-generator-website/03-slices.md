@@ -68,20 +68,17 @@ the puzzle I give is fair, solvable and starts with the pull that reveals its nu
 ## Slice S2 (#4): Maker downloads a drawer only after it passes every fit test
 **Story:** As a Maker, I want to download the drawer for my accepted maze only once it has been proven to fit and work in the box,
 so that I never waste a print or give a present that can't be opened.
-**Business rules made true:** BR-11 (binary label), BR-12, BR-13, BR-18, BR-22
-**Acceptance criteria:**
-- AC-1 Given an accepted maze, When the drawer is made, Then the progress text shows "Building maze…", "Modelling drawer…", "Testing fit…", "Done" in that order, and the page stays responsive.
-- AC-2 Given every fit test passes, Then the result shows "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear", and the drawer can be downloaded.
-- AC-3 Given any fit test fails, Then every download is blocked and the failed test is named.
-- AC-4 Given seed 11893, When the drawer is downloaded, Then the file is named `3_Card_drawer_seed11893.stl`, measures 97.0 × 99.5 × 5.0 mm, and its volume is within ±0.5% of 17094.1 mm³.
-- AC-5 Given seed 70, When the drawer is downloaded, Then its volume is within ±0.5% of 17106.2 mm³ and its geometry matches the reference generator's seed 70 drawer.
-- AC-6 Given seed 11893, Then the result shows the label as engraved, `0010 1110 0111 0101`, and the engraving behind the front panel reads 11893 in binary dots (big = 1, small = 0, most significant bit on the left).
-- AC-7 Given a released drawer, Then its seed label is hidden when the drawer is closed and visible after the first one-step pull.
-- AC-8 Given a downloaded seed 70 drawer, When it is opened in the slicer, Then it slices with no errors.
-- AC-9 Given a mid-range phone, When the Maker generates, Then the maze, drawer and fit tests complete in under 3 s (under 1 s on a desktop).
-- AC-10 Given the result, Then it shows the seed used and the stats: moves, push-backs, turns and dead ends.
-**Out of scope:** hex and decimal labels (S5), solution sheet (S3), the 50-generation endurance check (S8).
-**Relationships:** Blocked by S1 (an accepted maze is needed to make a drawer).
+**Business rules made true:** BR-11 (binary label), BR-12, BR-13, BR-18, BR-22, BR-25, BR-26
+**Acceptance criteria** (synced with the ticket 2026-12-21):
+- AC-1 Given an accepted maze, When the drawer is made, Then progress shows "Building maze…", "Modelling drawer…", "Testing fit…", "Done"; the result shows the seed used, the stats and "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear"; two downloads are offered: everything for the present in one zip (`Gift_Card_Slide_and_Seek_seed{N}.zip`, holding the drawer file) and the drawer file on its own, both named after the seed used.
+- AC-2 Given any fit test fails, Then both downloads are blocked and the failed test is named; the seed, stats and label still show.
+- AC-3 Given seed 11893, When the drawer is downloaded, Then the file is `3_Card_drawer_seed11893.stl`, measures 97.0 × 99.5 × 5.0 mm and its volume is within ±0.5% of 17094.1 mm³; seed 70 is within ±0.5% of 17106.2 mm³ and its geometry matches the reference generator's seed 70 drawer.
+- AC-4 Given seed 11893, Then the result shows the label as engraved, `0010 1110 0111 0101`; the drawer carries 16 dots behind the front panel (big = 1, small = 0, MSB on the left), hidden when closed and visible after the first one-step pull.
+- AC-5 Given a downloaded seed 70 drawer, Then it is one closed solid with no holes or broken triangles, and it slices with no errors in Bambu Studio (checked by hand before release).
+- AC-6 Given a released drawer, When the Maker starts another run, Then its downloads are withdrawn until a new drawer is released; if the drawer can't be modelled on the device, a plain error shows, nothing can be downloaded, and Generate works again.
+**Constraint:** under 3 s on a mid-range phone and under 1 s on a desktop; checked as under 0.75 s on the test machine, taking a phone as 4× slower (real phones in S8).
+**Out of scope:** hex and decimal labels (S5), solution sheet (S3), the 50-generation endurance check (S8), the Random button (S6).
+**Relationships:** Blocked by S1 (an accepted maze is needed to make a drawer). S7 (#3) and S3 (#5) add their files to the zip.
 
 ## Slice S3 (#5): Maker gets the solution sheet and a map that hides the route
 **Story:** As a Maker, I want a printable solution sheet and an on-page map that doesn't spoil the route by accident,
