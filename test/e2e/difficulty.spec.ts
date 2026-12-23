@@ -2,7 +2,7 @@
 // and whether the maze should be close to those numbers or have at least that many. Or they type a seed instead: the
 // numbers and the seed clear each other.
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import fs from 'node:fs';
+import { download } from '../support/downloads.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { PHONE } from '../support/screens.ts';
 import { stlToManifold, readMaze, routeStats, isOpenIn, readBinaryStl, meshReport, DRAWER_MIN } from '../support/stl-check.ts';
@@ -59,11 +59,6 @@ async function describedBy(page: Page, field: Locator): Promise<string> {
   const ids = (await field.getAttribute('aria-describedby')) ?? '';
   const texts = await Promise.all(ids.split(/\s+/).filter(Boolean).map((id) => page.locator(`[id="${id}"]`).innerText()));
   return texts.join(' ');
-}
-
-async function download(page: Page, button: Locator): Promise<Buffer> {
-  const [dl] = await Promise.all([page.waitForEvent('download'), button.click()]);
-  return fs.readFileSync(await dl.path());
 }
 
 test.beforeEach(async ({ page }) => {
@@ -295,7 +290,7 @@ test('an Easy drawer read back from its file is close to Easy, not Normal', asyn
   await u.preset('Easy').click();
   await run(u);
   await expect(u.seedUsed).toHaveText('0');
-  const drawer = await stlToManifold(await download(page, u.stl), DRAWER_MIN);
+  const drawer = await stlToManifold((await download(page, u.stl)).bytes, DRAWER_MIN);
   const { open, exits } = await readMaze(drawer);
   expect(open.size, 'a perfect 5 x 15 maze has 74 openings').toBe(74);
   expect(exits).toHaveLength(1);
@@ -312,7 +307,7 @@ test("a typed seed's drawer reads back as a sound maze that starts with a pull",
   await u.seed.fill('2');
   await run(u);
   await expect(u.seedUsed).toHaveText('2');
-  const bytes = await download(page, u.stl);
+  const { bytes } = await download(page, u.stl);
   const report = meshReport(readBinaryStl(bytes));
   expect(report.edgesNotSharedByTwo).toBe(0);
   expect(report.bodies).toBe(1);

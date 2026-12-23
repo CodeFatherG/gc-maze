@@ -1,10 +1,12 @@
 // The Maker downloads the whole gift box in one place at the end: step 4 lists what the download holds, follows the
 // chosen base and bow, says why when there is nothing to download, and never saves a gift box with a part missing. The download
 // carries the print notes, so the Maker can print and build the box later without the page.
-import { test, expect, type Download, type Page, type Route } from '@playwright/test';
+import { test, expect, type Page, type Route } from '@playwright/test';
+import { download, savedFiles } from '../support/downloads.ts';
 import { readZip } from '../support/stl-check.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
 import { failNextRun } from '../support/worker-failures.ts';
+import { runs, watchRuns } from '../support/worker-runs.ts';
 
 const NO_MAZE_YET = 'Make a maze in step 1 first. Once its drawer passes every fit test, you can download everything here.';
 const IN_PROGRESS = 'Your maze is being made. You can download everything once its drawer passes every fit test.';
@@ -39,7 +41,6 @@ async function make(u: Ui, seed: number): Promise<void> {
 
 const bowsIn = (names: string[]) => names.filter((name) => name.startsWith('6_Bow_')).sort();
 const basesIn = (names: string[]) => names.filter((name) => name.startsWith('2_Box_base')).sort();
-const contentsOf = async (download: Download) => readZip(await download.path());
 
 const NOTES = 'Print_notes.txt';
 /** Text with every run of spaces and line breaks made one space, so a match doesn't depend on where a line wraps. */
@@ -50,30 +51,8 @@ function notesIn({ names, entries }: ReturnType<typeof readZip>): string {
   return new TextDecoder('utf-8', { fatal: true }).decode(entries[NOTES]);
 }
 
-async function downloadEverything(page: Page, u: Ui): Promise<Download> {
-  const [download] = await Promise.all([page.waitForEvent('download'), u.everything.click()]);
-  return download;
-}
-
-/** The names of every file the page saves from now on, in order. */
-function savedFiles(page: Page): string[] {
-  const names: string[] = [];
-  page.on('download', (download) => names.push(download.suggestedFilename()));
-  return names;
-}
-
-/** Count the maze runs the page asks its worker for, from the next page load. */
-async function countRuns(page: Page): Promise<() => Promise<number>> {
-  await page.addInitScript(() => {
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: [options?: StructuredSerializeOptions]) {
-      const { dataset } = document.documentElement;
-      dataset.runs = String(Number(dataset.runs ?? 0) + 1);
-      return post.call(this, message, ...rest);
-    } as typeof post; // forwards both of postMessage's call forms unchanged
-  });
-  return () => page.evaluate(() => Number(document.documentElement.dataset.runs ?? 0));
-}
+/** Download the whole gift box and give what the zip holds. */
+const downloadBox = async (page: Page, u: Ui) => readZip((await download(page, u.everything)).path);
 
 /** Hold back the ribbon, which every gift box needs. The files asked for so far, and a way to let them go. */
 async function holdAPart(page: Page): Promise<{ asked: () => number; letGo: () => Promise<void> }> {
@@ -123,7 +102,7 @@ test('the list says what the download holds and follows the base and the bow', a
 });
 
 test('picking another bow changes the next download, without making the maze again', async ({ page }) => {
-  const runs = await countRuns(page);
+  await watchRuns(page);
   await page.goto('/');
   const u = ui(page);
   await make(u, 70);
@@ -132,17 +111,17 @@ test('picking another bow changes the next download, without making the maze aga
     [/^B classic/, ['6_Bow_B_classic.stl']],
   ] as const) {
     await u.bow(bow).check();
-    const { names, entries } = await contentsOf(await downloadEverything(page, u));
+    const { names, entries } = await downloadBox(page, u);
     expect(names).toHaveLength(7 + files.length); // drawer, sheet, four box parts, the bow and the print notes
     expect(names).toContain(NOTES);
     expect(bowsIn(names)).toEqual(files);
     for (const file of files) expect(sha256(entries[file]), `${file} is the supplied part`).toBe(SUPPLIED[file]);
   }
-  expect(await runs(), 'mazes made').toBe(1);
+  expect(await runs(page), 'mazes made').toHaveLength(1);
 });
 
 test('picking another base changes the next download, without making the maze again', async ({ page }) => {
-  const runs = await countRuns(page);
+  await watchRuns(page);
   await page.goto('/');
   const u = ui(page);
   await make(u, 70);
@@ -152,13 +131,13 @@ test('picking another base changes the next download, without making the maze ag
     [/^Hidden floor/, '2_Box_base.stl'],
   ] as const) {
     await u.base(base).check();
-    const contents = await contentsOf(await downloadEverything(page, u));
+    const contents = await downloadBox(page, u);
     expect(contents.names).toHaveLength(8); // drawer, sheet, four box parts, the bow and the print notes
     expect(basesIn(contents.names)).toEqual([file]);
     expect(sha256(contents.entries[file]), `${file} is the supplied part`).toBe(SUPPLIED[file]);
     expect(notesIn(contents).match(/2_Box_base\w*\.stl/g), 'the notes list only the chosen base').toEqual([file]);
   }
-  expect(await runs(), 'mazes made').toBe(1);
+  expect(await runs(page), 'mazes made').toHaveLength(1);
 });
 
 test('step 4 says why there is nothing to download yet', async ({ page, context }) => {
@@ -233,7 +212,7 @@ test("a box or bow file that won't load stops the download until it can load", a
     await u.everything.click();
     await expect(u.step.getByText(NOT_LOADED), what).toBeVisible();
     await page.unroute(file);
-    const { ok, names } = await contentsOf(await downloadEverything(page, u));
+    const { ok, names } = await downloadBox(page, u);
     expect(ok, what).toBe(true);
     expect(names, what).toHaveLength(8);
     await expect(u.step.getByText(NOT_LOADED), what).toHaveCount(0);
@@ -263,8 +242,8 @@ test('starting another run drops a download still being put together', async ({ 
   await expect(u.step.getByText(LOADING)).toHaveCount(0);
   await part.letGo();
   // Another file saved after the parts are let go: seed 70's gift box would have come before it.
-  await Promise.all([page.waitForEvent('download'), u.boxTop.click()]);
-  await downloadEverything(page, u);
+  await download(page, u.boxTop);
+  await download(page, u.everything);
   expect(saved).toEqual(['1_Box_top.stl', 'Gift_Card_Slide_and_Seek_seed72.zip']);
 });
 
@@ -281,7 +260,7 @@ test('the zip keeps the base and bow chosen when the button was pressed', async 
   await expect(u.contents.nth(3)).toContainText('B classic');
   await expect(u.contents.nth(2)).toContainText('open floor');
   await part.letGo();
-  const contents = await contentsOf(await saving);
+  const contents = readZip(await (await saving).path());
   expect(bowsIn(contents.names)).toEqual(['6_Bow_A_rosette.stl']);
   expect(basesIn(contents.names)).toEqual(['2_Box_base.stl']);
   const notes = flat(notesIn(contents));
@@ -303,7 +282,7 @@ test('pressing again while the files load saves one zip', async ({ page }) => {
   await part.letGo();
   await zip;
   // A second zip would have been saved before this file.
-  await Promise.all([page.waitForEvent('download'), u.boxTop.click()]);
+  await download(page, u.boxTop);
   expect(saved).toEqual(['Gift_Card_Slide_and_Seek_seed70.zip', '1_Box_top.stl']);
 });
 
@@ -311,7 +290,7 @@ test('the print notes in the download say what the page says', async ({ page }) 
   await page.goto('/');
   const u = ui(page);
   await make(u, 70);
-  const text = notesIn(await contentsOf(await downloadEverything(page, u)));
+  const text = notesIn(await downloadBox(page, u));
   const notes = flat(text);
   const onPage = page.getByRole('region', { name: 'Print notes' });
   const items = await onPage.getByRole('listitem').allTextContents();
@@ -336,7 +315,7 @@ test('the print notes list every part with how many to print', async ({ page }) 
   await page.goto('/');
   const u = ui(page);
   await make(u, 70);
-  const notes = flat(notesIn(await contentsOf(await downloadEverything(page, u))));
+  const notes = flat(notesIn(await downloadBox(page, u)));
   expect(notes).toContain('Card drawer: print 1. Green.');
   const fixed = page.getByRole('region', { name: 'Fixed parts' });
   for (const [name, file] of [
@@ -370,7 +349,7 @@ test("the print notes give the chosen bow's colour and, for holly, both parts", 
     [/^A rosette/, ['A rosette bow: 6_Bow_A_rosette.stl, print 1. Red.']],
   ] as const) {
     await u.bow(bow).check();
-    const notes = flat(notesIn(await contentsOf(await downloadEverything(page, u))));
+    const notes = flat(notesIn(await downloadBox(page, u)));
     for (const line of lines) expect(notes, String(bow)).toContain(line);
   }
 });

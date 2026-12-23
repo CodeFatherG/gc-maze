@@ -1,6 +1,7 @@
 // When the Maker changes base or bow around a gift box that couldn't be downloaded: a failure is always told, and once
 // another one is picked it stays gone.
 import { test, expect, type Page, type Route } from '@playwright/test';
+import { download, savedFiles } from '../support/downloads.ts';
 
 const ui = (page: Page) => ({
   everything: page.getByRole('button', { name: 'Download everything (.zip)' }),
@@ -43,8 +44,7 @@ test('a failure cleared by picking another bow does not come back with the first
 
 test("a base that won't load stops the download, and picking another base clears the message for good", async ({ page }) => {
   const u = await openWithMaze(page);
-  const saved: string[] = [];
-  page.on('download', (download) => saved.push(download.suggestedFilename()));
+  const saved = savedFiles(page);
   await page.route('**/2_Box_base_cutout_open.stl', (route) => route.abort());
   await u.base(/^Open floor/).check();
   await u.everything.click();
@@ -56,6 +56,6 @@ test("a base that won't load stops the download, and picking another base clears
   await expect(u.failure).toHaveCount(0);
 
   await u.base(/^Small window/).check();
-  await Promise.all([page.waitForEvent('download'), u.everything.click()]);
+  await download(page, u.everything);
   expect(saved, 'only the download whose files all loaded').toEqual(['Gift_Card_Slide_and_Seek_seed70.zip']);
 });

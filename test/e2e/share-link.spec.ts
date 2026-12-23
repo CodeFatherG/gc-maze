@@ -1,11 +1,12 @@
 // The page address is the Maker's link: it rebuilds the same maze days later, or for someone else with a printer.
 // Nothing is stored anywhere, so the address must hold the seed used and the label style, and opening it must not
 // generate anything by itself.
-import { test, expect, type Browser, type Locator, type Page } from '@playwright/test';
-import fs from 'node:fs';
+import { test, expect, type Browser, type Page } from '@playwright/test';
+import { download } from '../support/downloads.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
+import { runs, watchRuns } from '../support/worker-runs.ts';
 import { DRAWER_MIN, decodeSeedLabel, stlToManifold } from '../support/stl-check.ts';
 
 const UNUSABLE = "This link doesn't hold a maze we can rebuild. Check the link, or enter the seed.";
@@ -63,16 +64,11 @@ async function expectNothingMade(u: Ui): Promise<void> {
   await expect(u.result).toBeHidden();
 }
 
-async function download(page: Page, button: Locator): Promise<Buffer> {
-  const [dl] = await Promise.all([page.waitForEvent('download'), button.click()]);
-  return fs.readFileSync(await dl.path());
-}
-
 /** What the Maker takes away from the maze shown. */
 async function takeAway(page: Page) {
   const u = ui(page);
   const stats = await Promise.all(['moves', 'pushes', 'turns', 'dead-ends'].map((s) => page.getByTestId(`stat-${s}`).innerText()));
-  return { seed: await u.seedUsed.innerText(), stats, stl: await download(page, u.stl), sheet: await download(page, u.sheet) };
+  return { seed: await u.seedUsed.innerText(), stats, stl: (await download(page, u.stl)).bytes, sheet: (await download(page, u.sheet)).bytes };
 }
 
 test('a maze from a typed seed puts its seed and label style in the address', async ({ page }) => {
@@ -144,15 +140,7 @@ test('showing the solution leaves the address alone', async ({ page }) => {
 });
 
 test('opening a link fills in its seed and style, and waits for Generate', async ({ page }) => {
-  const runs: unknown[] = [];
-  await page.exposeFunction('recordRun', (message: unknown) => void runs.push(message));
-  await page.addInitScript(() => {
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: [options?: StructuredSerializeOptions]) {
-      void (window as unknown as { recordRun(m: unknown): Promise<void> }).recordRun(message);
-      return post.call(this, message, ...rest);
-    } as typeof post; // forwards both of postMessage's call forms unchanged
-  });
+  await watchRuns(page);
   await page.goto('/?seed=72&label=hex');
   const u = ui(page);
   await expectSeedFilledIn(u, '72');
@@ -163,7 +151,7 @@ test('opening a link fills in its seed and style, and waits for Generate', async
   // The first thing the worker is ever asked for is the Maker's own press of Generate.
   await run(u);
   await expect(u.seedUsed).toHaveText('72');
-  await expect.poll(() => runs).toEqual([{ by: 'seed', seed: 72, labelStyle: 'hex' }]);
+  await expect.poll(() => runs(page)).toEqual([{ by: 'seed', seed: 72, labelStyle: 'hex' }]);
 });
 
 test('the same link gives the same maze, drawer and solution sheet every time', async ({ page, browser, baseURL }) => {

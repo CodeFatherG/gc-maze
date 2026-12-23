@@ -1,6 +1,7 @@
 // The Maker sees the gift box page in four clear steps, readable and usable on a phone and a desktop,
 // in light and dark.
 import { test, expect, type Locator, type Page, type ViewportSize } from '@playwright/test';
+import { download } from '../support/downloads.ts';
 import { DESKTOP, PHONE } from '../support/screens.ts';
 import { blockWorkers } from '../support/worker-failures.ts';
 
@@ -333,8 +334,7 @@ test('a phone can generate, download a part and pick a bow by keyboard', async (
 
   await toggle(page, 'Fixed parts').click();
   const boxTop = page.getByRole('region', { name: 'Fixed parts' }).getByRole('link', { name: 'Box top', exact: true });
-  const [dl] = await Promise.all([page.waitForEvent('download'), boxTop.click()]);
-  expect(dl.suggestedFilename()).toBe('1_Box_top.stl');
+  expect((await download(page, boxTop)).name).toBe('1_Box_top.stl');
 
   await toggle(page, 'Bow').click();
   const picker = page.getByRole('group', { name: 'Choose a bow' });

@@ -1,8 +1,7 @@
 // Drawer downloads: offered only after the drawer passes every fit test, withdrawn when another run starts,
 // blocked with the failed test named. The solution sheet travels with the drawer and is blocked with it, and so
 // does the full download, which stays on the page but can't be used.
-import { test, expect, type Browser, type Locator, type Page } from '@playwright/test';
-import fs from 'node:fs';
+import { test, expect, type Browser, type Page } from '@playwright/test';
 import {
   readBinaryStl,
   meshReport,
@@ -15,6 +14,7 @@ import {
 import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts';
 import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
+import { download } from '../support/downloads.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
@@ -52,12 +52,6 @@ async function generate(page: Page, seed: number | string): Promise<Ui> {
   await u.generate.click();
   await expect(u.generate).toBeEnabled();
   return u;
-}
-
-/** Click a download button → { name, bytes }. */
-async function download(page: Page, button: Locator) {
-  const [dl] = await Promise.all([page.waitForEvent('download'), button.click()]);
-  return { name: dl.suggestedFilename(), bytes: fs.readFileSync(await dl.path()), path: await dl.path() };
 }
 
 async function expectReleased(u: Ui): Promise<void> {

@@ -1,6 +1,6 @@
 // The Maker downloads the fixed parts, picks a base and a bow and reads the print notes.
-import { test, expect, type Locator, type Page } from '@playwright/test';
-import fs from 'node:fs';
+import { test, expect, type Page } from '@playwright/test';
+import { download } from '../support/downloads.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
 
 const FIXED_PARTS = [
@@ -41,12 +41,6 @@ const baseRadio = (page: Page, name: RegExp) => page.getByRole('group', { name: 
 const bowFiles = (page: Page) => page.getByTestId('bow-files');
 const bowLinks = (page: Page) => page.locator('a[href*="6_Bow_"]');
 
-/** Click a link and return the downloaded file's suggested name and SHA-256. */
-async function download(page: Page, link: Locator) {
-  const [dl] = await Promise.all([page.waitForEvent('download'), link.click()]);
-  return { name: dl.suggestedFilename(), digest: sha256(fs.readFileSync(await dl.path())) };
-}
-
 /** The file names every bow link on the page points at. */
 async function offeredBowFiles(page: Page) {
   const hrefs = await bowLinks(page).evaluateAll((as) => as.map((a) => a.getAttribute('href')));
@@ -83,7 +77,7 @@ for (const { link, file } of FIXED_PARTS) {
   test(`each fixed part downloads unchanged: ${file}`, async ({ page }) => {
     const got = await download(page, fixedParts(page).getByRole('link', { name: link, exact: true }));
     expect(got.name).toBe(file);
-    expect(got.digest).toBe(SUPPLIED[file]);
+    expect(sha256(got.bytes)).toBe(SUPPLIED[file]);
   });
 }
 
@@ -99,7 +93,7 @@ for (const { name, file } of BASES) {
     await expect(item, 'the list says which base it is').toContainText(label(name));
     const got = await download(page, item.getByRole('link'));
     expect(got.name).toBe(file);
-    expect(got.digest).toBe(SUPPLIED[file]);
+    expect(sha256(got.bytes)).toBe(SUPPLIED[file]);
   });
 }
 
@@ -155,7 +149,7 @@ for (const { name, files } of BOWS) {
       await chooseBow(page, name);
       const got = await download(page, bowFiles(page).locator(`a[href$="${file}"]`));
       expect(got.name).toBe(file);
-      expect(got.digest).toBe(SUPPLIED[file]);
+      expect(sha256(got.bytes)).toBe(SUPPLIED[file]);
     });
   }
 }

@@ -1,16 +1,17 @@
 // The Maker chooses how the seed is engraved: binary dots, a puzzle in themselves, or hex or decimal digits that just
 // read as the number. The page, the drawer file and the solution sheet must all show the seed in the chosen style.
 // The choice sits beside the maze, so a Maker who likes a maze can change its label without finding it again.
-import { test, expect, type Locator, type Page } from '@playwright/test';
-import fs from 'node:fs';
+import { test, expect, type Page } from '@playwright/test';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { sheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 import { labelHasDots } from '../../src/domain/drawer-production/label.ts';
+import { download } from '../support/downloads.ts';
 import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { DRAWER_MIN, decodeSeedLabel, meshReport, readBinaryStl, readZip, stlToManifold } from '../support/stl-check.ts';
 import { failNextRun } from '../support/worker-failures.ts';
+import { runs, watchRuns } from '../support/worker-runs.ts';
 
 const STYLES = ['Binary dots', 'Hex', 'Decimal'] as const;
 type StyleName = (typeof STYLES)[number];
@@ -45,12 +46,6 @@ async function run(u: Ui): Promise<void> {
   await expect(u.generate).toBeEnabled();
 }
 
-async function download(page: Page, button: Locator) {
-  const [dl] = await Promise.all([page.waitForEvent('download'), button.click()]);
-  const path = await dl.path();
-  return { name: dl.suggestedFilename(), bytes: fs.readFileSync(path), path };
-}
-
 /** The maze itself, without its label: seed, stats and map. */
 async function mazeShown(u: Ui) {
   const stats = await u.result.locator('dl').innerText();
@@ -61,19 +56,6 @@ async function mazeShown(u: Ui) {
 async function expectNoDownloads(u: Ui): Promise<void> {
   for (const button of [u.zip, u.stl, u.sheet, u.print]) await expect(button).toBeDisabled();
 }
-
-/** Test-only: keep every run the page asks the worker for. */
-async function watchRuns(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    window.__runs = [];
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: [options?: StructuredSerializeOptions]) {
-      window.__runs.push(message);
-      return post.call(this, message, ...rest);
-    } as typeof post; // forwards both of postMessage's call forms unchanged
-  });
-}
-const runs = (page: Page) => page.evaluate(() => window.__runs);
 
 const engravedIn = async (stl: Uint8Array) => decodeSeedLabel(await stlToManifold(stl, DRAWER_MIN));
 

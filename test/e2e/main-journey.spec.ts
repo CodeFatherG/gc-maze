@@ -1,10 +1,10 @@
 // What every Maker does, whichever browser and device they have: make a maze, save its files, print its sheet. This runs
 // in every browser the site supports, at desktop and phone size; the other browser tests run in Chromium only.
-import { test, expect, type Locator } from '@playwright/test';
-import fs from 'node:fs';
+import { test, expect } from '@playwright/test';
 import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts';
 import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
+import { download } from '../support/downloads.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { readZip } from '../support/stl-check.ts';
 
@@ -20,24 +20,18 @@ test('a Maker makes a maze, saves the drawer, the sheet and the gift box, and pr
   await page.getByRole('button', { name: 'Generate maze' }).click();
   await expect(page.getByTestId('seed-used')).toHaveText('70');
 
-  const save = async (button: Locator) => {
-    const [download] = await Promise.all([page.waitForEvent('download'), button.click()]);
-    const path = await download.path();
-    return { name: download.suggestedFilename(), bytes: fs.readFileSync(path), path };
-  };
-
-  const drawer = await save(page.getByRole('button', { name: 'Download drawer only (.stl)' }));
+  const drawer = await download(page, page.getByRole('button', { name: 'Download drawer only (.stl)' }));
   expect(drawer.name).toBe('3_Card_drawer_seed70.stl');
   const made = makeDrawer(await loadEngine(), layOutMaze(70));
   if (!made.released) throw new Error(`the drawer made outside the browser failed ${made.failedTest}`);
   expect(drawer.bytes.equals(Buffer.from(made.stl)), 'every browser makes the same drawer').toBe(true);
 
-  const sheet = await save(page.getByRole('button', { name: 'Download solution sheet (.png)' }));
+  const sheet = await download(page, page.getByRole('button', { name: 'Download solution sheet (.png)' }));
   expect(sheet.name).toBe('Solution_sheet_seed70.png');
   expect(sheet.bytes.toString('latin1', 1, 4)).toBe('PNG');
   expect([sheet.bytes.readUInt32BE(16), sheet.bytes.readUInt32BE(20)], 'the sheet at full size').toEqual([1800, 2200]);
 
-  const box = await save(page.getByRole('button', { name: 'Download everything (.zip)' }));
+  const box = await download(page, page.getByRole('button', { name: 'Download everything (.zip)' }));
   expect(box.name).toBe('Gift_Card_Slide_and_Seek_seed70.zip');
   const zip = readZip(box.path);
   expect(zip.ok).toBe(true);
