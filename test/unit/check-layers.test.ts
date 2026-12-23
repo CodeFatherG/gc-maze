@@ -86,7 +86,8 @@ test('a pattern that is the body of an arrow function opens no comment', () => {
 
 test('an apostrophe in page text hides no import later on the same line', () => {
   const source = "export const Note = () => <p>Don't <button onClick={() => import('../domain/drawer-production/index.ts')}>Load</button></p>;\n";
-  assert.deepEqual(refusedImports('presentation/Note.tsx', source), ['../domain/drawer-production/index.ts']);  const after = "export const Seed = () => <p>{seed}'s maze <button onClick={() => import('../domain/drawer-production/index.ts')} /></p>;\n";
+  assert.deepEqual(refusedImports('presentation/Note.tsx', source), ['../domain/drawer-production/index.ts']);
+  const after = "export const Seed = () => <p>{seed}'s maze <button onClick={() => import('../domain/drawer-production/index.ts')} /></p>;\n";
   assert.deepEqual(refusedImports('presentation/Seed.tsx', after), ['../domain/drawer-production/index.ts']);
 });
 
