@@ -1,0 +1,9 @@
+// The live site on Cloudflare: site/ served as plain files, with no server code.
+{
+  "name": "gc-maze",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./site" },
+  "workers_dev": true,
+  // Each version gets its own address, so a release is checked there before it goes live.
+  "preview_urls": true
+}

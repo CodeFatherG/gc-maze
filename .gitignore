@@ -166,6 +166,9 @@ playwright-report/
 # Reference material: source material that seeded the repo, never committed (see CLAUDE.md)
 /reference/
 
-# Built page bundle and maze worker (npm run build); the static host builds them
+# Built page bundle and maze worker (npm run build)
 site/build/
 site/maze-worker.js
+
+# Cloudflare deploy tool
+.wrangler/
