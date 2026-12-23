@@ -28,7 +28,12 @@ function shareSeeds(): SeedShare[] {
 
 /** Every number of moves a maze can have, fewest first, with its number of seeds. */
 export const SEED_SHARES: readonly Readonly<SeedShare>[] = shareSeeds();
-const SLOTS = SEED_SHARES.flatMap(({ moves, seeds }) => new Array<number>(seeds).fill(moves));
+
+/** The moves for each slot, built on first use. */
+let slots: number[] | null = null;
 
 /** The moves of a seed's maze, without making the maze. */
-export const movesFor = (seed: number): number => SLOTS[(seed * SPREAD) % SEED_COUNT];
+export function movesFor(seed: number): number {
+  slots ??= SEED_SHARES.flatMap(({ moves, seeds }) => new Array<number>(seeds).fill(moves));
+  return slots[(seed * SPREAD) % SEED_COUNT];
+}

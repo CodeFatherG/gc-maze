@@ -17,7 +17,7 @@
 | Difficulty | The moves asked for, and their meaning. Presets Easy 20, Normal 30, Hard 40, or the Maker's own (Custom). Never below 18, no upper limit | Maze Design | Close to 30 | |
 | Meaning | What the number asked for means: *close to* (within 2 moves; the default) or *at least* (that many or more) | Maze Design | At least 40 | |
 | Range | The fewest and most moves a difficulty can give, shown before the maze is made | Maze Design, Maker Session | Close to 30 → 28 to 32 moves | |
-| First pull | The route starts with a one-step pull from Start. Reveals the seed label. True of every maze | Maze Design, Drawer Production | | |
+| First pull | The route's first move is a pull from Start. Its first step reveals the seed label. True of every maze | Maze Design, Drawer Production | | |
 | Pick by difficulty | Start at a random seed and go through the seeds, wrapping from 65535 to 0, to the first whose number of moves fits the difficulty | Maze Design | Close to Hard from 70 → 71 | |
 | No seed fits | A difficulty no maze fits. The page refuses it and suggests a number that works | Maze Design | Close to 51 → try 48 | |
 | Accepted maze | A typed seed's maze, or a picked maze that fits the difficulty | Maze Design | | Released drawer |

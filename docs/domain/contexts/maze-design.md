@@ -35,7 +35,7 @@ Specification (defines the puzzle) and enforcer (the difficulty).
 | Difficulty | The moves asked for, and their meaning |
 | Meaning | *Close to* (within 2 moves; the default) or *at least* (that many or more) |
 | Range | The fewest and most moves a difficulty can give |
-| First pull | The route's first move is a one-step pull from Start. True of every maze |
+| First pull | The route's first move is a pull from Start, and its first step reveals the seed. True of every maze |
 | Pick by difficulty | Going through the seeds from a random start, wrapping 65535 → 0, to the first whose number of moves fits the difficulty. A seed's number is known before its maze is made |
 
 ## Business decisions (rules owned here)
