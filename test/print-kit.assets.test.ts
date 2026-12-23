@@ -1,19 +1,17 @@
 // Print Kit files: the site serves exactly the supplied parts, and a small picture of each base and bow.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { BASES, BOWS } from '../src/domain/print-kit/index.ts';
+import { sha256, SUPPLIED } from './support/supplied-parts.ts';
 
 const PARTS = new URL('../site/fixed_parts/', import.meta.url);
 const THUMBS = new URL('thumbs/', PARTS);
-const expected: Record<string, string> = JSON.parse(fs.readFileSync(new URL('./fixtures/fixed-parts.sha256.json', import.meta.url), 'utf8'));
-const sha256 = (buf: Buffer) => crypto.createHash('sha256').update(buf).digest('hex');
 
 test('site serves exactly the supplied parts, byte for byte', () => {
   const served = fs.readdirSync(PARTS).filter((f) => f.toLowerCase().endsWith('.stl')).sort();
-  assert.deepEqual(served, Object.keys(expected).sort(), 'the served STLs are the supplied set');
-  for (const [file, digest] of Object.entries(expected)) {
+  assert.deepEqual(served, Object.keys(SUPPLIED).sort(), 'the served STLs are the supplied set');
+  for (const [file, digest] of Object.entries(SUPPLIED)) {
     assert.equal(sha256(fs.readFileSync(new URL(file, PARTS))), digest, `${file} is unchanged`);
   }
 });

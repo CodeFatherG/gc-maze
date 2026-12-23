@@ -2,35 +2,23 @@
 // and whether the maze should be close to those numbers or have at least that many. Or they type a seed instead: the
 // numbers and the seed clear each other.
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import fs from 'node:fs';
+import { download } from '../support/downloads.ts';
+import { generateSeed, makerPage, pressGenerate, type MakerPage } from '../support/maker-page.ts';
 import { fixRandomStart } from '../support/random-start.ts';
+import { PHONE } from '../support/screens.ts';
 import { stlToManifold, readMaze, routeStats, isOpenIn, readBinaryStl, meshReport, DRAWER_MIN } from '../support/stl-check.ts';
 import { blockWorkers } from '../support/worker-failures.ts';
 
-const PHONE = { width: 390, height: 844 };
-
-const ui = (page: Page) => ({
-  seed: page.getByRole('textbox', { name: 'Seed', exact: true }),
-  preset: (name: 'Easy' | 'Normal' | 'Hard') =>
-    page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name, exact: true }),
-  moves: page.getByRole('textbox', { name: 'Moves', exact: true }),
-  pushes: page.getByRole('textbox', { name: 'Push-backs', exact: true }),
-  meaning: (name: 'Close to' | 'At least') =>
-    page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name, exact: true }),
+/** The page, with what only the difficulty uses. */
+const difficultyPage = (page: Page) => ({
+  ...makerPage(page),
   range: page.getByTestId('difficulty-range'),
-  generate: page.getByRole('button', { name: 'Generate maze' }),
-  status: page.getByRole('status'),
-  alert: page.getByRole('alert'),
-  result: page.getByTestId('result'),
-  seedUsed: page.getByTestId('seed-used'),
-  stl: page.getByRole('button', { name: 'Download drawer only (.stl)' }),
   // The phone's Generate bar repeats what Generate will use.
   echo: page.locator('.generate-bar > span[aria-hidden="true"]'),
 });
-type Ui = ReturnType<typeof ui>;
 
 /** Which presets show as chosen, in the order Easy, Normal, Hard. */
-async function pressed(u: Ui): Promise<string[]> {
+async function pressed(u: MakerPage): Promise<string[]> {
   const out: string[] = [];
   for (const name of ['Easy', 'Normal', 'Hard'] as const) {
     if ((await u.preset(name).getAttribute('aria-pressed')) === 'true') out.push(name);
@@ -38,7 +26,7 @@ async function pressed(u: Ui): Promise<string[]> {
   return out;
 }
 
-async function expectMeaning(u: Ui, chosen: 'Close to' | 'At least'): Promise<void> {
+async function expectMeaning(u: MakerPage, chosen: 'Close to' | 'At least'): Promise<void> {
   for (const name of ['Close to', 'At least'] as const) {
     await expect(u.meaning(name)).toHaveAttribute('aria-pressed', String(name === chosen));
   }
@@ -50,11 +38,6 @@ async function openWithoutWorker(page: Page): Promise<void> {
   await page.goto('/');
 }
 
-async function run(u: Ui): Promise<void> {
-  await u.generate.click();
-  await expect(u.generate).toBeEnabled();
-}
-
 /** The text in an error or hint that a field points to with aria-describedby. */
 async function describedBy(page: Page, field: Locator): Promise<string> {
   const ids = (await field.getAttribute('aria-describedby')) ?? '';
@@ -62,18 +45,13 @@ async function describedBy(page: Page, field: Locator): Promise<string> {
   return texts.join(' ');
 }
 
-async function download(page: Page, button: Locator): Promise<Buffer> {
-  const [dl] = await Promise.all([page.waitForEvent('download'), button.click()]);
-  return fs.readFileSync(await dl.path());
-}
-
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hide a gift card behind a maze');
+  await expect(makerPage(page).h1).toHaveText('Hide a gift card behind a maze');
 });
 
 test('each preset fills in its moves and push-backs and shows as chosen', async ({ page }) => {
-  const u = ui(page);
+  const u = difficultyPage(page);
   for (const [name, moves, pushes] of [['Easy', '30', '0'], ['Hard', '50', '7'], ['Normal', '45', '5']] as const) {
     await u.preset(name).click();
     await expect(u.moves).toHaveValue(moves);
@@ -83,7 +61,7 @@ test('each preset fills in its moves and push-backs and shows as chosen', async 
 });
 
 test('changing the numbers shows no preset unless they match one', async ({ page }) => {
-  const u = ui(page);
+  const u = difficultyPage(page);
   await u.moves.fill('60');
   expect(await pressed(u)).toEqual([]);
   await u.moves.fill('50');
@@ -97,7 +75,7 @@ test('changing the numbers shows no preset unless they match one', async ({ page
 });
 
 test('close to or at least applies to presets and own numbers alike', async ({ page }) => {
-  const u = ui(page);
+  const u = difficultyPage(page);
   await expectMeaning(u, 'Close to');
   await u.meaning('At least').click();
   await expectMeaning(u, 'At least');
@@ -125,7 +103,7 @@ test('close to or at least applies to presets and own numbers alike', async ({ p
 
 test('the page shows the moves and push-backs the maze will have before it is made', async ({ page }) => {
   await openWithoutWorker(page);
-  const u = ui(page);
+  const u = difficultyPage(page);
   await expect(u.range).toHaveText("You'll get 43 to 47 moves and 4 to 6 push-backs.");
   await u.preset('Easy').click();
   await expect(u.range).toHaveText("You'll get 30 to 32 moves and 0 to 1 push-backs.");
@@ -149,7 +127,7 @@ test('the page shows the moves and push-backs the maze will have before it is ma
 
 test('typing a seed clears the difficulty, and using the difficulty clears the seed', async ({ page }) => {
   await page.setViewportSize(PHONE);
-  const u = ui(page);
+  const u = difficultyPage(page);
   await u.preset('Hard').click();
   await expect(u.echo).toHaveText('Hard');
   await u.meaning('At least').click();
@@ -189,9 +167,8 @@ test('typing a seed clears the difficulty, and using the difficulty clears the s
 });
 
 test('moves or push-backs below Easy are refused under the field and nothing runs', async ({ page }) => {
-  const u = ui(page);
-  await u.seed.fill('70');
-  await run(u);
+  const u = difficultyPage(page);
+  await generateSeed(page, 70);
   await expect(u.seedUsed).toHaveText('70');
   const status = await u.status.innerText();
 
@@ -225,7 +202,7 @@ test('moves or push-backs below Easy are refused under the field and nothing run
 });
 
 test('with neither a difficulty nor a seed, Generate asks for one and nothing runs', async ({ page }) => {
-  const u = ui(page);
+  const u = difficultyPage(page);
   await u.seed.fill('70');
   await u.seed.fill('');
   expect(await pressed(u)).toEqual([]);
@@ -239,7 +216,7 @@ test('numbers no maze has are refused at once, with numbers that work', async ({
   // The maze has 75 positions and a route never visits one twice, so no route is longer than 74 moves.
   const refusal = 'No maze has at least 75 moves and 5 push-backs. Try 74 moves and 5 push-backs.';
   await openWithoutWorker(page);
-  const u = ui(page);
+  const u = difficultyPage(page);
   await u.meaning('At least').click();
   await u.moves.fill('75');
   await expect(u.range).toHaveText(refusal);
@@ -253,9 +230,8 @@ test('numbers no maze has are refused at once, with numbers that work', async ({
 });
 
 test('a refused request clears the last maze and its downloads', async ({ page }) => {
-  const u = ui(page);
-  await u.seed.fill('70');
-  await run(u);
+  const u = difficultyPage(page);
+  await generateSeed(page, 70);
   await expect(u.stl).toBeEnabled();
   await u.moves.fill('30');
   await u.pushes.fill('12');
@@ -267,36 +243,36 @@ test('a refused request clears the last maze and its downloads', async ({ page }
 });
 
 test('at least picks a maze with the numbers or more', async ({ page }) => {
-  const u = ui(page);
+  const u = difficultyPage(page);
   await fixRandomStart(page, 0);
   await u.meaning('At least').click();
   await u.moves.fill('65');
-  await run(u);
+  await pressGenerate(page);
   await expect(u.seedUsed).toHaveText('21');
-  await expect(page.getByTestId('stat-moves')).toHaveText('71');
-  await expect(page.getByTestId('stat-pushes')).toHaveText('17');
+  await expect(u.stat('moves')).toHaveText('71');
+  await expect(u.stat('pushes')).toHaveText('17');
   await expect(u.stl).toBeEnabled();
 });
 
 test('a demand near the longest possible maze is met closely', async ({ page }) => {
-  const u = ui(page);
+  const u = difficultyPage(page);
   await fixRandomStart(page, 0);
   await u.moves.fill('65');
-  await run(u);
+  await pressGenerate(page);
   await expect(u.seedUsed).toHaveText('207');
-  await expect(page.getByTestId('stat-moves')).toHaveText('65');
-  await expect(page.getByTestId('stat-pushes')).toHaveText('6');
+  await expect(u.stat('moves')).toHaveText('65');
+  await expect(u.stat('pushes')).toHaveText('6');
   await expect(u.stl).toBeEnabled();
 });
 
 test('an Easy drawer read back from its file is close to Easy, not Normal', async ({ page }) => {
   // From a start of 0, Easy takes seed 0: 30 moves and no push-backs, too few for Normal's 45 and 5.
-  const u = ui(page);
+  const u = difficultyPage(page);
   await fixRandomStart(page, 0);
   await u.preset('Easy').click();
-  await run(u);
+  await pressGenerate(page);
   await expect(u.seedUsed).toHaveText('0');
-  const drawer = await stlToManifold(await download(page, u.stl), DRAWER_MIN);
+  const drawer = await stlToManifold((await download(page, u.stl)).bytes, DRAWER_MIN);
   const { open, exits } = await readMaze(drawer);
   expect(open.size, 'a perfect 5 x 15 maze has 74 openings').toBe(74);
   expect(exits).toHaveLength(1);
@@ -309,11 +285,10 @@ test('an Easy drawer read back from its file is close to Easy, not Normal', asyn
 });
 
 test("a typed seed's drawer reads back as a sound maze that starts with a pull", async ({ page }) => {
-  const u = ui(page);
-  await u.seed.fill('2');
-  await run(u);
+  const u = difficultyPage(page);
+  await generateSeed(page, 2);
   await expect(u.seedUsed).toHaveText('2');
-  const bytes = await download(page, u.stl);
+  const { bytes } = await download(page, u.stl);
   const report = meshReport(readBinaryStl(bytes));
   expect(report.edgesNotSharedByTwo).toBe(0);
   expect(report.bodies).toBe(1);

@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test';
 import { labelText } from '../../src/domain/drawer-production/label.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { sheetLayout } from '../../src/domain/solution-guide/sheet.ts';
+import { generateSeed } from '../support/maker-page.ts';
 
 /** The lines the sheet for seed 70 lists in the column at x. */
 const column = (x: number) =>
@@ -12,16 +13,14 @@ const column = (x: number) =>
 
 test('showing the solution gives screen readers the steps, hiding it takes them away', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Seed', { exact: true }).fill('70');
-  await page.getByRole('button', { name: 'Generate maze' }).click();
-  await expect(page.getByRole('button', { name: 'Generate maze' })).toBeEnabled();
+  const u = await generateSeed(page, 70);
 
   const open = page.getByRole('list', { name: 'To open', exact: true });
   const close = page.getByRole('list', { name: 'To close (for you)', exact: true });
   await expect(open).toHaveCount(0);
   await expect(close).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Show solution' }).click();
+  await u.showSolution.click();
   await expect(open.getByRole('listitem')).toHaveText(column(640));
   await expect(close.getByRole('listitem')).toHaveText(column(1200));
   for (const list of [open, close]) {
@@ -32,7 +31,7 @@ test('showing the solution gives screen readers the steps, hiding it takes them 
     expect(box.w <= 1 && box.h <= 1, 'visually hidden').toBe(true);
   }
 
-  await page.getByRole('button', { name: 'Hide solution' }).click();
+  await u.hideSolution.click();
   await expect(open).toHaveCount(0);
   await expect(close).toHaveCount(0);
 });

@@ -1,6 +1,7 @@
 // A Maker may try many mazes before choosing one. Every one must be made, without filling the
 // device's memory with the sheets of mazes they passed over: browsers keep every image a page has loaded.
 import { test, expect, type Page } from '@playwright/test';
+import { makerPage } from '../support/maker-page.ts';
 import { recordTimings } from '../support/timing.ts';
 
 const MAZES = 50;
@@ -28,8 +29,9 @@ test('50 mazes in one visit are all made and load no sheets', async ({ page }) =
 
 /** Make this seed's maze and give the time from Generate to Done, in ms, by the page's own clock. */
 async function timeRun(page: Page, seed: number): Promise<number> {
-  await page.getByLabel('Seed', { exact: true }).fill(String(seed));
-  return page.evaluate((done) => new Promise<number>((resolve) => {
+  const u = makerPage(page);
+  await u.seed.fill(String(seed));
+  return u.generate.evaluate((button: HTMLButtonElement, done) => new Promise<number>((resolve) => {
     const status = document.querySelector('[role="status"]')!; // the page always has its status line
     const start = performance.now();
     const watch = new MutationObserver(() => {
@@ -38,6 +40,6 @@ async function timeRun(page: Page, seed: number): Promise<number> {
       resolve(performance.now() - start);
     });
     watch.observe(status, { childList: true, characterData: true, subtree: true });
-    [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Generate maze')!.click();
+    button.click();
   }), `Done. Using seed ${seed}.`);
 }

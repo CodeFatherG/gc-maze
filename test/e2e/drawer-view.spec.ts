@@ -2,45 +2,23 @@
 // a finger on it turns the drawer instead of scrolling the page, so there it waits to be opened. The view is extra: opening
 // the page never loads it, and when it can't be shown the rest of the page works as before.
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { download } from '../support/downloads.ts';
 import { holdWorker } from '../support/held-worker.ts';
+import { DRAWER_TURNS, generateSeed, makeMaze, makerPage, openDrawerView, pressGenerate } from '../support/maker-page.ts';
 import { expectChanged, expectSame } from '../support/picture.ts';
+import { DESKTOP, PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 
-const DESKTOP = { width: 1280, height: 900 };
-const PHONE = { width: 390, height: 844 };
 const MIRRORED = "This is the drawer's underside, where the maze is, so it looks like a mirror image of the map.";
 const WAITING = 'Your drawer shows here in 3D once it passes its fit tests.';
 const NOT_SUPPORTED = "Your browser can't show the drawer in 3D. Everything else works as usual.";
 const NOT_LOADED = "The 3D view didn't load. Check your connection and try again. If it still doesn't load, reload the page.";
-const TURNS = ['Turn left', 'Turn right', 'Tilt up', 'Tilt down', 'Zoom in', 'Zoom out'];
-
-const ui = (page: Page) => ({
-  seed: page.getByLabel('Seed', { exact: true }),
-  generate: page.getByRole('button', { name: 'Generate maze' }),
-  seedUsed: page.getByTestId('seed-used'),
-  label: page.getByTestId('seed-label'),
-  map: page.getByRole('img', { name: /^Maze map for seed/ }),
-  stl: page.getByRole('button', { name: 'Download drawer only (.stl)' }),
-  open: page.getByRole('button', { name: 'View drawer in 3D' }),
-  view: page.getByRole('group', { name: '3D view of the drawer' }),
-  picture: page.getByRole('img', { name: /^3D view of the drawer for seed/ }),
-  button: (name: string) => page.getByRole('button', { name, exact: true }),
-});
-
-async function makeMaze(page: Page, seed: number) {
-  const u = ui(page);
-  await u.seed.fill(String(seed));
-  await u.generate.click();
-  await expect(u.seedUsed).toHaveText(String(seed));
-  await expect(u.stl).toBeEnabled();
-  return u;
-}
 
 /** Open the page and make this seed's maze, whose drawer then shows in 3D. */
 async function viewDrawer(page: Page, seed: number) {
   await page.goto('/');
   const u = await makeMaze(page, seed);
-  await expect(u.picture).toBeVisible();
+  await expect(u.drawerPicture).toBeVisible();
   return u;
 }
 
@@ -48,14 +26,13 @@ async function viewDrawer(page: Page, seed: number) {
 async function openDrawer(page: Page, seed: number) {
   await page.goto('/');
   const u = await makeMaze(page, seed);
-  await u.open.click();
-  await expect(u.picture).toBeVisible();
+  await openDrawerView(page);
   return u;
 }
 
 /** The middle of the picture, once it is in the middle of the screen, clear of the phone's Generate bar. */
 async function middleOfPicture(page: Page) {
-  const { picture } = ui(page);
+  const picture = makerPage(page).drawerPicture;
   await picture.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const box = (await picture.boundingBox())!; // the callers have it on show
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -76,29 +53,29 @@ test.use({ viewport: DESKTOP });
 
 test('the 3D view starts on the maze side of the drawer on screen', async ({ page, context }) => {
   const u = await viewDrawer(page, 70);
-  await expect(u.picture).toHaveAccessibleName('3D view of the drawer for seed 70');
+  await expect(u.drawerPicture).toHaveAccessibleName('3D view of the drawer for seed 70');
   await expect(page.getByText(MIRRORED)).toBeVisible();
-  await expect(u.open, 'nothing to press').toHaveCount(0);
-  await expect(u.button('Close 3D view')).toHaveCount(0);
-  const seed70 = await u.picture.screenshot();
+  await expect(u.openDrawerView, 'nothing to press').toHaveCount(0);
+  await expect(u.closeDrawerView).toHaveCount(0);
+  const seed70 = await u.drawerPicture.screenshot();
 
   // It then shows the next drawer. Two drawers differ this much only on the side with the maze.
   await makeMaze(page, 11893);
-  await expect(u.picture).toHaveAccessibleName('3D view of the drawer for seed 11893');
-  const seed11893 = await expectChanged(u.picture, seed70, 'another maze, another picture');
+  await expect(u.drawerPicture).toHaveAccessibleName('3D view of the drawer for seed 11893');
+  const seed11893 = await expectChanged(u.drawerPicture, seed70, 'another maze, another picture');
 
   const fresh = await viewDrawer(await context.newPage(), 11893);
-  await expectSame(fresh.picture, seed11893, 'the same drawer looks the same on a freshly opened page');
+  await expectSame(fresh.drawerPicture, seed11893, 'the same drawer looks the same on a freshly opened page');
 });
 
 test('the Maker turns, zooms and moves the drawer with a mouse', async ({ page }) => {
   const u = await viewDrawer(page, 70);
   const { x, y } = await middleOfPicture(page);
-  const start = await u.picture.screenshot();
+  const start = await u.drawerPicture.screenshot();
   const scrolled = await scrollY(page);
   const reset = async () => {
-    await u.button('Reset view').click();
-    await expectSame(u.picture, start, 'Reset view puts the drawer back');
+    await u.resetDrawerView.click();
+    await expectSame(u.drawerPicture, start, 'Reset view puts the drawer back');
   };
 
   const drag = async (button: 'left' | 'right') => {
@@ -108,17 +85,17 @@ test('the Maker turns, zooms and moves the drawer with a mouse', async ({ page }
     await page.mouse.up({ button });
   };
   await drag('left');
-  await expectChanged(u.picture, start, 'a drag turns it');
+  await expectChanged(u.drawerPicture, start, 'a drag turns it');
   await reset();
 
   await page.mouse.move(x, y);
   await page.mouse.wheel(0, -300);
-  await expectChanged(u.picture, start, 'the wheel zooms it');
+  await expectChanged(u.drawerPicture, start, 'the wheel zooms it');
   expect(await scrollY(page), 'the wheel over the drawer leaves the page where it is').toBe(scrolled);
   await reset();
 
   await drag('right');
-  await expectChanged(u.picture, start, 'a drag with the right button moves it');
+  await expectChanged(u.drawerPicture, start, 'a drag with the right button moves it');
   await reset();
 });
 
@@ -128,7 +105,7 @@ test.describe('on a touch screen', () => {
   test('the Maker turns, zooms and moves the drawer by touch', async ({ page, context }) => {
     const u = await openDrawer(page, 70);
     const { x, y } = await middleOfPicture(page);
-    const start = await u.picture.screenshot();
+    const start = await u.drawerPicture.screenshot();
     const scrolled = await scrollY(page);
     const touch = await context.newCDPSession(page);
 
@@ -144,11 +121,11 @@ test.describe('on a touch screen', () => {
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     };
     const changesPicture = async (why: string) => {
-      await expectChanged(u.picture, start, why);
+      await expectChanged(u.drawerPicture, start, why);
       expect(await scrollY(page), `${why}, and the page stays where it is`).toBe(scrolled);
-      await u.button('Reset view').click();
+      await u.resetDrawerView.click();
       await middleOfPicture(page);
-      await expectSame(u.picture, start, 'Reset view puts the drawer back');
+      await expectSame(u.drawerPicture, start, 'Reset view puts the drawer back');
     };
 
     await slide([{ from: [x, y], to: [x + 40, y + 60] }]);
@@ -162,14 +139,14 @@ test.describe('on a touch screen', () => {
 
 test('the 3D view works from the keyboard', async ({ page }) => {
   const u = await viewDrawer(page, 70);
-  const start = await u.picture.screenshot();
-  for (const name of TURNS) {
-    await u.button(name).focus();
+  const start = await u.drawerPicture.screenshot();
+  for (const name of DRAWER_TURNS) {
+    await u.turnDrawer(name).focus();
     await page.keyboard.press('Enter');
-    await expectChanged(u.picture, start, name);
-    await u.button('Reset view').focus();
+    await expectChanged(u.drawerPicture, start, name);
+    await u.resetDrawerView.focus();
     await page.keyboard.press('Enter');
-    await expectSame(u.picture, start, `Reset view after ${name}`);
+    await expectSame(u.drawerPicture, start, `Reset view after ${name}`);
   }
 });
 
@@ -179,28 +156,27 @@ test.describe('on a phone', () => {
   test('focus follows the 3D view as it opens and closes', async ({ page }) => {
     await page.goto('/');
     const u = await makeMaze(page, 70);
-    await u.open.focus();
+    await u.openDrawerView.focus();
     await page.keyboard.press('Enter');
-    await expect(u.view, 'focus moves to the view').toBeFocused();
+    await expect(u.drawerView, 'focus moves to the view').toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(u.button(TURNS[0]), 'its buttons come next').toBeFocused();
+    await expect(u.turnDrawer(DRAWER_TURNS[0]), 'its buttons come next').toBeFocused();
 
-    await u.button('Close 3D view').focus();
+    await u.closeDrawerView.focus();
     await page.keyboard.press('Enter');
-    await expect(u.picture).toHaveCount(0);
-    await expect(u.open, 'focus goes back to the button that opened it').toBeFocused();
+    await expect(u.drawerPicture).toHaveCount(0);
+    await expect(u.openDrawerView, 'focus goes back to the button that opened it').toBeFocused();
   });
 
   test('a 3D view left open shows the next drawer, and only one that passed its fit tests', async ({ page }) => {
     const u = await openDrawer(page, 70);
     await makeMaze(page, 11893);
-    await expect(u.picture).toHaveAccessibleName('3D view of the drawer for seed 11893');
+    await expect(u.drawerPicture).toHaveAccessibleName('3D view of the drawer for seed 11893');
     await failNextRun(page, 'fit test');
-    await u.seed.fill('70');
-    await u.generate.click();
+    await generateSeed(page, 70);
     await expect(u.seedUsed).toHaveText('70');
-    await expect(u.picture).toHaveCount(0);
-    await expect(u.open).toBeDisabled();
+    await expect(u.drawerPicture).toHaveCount(0);
+    await expect(u.openDrawerView).toBeDisabled();
   });
 });
 
@@ -212,11 +188,10 @@ for (const [held, viewport] of Object.entries({ upright: PHONE, 'on its side': {
       const scripts = scriptsAskedFor(context);
       await page.goto('/');
       const u = await makeMaze(page, 70);
-      await expect(u.open).toBeEnabled();
-      await expect(u.picture).toHaveCount(0);
+      await expect(u.openDrawerView).toBeEnabled();
+      await expect(u.drawerPicture).toHaveCount(0);
       const before = [...scripts];
-      await u.open.click();
-      await expect(u.picture).toBeVisible();
+      await openDrawerView(page);
       expect(scripts.filter((url) => !before.includes(url)), 'scripts not asked for until the press').not.toEqual([]);
     });
   });
@@ -224,21 +199,20 @@ for (const [held, viewport] of Object.entries({ upright: PHONE, 'on its side': {
 
 test('only a drawer that passed its fit tests is shown', async ({ page }) => {
   await page.goto('/');
-  const u = ui(page);
+  const u = makerPage(page);
   await failNextRun(page, 'fit test');
-  await u.seed.fill('70');
-  await u.generate.click();
+  await generateSeed(page, 70);
   await expect(u.seedUsed).toHaveText('70');
   await expect(page.getByText(WAITING), 'its drawer failed a fit test').toBeVisible();
-  await expect(u.picture).toHaveCount(0);
+  await expect(u.drawerPicture).toHaveCount(0);
 
   await makeMaze(page, 70);
-  await expect(u.picture).toBeVisible();
+  await expect(u.drawerPicture).toBeVisible();
   await expect(page.getByText(WAITING)).toHaveCount(0);
   await failNextRun(page, 'crash');
-  await u.generate.click();
-  await expect(page.getByRole('alert')).toHaveText(/Something went wrong/);
-  await expect(u.picture, 'the run failed').toHaveCount(0);
+  await pressGenerate(page);
+  await expect(u.alert).toHaveText(/Something went wrong/);
+  await expect(u.drawerPicture, 'the run failed').toHaveCount(0);
 });
 
 test('re-engraving takes the old drawer out of the 3D view until the new one passes', async ({ page }) => {
@@ -247,34 +221,34 @@ test('re-engraving takes the old drawer out of the 3D view until the new one pas
     for (let i = 0; i < 3; i++) await worker.next(); // modelling, testing, done
   };
   await page.goto('/');
-  const u = ui(page);
+  const u = makerPage(page);
   await u.seed.fill('70');
   await u.generate.click();
   await finishRun();
-  await expect(u.picture).toBeVisible();
+  await expect(u.drawerPicture).toBeVisible();
 
-  await u.button('Hex').click();
-  await expect(u.picture).toHaveCount(0);
+  await u.style('Hex').click();
+  await expect(u.drawerPicture).toHaveCount(0);
   await expect(page.getByText(WAITING)).toBeVisible();
 
   await finishRun();
   await expect(u.label).toHaveText('0046h');
-  await expect(u.picture).toBeVisible();
-  await expect(u.button('Hex'), 'a keyboard user keeps their place').toBeFocused();
+  await expect(u.drawerPicture).toBeVisible();
+  await expect(u.style('Hex'), 'a keyboard user keeps their place').toBeFocused();
 });
 
 test('the 3D code is asked for only once there is a drawer to show', async ({ page, context }) => {
   const worker = await holdWorker(page);
   const scripts = scriptsAskedFor(context);
   await page.goto('/');
-  const u = ui(page);
+  const u = makerPage(page);
   await u.seed.fill('70');
   await u.generate.click();
   await worker.next(); // modelling
   await worker.next(); // testing
   const before = [...scripts];
   await worker.next(); // done
-  await expect(u.picture).toBeVisible();
+  await expect(u.drawerPicture).toBeVisible();
   expect(scripts.filter((url) => !before.includes(url)), 'scripts not asked for until the drawer passed').not.toEqual([]);
 });
 
@@ -288,22 +262,22 @@ test('a browser without 3D says so and everything else works', async ({ page }) 
   await page.goto('/');
   const u = await makeMaze(page, 70);
   await expect(page.getByText(NOT_SUPPORTED)).toBeVisible();
-  await expect(u.picture).toHaveCount(0);
+  await expect(u.drawerPicture).toHaveCount(0);
 
-  const [file] = await Promise.all([page.waitForEvent('download'), u.stl.click()]);
-  expect(file.suggestedFilename()).toBe('3_Card_drawer_seed70.stl');
+  const file = await download(page, u.stl);
+  expect(file.name).toBe('3_Card_drawer_seed70.stl');
   await makeMaze(page, 11893);
 });
 
 test("a 3D view that doesn't load says so and can be tried again", async ({ page }) => {
   await page.goto('/');
-  const u = ui(page);
+  const u = makerPage(page);
   await page.route('**/build/**', (route) => route.abort());
   await makeMaze(page, 70);
   await expect(page.getByText(NOT_LOADED)).toBeVisible();
   await expect(u.stl).toBeEnabled();
 
-  const again = u.button('Try again');
+  const again = u.retryDrawerView;
   await again.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByText(NOT_LOADED)).toBeVisible();
@@ -311,9 +285,9 @@ test("a 3D view that doesn't load says so and can be tried again", async ({ page
 
   await page.unroute('**/build/**');
   await page.keyboard.press('Enter');
-  await expect(u.picture).toBeVisible();
+  await expect(u.drawerPicture).toBeVisible();
   await expect(page.getByText(NOT_LOADED)).toHaveCount(0);
-  await expect(u.view, 'and goes on to the view').toBeFocused();
+  await expect(u.drawerView, 'and goes on to the view').toBeFocused();
 });
 
 for (const [density, drawn] of [[1, 1], [2, 2], [3, 2]]) {
@@ -322,7 +296,7 @@ for (const [density, drawn] of [[1, 1], [2, 2], [3, 2]]) {
 
     // Any more than twice costs a phone a lot of drawing for a difference nobody sees.
     test(`the 3D view is drawn at ${drawn} times its size`, async ({ page }) => {
-      const { picture } = await viewDrawer(page, 70);
+      const { drawerPicture: picture } = await viewDrawer(page, 70);
       const size = await picture.evaluate((el) => {
         const canvas = el as HTMLCanvasElement;
         return { drawn: [canvas.width, canvas.height], shown: [canvas.clientWidth, canvas.clientHeight] };
@@ -336,7 +310,7 @@ for (const [density, drawn] of [[1, 1], [2, 2], [3, 2]]) {
 }
 
 test('the 3D view stays sharp when its window moves to a sharper screen', async ({ page, context }) => {
-  const { picture } = await viewDrawer(page, 70);
+  const { drawerPicture: picture } = await viewDrawer(page, 70);
   const drawn = () => picture.evaluate((el) => (el as HTMLCanvasElement).width / el.clientWidth);
   expect(await drawn()).toBeCloseTo(1, 1);
   const size = await picture.evaluate((el) => el.clientWidth);
@@ -354,14 +328,14 @@ test('the 3D view stays sharp when its window moves to a sharper screen', async 
 test('the 3D view follows light and dark while open', async ({ page, context }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   const u = await viewDrawer(page, 70);
-  const light = await u.picture.screenshot();
+  const light = await u.drawerPicture.screenshot();
   await page.emulateMedia({ colorScheme: 'dark' });
-  await expectChanged(u.picture, light, 'dark looks different');
+  await expectChanged(u.drawerPicture, light, 'dark looks different');
 
   const other = await context.newPage();
   await other.emulateMedia({ colorScheme: 'dark' });
   const opened = await viewDrawer(other, 70);
-  await expectSame(u.picture, await opened.picture.screenshot(), 'the same as when opened in dark');
+  await expectSame(u.drawerPicture, await opened.drawerPicture.screenshot(), 'the same as when opened in dark');
 });
 
 test('the 3D view still works after being opened many times', async ({ page }) => {
@@ -373,21 +347,20 @@ test('the 3D view still works after being opened many times', async ({ page }) =
   await page.setViewportSize(PHONE);
   const u = await openDrawer(page, 70);
   await middleOfPicture(page);
-  const first = await u.picture.screenshot();
+  const first = await u.drawerPicture.screenshot();
   for (let i = 0; i < 20; i++) {
-    await u.button('Close 3D view').click();
-    await u.open.click();
-    await expect(u.picture).toBeVisible();
+    await u.closeDrawerView.click();
+    await openDrawerView(page);
   }
   await middleOfPicture(page);
-  await expectSame(u.picture, first, 'still the drawer');
+  await expectSame(u.drawerPicture, first, 'still the drawer');
   expect(warnings).toEqual([]);
 });
 
 test('the 3D view sits beside the map, and above it on a phone', async ({ page }) => {
   const u = await viewDrawer(page, 70);
   const boxes = async () => {
-    const [picture, label, map] = await Promise.all([u.picture, u.label, u.map].map(async (what) => (await what.boundingBox())!)); // all shown
+    const [picture, label, map] = await Promise.all([u.drawerPicture, u.label, u.map].map(async (what) => (await what.boundingBox())!)); // all shown
     return { picture, label, map };
   };
   const desktop = await boxes();

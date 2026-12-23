@@ -1,55 +1,27 @@
 // The Maker gets a maze from a typed seed, used as it is, or by difficulty, which picks a random seed that fits.
 import { test, expect, type Page } from '@playwright/test';
+import { generateSeed, makerPage, pressGenerate, type MakerPage, type Preset } from '../support/maker-page.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 
 const INVALID = 'Seed must be a whole number from 0 to 65535.';
 const SEED_NOTE = "To make this maze again, save this page's link or note your seed.";
 const SUMMARY = "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear";
 
-const ui = (page: Page) => ({
-  seed: page.getByLabel('Seed', { exact: true }),
-  difficulty: page.getByRole('group', { name: 'Difficulty' }),
-  preset: (name: 'Easy' | 'Normal' | 'Hard') =>
-    page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name, exact: true }),
-  meaning: (name: 'Close to' | 'At least') => page.getByRole('button', { name, exact: true }),
-  moves: page.getByRole('textbox', { name: 'Moves', exact: true }),
-  pushes: page.getByRole('textbox', { name: 'Push-backs', exact: true }),
-  generate: page.getByRole('button', { name: 'Generate' }),
-  status: page.getByRole('status'),
-  alert: page.getByRole('alert'),
-  result: page.getByTestId('result'),
-  seedUsed: page.getByTestId('seed-used'),
-  seedNote: page.getByTestId('seed-note'),
-  summary: page.getByTestId('fit-summary'),
-  stat: (name: string) => page.getByTestId(`stat-${name}`),
-});
-type Ui = ReturnType<typeof ui>;
-
-/** Enter a seed, press Generate and wait until the run is over. */
-async function generate(page: Page, seed: number | string): Promise<Ui> {
-  const u = ui(page);
-  await u.seed.fill(String(seed));
-  await u.generate.click();
-  await expect(u.generate).toBeEnabled();
-  return u;
-}
-
 /** Pick by a preset, starting the search at `start`, and wait until the run is over. */
-async function pick(page: Page, preset: 'Easy' | 'Normal' | 'Hard', start: number): Promise<Ui> {
-  const u = ui(page);
+async function pick(page: Page, preset: Preset, start: number): Promise<MakerPage> {
+  const u = makerPage(page);
   await fixRandomStart(page, start);
   await u.preset(preset).click();
-  await u.generate.click();
-  await expect(u.generate).toBeEnabled();
+  await pressGenerate(page);
   return u;
 }
 
-async function expectNoAlert(u: Ui): Promise<void> {
+async function expectNoAlert(u: MakerPage): Promise<void> {
   await expect(u.alert.filter({ hasText: /\S/ })).toHaveCount(0);
 }
 
 async function expectStats(
-  u: Ui,
+  u: MakerPage,
   { moves, pushes, turns, deadEnds }: { moves: number; pushes: number; turns: number; deadEnds: number },
 ): Promise<void> {
   await expect(u.stat('moves')).toHaveText(String(moves));
@@ -60,13 +32,13 @@ async function expectStats(
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+  await expect(makerPage(page).h1).toHaveText(
     'Hide a gift card behind a maze',
   );
 });
 
 test('seed 11893 is accepted with its stats', async ({ page }) => {
-  const u = await generate(page, 11893);
+  const u = await generateSeed(page, 11893);
   await expect(u.result).toBeVisible();
   await expect(u.seedUsed).toHaveText('11893');
   await expectStats(u, { moves: 43, pushes: 4, turns: 30, deadEnds: 10 });
@@ -74,7 +46,7 @@ test('seed 11893 is accepted with its stats', async ({ page }) => {
 });
 
 test('seed 70 is accepted', async ({ page }) => {
-  const u = await generate(page, 70);
+  const u = await generateSeed(page, 70);
   await expect(u.result).toBeVisible();
   await expect(u.seedUsed).toHaveText('70');
   await expectStats(u, { moves: 44, pushes: 5, turns: 29, deadEnds: 11 });
@@ -82,7 +54,7 @@ test('seed 70 is accepted', async ({ page }) => {
 });
 
 test('seed 2 is used as is, and its first move is a pull', async ({ page }) => {
-  const u = await generate(page, 2);
+  const u = await generateSeed(page, 2);
   await expect(u.seedUsed).toHaveText('2');
   await expectStats(u, { moves: 43, pushes: 6, turns: 28, deadEnds: 11 });
   await expect(u.summary).toHaveText(SUMMARY);
@@ -90,14 +62,14 @@ test('seed 2 is used as is, and its first move is a pull', async ({ page }) => {
 });
 
 test('seed 42 is used as is', async ({ page }) => {
-  const u = await generate(page, 42);
+  const u = await generateSeed(page, 42);
   await expect(u.seedUsed).toHaveText('42');
   await expectStats(u, { moves: 68, pushes: 19, turns: 29, deadEnds: 4 });
   await expectNoAlert(u);
 });
 
 test('close to Normal is chosen when the page opens, and there is no checkbox', async ({ page }) => {
-  const u = ui(page);
+  const u = makerPage(page);
   await expect(u.preset('Normal')).toHaveAttribute('aria-pressed', 'true');
   await expect(u.preset('Easy')).toHaveAttribute('aria-pressed', 'false');
   await expect(u.preset('Hard')).toHaveAttribute('aria-pressed', 'false');
@@ -118,7 +90,7 @@ test('picking Hard uses a random seed that is close to Hard', async ({ page }) =
 });
 
 test('every result says how to make the maze again', async ({ page }) => {
-  let u = await generate(page, 70);
+  let u = await generateSeed(page, 70);
   await expect(u.seedNote).toHaveText(SEED_NOTE);
   await expect(u.seedNote).toBeVisible();
   u = await pick(page, 'Normal', 71);
@@ -142,27 +114,24 @@ test('a pick that starts on a fitting seed uses it', async ({ page }) => {
 
 for (const input of ['-1', '65536', '12.5', 'abc']) {
   test(`out-of-range or non-whole seed "${input}" is refused`, async ({ page }) => {
-    const u = await generate(page, input);
+    const u = await generateSeed(page, input);
     await expect(u.alert).toHaveText(INVALID);
     await expect(u.result).toBeHidden();
   });
 }
 
 test('boundary seeds 0 and 65535 are used as is', async ({ page }) => {
-  let u = await generate(page, 0);
+  let u = await generateSeed(page, 0);
   await expect(u.seedUsed).toHaveText('0');
-  u = await generate(page, 65535);
+  u = await generateSeed(page, 65535);
   await expect(u.seedUsed).toHaveText('65535');
 });
 
 test('Generate is disabled with progress text while a run is in progress', async ({ page }) => {
-  const u = ui(page);
+  const u = makerPage(page);
   await u.seed.fill('2');
 
-  const seen = await page.evaluate(() => {
-    const button = [...document.querySelectorAll('button')].find(
-      (b) => b.textContent.trim() === 'Generate maze',
-    )!; // the page always has its Generate button
+  const seen = await u.generate.evaluate((button: HTMLButtonElement) => {
     const status = document.querySelector('[role="status"]');
     const snap = () => ({ disabled: button.disabled, status: status ? status.textContent : null });
     button.click();
