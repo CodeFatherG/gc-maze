@@ -13,6 +13,7 @@ export const BUTTON = {
   stl: 'Download drawer only (.stl)',
   sheet: 'Download solution sheet (.png)',
   print: 'Print solution sheet',
+  copyLink: 'Copy link',
 } as const;
 
 /** Everything on the page that more than one test uses. Give a part of the page to look only inside that part. */
@@ -57,7 +58,7 @@ export function makerPage(within: Page | Locator) {
     route: map.locator('[data-part="route"]'),
     showSolution: button('Show solution'),
     hideSolution: button('Hide solution'),
-    copyLink: button('Copy link'),
+    copyLink: button(BUTTON.copyLink),
     stl: button(BUTTON.stl),
     sheet: button(BUTTON.sheet),
     print: button(BUTTON.print),

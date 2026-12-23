@@ -177,7 +177,11 @@ test('while the maze is re-engraved, it stays on screen with every download with
       summaryShown: document.querySelector('[data-testid="fit-summary"]')!.checkVisibility(),
       status: document.querySelector('[role="status"]')!.textContent,
     };
-  }, { names: Object.values(BUTTON), hex: 'Hex' satisfies LabelStyle, decimal: 'Decimal' satisfies LabelStyle });
+  }, {
+    names: [BUTTON.generate, BUTTON.everything, BUTTON.stl, BUTTON.sheet, BUTTON.print],
+    hex: 'Hex' satisfies LabelStyle,
+    decimal: 'Decimal' satisfies LabelStyle,
+  });
   expect(during).toEqual({
     usable: [], printSheet: null, seedShown: '70', mapShown: true, summaryShown: false, status: 'Modelling drawer…',
   });

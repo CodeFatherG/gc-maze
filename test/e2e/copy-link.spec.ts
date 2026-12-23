@@ -1,7 +1,7 @@
 // The Maker sends the maze shown to someone in one action, because a phone's browser often shortens or hides the page
 // address. The page must never say a link was copied when it wasn't, and must never hand over another maze's link.
 import { test, expect, type Page } from '@playwright/test';
-import { makeMaze, makerPage, pressGenerate } from '../support/maker-page.ts';
+import { BUTTON, makeMaze, makerPage, pressGenerate } from '../support/maker-page.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
@@ -110,7 +110,7 @@ test('the button is there only while a maze is shown', async ({ page }) => {
     };
   });
   expect(duringRun.status).toBe('Building maze…');
-  expect(duringRun.buttons).not.toContain('Copy link');
+  expect(duringRun.buttons).not.toContain(BUTTON.copyLink);
   await expect(u.copyLink).toBeVisible();
 
   await u.seed.fill('abc');
