@@ -113,7 +113,7 @@ export function sheetLayout(maze: MazeForSheet, label: EngravedLabel, licence: s
     lists[key].forEach((line, i) => ops.push(text(x, 300 + i * 40, `${String(i + 1).padStart(2)}. ${line}`, 24)));
   }
 
-  // The step lists end 80 px above the foot at the lowest, so this line is always clear of them.
+  // The last step starts 80 px above the foot at the lowest and is under 30 px tall, so this line is clear of it.
   const height = Math.max(MIN_HEIGHT, 340 + 40 * lists.opening.length);
   ops.push(text(60, height - 40, licence, 20));
 
