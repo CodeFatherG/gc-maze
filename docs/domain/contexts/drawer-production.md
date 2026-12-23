@@ -38,7 +38,7 @@ Execution (makes the drawer) and enforcer (the fit-test gate).
 BR-11, BR-12, BR-13
 
 ## Assumptions
-- The box shell used for the fit tests is the same shape as the downloadable fixed parts.
+- The box shell used for the fit tests is the same shape as the downloadable box top and base wherever a drawer can reach. Its joints and ribbon grooves differ, out of the drawer's reach (decision 0007). `test/downloaded-box.test.ts` checks this and fits drawers in the downloadable parts.
 
 ## Verification metrics
 - Drawer volume is within ±0.5% of the reference when made from the reference's own maze (seed 70 → 17106.2 mm³; seed 11893 → 17094.1 mm³).

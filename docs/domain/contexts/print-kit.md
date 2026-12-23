@@ -1,6 +1,6 @@
 # Print Kit
 
-**Purpose:** Provides everything that never changes between mazes (box top, base, ribbons and the ten bow options) with the print and assembly notes, so a Maker can build the whole present.
+**Purpose:** Provides everything that never changes between mazes (box top, base, ribbon, twist pin and the ten bow options) with the print and assembly notes, so a Maker can build the whole present.
 
 ## Strategic classification
 - Domain: generic
@@ -19,9 +19,9 @@ Gateway (catalogue of fixed parts).
 ## Ubiquitous language
 | Term | Meaning in this context |
 |---|---|
-| Fixed part | Box top, box base, ribbon cross, side ribbon (print 3), short front ribbon |
-| Bow option | One of ten bows (A rosette … J holly). Print only one |
-| Print notes | Printer, material, colours, orientation, brim needs, the test-fit-before-gluing order |
+| Fixed part | Box top, box base, ribbon, twist pin: one of each. They push together without glue (decision 0007) |
+| Bow option | One of ten bows (A rosette … J holly). Print only one; every bow pushes onto the twist pin, so bows can be swapped |
+| Print notes | Printer, tested print settings, material, colours, how each part lies on the bed, the assembly order |
 
 ## Business decisions (rules owned here)
 BR-14, BR-23

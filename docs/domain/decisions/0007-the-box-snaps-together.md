@@ -1,0 +1,11 @@
+# 0007. The box snaps together
+Date: 2026-12-23 · Status: accepted (changes BR-23 and BR-25)
+## Context
+The glued box needed a top, three kinds of ribbon strip and a bow stuck in place, and a bow could never be changed. A snap-fit box has been printed and works.
+## Decision
+The site offers only the snap-fit box: a top that clicks onto the base, a one-piece ribbon, a twist pin and ten bows that push onto the pin. The print notes give the settings that box was tested with, with one brim rule for every part.
+The fit tests keep their own model of the box. It differs from the printed box only in the joints and ribbon grooves, which no drawer reaches, and a test compares the two.
+## Consequences
+Drawers and mazes don't change, so a new drawer fits either box. The glued parts can no longer be downloaded. Beside the drawer there is 0.1 mm to spare at the four joints when it is slid fully to one side, and 0.4 mm elsewhere.
+## Alternatives considered
+Offer both boxes (twice the parts and notes, for a box that is harder to build). Model the new joints in the fit tests (no result would change).
