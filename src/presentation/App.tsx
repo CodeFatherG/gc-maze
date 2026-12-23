@@ -15,7 +15,7 @@ import type { MazeChoice } from '../application/maker-session/index.ts';
 import { PHONE, PHONE_QUERY, BAR_HEIGHT } from './components/styles.ts';
 
 export default function App() {
-  const [run, request, restyle, save, sheetUrl, toggleRoute, releasedFiles] = useMazeRun();
+  const [run, request, restyle, save, sheetUrl, toggleRoute, releasedFiles, drawer] = useMazeRun();
   const [link] = useState(() => readLink(location.search)); // read once, before a maze made here changes the address
   useLinkAddress(run.result, link);
   const [labelStyle, setLabelStyle] = useState<LabelStyle>(link.kind === 'maze' ? link.labelStyle : DEFAULT_LABEL_STYLE);
@@ -55,7 +55,8 @@ export default function App() {
         </Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'flex-start', [PHONE]: { gap: '1rem' } }}>
           <MazeStep link={link} running={run.running} onRequest={generate} />
-          <CheckStep ref={checkStep} run={run} labelStyle={labelStyle} onStyle={chooseStyle} onSave={save} sheetUrl={sheetUrl} onToggleRoute={toggleRoute} />
+          <CheckStep ref={checkStep} run={run} labelStyle={labelStyle} onStyle={chooseStyle} onSave={save} sheetUrl={sheetUrl}
+            onToggleRoute={toggleRoute} drawer={drawer} />
         </Box>
         <BoxStep base={base} onChooseBase={setBase} letter={bow.letter} onChooseBow={setBow} />
         <DownloadStep run={run} bow={bow} base={base} state={giftBox} onDownload={download} />

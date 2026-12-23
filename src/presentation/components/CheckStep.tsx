@@ -1,5 +1,5 @@
-// Step 2: progress, messages styled by how serious they are, how the seed is engraved, the accepted maze's stats and map,
-// and the drawer and solution sheet on their own. The full download is in step 4.
+// Step 2: progress, messages styled by how serious they are, how the seed is engraved, the accepted maze's stats,
+// 3D view and map, and the drawer and solution sheet on their own. The full download is in step 4.
 import { useRef, useState, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import Box from '@mui/material/Box';
@@ -9,6 +9,7 @@ import Button from '@mui/material/Button';
 import StepHeading from './StepHeading.tsx';
 import LabelStyleChoice from './LabelStyleChoice.tsx';
 import MazeMap from './MazeMap.tsx';
+import DrawerView from './DrawerView.tsx';
 import ShareLink from './ShareLink.tsx';
 import { PHONE, TONES, c, card, hint, message, outlined, visuallyHidden } from './styles.ts';
 import {
@@ -56,10 +57,10 @@ function SolutionSteps({ route }: { route: Cell[] }) {
 }
 
 export default function CheckStep({
-  ref, run, labelStyle, onStyle, onSave, sheetUrl, onToggleRoute,
+  ref, run, labelStyle, onStyle, onSave, sheetUrl, onToggleRoute, drawer,
 }: {
   ref: Ref<HTMLDivElement>; run: RunState; labelStyle: LabelStyle; onStyle: (style: LabelStyle) => void;
-  onSave: (kind: FileKind) => void; sheetUrl: string | null; onToggleRoute: () => void;
+  onSave: (kind: FileKind) => void; sheetUrl: string | null; onToggleRoute: () => void; drawer: ArrayBuffer | null;
 }) {
   const { status, alert, result, started } = run;
   // Browsers keep every image a page has loaded, so the sheet is loaded only when the Maker prints it. It then stays
@@ -127,23 +128,28 @@ export default function CheckStep({
             </Box>
           ))}
         </Box>
-        <Box component="p" sx={{ m: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <Box component="span" sx={label}>{result?.labelStyle === 'binary' ? 'Seed label (big dot = 1)' : 'Seed label'}</Box>{' '}
-          <Box component="span" data-testid="seed-label"
-            sx={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', fontSize: '1.25rem', fontWeight: 700,
-              letterSpacing: '0.05em' }}>
-            {result?.label ?? ''}
-          </Box>
-        </Box>
-        <Box hidden={!result?.map}
-          sx={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
-          {result?.map && <MazeMap map={result.map} seed={result.seedUsed} routeShown={result.routeShown} />}
-          {result?.map && result.routeShown && <SolutionSteps route={result.map.route} />}
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxWidth: '16rem' }}>
-            <Button variant="outlined" onClick={onToggleRoute}
-              sx={{ ...outlined, minHeight: 44, bgcolor: 'background.paper', color: 'primary.main' }}>
-              {result?.routeShown ? 'Hide solution' : 'Show solution'}
-            </Button>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
+          <DrawerView seed={result?.seedUsed ?? 0} drawer={drawer} />
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <Box component="p" sx={{ m: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+              <Box component="span" sx={label}>{result?.labelStyle === 'binary' ? 'Seed label (big dot = 1)' : 'Seed label'}</Box>{' '}
+              <Box component="span" data-testid="seed-label"
+                sx={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', fontSize: '1.25rem', fontWeight: 700,
+                  letterSpacing: '0.05em' }}>
+                {result?.label ?? ''}
+              </Box>
+            </Box>
+            <Box hidden={!result?.map}
+              sx={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
+              {result?.map && <MazeMap map={result.map} seed={result.seedUsed} routeShown={result.routeShown} />}
+              {result?.map && result.routeShown && <SolutionSteps route={result.map.route} />}
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxWidth: '16rem' }}>
+                <Button variant="outlined" onClick={onToggleRoute}
+                  sx={{ ...outlined, minHeight: 44, bgcolor: 'background.paper', color: 'primary.main' }}>
+                  {result?.routeShown ? 'Hide solution' : 'Show solution'}
+                </Button>
+              </Box>
+            </Box>
           </Box>
         </Box>
         <Box component="p" data-testid="fit-summary" hidden={!result?.summary}

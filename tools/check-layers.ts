@@ -42,7 +42,7 @@ const RULES = {
   page: 'the page reaches the core only through Maker Session and the Print Kit',
   map: 'a context uses another only where the context map has an arrow',
   face: "another context's code is reached only through its public face, its index.ts",
-  ui: 'only the page (presentation) uses React and Material UI',
+  ui: 'only the page (presentation) uses React, Material UI and three.js',
   kernel: 'only Drawer Production (domain and infrastructure) uses the geometry kernel, manifold-3d',
   unreadable: 'a dynamic import names its module as one plain string, so the check can read it',
 } as const;
@@ -210,7 +210,7 @@ function importsOf(source: string): { modules: string[]; unreadable: string[] } 
   return { modules: found.sort((a, b) => a[0] - b[0]).map(([, specifier]) => specifier), unreadable };
 }
 
-const UI = /^(react|react-dom|@mui|@emotion)(\/|$)/;
+const UI = /^(react|react-dom|@mui|@emotion|three)(\/|$)/;
 const KERNEL = /^manifold-3d(\/|$)/;
 
 /** The rule a package import breaks, or null. */

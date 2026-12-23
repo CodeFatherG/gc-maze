@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as esbuild from 'esbuild';
-import { pageOptions, workerOptions } from '../../tools/build.ts';
+import { drawerSceneOptions, pageOptions, workerOptions } from '../../tools/build.ts';
 
 test("the built worker loads the site's own copy of the geometry kernel", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'worker-build-'));
@@ -34,17 +34,22 @@ test('only the worker carries the code that counts routes', async () => {
 
 test('the script every Maker loads has no 3D code', async () => {
   // The 3D view is bigger than the rest of the page, and most Makers may never open it.
-  const { metafile } = await esbuild.build({ ...pageOptions, write: false, metafile: true, logLevel: 'silent' });
-  const outputs = metafile!.outputs;
-  const has3d = (file: string) => Object.keys(outputs[file].inputs).some((input) => input.startsWith('node_modules/three/'));
-  const page = Object.keys(outputs).find((file) => outputs[file].entryPoint === 'src/presentation/main.tsx');
-  assert.equal(page, 'site/build/app.js', 'the script the page asks for');
+  const build = async (options: esbuild.BuildOptions) => {
+    const { metafile } = await esbuild.build({ ...options, write: false, metafile: true, logLevel: 'silent' });
+    const outputs = Object.values(metafile!.outputs);
+    return {
+      files: Object.keys(metafile!.outputs),
+      has3d: outputs.some((out) => Object.keys(out.inputs).some((input) => input.startsWith('node_modules/three/'))),
+      asksFor: outputs.flatMap((out) => out.imports.map(({ path: file, kind }) => `${kind} ${file}`)),
+    };
+  };
+  const page = await build(pageOptions);
+  assert.deepEqual(page.files, ['site/build/app.js'], 'one script opens the page');
+  assert.equal(page.has3d, false);
+  assert.deepEqual(page.asksFor, ['dynamic-import ./drawer-scene.js'], 'the 3D code only when asked, from beside the page script');
 
-  // What the browser fetches as soon as the page opens: the page's script and everything it imports outright.
-  const atOnce = new Set([page]);
-  for (const file of atOnce) {
-    for (const { path: imported, kind } of outputs[file].imports) if (kind === 'import-statement') atOnce.add(imported);
-  }
-  assert.deepEqual([...atOnce].filter(has3d), [], 'loaded with the page');
-  assert.ok(Object.keys(outputs).some(has3d), 'loaded later');
+  const view = await build(drawerSceneOptions);
+  assert.deepEqual(view.files, ['site/build/drawer-scene.js']);
+  assert.equal(view.has3d, true);
+  assert.deepEqual(view.asksFor, [], 'it needs no other file');
 });
