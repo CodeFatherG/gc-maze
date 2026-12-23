@@ -62,7 +62,7 @@ test('a drawer that fails a fit test gets no solution sheet', async () => {
 test('a request Maze Design refuses never reaches the drawer', async () => {
   const invalid = await run({ by: 'seed', seed: 70000 });
   assert.equal(invalid.outcome.kind, 'invalid-seed');
-  const none = await run({ by: 'difficulty', start: 0, difficulty: { moves: 999, pushes: 0, meaning: 'at-least' } });
+  const none = await run({ by: 'difficulty', start: 0, difficulty: { moves: 999, meaning: 'at-least' } });
   assert.equal(none.outcome.kind, 'no-seed-fits');
   for (const { phases, painted } of [invalid, none]) {
     assert.deepEqual(phases, []);
@@ -79,7 +79,7 @@ test('the sheet shows the label the drawer was engraved with', async () => {
 });
 
 test('a run picked by difficulty uses the seed it settled on', async () => {
-  const { outcome } = await run({ by: 'difficulty', start: 71, difficulty: { moves: 45, pushes: 5, meaning: 'close' } });
+  const { outcome } = await run({ by: 'difficulty', start: 71, difficulty: { moves: 30, meaning: 'close' } });
   const maze = accepted(outcome);
   assert.equal(maze?.seedUsed, 72);
   assert.equal(maze?.drawer?.released && maze.drawer.file.name, '3_Card_drawer_seed72.stl');

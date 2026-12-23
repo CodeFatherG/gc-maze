@@ -1,9 +1,9 @@
 // Step 1: the maze request. Two ways to ask, and using one clears the other: by difficulty (Easy, Normal or Hard fill in
-// the moves and push-backs, which the Maker may change, never below Easy), which picks a random seed that fits; or by a
-// typed seed, used as it is. Whether the maze is close to the numbers or has at least that many is a setting of its own.
+// the moves, which the Maker may change, never below the fewest any maze has), which picks a random seed that fits; or by a
+// typed seed, used as it is. Whether the maze is close to that number or has at least that many is a setting of its own.
 // Opened from a link, the step starts with that maze's seed. How the seed is engraved is chosen in step 2.
 // On a phone, the Generate bar stays fixed at the bottom and repeats what Generate will use.
-import { useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -14,7 +14,7 @@ import Choice from './Choice.tsx';
 import StepHeading from './StepHeading.tsx';
 import { PHONE, BAR_HEIGHT, TONES, c, card, hint, label, message, visuallyHidden } from './styles.ts';
 import {
-  checkNumbers, presetOf, PRESETS, rangeText, UNUSABLE_LINK, type Meaning, type OpenedLink, type Preset,
+  checkMoves, FEWEST_MOVES, MOST_MOVES, presetOf, PRESETS, rangeText, UNUSABLE_LINK, type Meaning, type OpenedLink, type Preset,
 } from '../../domain/maker-session/index.ts';
 import type { MazeChoice } from '../../application/maker-session/index.ts';
 
@@ -32,48 +32,20 @@ const field = {
 
 const fieldError = { m: '0.375rem 0 0', fontSize: '0.8125rem', lineHeight: 1.45, fontWeight: 600, color: c('problem.text') };
 
-/** One number: a label, a numeric field, and the refusal under it when there is one. */
-function NumberField({ id, name, value, error, inputRef, onChange }: {
-  id: string; name: string; value: string; error: string | null;
-  inputRef: Ref<HTMLInputElement>; onChange: (value: string) => void;
-}): ReactNode {
-  const describedBy = `difficulty-range difficulty-hint${error ? ` ${id}-error` : ''}`;
-  return (
-    <Box sx={{ flex: '1 1 0', minWidth: 0 }}>
-      <FormLabel htmlFor={id} sx={label}>{name}</FormLabel>
-      <OutlinedInput
-        id={id}
-        name={id}
-        fullWidth
-        value={value}
-        error={Boolean(error)}
-        inputRef={inputRef}
-        onChange={(e) => onChange(e.target.value)}
-        slotProps={{ input: { inputMode: 'numeric', autoComplete: 'off', 'aria-describedby': describedBy,
-          'aria-invalid': error ? 'true' : undefined } }}
-        sx={field}
-      />
-      {error && <Box component="p" id={`${id}-error`} sx={fieldError}>{error}</Box>}
-    </Box>
-  );
-}
-
 export default function MazeStep({
   link, running, onRequest,
 }: { link: OpenedLink; running: boolean; onRequest: (choice: MazeChoice) => void }) {
   const linked = link.kind === 'maze' ? link : null;
   const [seed, setSeed] = useState(linked ? String(linked.seed) : '');
-  const [moves, setMoves] = useState(linked ? '' : String(PRESETS.normal.moves));
-  const [pushes, setPushes] = useState(linked ? '' : String(PRESETS.normal.pushes));
+  const [moves, setMoves] = useState(linked ? '' : String(PRESETS.normal));
   const [meaning, setMeaning] = useState<Meaning>('close');
   const [badLink, setBadLink] = useState(link.kind === 'unusable');
-  const [errors, setErrors] = useState<{ moves: string | null; pushes: string | null }>({ moves: null, pushes: null });
+  const [movesError, setMovesError] = useState<string | null>(null);
   const [cleared, setCleared] = useState('');
   const movesRef = useRef<HTMLInputElement>(null);
-  const pushesRef = useRef<HTMLInputElement>(null);
 
-  const preset = presetOf(moves, pushes);
-  const difficultySet = Boolean(moves.trim() || pushes.trim());
+  const preset = presetOf(moves);
+  const difficultySet = Boolean(moves.trim());
   const difficultyEcho = `${preset ? PRESET_NAMES[preset] : 'Custom'}${meaning === 'at-least' ? ', at least' : ''}`;
   const echo = seed.trim() ? `Seed ${seed.trim()}` : difficultySet ? difficultyEcho : '';
 
@@ -93,16 +65,14 @@ export default function MazeStep({
   };
   const choosePreset = (name: Preset) => {
     leaveSeed();
-    setMoves(String(PRESETS[name].moves));
-    setPushes(String(PRESETS[name].pushes));
-    setErrors({ moves: null, pushes: null });
+    setMoves(String(PRESETS[name]));
+    setMovesError(null);
   };
   const typeSeed = (value: string) => {
     setSeed(value);
     if (value.trim() && difficultySet) {
       setMoves('');
-      setPushes('');
-      setErrors({ moves: null, pushes: null });
+      setMovesError(null);
       announce('Difficulty cleared.');
     }
   };
@@ -112,13 +82,10 @@ export default function MazeStep({
     setBadLink(false); // the Maker has moved on from the link, even if this press is refused
     if (seed.trim()) return onRequest({ by: 'seed', seedText: seed });
     if (!difficultySet) return onRequest({ by: 'nothing' });
-    const check = checkNumbers(moves, pushes);
-    setErrors({ moves: check.moves, pushes: check.pushes });
-    if (!check.size) {
-      (check.moves ? movesRef : pushesRef).current?.focus();
-      return;
-    }
-    onRequest({ by: 'difficulty', difficulty: { ...check.size, meaning } });
+    const check = checkMoves(moves);
+    setMovesError(check.error);
+    if (check.moves === null) return movesRef.current?.focus();
+    onRequest({ by: 'difficulty', difficulty: { moves: check.moves, meaning } });
   };
 
   return (
@@ -145,25 +112,36 @@ export default function MazeStep({
               ))}
             </Box>
           </Box>
-          <Box role="group" aria-label="What the numbers mean" sx={{ display: 'flex', gap: '0.5rem' }}>
+          <Box role="group" aria-label="What the number means" sx={{ display: 'flex', gap: '0.5rem' }}>
             {(Object.keys(MEANING_NAMES) as Meaning[]).map((name) => (
               <Choice key={name} value={name} chosen={meaning === name} onChoose={() => setMeaning(name)}>
                 {MEANING_NAMES[name]}
               </Choice>
             ))}
           </Box>
-          <Box sx={{ display: 'flex', gap: '0.75rem' }}>
-            <NumberField id="moves" name="Moves" value={moves} error={errors.moves} inputRef={movesRef}
-              onChange={(v) => { leaveSeed(); setMoves(v); setErrors((e) => ({ ...e, moves: null })); }} />
-            <NumberField id="pushes" name="Push-backs" value={pushes} error={errors.pushes} inputRef={pushesRef}
-              onChange={(v) => { leaveSeed(); setPushes(v); setErrors((e) => ({ ...e, pushes: null })); }} />
-          </Box>
+          <div>
+            <FormLabel htmlFor="moves" sx={label}>Moves</FormLabel>
+            <OutlinedInput
+              id="moves"
+              name="moves"
+              fullWidth
+              value={moves}
+              error={Boolean(movesError)}
+              inputRef={movesRef}
+              onChange={(e) => { leaveSeed(); setMoves(e.target.value); setMovesError(null); }}
+              slotProps={{ input: { inputMode: 'numeric', autoComplete: 'off',
+                'aria-describedby': `difficulty-range difficulty-hint${movesError ? ' moves-error' : ''}`,
+                'aria-invalid': movesError ? 'true' : undefined } }}
+              sx={field}
+            />
+            {movesError && <Box component="p" id="moves-error" sx={fieldError}>{movesError}</Box>}
+          </div>
           <Box component="p" id="difficulty-range" data-testid="difficulty-range" aria-live="polite"
             sx={{ m: 0, fontSize: '0.9375rem', lineHeight: 1.45, fontWeight: 600 }}>
-            {seed.trim() ? '' : rangeText(moves, pushes, meaning)}
+            {seed.trim() ? '' : rangeText(moves, meaning)}
           </Box>
           <Box component="p" id="difficulty-hint" sx={{ ...hint, m: 0 }}>
-            Neither can be lower than Easy's {PRESETS.easy.moves} moves and {PRESETS.easy.pushes} push-backs. Generate picks a random seed that fits.
+            A move is one slide, however far. Mazes have {FEWEST_MOVES} to {MOST_MOVES} moves. Generate picks a random seed that fits.
           </Box>
         </Box>
 

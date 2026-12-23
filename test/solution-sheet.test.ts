@@ -1,6 +1,7 @@
 // The solution sheet tells the Maker how to load, close and open the box. It must say the same things in the
 // same places as the reference generator's sheet, so these tests compare its drawing with drawings recorded
-// from the reference (test/fixtures/solution/README.md), plus the site's own licence line at the foot, and check the step and loading-note rules directly.
+// from the reference (test/fixtures/solution/README.md), plus the site's own licence line at the foot, and check the
+// step and loading-note rules directly.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -30,23 +31,36 @@ const lineKeys = (ops: SheetOp[]) =>
 const dotsLabel = (seed: number): EngravedLabel => ({ text: labelText(seed), dots: true });
 const dots = (ops: SheetOp[]) => ops.filter((o): o is EllipseOp => o.op === 'ellipse').map(({ box, fill }) => ({ box, fill }));
 
-function expectSameDrawing(seed: number): void {
+const STATS_LINE_Y = 195;
+
+/** The sheet is the reference's, apart from the licence line and its line of stats: the site counts a slide as one move, however far. */
+function expectSameDrawing(seed: number, stats: string): void {
   const reference = fixture(`solution/sheet-seed${seed}.json`);
   const layout = sheetLayout(referenceMaze(seed), dotsLabel(seed), SHEET_LICENCE);
   assert.equal(layout.width, reference.width);
   assert.equal(layout.height, reference.height);
   const licence = { x: 60, y: reference.height - 40, text: SHEET_LICENCE, size: 20, bold: false, fill: [0, 0, 0] };
-  assert.deepEqual(textOps(layout.ops), [...textOps(reference.ops), licence]);
+  const texts = textOps(reference.ops);
+  const statsLine = texts.find((t) => t.y === STATS_LINE_Y);
+  assert.ok(statsLine, 'the reference has a line of stats');
+  statsLine.text = `"Right" and "left" are as you look at the front.  ${stats}`;
+  assert.deepEqual(textOps(layout.ops), [...texts, licence]);
   assert.deepEqual(lineKeys(layout.ops), lineKeys(reference.ops));
   assert.deepEqual(dots(layout.ops), dots(reference.ops));
 }
 
 test('the seed 70 sheet layout matches the reference generator', () => {
-  expectSameDrawing(70);
+  expectSameDrawing(70, '29 moves, 5 push-backs, 11 places to go wrong, 13 dead ends.');
 });
 
 test('the seed 11893 sheet layout matches the released sheet', () => {
-  expectSameDrawing(11893);
+  expectSameDrawing(11893, '34 moves, 6 push-backs, 6 places to go wrong, 9 dead ends.');
+});
+
+test('the sheet says push-back, not push-backs, when there is one', () => {
+  const maze = referenceMaze(70);
+  const one = sheetLayout({ ...maze, stats: { moves: 31, pushes: 1, wrongTurns: 6, deadEnds: 12 } }, dotsLabel(70), SHEET_LICENCE);
+  assert.ok(textOps(one.ops).some((t) => t.text.endsWith('  31 moves, 1 push-back, 6 places to go wrong, 12 dead ends.')));
 });
 
 test('the sheet shows the label as engraved and explains dots only when there are dots', () => {
@@ -131,7 +145,7 @@ test('a long route makes the sheet taller, with the licence line still clear bel
     seed: 1,
     exitCol: 3,
     route,
-    stats: { moves: 60, pushes: 0, turns: 59, deadEnds: 0 },
+    stats: { moves: 60, pushes: 0, wrongTurns: 0, deadEnds: 0 },
     isOpen: () => true,
   };
   const layout = sheetLayout(maze, dotsLabel(1), SHEET_LICENCE);

@@ -82,10 +82,10 @@ test.describe('released drawers', () => {
   test('seed 11893 is released with its label, summary and downloads', async ({ page }) => {
     const u = await generateSeed(page, 11893);
     await expect(u.seedUsed).toHaveText('11893');
-    await expect(u.stat('moves')).toHaveText('43');
-    await expect(u.stat('pushes')).toHaveText('4');
-    await expect(u.stat('turns')).toHaveText('30');
-    await expect(u.stat('dead-ends')).toHaveText('10');
+    await expect(u.stat('moves')).toHaveText('21');
+    await expect(u.stat('pushes')).toHaveText('0');
+    await expect(u.stat('wrong-turns')).toHaveText('4');
+    await expect(u.stat('dead-ends')).toHaveText('11');
     await expect(u.label).toHaveText('0010 1110 0111 0101');
     await expect(u.summary).toHaveText(SUMMARY);
     await expectReleased(u);
@@ -133,16 +133,16 @@ test.describe('released drawers', () => {
   });
 
   test('a Hard pick names every file after the seed used', async ({ page }) => {
-    // From a start of 70, Hard takes seed 74.
+    // From a start of 70, Hard takes seed 71.
     const u = makerPage(page);
     await fixRandomStart(page, 70);
     await u.preset('Hard').click();
     await pressGenerate(page);
-    await expect(u.seedUsed).toHaveText('74');
+    await expect(u.seedUsed).toHaveText('71');
     await expectReleased(u);
-    expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed74.stl');
-    expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_seed74.zip');
-    expect((await download(page, u.sheet)).name).toBe('Solution_sheet_seed74.png');
+    expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed71.stl');
+    expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_seed71.zip');
+    expect((await download(page, u.sheet)).name).toBe('Solution_sheet_seed71.png');
   });
 
   test('the seed 70 drawer download is a clean printable mesh with the stamp in its card pocket', async ({ page }) => {
@@ -173,7 +173,7 @@ test('a drawer that fails a fit test blocks every download and names the test, b
     "Seed 70's drawer failed the fit test 'Walls block', so it can't be downloaded. Please try another seed.",
   );
   await expect(u.seedUsed).toHaveText('70');
-  await expect(u.stat('moves')).toHaveText('44');
+  await expect(u.stat('moves')).toHaveText('23');
   await expect(u.label).toHaveText('0000 0000 0100 0110');
   await expect(u.everything).toBeVisible();
   await expect(u.stl).toBeVisible();

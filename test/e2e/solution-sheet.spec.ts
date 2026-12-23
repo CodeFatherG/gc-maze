@@ -20,6 +20,8 @@ interface ReferenceOp {
   text: string;
   fill: number[];
   ink: number[];
+  /** How far right our text may run, when it is longer than the reference's. */
+  mayReach?: number;
   width: number;
   joint: string | null;
   points: Point[];
@@ -39,6 +41,8 @@ const referencePng = fs.readFileSync(new URL('../fixtures/solution/Solution_shee
 // The reference map: 62 px cells with the top-left corner at (100, 300).
 const CELL = 62;
 const toCell = ([x, y]: readonly [number, number]): Point => [(x - 100) / CELL, (y - 300) / CELL];
+/** How far right our line of stats may run, in pixels: it is longer than the reference's. */
+const STATS_LINE_END = 1560;
 const MAP_REGION = { x0: 90, y0: 290, x1: 430, y1: 1265 };
 
 /** The page, with the sheet it loads to print. */
@@ -205,7 +209,7 @@ async function compareWithReference(page: Page, oursPng: Buffer) {
       const boxes: number[][] = [];
       for (const t of texts) {
         const want = t.fill[0] > 120 ? 2 : 1;
-        const [x0, y0, x1, y1] = [t.ink[0] - 8, t.ink[1] - 8, t.ink[2] + 8, t.ink[3] + 8];
+        const [x0, y0, x1, y1] = [t.ink[0] - 8, t.ink[1] - 8, (t.mayReach ?? t.ink[2]) + 8, t.ink[3] + 8];
         boxes.push([x0, y0, x1, y1]);
         let minX = Infinity;
         let maxX = -Infinity;
@@ -236,7 +240,10 @@ async function compareWithReference(page: Page, oursPng: Buffer) {
     {
       ours: oursPng.toString('base64'),
       ref: referencePng.toString('base64'),
-      texts: reference.ops.filter((o) => o.op === 'text' && o.text.trim()),
+      // Our line of stats also says how many places there are to go wrong, so it runs further right than the reference's.
+      texts: reference.ops
+        .filter((o) => o.op === 'text' && o.text.trim())
+        .map((o) => (/ dead ends\.$/.test(o.text) ? { ...o, mayReach: STATS_LINE_END } : o)),
       region: MAP_REGION,
     },
   );
@@ -278,8 +285,8 @@ test('Print shows only the sheet and fits it on one page', async ({ page }) => {
   await expect(u.printImage).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
 
-  // Seed 54784 has the longest sheet of all, the hardest to fit on one page.
-  await generateSeed(page, 54784);
+  // Seed 55 has 48 moves, the most there are, so its sheet is one of the longest and hardest to fit on one page.
+  await generateSeed(page, 55);
   await expect(u.print).toBeEnabled();
   // Browsers keep every image a page has loaded, so a sheet nobody prints would only use up memory.
   expect(await printSource(page), 'no sheet is loaded until the Maker prints').toBeNull();
@@ -290,7 +297,7 @@ test('Print shows only the sheet and fits it on one page', async ({ page }) => {
   await expect(u.printImage).toBeHidden();
 
   // The Print button: only the sheet, at its full size, once however often it is pressed while the sheet loads.
-  const sheetOnly = { marker: true, h1: false, image: true, natural: [1800, 2540] };
+  const sheetOnly = { marker: true, h1: false, image: true, natural: [1800, 2300] };
   await u.print.evaluate((button: HTMLButtonElement) => {
     button.click();
     button.click();
@@ -335,7 +342,7 @@ test('a new maze cancels a sheet still loading for print', async ({ page }) => {
   });
   await page.goto('/');
   const u = makerPage(page);
-  await generateSeed(page, 54784);
+  await generateSeed(page, 55);
   await expect(u.print).toBeEnabled();
   await Promise.all([page.waitForRequest('**/test-sheet-1.png'), u.print.click()]);
 

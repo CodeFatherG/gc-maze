@@ -397,7 +397,15 @@ export function routeStats(open: Set<string>, exitCol: number): { moves: number;
     const [c, r] = at.split(',').map(Number);
     path.unshift([c, r]);
   }
+  let moves = 0;
   let pushes = 0;
-  for (let i = 1; i < path.length; i++) if (path[i][1] < path[i - 1][1]) pushes++;
-  return { moves: path.length - 1, pushes };
+  let last = '';
+  for (let i = 1; i < path.length; i++) {
+    const [dc, dr] = [path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]];
+    if (`${dc},${dr}` === last) continue; // the same slide goes on
+    last = `${dc},${dr}`;
+    moves++;
+    if (dr < 0) pushes++;
+  }
+  return { moves, pushes };
 }
