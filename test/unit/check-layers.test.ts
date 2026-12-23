@@ -40,3 +40,46 @@ test("an apostrophe in page text or a quote in a pattern hides no later import",
   const pattern = "const quote = /'/g;\nexport { COLS } from '../maze-design/grid.ts';\n";
   assert.deepEqual(refusedImports('domain/solution-guide/solution.ts', pattern), ['../maze-design/grid.ts']);
 });
+
+test('an import inside a template interpolation is still read', () => {
+  const source = "export const cols = `${(await import('../maze-design/grid.ts')).COLS}`;\n";
+  assert.deepEqual(refusedImports('domain/solution-guide/probe.ts', source), ['../maze-design/grid.ts']);
+});
+
+test('a slash and star inside a pattern do not open a comment', () => {
+  const source = "const slashOrStar = /[/*]/;\nimport { COLS } from '../maze-design/grid.ts';\n";
+  assert.deepEqual(refusedImports('domain/solution-guide/probe.ts', source), ['../maze-design/grid.ts']);
+});
+
+test('dynamic imports are read however the module name is written', () => {
+  for (const call of [
+    'import(`../maze-design/grid.ts`)',
+    "import('../maze-design/grid.ts',)",
+    "import('../maze-design/grid.ts', { with: { type: 'json' } })",
+    'import(\n  "../maze-design/grid.ts"\n)',
+  ]) {
+    assert.deepEqual(refusedImports('domain/solution-guide/probe.ts', `export const load = () => ${call};\n`), ['../maze-design/grid.ts'], call);
+  }
+});
+
+test('division is not taken for a pattern', () => {
+  const source = "const half = width / 2; const third = width / 3;\nimport { COLS } from '../maze-design/grid.ts';\n";
+  assert.deepEqual(refusedImports('domain/solution-guide/probe.ts', source), ['../maze-design/grid.ts']);
+});
+
+test('a template that only mentions an import is not an import', () => {
+  const source = "export const hint = `import { COLS } from '../maze-design/grid.ts'`;\n";
+  assert.deepEqual(refusedImports('domain/solution-guide/probe.ts', source), []);
+});
+
+test('closing and self-closing tags in page code hide no later import on the same line', () => {
+  const closing = "export const N = () => <p><b>hi</b>{go(() => import('../domain/drawer-production/index.ts'))}</p>;\n";
+  assert.deepEqual(refusedImports('presentation/N.tsx', closing), ['../domain/drawer-production/index.ts']);
+  const selfClosing = "export const M = () => <><X a={1} /><Y b={import('../domain/maze-design/index.ts')} /></>;\n";
+  assert.deepEqual(refusedImports('presentation/M.tsx', selfClosing), ['../domain/maze-design/index.ts']);
+});
+
+test('a pattern that is the body of an arrow function opens no comment', () => {
+  const source = "const trim = (p: string) => /\\/*$/.test(p);\nimport { COLS } from '../maze-design/grid.ts';\n";
+  assert.deepEqual(refusedImports('domain/solution-guide/probe.ts', source), ['../maze-design/grid.ts']);
+});

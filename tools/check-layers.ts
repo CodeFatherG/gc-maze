@@ -64,53 +64,124 @@ function placeOf(file: string): Place | null {
 
 /** Text that leads into a module name: `from`, `import` or `import(`. */
 const LEADS_TO_MODULE = /(?:\bfrom|\bimport|\bimport\s*\()\s*$/;
+/** After one of these, a `/` starts a pattern (a regular expression), not a division. */
+const BEFORE_PATTERN = /(?:^|=>|[(,=:[!&|?{};+\-*%~^]|\b(?:return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await))\s*$/;
 
 /**
- * The code alone: comments removed, and every string blanked except a module name, so text that only mentions an
- * import is never taken for one.
+ * The code alone: comments removed, and the text of every string, template and pattern blanked, except a module name,
+ * so text that only mentions an import is never taken for one. The code inside a template's `${...}` stays code.
  */
 function codeOnly(source: string): string {
+  return lex(source, 0, false).out;
+}
+
+/** Lex code from `i`; with `inTemplate`, stop at the `}` that closes a template's `${`. */
+function lex(source: string, i: number, inTemplate: boolean): { out: string; end: number } {
   let out = '';
-  let quote: string | null = null;
-  let start = 0;
-  for (let i = 0; i < source.length; i++) {
+  let depth = 0;
+  while (i < source.length) {
     const ch = source[i];
-    if (quote) {
-      if (ch === '\\') {
-        out += '  ';
-        i++;
-      } else if (ch === '\n' && quote !== '`') {
-        // Only template literals span lines: a lone ' or " (JSX text, a regex) was never a string.
-        quote = null;
-        out += ch;
-      } else if (ch === quote) {
-        quote = null;
-        out += ch;
-        if (!LEADS_TO_MODULE.test(out.slice(0, start))) out = out.slice(0, start + 1) + ' '.repeat(out.length - start - 2) + ch;
-      } else {
-        out += ch;
-      }
-    } else if (ch === '/' && source[i + 1] === '/') {
+    const next = source[i + 1];
+    if (inTemplate && ch === '}' && depth === 0) return { out, end: i };
+    if (ch === '{') depth++;
+    if (ch === '}') depth--;
+    if (ch === '/' && next === '/') {
       while (i < source.length && source[i] !== '\n') i++;
-      out += '\n';
-    } else if (ch === '/' && source[i + 1] === '*') {
-      const end = source.indexOf('*/', i + 2);
-      i = end === -1 ? source.length : end + 1;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      const close = source.indexOf('*/', i + 2);
       out += ' ';
-    } else {
-      if (ch === "'" || ch === '"' || ch === '`') {
-        quote = ch;
-        start = out.length;
+      i = close === -1 ? source.length : close + 2;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      const { text, end } = quoted(source, i);
+      out += LEADS_TO_MODULE.test(out) ? text : blank(text);
+      i = end;
+      continue;
+    }
+    if (ch === '`') {
+      const { text, end } = template(source, i, LEADS_TO_MODULE.test(out));
+      out += text;
+      i = end;
+      continue;
+    }
+    // In page code a '/' before '>' closes a tag, and one after '<' (not in the list) is a closing tag.
+    if (ch === '/' && next !== '>' && BEFORE_PATTERN.test(out)) {
+      const end = patternEnd(source, i);
+      if (end !== -1) {
+        out += blank(source.slice(i, end));
+        i = end;
+        continue;
       }
-      out += ch;
+    }
+    out += ch;
+    i++;
+  }
+  return { out, end: i };
+}
+
+/** A '...' or "..." string from its opening quote. It ends at its quote, or at a line break: only templates span lines,
+ * so a lone quote (an apostrophe in page text) was never a string. */
+function quoted(source: string, i: number): { text: string; end: number } {
+  const quote = source[i];
+  let j = i + 1;
+  while (j < source.length && source[j] !== quote && source[j] !== '\n') j += source[j] === '\\' ? 2 : 1;
+  const end = source[j] === quote ? j + 1 : j;
+  return { text: source.slice(i, end), end };
+}
+
+/** A `...` template from its opening backtick: its text blanked, the code in each `${...}` lexed as code. A plain
+ * template that names a module (`import(`...`)`) keeps its text. */
+function template(source: string, i: number, namesModule: boolean): { text: string; end: number } {
+  let text = '`';
+  let literal = '';
+  let code = false;
+  let j = i + 1;
+  while (j < source.length && source[j] !== '`') {
+    if (source[j] === '\\') {
+      literal += source.slice(j, j + 2);
+      j += 2;
+    } else if (source[j] === '$' && source[j + 1] === '{') {
+      text += blank(literal) + '${';
+      literal = '';
+      code = true;
+      const inner = lex(source, j + 2, true);
+      text += inner.out + '}';
+      j = inner.end + 1;
+    } else {
+      literal += source[j++];
     }
   }
-  return out;
+  text += (namesModule && !code ? literal : blank(literal)) + '`';
+  return { text, end: Math.min(j + 1, source.length) };
 }
+
+/** Where a pattern that starts at `i` ends (after its flags), or -1 when the line ends first, so it was a division. */
+function patternEnd(source: string, i: number): number {
+  let inClass = false;
+  for (let j = i + 1; j < source.length; j++) {
+    const ch = source[j];
+    if (ch === '\n') return -1;
+    if (ch === '\\') j++;
+    else if (ch === '[') inClass = true;
+    else if (ch === ']') inClass = false;
+    else if (ch === '/' && !inClass) {
+      let end = j + 1;
+      while (/[a-z]/i.test(source[end] ?? '')) end++;
+      return end;
+    }
+  }
+  return -1;
+}
+
+/** The same length of text with only its line breaks kept. */
+const blank = (text: string): string => text.replace(/[^\n]/g, ' ');
 
 const FROM = /\b(?:import|export)\b[^'"`;]*?\bfrom\s*(['"])([^'"]+)\1/g;
 const BARE = /\bimport\s*(['"])([^'"]+)\1/g;
-const DYNAMIC = /\bimport\s*\(\s*(['"])([^'"]+)\1\s*\)/g;
+const DYNAMIC = /\bimport\s*\(\s*(['"`])([^'"`]+)\1\s*[,)]/g;
 
 /** Every module a source file imports, type-only, re-exports and dynamic imports included, in order. */
 function importsOf(source: string): string[] {
