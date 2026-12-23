@@ -1,6 +1,7 @@
 // The Maker picks how much of the maze shows through the base, so the same maze can be easier for a child or a
 // first-time solver.
 import { test, expect, type Page } from '@playwright/test';
+import { makerPage } from '../support/maker-page.ts';
 
 const BASES = [
   { name: 'Hidden floor', shows: 'Shows none of the maze.' },
@@ -8,20 +9,19 @@ const BASES = [
   { name: 'Open floor', shows: 'Shows the whole maze.' },
 ];
 
-const picker = (page: Page) => page.getByRole('group', { name: 'Choose a base' });
-const baseRadio = (page: Page, name: string) => picker(page).getByRole('radio', { name: new RegExp(`^${name}`) });
+const baseRadio = (page: Page, name: string) => makerPage(page).base(new RegExp(`^${name}`));
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
 test('three bases, each with its picture and how much of the maze it shows; the hidden floor is chosen', async ({ page }) => {
-  const radios = picker(page).getByRole('radio');
+  const radios = makerPage(page).bases.getByRole('radio');
   await expect(radios).toHaveCount(3);
   const pictures = new Set<string | null>();
   for (const [i, { name, shows }] of BASES.entries()) {
     await expect(radios.nth(i)).toHaveAccessibleName(`${name} ${shows}`);
-    const card = picker(page).locator('label', { has: page.getByRole('radio', { name: new RegExp(`^${name}`) }) });
+    const card = makerPage(page).bases.locator('label', { has: page.getByRole('radio', { name: new RegExp(`^${name}`) }) });
     const img = card.locator('img');
     await expect(img).toHaveCount(1);
     await img.scrollIntoViewIfNeeded();

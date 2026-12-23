@@ -1,0 +1,104 @@
+// How the browser tests find what is on the page, and make a maze with it. Each control is found here and nowhere else,
+// so changing one on the page means changing one line here. What a control should say or do stays in the test.
+import { expect, type Locator, type Page } from '@playwright/test';
+
+export type Preset = 'Easy' | 'Normal' | 'Hard';
+export const LABEL_STYLES = ['Binary dots', 'Hex', 'Decimal'] as const;
+export type LabelStyle = (typeof LABEL_STYLES)[number];
+
+/** The full names of the buttons that some tests must also find from inside the page, in the same moment as a press. */
+export const BUTTON = {
+  generate: 'Generate maze',
+  everything: 'Download everything (.zip)',
+  stl: 'Download drawer only (.stl)',
+  sheet: 'Download solution sheet (.png)',
+  print: 'Print solution sheet',
+} as const;
+
+/** Everything on the page that more than one test uses. Give a part of the page to look only inside that part. */
+export function makerPage(within: Page | Locator) {
+  const button = (name: string) => within.getByRole('button', { name, exact: true });
+  const textbox = (name: string) => within.getByRole('textbox', { name, exact: true });
+  const difficulty = within.getByRole('group', { name: 'Difficulty' });
+  const labelStyles = within.getByRole('group', { name: 'Seed label' });
+  const map = within.getByRole('img', { name: /^Maze map for seed/ });
+  const steps = within.getByRole('navigation', { name: 'Steps' });
+  const bases = within.getByRole('group', { name: 'Choose a base' });
+  const bows = within.getByRole('group', { name: 'Choose a bow' });
+  const fixedParts = within.getByRole('region', { name: 'Fixed parts' });
+  const printNotes = within.getByRole('region', { name: 'Print notes' });
+  return {
+    h1: within.getByRole('heading', { level: 1 }),
+    steps,
+    stepLinks: steps.getByRole('link'),
+
+    // Step 1: choose the maze.
+    difficulty,
+    preset: (name: Preset) => difficulty.getByRole('button', { name, exact: true }),
+    meaning: (name: 'Close to' | 'At least') => difficulty.getByRole('button', { name, exact: true }),
+    moves: textbox('Moves'),
+    pushes: textbox('Push-backs'),
+    seed: textbox('Seed'),
+    generate: button(BUTTON.generate),
+
+    // Step 2: the maze that was made.
+    status: within.getByRole('status'),
+    alert: within.getByRole('alert'),
+    result: within.getByTestId('result'),
+    seedUsed: within.getByTestId('seed-used'),
+    seedNote: within.getByTestId('seed-note'),
+    stat: (name: string) => within.getByTestId(`stat-${name}`),
+    summary: within.getByTestId('fit-summary'),
+    labelStyles,
+    style: (name: LabelStyle) => labelStyles.getByRole('button', { name, exact: true }),
+    /** The seed label as engraved on the drawer. */
+    label: within.getByTestId('seed-label'),
+    map,
+    route: map.locator('[data-part="route"]'),
+    showSolution: button('Show solution'),
+    hideSolution: button('Hide solution'),
+    copyLink: button('Copy link'),
+    stl: button(BUTTON.stl),
+    sheet: button(BUTTON.sheet),
+    print: button(BUTTON.print),
+
+    // Step 3: the box and the bow.
+    /** The button that opens and closes a section on a phone. */
+    sectionToggle: button,
+    bases,
+    base: (name: RegExp) => bases.getByRole('radio', { name }),
+    fixedParts,
+    part: (name: string) => fixedParts.getByRole('link', { name, exact: true }),
+    bows,
+    bow: (name: RegExp) => bows.getByRole('radio', { name }),
+    bowFiles: within.getByTestId('bow-files'),
+    printNotes,
+    assemblyOrder: printNotes.getByRole('list', { name: 'Assembly order' }),
+
+    // Step 4: the whole gift box.
+    everything: button(BUTTON.everything),
+  };
+}
+export type MakerPage = ReturnType<typeof makerPage>;
+
+/** Press Generate and wait until the run is over, whether or not it made a maze. */
+export async function pressGenerate(page: Page): Promise<void> {
+  const { generate } = makerPage(page);
+  await generate.click();
+  await expect(generate).toBeEnabled();
+}
+
+/** Enter a seed, press Generate and wait until the run is over, whether or not it made a maze. */
+export async function generateSeed(page: Page, seed: number | string): Promise<MakerPage> {
+  const u = makerPage(page);
+  await u.seed.fill(String(seed));
+  await pressGenerate(page);
+  return u;
+}
+
+/** Make this seed's maze. */
+export async function makeMaze(page: Page, seed: number): Promise<MakerPage> {
+  const u = await generateSeed(page, seed);
+  await expect(u.seedUsed).toHaveText(String(seed));
+  return u;
+}

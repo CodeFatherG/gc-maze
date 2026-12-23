@@ -1,49 +1,53 @@
 // A failing worker never leaves the page stuck: failures are reported, completion is announced to assistive
 // tech, and a worker that fails before any run (while warming up) stays quiet until Generate.
 import { test, expect, type Page } from '@playwright/test';
+import { makerPage } from '../support/maker-page.ts';
 import { blockWorkers, failNextRun } from '../support/worker-failures.ts';
 
 const FAILED = 'Something went wrong while building the maze. Please try again.';
 
-async function generate(page: Page, seed: number | string): Promise<void> {
-  await page.getByLabel('Seed', { exact: true }).fill(String(seed));
-  await page.getByRole('button', { name: 'Generate' }).click();
+/** Enter a seed and press Generate, without waiting: these tests check what happens next. */
+async function pressWithSeed(page: Page, seed: number | string): Promise<void> {
+  const u = makerPage(page);
+  await u.seed.fill(String(seed));
+  await u.generate.click();
 }
 
 test('a worker that cannot be created does not leave the page stuck', async ({ page }) => {
   await blockWorkers(page);
   await page.goto('/');
-  await generate(page, 70);
-  const button = page.getByRole('button', { name: 'Generate' });
-  await expect(page.getByRole('alert')).toHaveText(FAILED);
-  await expect(button).toBeEnabled();
-  await expect(page.getByRole('status')).not.toContainText('Building maze');
-  await expect(page.getByTestId('result')).toBeHidden();
+  const u = makerPage(page);
+  await pressWithSeed(page, 70);
+  await expect(u.alert).toHaveText(FAILED);
+  await expect(u.generate).toBeEnabled();
+  await expect(u.status).not.toContainText('Building maze');
+  await expect(u.result).toBeHidden();
 });
 
 test('a worker that crashes during a run shows an error and allows another run', async ({ page }) => {
   await page.goto('/');
+  const u = makerPage(page);
   await failNextRun(page, 'crash');
-  await generate(page, 70);
-  await expect(page.getByRole('alert')).toHaveText(FAILED);
-  await expect(page.getByRole('button', { name: 'Generate' })).toBeEnabled();
-  await expect(page.getByTestId('result')).toBeHidden();
+  await pressWithSeed(page, 70);
+  await expect(u.alert).toHaveText(FAILED);
+  await expect(u.generate).toBeEnabled();
+  await expect(u.result).toBeHidden();
 });
 
 test('finishing a run is announced with the seed used', async ({ page }) => {
   await page.goto('/');
-  const status = page.getByRole('status');
-  await generate(page, 70);
-  await expect(page.getByTestId('seed-used')).toHaveText('70');
-  await expect(status).toHaveText('Done. Using seed 70.');
-  await generate(page, '');
-  await expect(page.getByRole('alert')).toHaveText('Choose a difficulty or enter a seed.');
-  await expect(status).toHaveText('');
-  await generate(page, 11893);
-  await expect(status).toHaveText('Done. Using seed 11893.');
-  await generate(page, 'abc');
-  await expect(page.getByRole('alert')).toHaveText('Seed must be a whole number from 0 to 65535.');
-  await expect(status).toHaveText('');
+  const u = makerPage(page);
+  await pressWithSeed(page, 70);
+  await expect(u.seedUsed).toHaveText('70');
+  await expect(u.status).toHaveText('Done. Using seed 70.');
+  await pressWithSeed(page, '');
+  await expect(u.alert).toHaveText('Choose a difficulty or enter a seed.');
+  await expect(u.status).toHaveText('');
+  await pressWithSeed(page, 11893);
+  await expect(u.status).toHaveText('Done. Using seed 11893.');
+  await pressWithSeed(page, 'abc');
+  await expect(u.alert).toHaveText('Seed must be a whole number from 0 to 65535.');
+  await expect(u.status).toHaveText('');
 });
 
 test('a warm-up failure shows nothing until Generate, then an error', async ({ page, context }) => {
@@ -54,14 +58,15 @@ test('a warm-up failure shows nothing until Generate, then an error', async ({ p
     return route.abort();
   });
   await page.goto('/');
+  const u = makerPage(page);
   await expect.poll(() => blocked).toBeGreaterThan(0);
-  await expect(page.getByRole('alert')).toBeHidden();
-  await expect(page.getByRole('status')).toHaveText('');
-  await expect(page.getByRole('button', { name: 'Generate' })).toBeEnabled();
+  await expect(u.alert).toBeHidden();
+  await expect(u.status).toHaveText('');
+  await expect(u.generate).toBeEnabled();
 
-  await generate(page, 70);
-  await expect(page.getByRole('alert')).toHaveText(FAILED);
-  await expect(page.getByRole('button', { name: 'Generate' })).toBeEnabled();
+  await pressWithSeed(page, 70);
+  await expect(u.alert).toHaveText(FAILED);
+  await expect(u.generate).toBeEnabled();
 });
 
 test('a worker that fails while idle shows nothing and the next run works', async ({ page }) => {
@@ -75,28 +80,30 @@ test('a worker that fails while idle shows nothing and the next run works', asyn
     };
   });
   await page.goto('/');
+  const u = makerPage(page);
   await expect.poll(() => page.evaluate(() => Boolean(window.__lastWorker))).toBe(true);
   // Simulate the worker dying between runs: the page should quietly start a new one on Generate.
   await page.evaluate(() => {
     const crash = new ErrorEvent('error', { message: 'idle crash', cancelable: true });
     window.__lastWorker.dispatchEvent(crash);
   });
-  await expect(page.getByRole('alert')).toBeHidden();
-  await generate(page, 70);
-  await expect(page.getByTestId('seed-used')).toHaveText('70');
-  await expect(page.getByRole('button', { name: 'Download drawer only (.stl)' })).toBeEnabled();
+  await expect(u.alert).toBeHidden();
+  await pressWithSeed(page, 70);
+  await expect(u.seedUsed).toHaveText('70');
+  await expect(u.stl).toBeEnabled();
 });
 
 test('when the geometry engine script fails to load, Generate works again once it can load', async ({ page, context }) => {
   // A failed module script is remembered by the worker that tried it, so recovery needs a new worker.
   await context.route('**/vendor/manifold/manifold.js', (route) => route.abort());
   await page.goto('/');
-  await generate(page, 70);
-  await expect(page.getByRole('alert')).toHaveText(FAILED);
-  await expect(page.getByRole('button', { name: 'Generate' })).toBeEnabled();
+  const u = makerPage(page);
+  await pressWithSeed(page, 70);
+  await expect(u.alert).toHaveText(FAILED);
+  await expect(u.generate).toBeEnabled();
 
   await context.unroute('**/vendor/manifold/manifold.js');
-  await generate(page, 70);
-  await expect(page.getByTestId('seed-used')).toHaveText('70');
-  await expect(page.getByRole('button', { name: 'Download drawer only (.stl)' })).toBeEnabled();
+  await pressWithSeed(page, 70);
+  await expect(u.seedUsed).toHaveText('70');
+  await expect(u.stl).toBeEnabled();
 });

@@ -15,6 +15,7 @@ import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts
 import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { download } from '../support/downloads.ts';
+import { BUTTON, generateSeed, makerPage, pressGenerate, type MakerPage } from '../support/maker-page.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
@@ -26,45 +27,17 @@ const SUMMARY =
   "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear";
 const FAILED = 'Something went wrong while building the maze. Please try again.';
 
-const ui = (page: Page) => ({
-  seed: page.getByLabel('Seed', { exact: true }),
-  preset: (name: 'Easy' | 'Normal' | 'Hard') =>
-    page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name, exact: true }),
-  generate: page.getByRole('button', { name: 'Generate' }),
-  status: page.getByRole('status'),
-  alert: page.getByRole('alert'),
-  result: page.getByTestId('result'),
-  seedUsed: page.getByTestId('seed-used'),
-  label: page.getByTestId('seed-label'),
-  summary: page.getByTestId('fit-summary'),
-  zip: page.getByRole('button', { name: 'Download everything (.zip)' }),
-  stl: page.getByRole('button', { name: 'Download drawer only (.stl)' }),
-  sheet: page.getByRole('button', { name: 'Download solution sheet (.png)' }),
-  print: page.getByRole('button', { name: 'Print solution sheet' }),
-  map: page.getByRole('img', { name: /^Maze map for seed/ }),
-  stat: (name: string) => page.getByTestId(`stat-${name}`),
-});
-type Ui = ReturnType<typeof ui>;
-
-async function generate(page: Page, seed: number | string): Promise<Ui> {
-  const u = ui(page);
-  await u.seed.fill(String(seed));
-  await u.generate.click();
-  await expect(u.generate).toBeEnabled();
-  return u;
-}
-
-async function expectReleased(u: Ui): Promise<void> {
+async function expectReleased(u: MakerPage): Promise<void> {
   await expect(u.summary).toBeVisible();
-  await expect(u.zip).toBeEnabled();
+  await expect(u.everything).toBeEnabled();
   await expect(u.stl).toBeEnabled();
   await expect(u.sheet).toBeEnabled();
   await expect(u.print).toBeEnabled();
 }
 
-async function expectNoDownloads(u: Ui, page: Page): Promise<void> {
-  await expect(u.zip).toBeVisible();
-  await expect(u.zip).toBeDisabled();
+async function expectNoDownloads(u: MakerPage, page: Page): Promise<void> {
+  await expect(u.everything).toBeVisible();
+  await expect(u.everything).toBeDisabled();
   await expect(u.stl).toBeHidden();
   await expect(u.sheet).toBeHidden();
   await expect(u.print).toBeHidden();
@@ -76,13 +49,13 @@ test('a run shows each phase in order, and the page stays usable while it works'
   // takes, and it would show them here although nothing from the worker has reached it.
   const worker = await holdWorker(page);
   await page.goto('/');
-  const u = ui(page);
+  const u = makerPage(page);
   await u.seed.fill('11893');
   await u.generate.click();
 
   await expect(u.status).toHaveText(/^Building maze…/);
   await expect(u.generate).toBeDisabled();
-  const base = page.getByRole('radio', { name: /^Open floor/ });
+  const base = u.base(/^Open floor/);
   await base.check();
   await expect(base, 'the page answers while the maze is made').toBeChecked();
   await expect(u.result).toBeHidden();
@@ -104,7 +77,7 @@ test.describe('released drawers', () => {
   });
 
   test('seed 11893 is released with its label, summary and downloads', async ({ page }) => {
-    const u = await generate(page, 11893);
+    const u = await generateSeed(page, 11893);
     await expect(u.seedUsed).toHaveText('11893');
     await expect(u.stat('moves')).toHaveText('43');
     await expect(u.stat('pushes')).toHaveText('4');
@@ -118,7 +91,7 @@ test.describe('released drawers', () => {
 
   test('the seed 11893 drawer download is the drawer that seed makes outside the browser', async ({ page }) => {
     // Outside the browser, drawers are held to the reference generator's.
-    const u = await generate(page, 11893);
+    const u = await generateSeed(page, 11893);
     await expectReleased(u);
     const file = await download(page, u.stl);
     expect(file.name).toBe('3_Card_drawer_seed11893.stl');
@@ -133,9 +106,9 @@ test.describe('released drawers', () => {
   });
 
   test('the zip holds everything for the present and is a standard zip', async ({ page }) => {
-    const u = await generate(page, 11893);
+    const u = await generateSeed(page, 11893);
     await expectReleased(u);
-    const zip = await download(page, u.zip);
+    const zip = await download(page, u.everything);
     const stl = await download(page, u.stl);
     const sheet = await download(page, u.sheet);
     expect(zip.name).toBe('Gift_Card_Slide_and_Seek_seed11893.zip');
@@ -158,20 +131,19 @@ test.describe('released drawers', () => {
 
   test('a Hard pick names every file after the seed used', async ({ page }) => {
     // From a start of 70, Hard takes seed 74.
-    const u = ui(page);
+    const u = makerPage(page);
     await fixRandomStart(page, 70);
     await u.preset('Hard').click();
-    await u.generate.click();
-    await expect(u.generate).toBeEnabled();
+    await pressGenerate(page);
     await expect(u.seedUsed).toHaveText('74');
     await expectReleased(u);
     expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed74.stl');
-    expect((await download(page, u.zip)).name).toBe('Gift_Card_Slide_and_Seek_seed74.zip');
+    expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_seed74.zip');
     expect((await download(page, u.sheet)).name).toBe('Solution_sheet_seed74.png');
   });
 
   test('the seed 70 drawer download is a clean printable mesh', async ({ page }) => {
-    const u = await generate(page, 70);
+    const u = await generateSeed(page, 70);
     await expectReleased(u);
     const file = await download(page, u.stl);
     const stl = readBinaryStl(file.bytes);
@@ -190,16 +162,16 @@ test.describe('released drawers', () => {
 test('a drawer that fails a fit test blocks every download and names the test, but still shows the map', async ({ page }) => {
   await page.goto('/');
   await failNextRun(page, 'fit test');
-  const u = await generate(page, 70);
+  const u = await generateSeed(page, 70);
   await expect(u.alert).toHaveText(
     "Seed 70's drawer failed the fit test 'Walls block', so it can't be downloaded. Please try another seed.",
   );
   await expect(u.seedUsed).toHaveText('70');
   await expect(u.stat('moves')).toHaveText('44');
   await expect(u.label).toHaveText('0000 0000 0100 0110');
-  await expect(u.zip).toBeVisible();
+  await expect(u.everything).toBeVisible();
   await expect(u.stl).toBeVisible();
-  await expect(u.zip).toBeDisabled();
+  await expect(u.everything).toBeDisabled();
   await expect(u.stl).toBeDisabled();
   await expect(u.sheet).toBeVisible();
   await expect(u.print).toBeVisible();
@@ -208,16 +180,16 @@ test('a drawer that fails a fit test blocks every download and names the test, b
   expect(await printSource(page)).toBeNull();
   await expect(u.summary).toBeHidden();
   await expect(u.map).toBeVisible();
-  await page.getByRole('button', { name: 'Show solution' }).click();
-  await expect(u.map.locator('[data-part="route"]')).toBeVisible();
+  await u.showSolution.click();
+  await expect(u.route).toBeVisible();
 });
 
 test('starting another run withdraws the previous downloads', async ({ page }) => {
   await watchPrints(page);
   await page.goto('/');
-  const u = ui(page);
+  const u = makerPage(page);
   const release11893 = async () => {
-    await generate(page, 11893);
+    await generateSeed(page, 11893);
     await expect(u.seedUsed).toHaveText('11893');
     await expectReleased(u);
     // Its sheet is loaded for printing too, so there is one to withdraw.
@@ -229,13 +201,13 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
 
   // (a) a request with neither a difficulty nor a seed
   await release11893();
-  await generate(page, '');
+  await generateSeed(page, '');
   await expect(u.alert).toHaveText('Choose a difficulty or enter a seed.');
   await expectNoDownloads(u, page);
 
   // (b) an invalid seed
   await release11893();
-  await generate(page, 'abc');
+  await generateSeed(page, 'abc');
   await expect(u.alert).toHaveText('Seed must be a whole number from 0 to 65535.');
   await expectNoDownloads(u, page);
 
@@ -243,30 +215,30 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   await release11893();
   await fixRandomStart(page, 71);
   await u.preset('Normal').click();
-  const during = await page.evaluate(() => {
+  const during = await page.evaluate((names) => {
     const byName = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === name);
     const usable = (b: HTMLButtonElement | undefined) =>
       !!b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.offsetParent !== null;
-    byName('Generate maze')!.click();
+    byName(names.generate)!.click();
     return {
-      zip: usable(byName('Download everything (.zip)')),
-      stl: usable(byName('Download drawer only (.stl)')),
-      sheet: usable(byName('Download solution sheet (.png)')),
-      print: usable(byName('Print solution sheet')),
+      zip: usable(byName(names.everything)),
+      stl: usable(byName(names.stl)),
+      sheet: usable(byName(names.sheet)),
+      print: usable(byName(names.print)),
       printSource: document.querySelector('[data-testid="print-sheet"]')?.getAttribute('src') || null,
     };
-  });
+  }, BUTTON);
   expect(during).toEqual({ zip: false, stl: false, sheet: false, print: false, printSource: null });
   await expect(u.generate).toBeEnabled();
   await expect(u.seedUsed).toHaveText('72');
   await expectReleased(u);
   expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed72.stl');
-  expect((await download(page, u.zip)).name).toBe('Gift_Card_Slide_and_Seek_seed72.zip');
+  expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_seed72.zip');
 
   // (d) a run that crashes
   await release11893();
   await failNextRun(page, 'crash');
-  await generate(page, 70);
+  await generateSeed(page, 70);
   await expect(u.alert).toHaveText(FAILED);
   await expectNoDownloads(u, page);
 });
@@ -274,13 +246,13 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
 test("when the geometry engine can't load, an error shows and Generate works again", async ({ page, context }) => {
   await context.route('**/*.wasm', (route) => route.abort());
   await page.goto('/');
-  let u = await generate(page, 70);
+  let u = await generateSeed(page, 70);
   await expect(u.alert).toHaveText(FAILED);
   await expectNoDownloads(u, page);
   await expect(u.generate).toBeEnabled();
 
   await context.unroute('**/*.wasm');
-  u = await generate(page, 70);
+  u = await generateSeed(page, 70);
   await expect(u.seedUsed).toHaveText('70');
   await expectReleased(u);
 });
@@ -325,10 +297,9 @@ async function firstRun(browser: Browser): Promise<{ took: number; longestTask: 
   await page.goto('/');
   // Without this, a browser that can't report long tasks would be recorded as a page that is never busy.
   expect(await page.evaluate(() => PerformanceObserver.supportedEntryTypes), 'what the browser can observe').toContain('longtask');
-  const u = ui(page);
+  const u = makerPage(page);
   await u.seed.fill('11893');
-  const clickedAt = await page.evaluate(() => {
-    const button = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Generate maze')!;
+  const clickedAt = await u.generate.evaluate((button: HTMLButtonElement) => {
     const t = performance.now();
     button.click();
     return t;

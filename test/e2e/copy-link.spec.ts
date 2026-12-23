@@ -1,6 +1,7 @@
 // The Maker sends the maze shown to someone in one action, because a phone's browser often shortens or hides the page
 // address. The page must never say a link was copied when it wasn't, and must never hand over another maze's link.
 import { test, expect, type Page } from '@playwright/test';
+import { makeMaze, makerPage, pressGenerate } from '../support/maker-page.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
@@ -10,34 +11,14 @@ const NOT_COPIED = "Your browser didn't let us copy the link. Here it is to copy
 const NOTHING_COPIED_YET = 'whatever the Maker copied before';
 const SMALL_PHONE = { width: 320, height: 640 };
 
-const ui = (page: Page) => ({
-  seed: page.getByRole('textbox', { name: 'Seed', exact: true }),
-  hex: page.getByRole('button', { name: 'Hex', exact: true }),
-  normal: page.getByRole('button', { name: 'Normal', exact: true }),
-  generate: page.getByRole('button', { name: 'Generate maze' }),
-  alert: page.getByRole('alert'),
-  seedUsed: page.getByTestId('seed-used'),
-  steps: page.getByRole('navigation', { name: 'Steps' }).getByRole('link'),
-  copy: page.getByRole('button', { name: 'Copy link', exact: true }),
+/** The page, with what only sending the link uses. */
+const linkPage = (page: Page) => ({
+  ...makerPage(page),
   share: page.getByRole('button', { name: 'Share link', exact: true }),
   // Announced to screen readers as it appears.
   copied: page.locator('[aria-live="polite"]').getByText(COPIED, { exact: true }),
   notCopied: page.locator('[aria-live="polite"]').getByText(NOT_COPIED),
 });
-type Ui = ReturnType<typeof ui>;
-
-/** Press Generate and wait until the run is over. */
-async function run(u: Ui): Promise<void> {
-  await u.generate.click();
-  await expect(u.generate).toBeEnabled();
-}
-
-/** Make the maze of a typed seed. */
-async function make(u: Ui, seed: number): Promise<void> {
-  await u.seed.fill(String(seed));
-  await run(u);
-  await expect(u.seedUsed).toHaveText(String(seed));
-}
 
 /**
  * Give the browser a share menu, or none. The test browser has no menu of its own, so this stands in for the device's: it
@@ -72,11 +53,11 @@ test("on a computer, Copy link copies the maze's full link and says so", async (
   await shareMenu(page, 'works'); // some computers have one too, but there a copied link is what the Maker wants
   await page.goto('/');
   await fillClipboard(page);
-  const u = ui(page);
-  await u.hex.click();
-  await make(u, 70);
+  const u = linkPage(page);
+  await u.style('Hex').click();
+  await makeMaze(page, 70);
   await expect(u.copied).toBeHidden();
-  await u.copy.focus();
+  await u.copyLink.focus();
   await page.keyboard.press('Enter');
   await expect(u.copied).toBeVisible();
   expect(await clipboard(page)).toBe(`${baseURL}/?seed=70&label=hex`);
@@ -87,38 +68,38 @@ test("on a computer, Copy link copies the maze's full link and says so", async (
 test('the button copies the link of the maze shown, not of the inputs', async ({ page, baseURL }) => {
   await page.goto('/');
   await fillClipboard(page);
-  const u = ui(page);
-  await make(u, 70);
+  const u = linkPage(page);
+  await makeMaze(page, 70);
   await u.seed.fill('11893');
-  await u.steps.nth(1).click(); // leaves #step-check in the address
-  await u.copy.click();
+  await u.stepLinks.nth(1).click(); // leaves #step-check in the address
+  await u.copyLink.click();
   await expect(u.copied).toBeVisible();
   expect(await clipboard(page)).toBe(`${baseURL}/?seed=70&label=binary`);
 
-  await u.hex.click(); // re-engraves the maze shown
+  await u.style('Hex').click(); // re-engraves the maze shown
   await expect(u.generate).toBeEnabled();
   await expect(u.copied, "the re-engraved maze's link isn't copied yet").toBeHidden();
-  await u.copy.click();
+  await u.copyLink.click();
   await expect(u.copied).toBeVisible();
   expect(await clipboard(page)).toBe(`${baseURL}/?seed=70&label=hex`);
 
   await fixRandomStart(page, 71); // from 71, Normal takes seed 72
-  await u.normal.click();
-  await run(u);
+  await u.preset('Normal').click();
+  await pressGenerate(page);
   await expect(u.seedUsed).toHaveText('72');
   await expect(u.copied, "the new maze's link isn't copied yet").toBeHidden();
-  await u.copy.click();
+  await u.copyLink.click();
   await expect(u.copied).toBeVisible();
   expect(await clipboard(page)).toBe(`${baseURL}/?seed=72&label=hex`);
 });
 
 test('the button is there only while a maze is shown', async ({ page }) => {
   await page.goto('/?seed=70&label=binary');
-  const u = ui(page);
+  const u = linkPage(page);
   await expect(u.seed).toHaveValue('70');
-  await expect(u.copy, 'a link was opened, but no maze made').toBeHidden();
-  await run(u);
-  await expect(u.copy).toBeVisible();
+  await expect(u.copyLink, 'a link was opened, but no maze made').toBeHidden();
+  await pressGenerate(page);
+  await expect(u.copyLink).toBeVisible();
 
   // Looked at in the same moment as the press, so the run can't end in between.
   const duringRun = await u.generate.evaluate((button) => {
@@ -130,29 +111,29 @@ test('the button is there only while a maze is shown', async ({ page }) => {
   });
   expect(duringRun.status).toBe('Building maze…');
   expect(duringRun.buttons).not.toContain('Copy link');
-  await expect(u.copy).toBeVisible();
+  await expect(u.copyLink).toBeVisible();
 
   await u.seed.fill('abc');
-  await run(u);
+  await pressGenerate(page);
   await expect(u.alert).toContainText('whole number');
-  await expect(u.copy, 'the request was refused').toBeHidden();
+  await expect(u.copyLink, 'the request was refused').toBeHidden();
 
-  await make(u, 70);
-  await expect(u.copy).toBeVisible();
+  await makeMaze(page, 70);
+  await expect(u.copyLink).toBeVisible();
   await failNextRun(page, 'crash');
-  await run(u);
+  await pressGenerate(page);
   await expect(u.alert).toContainText('Something went wrong');
-  await expect(u.copy, 'the run failed').toBeHidden();
+  await expect(u.copyLink, 'the run failed').toBeHidden();
 });
 
 test('a maze whose drawer failed a fit test can still be sent', async ({ page, baseURL }) => {
   await page.goto('/');
   await failNextRun(page, 'fit test');
   await fillClipboard(page);
-  const u = ui(page);
-  await make(u, 70);
+  const u = linkPage(page);
+  await makeMaze(page, 70);
   await expect(u.alert).toContainText('failed the fit test');
-  await u.copy.click();
+  await u.copyLink.click();
   await expect(u.copied).toBeVisible();
   expect(await clipboard(page)).toBe(`${baseURL}/?seed=70&label=binary`);
 });
@@ -163,9 +144,9 @@ for (const [why, noClipboard] of [['the browser refuses', false], ['the browser 
     if (noClipboard) await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
     await page.setViewportSize(SMALL_PHONE);
     await page.goto('/');
-    const u = ui(page);
-    await make(u, 70);
-    await u.copy.click();
+    const u = linkPage(page);
+    await makeMaze(page, 70);
+    await u.copyLink.click();
     await expect(u.notCopied).toBeVisible();
     await expect(page.getByText(`${baseURL}/?seed=70&label=binary`, { exact: true })).toBeVisible();
     await expect(u.copied).toBeHidden();
@@ -180,9 +161,9 @@ test.describe('on a touch device', () => {
     await shareMenu(page, 'works');
     await page.goto('/');
     await fillClipboard(page);
-    const u = ui(page);
-    await make(u, 70);
-    await expect(u.copy).toHaveCount(0);
+    const u = linkPage(page);
+    await makeMaze(page, 70);
+    await expect(u.copyLink).toHaveCount(0);
     await u.share.tap();
     await expectSharedOnce(page, `${baseURL}/?seed=70&label=binary`);
     expect(await clipboard(page)).toBe(NOTHING_COPIED_YET);
@@ -193,10 +174,10 @@ test.describe('on a touch device', () => {
     await shareMenu(page, 'none');
     await page.goto('/');
     await fillClipboard(page);
-    const u = ui(page);
-    await make(u, 70);
+    const u = linkPage(page);
+    await makeMaze(page, 70);
     await expect(u.share).toHaveCount(0);
-    await u.copy.tap();
+    await u.copyLink.tap();
     await expect(u.copied).toBeVisible();
     expect(await clipboard(page)).toBe(`${baseURL}/?seed=70&label=binary`);
   });
@@ -206,8 +187,8 @@ test.describe('on a touch device', () => {
       await shareMenu(page, error);
       await page.goto('/');
       await fillClipboard(page);
-      const u = ui(page);
-      await make(u, 70);
+      const u = linkPage(page);
+      await makeMaze(page, 70);
       await u.share.tap();
       await expectSharedOnce(page, `${baseURL}/?seed=70&label=binary`);
       expect(await clipboard(page)).toBe(NOTHING_COPIED_YET);
@@ -220,8 +201,8 @@ test.describe('on a touch device', () => {
     await shareMenu(page, 'NotAllowedError');
     await page.goto('/');
     await fillClipboard(page);
-    const u = ui(page);
-    await make(u, 70);
+    const u = linkPage(page);
+    await makeMaze(page, 70);
     await u.share.tap();
     await expect(u.copied).toBeVisible();
     expect(await clipboard(page)).toBe(`${baseURL}/?seed=70&label=binary`);

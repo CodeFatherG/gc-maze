@@ -7,6 +7,7 @@ import { labelText } from '../../src/domain/drawer-production/label.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { sheetLayout, type SheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 import { download } from '../support/downloads.ts';
+import { generateSeed, makerPage } from '../support/maker-page.ts';
 import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { referenceMaze } from '../support/reference-maze.ts';
@@ -39,26 +40,8 @@ const CELL = 62;
 const toCell = ([x, y]: readonly [number, number]): Point => [(x - 100) / CELL, (y - 300) / CELL];
 const MAP_REGION = { x0: 90, y0: 290, x1: 430, y1: 1265 };
 
-const ui = (page: Page) => ({
-  seed: page.getByLabel('Seed', { exact: true }),
-  generate: page.getByRole('button', { name: 'Generate maze' }),
-  map: page.getByRole('img', { name: /^Maze map for seed/ }),
-  show: page.getByRole('button', { name: 'Show solution' }),
-  hide: page.getByRole('button', { name: 'Hide solution' }),
-  sheet: page.getByRole('button', { name: 'Download solution sheet (.png)' }),
-  print: page.getByRole('button', { name: 'Print solution sheet' }),
-  printImage: page.getByTestId('print-sheet'),
-  h1: page.getByRole('heading', { level: 1 }),
-});
-type Ui = ReturnType<typeof ui>;
-
-async function generate(page: Page, seed: number): Promise<Ui> {
-  const u = ui(page);
-  await u.seed.fill(String(seed));
-  await u.generate.click();
-  await expect(u.generate).toBeEnabled();
-  return u;
-}
+/** The page, with the sheet it loads to print. */
+const sheetPage = (page: Page) => ({ ...makerPage(page), printImage: page.getByTestId('print-sheet') });
 
 /** Unit wall segments as sorted "c1,r1,c2,r2" keys; longer lines are split into cell-length pieces. */
 function unitSegments(lines: Array<[Point, Point]>): string[] {
@@ -106,7 +89,7 @@ function expectClose(actual: number[][], expected: number[][]): void {
 
 test('an accepted maze shows its map with the route hidden', async ({ page }) => {
   await page.goto('/');
-  const u = await generate(page, 70);
+  const u = await generateSeed(page, 70);
   await expect(u.map).toBeVisible();
   await expect(u.map).not.toHaveAccessibleName(/Pull|Push|Slide/);
   expect(unitSegments(await mapWalls(u.map))).toEqual(expectedWalls());
@@ -114,36 +97,36 @@ test('an accepted maze shows its map with the route hidden', async ({ page }) =>
   await expect(start).toHaveCount(1);
   expect(Number(await start.getAttribute('cx'))).toBeCloseTo(2.5, 6);
   expect(Number(await start.getAttribute('cy'))).toBeCloseTo(0.5, 6);
-  await expect(u.map.locator('[data-part="route"]')).toHaveCount(0);
+  await expect(u.route).toHaveCount(0);
 });
 
 test('Show solution draws the route in red, Hide solution hides it, and a new run starts hidden', async ({ page }) => {
   await page.goto('/');
-  const u = await generate(page, 70);
+  const u = await generateSeed(page, 70);
   await expect(u.map).toHaveAccessibleName(/route hidden$/);
 
-  await u.show.click();
+  await u.showSolution.click();
   await expect(u.map).toHaveAccessibleName(/route shown in red$/);
-  const route = u.map.locator('[data-part="route"]');
+  const route = u.route;
   await expect(route).toBeVisible();
   expectClose(await routePoints(u.map), expectedRoute());
   const [r, g, b] = (await route.evaluate((el) => getComputedStyle(el).stroke)).match(/\d+(\.\d+)?/g)!.map(Number);
   expect(r).toBeGreaterThanOrEqual(150);
   expect(g).toBeLessThanOrEqual(60);
   expect(b).toBeLessThanOrEqual(80);
-  await expect(u.hide).toBeVisible();
+  await expect(u.hideSolution).toBeVisible();
 
-  await u.hide.focus();
+  await u.hideSolution.focus();
   await page.keyboard.press('Enter');
   await expect(route).toHaveCount(0);
   await expect(u.map).toHaveAccessibleName(/route hidden$/);
 
-  await u.show.click();
+  await u.showSolution.click();
   await expect(route).toBeVisible();
-  await generate(page, 11893);
+  await generateSeed(page, 11893);
   await expect(u.map).toHaveAccessibleName(/^Maze map for seed 11893.*route hidden$/);
-  await expect(u.map.locator('[data-part="route"]')).toHaveCount(0);
-  await expect(u.show).toBeVisible();
+  await expect(u.route).toHaveCount(0);
+  await expect(u.showSolution).toBeVisible();
 
   // Every new control is reached by Tab and shows a focus ring.
   await u.seed.focus();
@@ -273,7 +256,7 @@ test("the reference's maze for seed 70 paints the reference's sheet: size, text 
 test("the seed 70 sheet download is that seed's sheet, named after it", async ({ page }) => {
   await serveBundle(page, `export { sheetPng } from './src/infrastructure/solution-guide/paint.ts';`);
   await page.goto('/');
-  const u = await generate(page, 70);
+  const u = await generateSeed(page, 70);
   await expect(u.sheet).toBeEnabled();
   const { name, bytes: png } = await download(page, u.sheet);
   expect(name).toBe('Solution_sheet_seed70.png');
@@ -285,7 +268,7 @@ test("the seed 70 sheet download is that seed's sheet, named after it", async ({
 test('Print shows only the sheet and fits it on one page', async ({ page }) => {
   await watchPrints(page);
   await page.goto('/');
-  const u = ui(page);
+  const u = sheetPage(page);
 
   // Printing the page some other way, before a run: the page as it is, never a sheet.
   await page.emulateMedia({ media: 'print' });
@@ -294,7 +277,7 @@ test('Print shows only the sheet and fits it on one page', async ({ page }) => {
   await page.emulateMedia({ media: 'screen' });
 
   // Seed 54784 has the longest sheet of all, the hardest to fit on one page.
-  await generate(page, 54784);
+  await generateSeed(page, 54784);
   await expect(u.print).toBeEnabled();
   // Browsers keep every image a page has loaded, so a sheet nobody prints would only use up memory.
   expect(await printSource(page), 'no sheet is loaded until the Maker prints').toBeNull();
@@ -349,12 +332,12 @@ test('a new maze cancels a sheet still loading for print', async ({ page }) => {
     await route.fulfill({ contentType: 'image/png', body: first ? firstSheet : referencePng }).catch(() => {});
   });
   await page.goto('/');
-  const u = ui(page);
-  await generate(page, 54784);
+  const u = makerPage(page);
+  await generateSeed(page, 54784);
   await expect(u.print).toBeEnabled();
   await Promise.all([page.waitForRequest('**/test-sheet-1.png'), u.print.click()]);
 
-  await generate(page, 70);
+  await generateSeed(page, 70);
   await expect(u.map).toHaveAccessibleName(/^Maze map for seed 70\b/);
   await expect(u.print).toBeEnabled();
   letGo();
@@ -382,8 +365,8 @@ test("a sheet that can't load prints nothing, and Print works again once it can"
   await page.route('**/test-sheet.png', (route) =>
     canLoad ? route.fulfill({ contentType: 'image/png', body: referencePng }) : route.abort());
   await page.goto('/');
-  const u = ui(page);
-  await generate(page, 70);
+  const u = makerPage(page);
+  await generateSeed(page, 70);
   await expect(u.print).toBeEnabled();
 
   await Promise.all([page.waitForEvent('requestfailed'), u.print.click()]);

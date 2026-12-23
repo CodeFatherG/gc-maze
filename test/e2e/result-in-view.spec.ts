@@ -1,26 +1,22 @@
 // On a phone, Generate maze can be pressed from anywhere on the page, so the page brings step 2 on screen at the
 // press: the Maker always sees what happened.
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { makerPage, type MakerPage } from '../support/maker-page.ts';
 import { PHONE } from '../support/screens.ts';
 import { blockWorkers } from '../support/worker-failures.ts';
 
-const ui = (page: Page) => ({
-  seed: page.getByRole('textbox', { name: 'Seed', exact: true }),
-  moves: page.getByRole('textbox', { name: 'Moves', exact: true }),
-  pushes: page.getByRole('textbox', { name: 'Push-backs', exact: true }),
-  generate: page.getByRole('button', { name: 'Generate maze' }),
+/** The page, with the heading of the step that shows the result. */
+const resultPage = (page: Page) => ({
+  ...makerPage(page),
   heading: page.getByRole('heading', { level: 2, name: 'Check your maze' }),
-  alert: page.getByRole('alert'),
-  seedUsed: page.getByTestId('seed-used'),
 });
-type Ui = ReturnType<typeof ui>;
 
 const PLACES = ['top', 'bottom'] as const;
 const scrollToThe = (page: Page, place: (typeof PLACES)[number]) =>
   page.evaluate((to) => window.scrollTo(0, to === 'top' ? 0 : document.documentElement.scrollHeight), place);
 
 /** Fully on screen, and not behind the Generate bar. */
-async function expectInView(u: Ui, what: Locator): Promise<void> {
+async function expectInView(u: MakerPage, what: Locator): Promise<void> {
   await expect(what).toBeInViewport({ ratio: 1 });
   const box = (await what.boundingBox())!; // in view (checked above)
   const bar = (await u.generate.boundingBox())!; // the phone bar is always shown
@@ -28,7 +24,7 @@ async function expectInView(u: Ui, what: Locator): Promise<void> {
 }
 
 /** Press Generate where the bar is, without the test itself scrolling the page. */
-async function press(page: Page, u: Ui): Promise<void> {
+async function press(page: Page, u: MakerPage): Promise<void> {
   const box = (await u.generate.boundingBox())!; // the phone bar is always shown
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
@@ -37,7 +33,7 @@ for (const place of PLACES) {
   test(`on a phone, the result is on screen after Generate maze (from the ${place})`, async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.goto('/');
-    const u = ui(page);
+    const u = resultPage(page);
     await u.seed.fill('70');
     await scrollToThe(page, place);
     await press(page, u);
@@ -55,7 +51,7 @@ for (const place of PLACES) {
   });
 }
 
-const MESSAGES: Record<string, { ask: (u: Ui) => Promise<void>; says: RegExp; workersBlocked?: boolean }> = {
+const MESSAGES: Record<string, { ask: (u: MakerPage) => Promise<void>; says: RegExp; workersBlocked?: boolean }> = {
   'invalid seed': { ask: (u) => u.seed.fill('abc'), says: /whole number from 0 to 65535/ },
   'no maze fits': {
     ask: async (u) => {
@@ -81,7 +77,7 @@ for (const [name, { ask, says, workersBlocked }] of Object.entries(MESSAGES)) {
     }
     await page.setViewportSize(PHONE);
     await page.goto('/');
-    const u = ui(page);
+    const u = resultPage(page);
     await ask(u);
     for (const place of PLACES) {
       await scrollToThe(page, place);
@@ -97,7 +93,7 @@ test('on a phone, step 2 shows at once and the page then stays where the Maker s
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize(PHONE);
   await page.goto('/');
-  const u = ui(page);
+  const u = resultPage(page);
   await u.seed.fill('70');
   await scrollToThe(page, 'bottom');
   // Pressed, measured and scrolled away in one go, so the run can't end in between and an animation would show.

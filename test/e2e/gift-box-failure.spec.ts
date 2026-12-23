@@ -2,19 +2,18 @@
 // another one is picked it stays gone.
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { download, savedFiles } from '../support/downloads.ts';
+import { makeMaze, makerPage } from '../support/maker-page.ts';
 
-const ui = (page: Page) => ({
-  everything: page.getByRole('button', { name: 'Download everything (.zip)' }),
+/** The page, with the message for a gift box that couldn't be downloaded. */
+const failurePage = (page: Page) => ({
+  ...makerPage(page),
   failure: page.getByText(/^Some of the box or bow files didn't load/),
-  bow: (name: RegExp) => page.getByRole('group', { name: 'Choose a bow' }).getByRole('radio', { name }),
-  base: (name: RegExp) => page.getByRole('group', { name: 'Choose a base' }).getByRole('radio', { name }),
 });
 
 async function openWithMaze(page: Page) {
   await page.goto('/');
-  await page.getByLabel('Seed', { exact: true }).fill('70');
-  await page.getByRole('button', { name: 'Generate maze' }).click();
-  const u = ui(page);
+  await makeMaze(page, 70);
+  const u = failurePage(page);
   await expect(u.everything).toBeEnabled();
   return u;
 }
