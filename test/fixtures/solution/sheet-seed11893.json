@@ -1979,7 +1979,7 @@
    "op": "text",
    "x": 100,
    "y": 1390,
-   "text": "To load it: put the card in the",
+   "text": "To load it: slide the card's front end",
    "size": 22,
    "bold": false,
    "fill": [
@@ -1990,15 +1990,15 @@
    "ink": [
     99,
     1394,
-    418,
-    1416
+    488,
+    1411
    ]
   },
   {
    "op": "text",
    "x": 100,
    "y": 1420,
-   "text": "drawer. Slide the drawer 2 steps",
+   "text": "under the two front corner ears, then",
    "size": 22,
    "bold": false,
    "fill": [
@@ -2009,15 +2009,15 @@
    "ink": [
     100,
     1424,
-    457,
-    1446
+    510,
+    1443
    ]
   },
   {
    "op": "text",
    "x": 100,
    "y": 1450,
-   "text": "right of centre, push its back end into",
+   "text": "press its back end down until it clicks",
    "size": 22,
    "bold": false,
    "fill": [
@@ -2028,7 +2028,7 @@
    "ink": [
     100,
     1454,
-    515,
+    511,
     1476
    ]
   },
@@ -2036,7 +2036,7 @@
    "op": "text",
    "x": 100,
    "y": 1480,
-   "text": "the box, then follow \"To close\".",
+   "text": "under the back ears. Slide the drawer",
    "size": 22,
    "bold": false,
    "fill": [
@@ -2047,14 +2047,52 @@
    "ink": [
     100,
     1484,
-    440,
-    1503
+    517,
+    1501
    ]
   },
   {
    "op": "text",
    "x": 100,
    "y": 1510,
+   "text": "2 steps right of centre, push its back",
+   "size": 22,
+   "bold": false,
+   "fill": [
+    0,
+    0,
+    0
+   ],
+   "ink": [
+    100,
+    1514,
+    504,
+    1536
+   ]
+  },
+  {
+   "op": "text",
+   "x": 100,
+   "y": 1540,
+   "text": "end into the box, then follow \"To close\".",
+   "size": 22,
+   "bold": false,
+   "fill": [
+    0,
+    0,
+    0
+   ],
+   "ink": [
+    100,
+    1544,
+    537,
+    1563
+   ]
+  },
+  {
+   "op": "text",
+   "x": 100,
+   "y": 1570,
    "text": "",
    "size": 22,
    "bold": false,
@@ -2068,7 +2106,7 @@
   {
    "op": "text",
    "x": 100,
-   "y": 1540,
+   "y": 1600,
    "text": "Seed 11893 is engraved behind the front panel",
    "size": 22,
    "bold": false,
@@ -2079,15 +2117,15 @@
    ],
    "ink": [
     100,
-    1544,
+    1604,
     621,
-    1566
+    1626
    ]
   },
   {
    "op": "text",
    "x": 100,
-   "y": 1570,
+   "y": 1630,
    "text": "and shows when the drawer is pulled out 1 step:",
    "size": 22,
    "bold": false,
@@ -2098,15 +2136,15 @@
    ],
    "ink": [
     100,
-    1574,
+    1634,
     636,
-    1596
+    1656
    ]
   },
   {
    "op": "text",
    "x": 100,
-   "y": 1600,
+   "y": 1660,
    "text": "  0010 1110 0111 0101",
    "size": 22,
    "bold": false,
@@ -2117,15 +2155,15 @@
    ],
    "ink": [
     100,
-    1605,
+    1665,
     359,
-    1621
+    1681
    ]
   },
   {
    "op": "text",
    "x": 100,
-   "y": 1630,
+   "y": 1690,
    "text": "  (big dot = 1, small dot = 0, MSB on the left)",
    "size": 22,
    "bold": false,
@@ -2136,9 +2174,9 @@
    ],
    "ink": [
     100,
-    1634,
+    1694,
     599,
-    1656
+    1716
    ]
   },
   {

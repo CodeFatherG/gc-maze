@@ -238,7 +238,7 @@ test('the print notes cover printer, settings, colours and assembly order', asyn
   await expect(steps.nth(1)).toContainText(/twist pin.*flat sides facing left and right.*90° clockwise until it stops/i);
   await expect(steps.nth(2)).toContainText(/lower the ribbon straight down over the pin.*sits flat/i);
   await expect(steps.nth(3)).toContainText(/push the bow straight down onto the pin.*until it clicks.*holly.*berry cap/i);
-  await expect(steps.nth(4)).toContainText(/card in the drawer.*solution sheet.*to close/i);
+  await expect(steps.nth(4)).toContainText(/card's front end.*under the drawer's two front ears.*press its back end down until it clicks.*solution sheet.*to close/i);
   await expect(page.locator('body')).not.toContainText(/glu(e|ing)/i);
 });
 
