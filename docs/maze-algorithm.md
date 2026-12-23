@@ -134,7 +134,7 @@ never more than 194.
 ## Example: seed 70
 
 1. Seed 70 takes slot (70 × 40503) mod 65536 = 17162. That slot belongs to 23 moves, so its way out has 22 corners.
-2. Its length can be 27, 28 or 29 steps, and 28 is picked. There are 4,666,692 such ways out: half end in column 0 and half in
+2. Its length can be 26, 27 or 28 steps, and 28 is picked. There are 4,666,692 such ways out: half end in column 0 and half in
    column 4.
 3. The first maze isn't good enough, so it is drawn again. The second is, with its exit in column 4:
 
