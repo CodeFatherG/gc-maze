@@ -271,14 +271,17 @@ test('every control is at least 44 by 44 on a phone', async ({ page }) => {
   await expect(makerPage(page).seedUsed).toHaveText('70');
   await openDrawerView(page);
   await openPresentView(page);
+  await expect(page.getByRole('slider'), 'one of the controls measured').toHaveCount(1);
   const small = await page.evaluate(() => {
     const out: string[] = [];
     // Inputs, buttons and links: label and value are read where the control has them.
     const controls = document.querySelectorAll<HTMLInputElement>(
-      'button, a[href], input[type="text"], input:not([type]), input[type="checkbox"], input[type="radio"]',
+      'button, a[href], input[type="text"], input:not([type]), input[type="checkbox"], input[type="radio"], input[type="range"]',
     );
     for (const el of controls) {
-      const target = el.matches('[type="checkbox"], [type="radio"]') ? el.labels?.[0] ?? el : el;
+      // A slider can be pressed anywhere along its track.
+      const target = el.matches('[type="range"]') ? el.closest('.MuiSlider-root') ?? el
+        : el.matches('[type="checkbox"], [type="radio"]') ? el.labels?.[0] ?? el : el;
       if (!window.__wc.visible(target)) continue;
       const r = target.getBoundingClientRect();
       if (r.width < 43.5 || r.height < 43.5) {

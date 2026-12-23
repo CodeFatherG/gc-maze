@@ -30,14 +30,14 @@
 | Solution sheet | The Maker's printable instructions: map, route, loading note, To open, To close | Solution Guide | | Map preview |
 | Map preview | The on-page map. The route is hidden until revealed | Solution Guide | | |
 | 3D view | The drawer's own file, shown on the page to turn around before it is printed. Only for a released drawer. It starts on the underside, so the maze is a mirror image of the map preview | Maker Session | | Map preview |
-| Present view | The finished present in 3D, beside the full download: the released drawer, closed in its box, with the base and bow picked, each part in its print colour. Only for a released drawer | Maker Session | | 3D view (the drawer alone) |
+| Present view | The finished present in 3D, beside the full download: the released drawer, closed in its box, with the base and bow picked, each part in its print colour. A slider takes it apart one part at a time, the last one on first. Only for a released drawer | Maker Session | | 3D view (the drawer alone) |
 | Step | 6 mm of drawer travel, as counted on the solution sheet | Solution Guide | "Pull out 3 steps" | Move |
 | Maze request | A typed seed, or a difficulty; and a label style | Maker Session | | |
 | Shared link | The page address after a maze is made. It holds the seed used and label style, and opening it restores them without generating. The Maker can copy or share it while the maze is shown | Maker Session | `?seed=70&label=hex` | |
 | Re-engrave | Remake the drawer of the maze shown in another label style. The seed and maze stay the same | Maker Session | Binary dots → Hex | Generate (asks for a maze) |
 | Run | One press of Generate, or one re-engraving, through to release or failure | Maker Session | | |
 | Fixed part | Box top, base, ribbon and twist pin, the same for every maze | Print Kit | | Drawer |
-| Base option | One of three bases: hidden floor, small window or open floor. Each shows more of the maze from below; the maze and drawer stay the same. Print only one | Print Kit | Small window | Difficulty (a different maze) |
+| Base option | One of three bases: hidden floor, small window or open floor. Each shows more of the maze from below; the maze and drawer stay the same. All have the PapaG logo engraved underneath. Print only one | Print Kit | Small window | Difficulty (a different maze) |
 | Bow option | One of ten bows, known by name. Print only one | Print Kit | Holly (two files) | |
 | Reference generator | The Python generator that is the source of truth for the drawer, box and solution sheet; no longer for mazes | External | | |
 | Acceptance suite | External tests that check downloaded drawers from their geometry | External | | Fit test |
