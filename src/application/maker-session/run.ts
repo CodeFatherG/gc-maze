@@ -41,12 +41,18 @@ export async function runMaze(request: RunRequest, { onPhase, paint }: RunOption
     const sheet = await makeSolutionSheet(outcome.maze, { text: drawer.label, dots: labelHasDots(labelStyle) }, paint);
     return {
       ...view,
-      drawer: { released: true, wallsBlocked: drawer.wallsBlocked, file: { kind: 'stl', name: drawer.fileName, bytes: drawer.stl.buffer } },
-      sheet: { file: { kind: 'png', name: sheet.fileName, bytes: sheet.png.buffer } },
+      drawer: { released: true, wallsBlocked: drawer.wallsBlocked, file: { kind: 'stl', name: drawer.fileName, bytes: exactBytes(drawer.stl) } },
+      sheet: { file: { kind: 'png', name: sheet.fileName, bytes: exactBytes(sheet.png) } },
     };
   } catch {
     return { kind: 'error' };
   }
+}
+
+/** A file's own buffer: the view's bytes alone, copied only when the view shares a larger buffer. */
+function exactBytes(view: Uint8Array<ArrayBuffer>): ArrayBuffer {
+  const whole = view.byteOffset === 0 && view.byteLength === view.buffer.byteLength;
+  return whole ? view.buffer : view.slice().buffer;
 }
 
 /** Outcomes carry the maze (with its isOpen function); the page gets only plain data, map included. */
