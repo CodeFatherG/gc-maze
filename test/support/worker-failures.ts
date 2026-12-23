@@ -1,7 +1,7 @@
 // Ways the maze worker can fail, so browser tests can check what the page then tells the Maker.
 import type { Page } from '@playwright/test';
 
-export type RunFailure = 'crash' | 'fit test';
+type RunFailure = 'crash' | 'fit test';
 
 function failOnce(how: RunFailure): void {
   const post = Worker.prototype.postMessage;

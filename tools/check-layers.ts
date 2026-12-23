@@ -6,10 +6,9 @@
 // exits 1, or exits 0 when there is nothing to report.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /** One import that breaks a rule: the importing file (relative to src/), the import as written, and the rule. */
-export interface LayerViolation {
+interface LayerViolation {
   file: string;
   imports: string;
   rule: string;
@@ -260,7 +259,7 @@ function ruleFor(file: string, from: Place, specifier: string): string | null {
 }
 
 /** Check a set of source files, keyed by their path relative to src/ (forward slashes). */
-export function checkLayers(files: Record<string, string>): LayerViolation[] {
+function checkLayers(files: Record<string, string>): LayerViolation[] {
   const found: LayerViolation[] = [];
   for (const [file, source] of Object.entries(files).sort(([a], [b]) => a.localeCompare(b))) {
     const from = placeOf(file);
@@ -287,20 +286,13 @@ function sourceFiles(dir: string, under = ''): string[] {
   });
 }
 
-/** Check every source file of the site (src/). */
-export function checkSite(srcDir: string): LayerViolation[] {
-  return checkLayers(Object.fromEntries(sourceFiles(srcDir).map((file) => [file, fs.readFileSync(path.join(srcDir, file), 'utf8')])));
+const SRC = path.resolve(import.meta.dirname, '..', 'src');
+const found = checkLayers(Object.fromEntries(sourceFiles(SRC).map((file) => [file, fs.readFileSync(path.join(SRC, file), 'utf8')])));
+for (const { file, imports, rule } of found) {
+  console.error(`src/${file}${imports ? `: imports '${imports}'` : ''}: ${rule}`);
 }
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const src = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
-  const found = checkSite(src);
-  for (const { file, imports, rule } of found) {
-    console.error(`src/${file}${imports ? `: imports '${imports}'` : ''}: ${rule}`);
-  }
-  if (found.length > 0) {
-    console.error(`\nLayer check: ${found.length} import(s) cross a layer or context bound.`);
-    process.exit(1);
-  }
-  console.log('Layer check: every import keeps to its layer and context.');
+if (found.length > 0) {
+  console.error(`\nLayer check: ${found.length} import(s) cross a layer or context bound.`);
+  process.exit(1);
 }
+console.log('Layer check: every import keeps to its layer and context.');
