@@ -1,9 +1,9 @@
 // Drawer Production: the drawer and the box shell it slides in. The drawer is a line-by-line port of the reference
-// generator (its build_drawer / seed_label), so the same seed gives the same drawer, plus the maker's stamp (stamp.ts).
+// generator (its build_drawer / seed_label), so the same maze gives the same drawer, plus the maker's stamp (stamp.ts).
 //
 // Frame (the reference's): x = width (+ to the viewer's right), y = depth (front face of the panel at
 // y = 0, + into the box), z = up. The drawer's bottom is at z = 0; in the box it sits at z = FLOOR.
-import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d';
+import type { Manifold, ManifoldToplevel, Vec2, Vec3 } from 'manifold-3d';
 import { COLS, ROWS, type AcceptedMaze, type Cell } from '../maze-design/index.ts';
 import { DEFAULT_LABEL_STYLE, labelText, type LabelStyle } from './label.ts';
 import { scoped, type Scope } from './scope.ts';
@@ -23,6 +23,11 @@ const CARD_POCKET = [56.0, 87.5];
 const POCKET_D = 1.8;
 const WALL_D = 2.6;
 const END_D = 2.5;
+/** The size that fitted well in a test print: 5.0 mm lets the card slip out, and 8 mm bends it too much to load. */
+const EAR_LEG = 5.5;
+/** The ears' underside: 0.36 mm above the thickest standard card, and three printed layers below the drawer's top. */
+const EAR_Z = 4.4;
+const NOTCH_R = 9;
 const BODY_W = CARD_POCKET[0] + 2 * WALL_D;
 const BODY_L = CARD_POCKET[1] + 2 * END_D;
 const GROOVE_D = 2.2;
@@ -112,6 +117,19 @@ function openings(maze: MazeForDrawer): Array<[Cell, Cell]> {
 
 const LABEL_DEPTH = 0.6;
 
+/** The ears: a triangle over each corner of the card pocket, which holds the card in when the box is turned over. */
+function cardEars(M: ManifoldToplevel, s: Scope): Manifold {
+  const [x, y0, y1] = [CARD_POCKET[0] / 2, PANEL_T + END_D, PANEL_T + END_D + CARD_POCKET[1]];
+  const triangles: Vec2[][] = [
+    [[-x, y0], [-x + EAR_LEG, y0], [-x, y0 + EAR_LEG]],
+    [[x, y0], [x, y0 + EAR_LEG], [x - EAR_LEG, y0]],
+    [[x, y1], [x - EAR_LEG, y1], [x, y1 - EAR_LEG]],
+    [[-x, y1], [-x, y1 - EAR_LEG], [-x + EAR_LEG, y1]],
+  ];
+  const outline = s.keep(new M.CrossSection(triangles));
+  return s.keep(s.keep(outline.extrude(BODY_T - EAR_Z)).translate([0, 0, EAR_Z]));
+}
+
 /** The seed label, engraved on top of the drawer behind the front panel: hidden when closed, shown by the first pull. */
 function seedLabel(g: Shapes, seed: number, style: LabelStyle): Manifold {
   return style === 'binary' ? dotLabel(g, seed) : barLabel(g, labelText(seed, style));
@@ -161,8 +179,9 @@ function barLabel(g: Shapes, text: string): Manifold {
 }
 
 /**
- * The drawer for an accepted maze ({ seed, exitCol, isOpen }), its seed engraved in `labelStyle` and the maker's stamp in
- * the middle of its card pocket, in the reference's frame.
+ * The drawer for an accepted maze ({ seed, exitCol, isOpen }), its seed engraved in `labelStyle`, the maker's stamp in
+ * the middle of its card pocket, ears to hold the card in and a finger notch in each long wall to lift it out by, in the
+ * reference's frame.
  */
 export function buildDrawer(M: ManifoldToplevel, maze: MazeForDrawer, labelStyle: LabelStyle = DEFAULT_LABEL_STYLE): Manifold {
   return scoped((s) => {
@@ -172,10 +191,11 @@ export function buildDrawer(M: ManifoldToplevel, maze: MazeForDrawer, labelStyle
       -CARD_POCKET[0] / 2, PANEL_T + END_D, BODY_T - POCKET_D,
       CARD_POCKET[0] / 2, PANEL_T + END_D + CARD_POCKET[1], BODY_T + 1,
     );
-    const notch = g.at(g.cyl(BODY_T, 9), [BODY_W / 2, PANEL_T + BODY_L / 2, GROOVE_D + WEB]);
+    const notches = g.union([-1, 1].map((side) =>
+      g.at(g.cyl(BODY_T, NOTCH_R), [side * BODY_W / 2, PANEL_T + BODY_L / 2, GROOVE_D + WEB])));
     const panel = g.box(-W / 2, 0, 0, W / 2, PANEL_T, PANEL_H);
     const tab = g.hull(g.add(g.box(-9, -4, 0, 9, 0.01, 3.2), g.box(-8, -4, 0, 8, -3.99, 2.6)));
-    const drawer = g.sub(g.sub(g.add(g.add(body, panel), tab), pocket), notch);
+    const drawer = g.sub(g.sub(g.add(g.add(body, panel), tab), pocket), notches);
 
     const cuts: Manifold[] = [];
     for (let c = 0; c < COLS; c++) {
@@ -196,6 +216,7 @@ export function buildDrawer(M: ManifoldToplevel, maze: MazeForDrawer, labelStyle
     const ey = rowY(ROWS - 1);
     cuts.push(g.box(ex - CH_W / 2, ey - CH_W / 2, -1, ex + CH_W / 2, PANEL_T + BODY_L + 1, GROOVE_D));
     const labelled = g.sub(g.sub(drawer, g.union(cuts)), seedLabel(g, maze.seed, labelStyle));
-    return g.sub(labelled, stampCut(M, s, [0, PANEL_T + END_D + CARD_POCKET[1] / 2, BODY_T - POCKET_D]));
+    const holding = g.add(labelled, cardEars(M, s));
+    return g.sub(holding, stampCut(M, s, [0, PANEL_T + END_D + CARD_POCKET[1] / 2, BODY_T - POCKET_D]));
   });
 }
