@@ -30,6 +30,7 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `test/fixtures/seed-mazes.json` | The maze algorithm's published examples and its fingerprint |
 | `test/fixtures/golden-mazes.json` | Mazes from the reference generator, for the solution sheet's tests |
 | `test/fixtures/reference/` | Reference drawers (seeds 70 and 11893, in each label style), and their mazes, from the reference generator |
+| `test/fixtures/logo-outline.json` | The PapaG logo's outline as supplied, which the drawer's stamp is checked against |
 | `test/fixtures/fixed-parts.sha256.json` | Fingerprints of the supplied fixed parts and bows |
 | `.github/workflows/`, `.github/scripts/` | The checks (`ci.yml`), and the Staging and Release workflows with their scripts: see Release below |
 | `wrangler.jsonc` | How Cloudflare serves `site/` |
