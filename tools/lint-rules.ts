@@ -13,12 +13,19 @@ function nameOf(key: Property['key'] | Call['arguments'][number] | undefined): s
   return null;
 }
 
+const isZero = (value: Property['value']): boolean => value.type === 'Literal' && value.value === 0;
+
+const NEVER_RETRY = 'Never retry a failed browser test: a retry hides a test that fails only sometimes.';
+
 const noRetries: Rule = {
   create: (context) => ({
     Property(node) {
-      if (nameOf(node.key) !== 'retries') return;
-      if (node.value.type === 'Literal' && node.value.value === 0) return;
-      context.report({ node, message: 'Never retry a failed browser test: a retry hides a test that fails only sometimes.' });
+      if (nameOf(node.key) === 'retries' && !isZero(node.value)) context.report({ node, message: NEVER_RETRY });
+    },
+    AssignmentExpression(node) {
+      const { left, right } = node;
+      if (left.type !== 'MemberExpression' || nameOf(left.property) !== 'retries') return;
+      if (!isZero(right)) context.report({ node, message: NEVER_RETRY });
     },
   }),
 };
