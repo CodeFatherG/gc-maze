@@ -9,7 +9,10 @@ import {
   extents,
   shapeDifference,
   readZip,
+  stampIn,
   DRAWER_EXTENTS,
+  DRAWER_MIN,
+  STAMP_VOLUME,
 } from '../support/stl-check.ts';
 import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts';
 import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
@@ -142,7 +145,7 @@ test.describe('released drawers', () => {
     expect((await download(page, u.sheet)).name).toBe('Solution_sheet_seed74.png');
   });
 
-  test('the seed 70 drawer download is a clean printable mesh', async ({ page }) => {
+  test('the seed 70 drawer download is a clean printable mesh with the stamp in its card pocket', async ({ page }) => {
     const u = await generateSeed(page, 70);
     await expectReleased(u);
     const file = await download(page, u.stl);
@@ -155,7 +158,10 @@ test.describe('released drawers', () => {
     expect(report.directedEdgesRepeated).toBe(0);
     expect(report.bodies).toBe(1);
     expect(report.signedVolume).toBeGreaterThan(0);
-    await stlToManifold(file.bytes); // the geometry kernel accepts it as a solid
+    const drawer = await stlToManifold(file.bytes, DRAWER_MIN); // the geometry kernel accepts it as a solid
+    const stamp = await stampIn(drawer);
+    expect(stamp.decompose()).toHaveLength(11);
+    expect(Math.abs(stamp.volume() - STAMP_VOLUME)).toBeLessThan(0.1);
   });
 });
 

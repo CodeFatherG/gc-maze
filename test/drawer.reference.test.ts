@@ -1,4 +1,4 @@
-// The released drawer is the reference generator's drawer in every label style, its seed label reads back as the
+// The released drawer is the reference generator's drawer with the maker's stamp added, in every label style. Its seed label reads back as the
 // seed, and the label is hidden when closed but shows after the first pull.
 // Everything is read back from the STL bytes the site makes, never from the site's own geometry.
 import { test, before } from 'node:test';
@@ -18,12 +18,15 @@ import {
   labelStripDifference,
   labelVisibility,
   meshReport,
+  stampIn,
   readBinaryStl,
   DRAWER_EXTENTS,
   DRAWER_MIN,
+  STAMP_VOLUME,
   UPPER_MIN,
 } from './support/stl-check.ts';
 import { referenceMaze } from './support/reference-maze.ts';
+import type { Manifold } from 'manifold-3d';
 
 const fixture = (name: string) => fs.readFileSync(new URL(`./fixtures/reference/${name}`, import.meta.url));
 const released: Record<number, DrawerReleased> = {};
@@ -44,16 +47,23 @@ before(async () => {
   }
 });
 
-test("seed 70's drawer matches the reference generator", async () => {
+/** The reference drawers have no stamp: ours must have one, and match them once it is filled in. */
+async function assertMatchesApartFromStamp(ours: Manifold, reference: Manifold): Promise<void> {
+  const stamp = await stampIn(ours);
+  assert.ok(Math.abs(stamp.volume() - STAMP_VOLUME) < 0.1, `the stamp takes ${stamp.volume().toFixed(1)} mm³`);
+  const diff = shapeDifference(ours.add(stamp), reference);
+  assert.ok(diff < 1, `shape differs from the reference by ${diff.toFixed(3)} mm³, besides the stamp`);
+}
+
+test("seed 70's drawer matches the reference generator, apart from the stamp", async () => {
   const ours = await stlToManifold(released[70].stl);
   const { min, size } = extents(ours);
   for (const v of min) assert.ok(Math.abs(v) < 1e-4, `sits at the origin: ${min}`);
   size.forEach((v, i) => assert.ok(Math.abs(v - DRAWER_EXTENTS[i]) <= 0.05, `size ${size} vs ${DRAWER_EXTENTS}`));
   const volume = ours.volume();
-  assert.ok(Math.abs(volume - 17106.2) <= 0.005 * 17106.2, `volume ${volume.toFixed(1)} mm³`);
-  const reference = await stlToManifold(fixture('3_Card_drawer_seed70.stl'));
-  const diff = shapeDifference(ours, reference);
-  assert.ok(diff < 1, `shape differs from the reference by ${diff.toFixed(3)} mm³`);
+  assert.ok(Math.abs(volume - (17106.2 - STAMP_VOLUME)) <= 0.1, `volume ${volume.toFixed(1)} mm³`);
+  const reference = await stlToManifold(fixture('3_Card_drawer_seed70.stl'), DRAWER_MIN);
+  await assertMatchesApartFromStamp(ours.translate(DRAWER_MIN), reference);
 });
 
 test("seed 11893's label reads 0010 1110 0111 0101 in big and small dots", async () => {
@@ -72,13 +82,12 @@ for (const [style, seed, text] of [
   ['decimal', 70, '70'],
   ['decimal', 11893, '11893'],
 ] as const) {
-  test(`the ${style} drawer for seed ${seed} matches the reference generator`, async () => {
+  test(`the ${style} drawer for seed ${seed} matches the reference generator, apart from the stamp`, async () => {
     const stl = release(referenceMaze(seed), style);
     const ours = await stlToManifold(stl, DRAWER_MIN);
     const reference = await stlToManifold(fixture(`3_Card_drawer_seed${seed}_${style}.stl`), DRAWER_MIN);
     extents(ours).size.forEach((v, i) => assert.ok(Math.abs(v - DRAWER_EXTENTS[i]) <= 0.05, `size ${v} vs ${DRAWER_EXTENTS[i]}`));
-    const whole = shapeDifference(ours, reference);
-    assert.ok(whole < 1, `shape differs from the reference by ${whole.toFixed(3)} mm³`);
+    await assertMatchesApartFromStamp(ours, reference);
     // The label is a tiny part of the drawer, so it is also compared alone, more closely.
     const label = await labelStripDifference(ours, reference);
     assert.ok(label < 0.01, `label differs from the reference by ${label.toFixed(4)} mm³`);

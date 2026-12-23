@@ -152,6 +152,26 @@ export function shapeDifference(a: Manifold, b: Manifold): number {
   return v;
 }
 
+// ---- the maker's stamp, drawer in the box frame (see DRAWER_MIN)
+const POCKET = { x0: -28, x1: 28, y0: PANEL_T + END_D, y1: PANEL_T + END_D + 87.5, floor: 3.2 };
+
+/**
+ * Everything missing from the card pocket's floor, down to just above the maze grooves: the stamp, and nothing else on
+ * a good drawer. Its lowest point is how deep the stamp goes, so what is left below it is solid.
+ */
+export async function stampIn(drawer: Manifold): Promise<Manifold> {
+  const M = await manifold();
+  const { x0, x1, y0, y1, floor } = POCKET;
+  const bottom = GROOVE_D + 1e-3; // the file rounds to 32-bit numbers, so a groove's roof may be a hair higher
+  const slab = M.Manifold.cube([x1 - x0, y1 - y0, floor - bottom]).translate([x0, y0, bottom]);
+  const missing = slab.subtract(drawer);
+  slab.delete();
+  return missing;
+}
+
+/** What the stamp takes from a drawer (mm³). */
+export const STAMP_VOLUME = 56.0;
+
 // ---- seed label, drawer in the box frame (see DRAWER_MIN)
 const DOT_X = (() => {
   const xs = Array.from({ length: 16 }, (_, i) => i * 3.0 + Math.floor(i / 4) * 2.0);
