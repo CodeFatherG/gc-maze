@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { runMaze } from '../../src/application/maker-session/run.ts';
 import type { RunOutcome, RunPhase, RunRequest } from '../../src/domain/maker-session/index.ts';
 import type { SheetLayout } from '../../src/domain/solution-guide/index.ts';
+import { SHEET_LICENCE } from '../support/licence.ts';
 
 const DOT_KEY = '  (big dot = 1, small dot = 0, MSB on the left)';
 const PNG = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -47,6 +48,7 @@ test('a released run gives the drawer and its solution sheet as two outcomes', a
   assert.ok(maze?.sheet?.file.bytes instanceof ArrayBuffer, 'the sheet file can be handed to the page');
   assert.deepEqual([...new Uint8Array(maze?.sheet?.file.bytes ?? new ArrayBuffer(0))], PNG);
   assert.equal(painted.length, 1);
+  assert.ok(texts(painted[0]).includes(SHEET_LICENCE), 'the sheet says who to credit and under which licence');
 });
 
 test('a drawer that fails a fit test gets no solution sheet', async () => {
