@@ -1,6 +1,6 @@
 // Maker Session: what the full download holds for the present, as files to fetch and as a list for the Maker.
 import { LABEL_STYLE_NAMES, type LabelStyle } from '../drawer-production/index.ts';
-import { boxParts, type Base, type Bow } from '../print-kit/index.ts';
+import { boxParts, LICENCE_FILE, type Base, type Bow } from '../print-kit/index.ts';
 import { PRINT_NOTES_FILE } from './session.ts';
 
 /** The files that come from the Print Kit: every box part with the chosen base, then the chosen bow. */
@@ -21,5 +21,6 @@ export function giftBoxContents(seed: number, labelStyle: LabelStyle, bow: Bow, 
     { name: 'Box parts', detail: parts.join(', ') },
     { name: 'Bow', detail: bow.label.toLowerCase() },
     { name: 'Print notes', detail: PRINT_NOTES_FILE },
+    { name: 'Licence', detail: LICENCE_FILE },
   ];
 }

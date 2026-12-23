@@ -60,10 +60,11 @@ const px = (c: number, r: number): Point => [OX + c * CELL, OY + r * CELL];
 const centre = ([c, r]: Cell): Point => [OX + c * CELL + CELL / 2, OY + r * CELL + CELL / 2];
 
 /**
- * maze: { seed, exitCol, route, stats: { moves, pushes, deadEnds }, isOpen }; label: the label as engraved.
+ * maze: { seed, exitCol, route, stats: { moves, pushes, deadEnds }, isOpen }; label: the label as engraved;
+ * licence: the line at the foot saying who to credit, as the sheet may be passed on alone.
  * → { width, height, ops }, ops being text, line and ellipse calls with (x, y) the top-left of a text's line box.
  */
-export function sheetLayout(maze: MazeForSheet, label: EngravedLabel): SheetLayout {
+export function sheetLayout(maze: MazeForSheet, label: EngravedLabel, licence: string): SheetLayout {
   const { seed, exitCol, route, stats, isOpen } = maze;
   const lists = stepLists(route);
   const ops: SheetOp[] = [
@@ -112,5 +113,9 @@ export function sheetLayout(maze: MazeForSheet, label: EngravedLabel): SheetLayo
     lists[key].forEach((line, i) => ops.push(text(x, 300 + i * 40, `${String(i + 1).padStart(2)}. ${line}`, 24)));
   }
 
-  return { width: WIDTH, height: Math.max(MIN_HEIGHT, 340 + 40 * lists.opening.length), ops };
+  // The step lists end 80 px above the foot at the lowest, so this line is always clear of them.
+  const height = Math.max(MIN_HEIGHT, 340 + 40 * lists.opening.length);
+  ops.push(text(60, height - 40, licence, 20));
+
+  return { width: WIDTH, height, ops };
 }
