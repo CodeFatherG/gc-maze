@@ -42,6 +42,9 @@ services:
       - tool-config:${HOME}/.config         # wrangler and other tool config
 
     environment:
+      # Only this repo's transcript folder is mounted, so sessions in a worktree must
+      # save there too or their chat is lost. Claude ignores names over 64 characters.
+      - CLAUDE_CODE_PROJECT_DIR_NAME=${CLAUDE_PROJECT_KEY}
       # Passed through from your shell or a root .env (gitignored) only when set.
       # Without either, run /login once; it's kept in this project's volume.
       - ANTHROPIC_API_KEY
