@@ -7,6 +7,7 @@ import { labelText } from '../../src/domain/drawer-production/label.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { sheetLayout, type SheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
+import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { referenceMaze } from '../support/reference-maze.ts';
 
 type Point = [x: number, y: number];
@@ -282,18 +283,7 @@ test("the seed 70 sheet download is that seed's sheet, named after it", async ({
 });
 
 test('Print shows only the sheet and fits it on one page', async ({ page }) => {
-  await page.addInitScript(() => {
-    window.__printCalls = [];
-    window.print = () => {
-      const img = document.querySelector<HTMLImageElement>('[data-testid="print-sheet"]');
-      window.__printCalls.push({
-        marker: document.documentElement.hasAttribute('data-print-sheet'),
-        h1: document.querySelector('h1')!.checkVisibility(),
-        image: !!img && img.checkVisibility(),
-        natural: img ? [img.naturalWidth, img.naturalHeight] : null,
-      });
-    };
-  });
+  await watchPrints(page);
   await page.goto('/');
   const u = ui(page);
 
@@ -306,19 +296,26 @@ test('Print shows only the sheet and fits it on one page', async ({ page }) => {
   // Seed 54784 has the longest sheet of all, the hardest to fit on one page.
   await generate(page, 54784);
   await expect(u.print).toBeEnabled();
-  await expect
-    .poll(() => page.evaluate(() => document.querySelector<HTMLImageElement>('[data-testid="print-sheet"]')?.complete ?? false))
-    .toBe(true);
+  // Browsers keep every image a page has loaded, so a sheet nobody prints would only use up memory.
+  expect(await printSource(page), 'no sheet is loaded until the Maker prints').toBeNull();
 
   // Printing the page some other way, after a released run: still the page, not the sheet.
   await page.emulateMedia({ media: 'print' });
   await expect(u.h1).toBeVisible();
   await expect(u.printImage).toBeHidden();
 
-  // The Print button: only the sheet, at its full size.
+  // The Print button: only the sheet, at its full size, once however often it is pressed while the sheet loads.
+  const sheetOnly = { marker: true, h1: false, image: true, natural: [1800, 2540] };
+  await u.print.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
+  await expect.poll(() => printCalls(page)).toEqual([sheetOnly]);
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+
+  // Pressed again later: the same sheet again.
   await u.print.click();
-  const calls = await page.evaluate(() => window.__printCalls);
-  expect(calls).toEqual([{ marker: true, h1: false, image: true, natural: [1800, 2540] }]);
+  await expect.poll(() => printCalls(page)).toEqual([sheetOnly, sheetOnly]);
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   expect(await page.evaluate(() => document.documentElement.hasAttribute('data-print-sheet'))).toBe(false);
   await expect(u.h1).toBeVisible();
@@ -330,4 +327,72 @@ test('Print shows only the sheet and fits it on one page', async ({ page }) => {
     expect(pdf.match(/\/Type\s*\/Page(?!s)/g) ?? [], `${format} pages`).toHaveLength(1);
     expect(pdf, `${format} holds the sheet image`).toMatch(/\/Subtype\s*\/Image/);
   }
+});
+
+test('a new maze cancels a sheet still loading for print', async ({ page }) => {
+  await watchPrints(page);
+  // Sheets are loaded from memory, too fast to interrupt, so here each comes from an address of its own, and the first
+  // is held until the next maze is made.
+  await page.addInitScript(() => {
+    let made = 0;
+    const real = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (of) => (of instanceof Blob && of.type === 'image/png' ? `/test-sheet-${++made}.png` : real(of));
+  });
+  let letGo = () => {};
+  const held = new Promise<void>((resolve) => { letGo = resolve; });
+  // Any picture of another size will do for the first sheet: it must be told apart from the second.
+  const firstSheet = fs.readFileSync(new URL('../../site/fixed_parts/thumbs/base-hidden.png', import.meta.url));
+  await page.route('**/test-sheet-*.png', async (route) => {
+    const first = route.request().url().endsWith('/test-sheet-1.png');
+    if (first) await held;
+    // A request the page has given up on can no longer be answered.
+    await route.fulfill({ contentType: 'image/png', body: first ? firstSheet : referencePng }).catch(() => {});
+  });
+  await page.goto('/');
+  const u = ui(page);
+  await generate(page, 54784);
+  await expect(u.print).toBeEnabled();
+  await Promise.all([page.waitForRequest('**/test-sheet-1.png'), u.print.click()]);
+
+  await generate(page, 70);
+  await expect(u.map).toHaveAccessibleName(/^Maze map for seed 70\b/);
+  await expect(u.print).toBeEnabled();
+  letGo();
+  // Load the first sheet again after it: once this copy is shown, the held one would have loaded and printed too.
+  await page.evaluate(async () => {
+    const copy = new Image();
+    copy.src = '/test-sheet-1.png';
+    await copy.decode();
+    for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+  });
+  expect(await printCalls(page), 'the last maze is not printed').toEqual([]);
+
+  await u.print.click();
+  await expect.poll(() => printCalls(page), 'the new maze prints once').toMatchObject([{ marker: true, natural: [1800, 2200] }]);
+});
+
+test("a sheet that can't load prints nothing, and Print works again once it can", async ({ page }) => {
+  await watchPrints(page);
+  // Sheets are loaded from memory, where a test can't make them fail, so here they come from an address it controls.
+  await page.addInitScript(() => {
+    const real = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (of) => (of instanceof Blob && of.type === 'image/png' ? '/test-sheet.png' : real(of));
+  });
+  let canLoad = false;
+  await page.route('**/test-sheet.png', (route) =>
+    canLoad ? route.fulfill({ contentType: 'image/png', body: referencePng }) : route.abort());
+  await page.goto('/');
+  const u = ui(page);
+  await generate(page, 70);
+  await expect(u.print).toBeEnabled();
+
+  await Promise.all([page.waitForEvent('requestfailed'), u.print.click()]);
+  await expect.poll(() => printSource(page), 'the failed sheet is let go').toBeNull();
+  expect(await printCalls(page)).toEqual([]);
+  await expect(u.h1, 'any other print still shows the page').toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.hasAttribute('data-print-sheet'))).toBe(false);
+
+  canLoad = true;
+  await u.print.click();
+  await expect.poll(async () => (await printCalls(page)).length).toBe(1);
 });

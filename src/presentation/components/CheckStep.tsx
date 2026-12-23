@@ -1,6 +1,6 @@
 // Step 2: progress, messages styled by how serious they are, how the seed is engraved, the accepted maze's stats and map,
 // and the drawer and solution sheet on their own. The full download is in step 4.
-import type { Ref } from 'react';
+import { useRef, useState, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -62,6 +62,15 @@ export default function CheckStep({
   onSave: (kind: FileKind) => void; sheetUrl: string | null; onToggleRoute: () => void;
 }) {
   const { status, alert, result, started } = run;
+  // Browsers keep every image a page has loaded, so the sheet is loaded only when the Maker prints it. It then stays
+  // until the next run: some phones read the page after they say printing is over.
+  const [sheetAsked, setSheetAsked] = useState<string | null>(null);
+  const printImage = useRef<HTMLImageElement>(null);
+  const print = () => {
+    if (sheetAsked === sheetUrl && printImage.current?.complete) printSheet();
+    else setSheetAsked(sheetUrl); // prints once loaded
+  };
+
   return (
     <Card
       ref={ref}
@@ -158,7 +167,7 @@ export default function CheckStep({
               '&.Mui-disabled': { ...outlined['&.Mui-disabled'], color: 'primary.main' } }}>
             Download solution sheet (.png)
           </Button>
-          <Button variant="outlined" disabled={!result?.released || !sheetUrl} onClick={printSheet}
+          <Button variant="outlined" disabled={!result?.released || !sheetUrl} onClick={print}
             sx={{ ...outlined, bgcolor: 'background.paper', color: 'primary.main',
               '&.Mui-disabled': { ...outlined['&.Mui-disabled'], color: 'primary.main' } }}>
             Print solution sheet
@@ -166,7 +175,8 @@ export default function CheckStep({
         </Box>
       </Box>
       {createPortal(
-        <img className="print-sheet" data-testid="print-sheet" src={sheetUrl ?? undefined}
+        <img className="print-sheet" data-testid="print-sheet" ref={printImage} onLoad={printSheet} onError={() => setSheetAsked(null)}
+          src={(sheetAsked === sheetUrl && sheetUrl) || undefined}
           alt={result ? `Solution sheet for seed ${result.seedUsed}` : 'Solution sheet'} />,
         document.body,
       )}

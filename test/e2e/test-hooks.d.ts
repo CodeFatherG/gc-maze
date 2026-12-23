@@ -33,6 +33,7 @@ interface Window {
   __runs: unknown[];
   __doneAt: number | null;
   __printCalls: PrintCall[];
+  __sheetLoads: number;
   __lastWorker: Worker;
   __shared: ShareData[];
 }

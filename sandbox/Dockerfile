@@ -43,11 +43,11 @@ RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
     && apt-get update && apt-get install -y --no-install-recommends gh \
     && rm -rf /var/lib/apt/lists/*
 
-# System libraries headless Chromium needs for the site's Playwright browser
-# tests (the browser binary itself is downloaded per user into ~/.cache by
-# `npx playwright install chromium`). Keep the version in step with
-# @playwright/test in ../package.json.
-RUN npx -y playwright@1.66.1 install-deps chromium \
+# System libraries the headless browsers need for the site's Playwright tests
+# (the browsers themselves are downloaded per user into ~/.cache by
+# `npx playwright install chromium firefox webkit`). Keep the version in step
+# with @playwright/test in ../package.json.
+RUN npx -y playwright@1.66.1 install-deps chromium firefox webkit \
     && rm -rf /var/lib/apt/lists/* /root/.npm
 
 # Match the container user to the host user (uid, gid and home path) so files
