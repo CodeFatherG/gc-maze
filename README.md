@@ -50,6 +50,7 @@ The site is live at https://gc-maze.papag.workers.dev/, on Cloudflare's free hos
 
 - **Staging** runs every check ten times on the latest `main`, and moves the `staging` branch there only if all ten
   pass. It also runs every night, and stops at once if `staging` is up to date. It never changes the live site.
+  If one run fails, start it again: GitHub's "Re-run failed jobs" is refused, because all ten must pass together.
 - **Release** puts the site live from `staging`. Choose `main` instead to get past `staging` when a check there fails
   only sometimes. It runs the checks once, uploads the new version and checks it at its own address, moves the
   `production` branch forward, makes the version live, then checks the live site. After a release from `main`,
