@@ -25,7 +25,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30 # longer than the browser tests' own limit in playwright.config.ts
+    timeout-minutes: 40 # the browser tests stop at 25 (playwright.config.ts); the rest is for setup and uploads
     steps:
       # This repository uses SHA-256 object IDs, which actions/checkout can't fetch
       # (it creates a SHA-1 repo), so check out with plain git instead.
