@@ -41,10 +41,10 @@ export const scenePanel = {
   bgcolor: c('pine.sunken'), [`@media ${OPENED_BY_HAND}`]: { minHeight: 0 },
 } as const;
 
-/** `label` says what is in the picture; `onClose` is null when the view can't be closed. */
-export default function ScenePicture({ names, label, hidden = false, canvas, scene, group, onClose, children }: {
+/** `label` says what is in the picture; `onReset` puts back what else the view has changed; `onClose` is null when the view can't be closed. */
+export default function ScenePicture({ names, label, hidden = false, canvas, scene, group, onReset, onClose, children }: {
   names: SceneNames; label: string; hidden?: boolean; canvas: RefObject<HTMLCanvasElement | null>;
-  scene: RefObject<SceneView | null>; group: RefObject<HTMLDivElement | null>; onClose: (() => void) | null; children?: ReactNode;
+  scene: RefObject<SceneView | null>; group: RefObject<HTMLDivElement | null>; onReset?: () => void; onClose: (() => void) | null; children?: ReactNode;
 }) {
   return (
     <Box ref={group} role="group" aria-label={names.group} tabIndex={-1} hidden={hidden}
@@ -62,7 +62,7 @@ export default function ScenePicture({ names, label, hidden = false, canvas, sce
         ))}
       </Box>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem', mt: '0.25rem', '& > button': { flex: '1 1 auto', px: '0.75rem' } }}>
-        <Button variant="outlined" onClick={() => scene.current?.reset()} sx={sceneButton}>{names.reset}</Button>
+        <Button variant="outlined" onClick={() => { scene.current?.reset(); onReset?.(); }} sx={sceneButton}>{names.reset}</Button>
         {onClose && <Button variant="outlined" onClick={onClose} sx={sceneButton}>{names.close}</Button>}
       </Box>
       {children}

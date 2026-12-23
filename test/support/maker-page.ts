@@ -98,6 +98,8 @@ export function makerPage(within: Page | Locator) {
     presentPicture: within.getByRole('img', { name: /^3D view of your present for seed/ }),
     turnPresent: (name: PresentTurn) => button(name),
     resetPresentView: button('Reset present view'),
+    /** Takes the present apart: 0 is put together, 100 all apart. */
+    presentSlider: within.getByRole('slider', { name: 'Take present apart', exact: true }),
     openPresentView: button('View present in 3D'),
     closePresentView: button('Close present view'),
     retryPresentView: button('Load present again'),

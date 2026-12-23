@@ -6,7 +6,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
-import type { PartColour, Place } from '../domain/print-kit/index.ts';
+import { movedOff, type PartColour, type Place, type WayOff } from '../domain/print-kit/index.ts';
 
 /** A picture to turn around. Angles are in radians. */
 export interface SceneView {
@@ -35,6 +35,7 @@ export interface ScenePart {
   stl: ArrayBuffer;
   colour: PartColour;
   place: Place;
+  off: WayOff | null;
 }
 
 /** A whole present on show; empty until it is given parts. */
@@ -44,6 +45,8 @@ export interface PresentScene extends SceneView {
    * newer parts, or dispose, came first. Rejects when a file can't be read, and what was on show then stays.
    */
   setParts(parts: readonly ScenePart[]): Promise<boolean>;
+  /** Take the present apart: 0 is put together, 1 all apart. It stays so for the parts that follow. */
+  takeApart(apart: number): void;
   recolour(colours: PartColours): void;
 }
 
@@ -210,6 +213,15 @@ function inPlace({ stl, place: { tipped, at } }: ScenePart): BufferGeometry {
   return shape;
 }
 
+/** Put a part that was drawn in its place where it is once the present is `apart`. */
+function moveOff({ things }: Print, off: WayOff | null, apart: number): void {
+  const { turned, by: [x, y, z] } = movedOff(off, apart);
+  for (const thing of things) {
+    thing.rotation.y = MathUtils.degToRad(turned); // y goes up through the middle of the box: anticlockwise from above, as in WayOff
+    thing.position.set(x, z, -y);
+  }
+}
+
 /** Let the page answer the Maker before going on. */
 const breathe = () => new Promise<void>((resolve) => setTimeout(resolve));
 
@@ -217,8 +229,9 @@ const breathe = () => new Promise<void>((resolve) => setTimeout(resolve));
 export function showPresent(canvas: HTMLCanvasElement, colours: PartColours): PresentScene {
   // From the front, above the bow and a little to one side.
   const stage = openStage(canvas, { radius: PRESENT_RADIUS, distance: 0.95, tilt: 1.05, turn: -0.5 });
-  let onShow = new Map<string, { print: Print; colour: PartColour }>();
+  let onShow = new Map<string, { print: Print; colour: PartColour; off: WayOff | null }>();
   let paint = colours;
+  let apart = 0;
   let latest = 0;
 
   return {
@@ -239,7 +252,7 @@ export function showPresent(canvas: HTMLCanvasElement, colours: PartColours): Pr
             return false;
           }
           try {
-            made = { print: print(inPlace(part)), colour: part.colour };
+            made = { print: print(inPlace(part)), colour: part.colour, off: part.off };
           } catch (error) {
             dropAdded();
             throw error;
@@ -255,9 +268,17 @@ export function showPresent(canvas: HTMLCanvasElement, colours: PartColours): Pr
       }
       for (const made of added) stage.add(...made.things);
       onShow = next;
-      for (const { print: made, colour } of onShow.values()) made.recolour(paint[colour]);
+      for (const { print: made, colour, off } of onShow.values()) {
+        made.recolour(paint[colour]);
+        moveOff(made, off, apart);
+      }
       stage.draw();
       return true;
+    },
+    takeApart(to) {
+      apart = to;
+      for (const { print: made, off } of onShow.values()) moveOff(made, off, apart);
+      stage.draw();
     },
     recolour(to) {
       paint = to;

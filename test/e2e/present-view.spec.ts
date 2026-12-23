@@ -6,7 +6,7 @@ import { download } from '../support/downloads.ts';
 import { drag, middleOf, scrollY, touchScreen } from '../support/gestures.ts';
 import { holdWorker } from '../support/held-worker.ts';
 import { makeMaze, makerPage, openPresentView, PRESENT_TURNS, showPresent } from '../support/maker-page.ts';
-import { colourShares, expectChanged, expectSame } from '../support/picture.ts';
+import { colourShares, expectChanged, expectSame, reachesEdge } from '../support/picture.ts';
 import { askedFor } from '../support/requests.ts';
 import { DESKTOP, PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
@@ -74,7 +74,7 @@ test.describe('on a phone', () => {
   });
 });
 
-test('another bow or base shows in the present at the angle the Maker turned it to', async ({ page }) => {
+test('another bow or base shows in the present at the angle and as far apart as the Maker left it', async ({ page }) => {
   const u = await viewPresent(page, 70);
   const start = await u.presentPicture.screenshot();
   await u.turnPresent('Turn present left').click();
@@ -94,6 +94,28 @@ test('another bow or base shows in the present at the angle the Maker turned it 
   await u.base(/^Open floor/).check();
   await expect(u.presentPicture).toHaveAccessibleName(present(70, 'rosette', 'open floor'));
   await expectChanged(u.presentPicture, below, 'the open floor shows the maze');
+
+  await u.resetPresentView.click();
+  await u.base(/^Hidden floor/).check();
+  await expect(u.presentPicture).toHaveAccessibleName(present(70));
+  await u.turnPresent('Turn present left').click();
+  await u.turnPresent('Turn present left').click();
+  await expectSame(u.presentPicture, turned, 'put together again, at the same angle');
+  await u.presentSlider.focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('PageUp');
+  await expect(u.presentSlider).toHaveValue('60');
+  const apart = await expectChanged(u.presentPicture, turned, 'the drawer, the bow and the ribbon are off');
+  await u.bow(/^Big floppy/).check();
+  await expect(u.presentPicture).toHaveAccessibleName(present(70, 'big floppy'));
+  await expectChanged(u.presentPicture, apart, 'another bow');
+  await expect(u.presentSlider).toHaveValue('60');
+  await u.bow(/^Rosette/).check();
+  await expect(u.presentPicture).toHaveAccessibleName(present(70));
+  await expectSame(u.presentPicture, apart, 'the first bow again, as far apart');
+  await u.base(/^Open floor/).check();
+  await expect(u.presentPicture).toHaveAccessibleName(present(70, 'rosette', 'open floor'));
+  await expect(u.presentSlider).toHaveValue('60');
+  await expectChanged(u.presentPicture, turned, 'another base leaves the parts apart');
 });
 
 test('the present shows the bow picked last, whichever loads first', async ({ page }) => {
@@ -164,6 +186,84 @@ test('the Maker turns, zooms and moves the present with a mouse', async ({ page 
   await changesPicture('a drag with the right button moves it');
 });
 
+test('the Maker takes the present apart and puts it back together from the keyboard', async ({ page }) => {
+  const u = await viewPresent(page, 70);
+  const said = (text: string) => expect(u.presentSlider).toHaveAttribute('aria-valuetext', text);
+  await expect(u.presentSlider).toHaveValue('0');
+  await said('Put together');
+  const start = await u.presentPicture.screenshot();
+
+  await u.presentSlider.focus();
+  await page.keyboard.press('ArrowRight');
+  await said('Drawer');
+  await page.keyboard.press('Home');
+  await said('Put together');
+
+  let last = start;
+  for (const part of ['Drawer', 'Bow', 'Ribbon']) {
+    await page.keyboard.press('PageUp');
+    await said(part);
+    last = await expectChanged(u.presentPicture, last, `${part} is off`);
+  }
+  // The pin is so small that only a closer look shows it move.
+  for (let i = 0; i < 4; i++) await u.turnPresent('Zoom in on present').click();
+  const close = await expectChanged(u.presentPicture, last, 'closer');
+  await u.presentSlider.focus();
+  await page.keyboard.press('PageUp');
+  await said('Twist pin');
+  await expectChanged(u.presentPicture, close, 'Twist pin is off');
+  for (let i = 0; i < 4; i++) await u.turnPresent('Zoom out from present').click();
+  await u.presentSlider.focus();
+  await page.keyboard.press('ArrowRight');
+  await said('Box top');
+  await page.keyboard.press('PageUp');
+  await said('All apart');
+  await expectChanged(u.presentPicture, last, 'the box top is off');
+  await expect(u.presentView, 'the part is only said, not shown').not.toContainText(/Put together|Drawer|Bow|Ribbon|Twist pin|Box top|All apart/i);
+
+  await page.keyboard.press('PageDown');
+  await said('Twist pin');
+  await page.keyboard.press('Home');
+  await said('Put together');
+  await expectSame(u.presentPicture, start, 'put together again');
+});
+
+test('the Maker takes the present apart with a mouse, turns it, and Reset puts it all back', async ({ page }) => {
+  const u = await viewPresent(page, 70);
+  const start = await u.presentPicture.screenshot();
+  const thumb = await middleOf(u.presentSlider);
+  const scrolled = await scrollY(page);
+  await drag(page, thumb, 'left');
+  const apart = await expectChanged(u.presentPicture, start, 'the drawer comes out');
+  expect(await scrollY(page), 'the page stays where it is').toBe(scrolled);
+  const value = await u.presentSlider.inputValue();
+  expect(Number(value)).toBeGreaterThan(0);
+
+  await u.turnPresent('Turn present left').click();
+  await u.turnPresent('Zoom in on present').click();
+  await expectChanged(u.presentPicture, apart, 'turned and closer');
+  await expect(u.presentSlider).toHaveValue(value);
+  await u.turnPresent('Zoom out from present').click();
+  await u.turnPresent('Turn present right').click();
+  await expectSame(u.presentPicture, apart, 'turned back, still as far apart');
+
+  await u.turnPresent('Turn present left').click();
+  await u.resetPresentView.click();
+  await expect(u.presentSlider).toHaveValue('0');
+  await expectSame(u.presentPicture, start, 'Reset puts back the angle and the parts');
+});
+
+test('zoomed out, every part of the present is in the picture when it is all apart', async ({ page }) => {
+  const u = await viewPresent(page, 70);
+  await u.bow(/^Big floppy/).check(); // the tallest
+  await expect(u.presentPicture).toHaveAccessibleName(present(70, 'big floppy'));
+  await u.presentSlider.focus();
+  await page.keyboard.press('End');
+  await expect.poll(() => reachesEdge(u.presentPicture), 'too big for the picture at first').toBe(true);
+  for (let i = 0; i < 10; i++) await u.turnPresent('Zoom out from present').click(); // more than it goes
+  await expect.poll(() => reachesEdge(u.presentPicture), 'all of it is in the picture').toBe(false);
+});
+
 test.describe('on a touch screen', () => {
   test.use({ viewport: PHONE, hasTouch: true });
 
@@ -188,6 +288,20 @@ test.describe('on a touch screen', () => {
     await changesPicture('a pinch zooms it');
     await slide([{ from: [x - 30, y], to: [x - 30, y + 60] }, { from: [x + 30, y], to: [x + 30, y + 60] }]);
     await changesPicture('two fingers together move it');
+  });
+
+  test('the Maker takes the present apart by touch', async ({ page, context }) => {
+    await page.goto('/');
+    const u = await makeMaze(page, 70);
+    await openPresentView(page);
+    const { x, y } = await middleOf(u.presentSlider);
+    const start = await u.presentPicture.screenshot();
+    const scrolled = await scrollY(page);
+    const slide = await touchScreen(context, page);
+    await slide([{ from: [x, y], to: [x + 80, y + 10] }]);
+    await expectChanged(u.presentPicture, start, 'the parts come off');
+    expect(Number(await u.presentSlider.inputValue())).toBeGreaterThan(0);
+    expect(await scrollY(page), 'the page stays where it is').toBe(scrolled);
   });
 });
 
@@ -228,7 +342,7 @@ test('the present shows only with a drawer that passed its fit tests', async ({ 
   await expectNone('the run failed');
 });
 
-test('re-engraving takes the present away until the new drawer passes', async ({ page }) => {
+test('re-engraving takes the present away until the new drawer passes, and it comes back put together', async ({ page }) => {
   const worker = await holdWorker(page);
   const finishRun = async () => {
     for (let i = 0; i < 3; i++) await worker.next(); // modelling, testing, done
@@ -239,12 +353,16 @@ test('re-engraving takes the present away until the new drawer passes', async ({
   await u.generate.click();
   await finishRun();
   await showPresent(page);
+  await u.presentSlider.focus();
+  await page.keyboard.press('End');
+  await expect(u.presentSlider).toHaveValue('100');
 
   await u.style('Hex').click();
   await expect(u.presentPicture).toHaveCount(0);
   await finishRun();
   await expect(u.label).toHaveText('0046h');
   await showPresent(page);
+  await expect(u.presentSlider).toHaveValue('0');
 });
 
 test('a browser without 3D says so and the full download still works', async ({ page }) => {

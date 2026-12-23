@@ -33,6 +33,26 @@ export async function expectSame(what: Locator, picture: Buffer, why: string): P
   await expect.poll(async () => shareDiffering(what.page(), picture, await what.screenshot()), why).toBeLessThan(0.005);
 }
 
+/** Whether anything shows in the outermost pixels of `what`, and so may go on outside it. Its background is one plain colour. */
+export async function reachesEdge(what: Locator): Promise<boolean> {
+  const png = (await what.screenshot()).toString('base64');
+  return what.page().evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const { width, height } = bitmap;
+    const ctx = new OffscreenCanvas(width, height).getContext('2d')!; // OffscreenCanvas always has a 2D context
+    ctx.drawImage(bitmap, 0, 0);
+    const { data } = ctx.getImageData(0, 0, width, height);
+    // The canvas may start partway through a screen pixel, so the very first row and column can be a blend.
+    const [left, top, right, bottom] = [1, 1, width - 2, height - 2];
+    const offBackground = (x: number, y: number) =>
+      [0, 1, 2].reduce((sum, k) => sum + Math.abs(data[4 * (y * width + x) + k] - data[4 * (top * width + left) + k]), 0) > 48;
+    for (let x = left; x <= right; x++) if (offBackground(x, top) || offBackground(x, bottom)) return true;
+    for (let y = top; y <= bottom; y++) if (offBackground(left, y) || offBackground(right, y)) return true;
+    return false;
+  }, png);
+}
+
 export type PrintColour = 'red' | 'green' | 'white';
 
 /** The share of pixels (0 to 1) of `what`, as it looks now, that are plainly red, green or white. */

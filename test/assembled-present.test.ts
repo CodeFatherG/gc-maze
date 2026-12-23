@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d';
 import { makeDrawer } from '../src/domain/drawer-production/make-drawer.ts';
 import { presentParts, type PresentPart } from '../src/domain/maker-session/index.ts';
-import { BASES, BOWS, type Base, type Bow } from '../src/domain/print-kit/index.ts';
+import { BASES, BOWS, movedOff, type Base, type Bow, type WayOff } from '../src/domain/print-kit/index.ts';
 import { referenceMaze } from './support/reference-maze.ts';
 import { manifold, stlToManifold } from './support/stl-check.ts';
 
@@ -79,6 +79,83 @@ for (const [bow, base] of presents) {
     assert.ok(biggestOverlap(parts.get('drawer')!, parts.get('base')!, [0, 1.2, 0]) > RIB, 'the drawer is pushed all the way in');
   });
 }
+
+/** How many looks to take while the present goes from put together to all apart. */
+const LOOKS = 50;
+/** Holly's berry cap is on its leaves, so it is off before them. */
+const COMES_OFF = ['drawer', 'cap', 'bow', 'ribbon', 'pin', 'top'];
+
+/** Whether a part with this way off has not moved at all yet. */
+function inItsPlace(off: WayOff | null, apart: number): boolean {
+  const { turned, by } = movedOff(off, apart);
+  return turned === 0 && by.every((mm) => mm === 0);
+}
+
+/** `part` where it is once it has moved, turning about the upright line through the middle of the box. */
+function moveOff(part: Manifold, off: WayOff | null, apart: number): Manifold {
+  const { turned, by: [x, y, z] } = movedOff(off, apart);
+  return part.translate([0, -50, 0]).rotate([0, 0, turned]).translate([x, y + 50, z]);
+}
+
+for (const [bow, base] of presents) {
+  test(`with the ${bow.name.toLowerCase()} bow and the ${base.name.toLowerCase()} base, the parts come off one at a time, the last one on first, and none goes through another`, async () => {
+    const parts = await assemble(bow, base);
+    const ways = new Map(presentParts(bow, base).map((part) => [nameOf(part), part.off]));
+    const at = (name: string, apart: number) => JSON.stringify(movedOff(ways.get(name)!, apart)); // null for the base
+    const names = [...parts.keys()];
+    for (const name of names) assert.ok(inItsPlace(ways.get(name)!, 0), `the ${name} starts in its place`);
+
+    const cameOff: string[] = [];
+    for (let look = 1; look <= LOOKS; look++) {
+      const apart = look / LOOKS;
+      const onTheWay = names.filter((name) => at(name, apart) !== at(name, 0) && at(name, apart) !== at(name, 1));
+      assert.ok(onTheWay.length <= 1, `${onTheWay.join(' and ')} move at once, ${apart} apart`);
+      const moving = names.filter((name) => at(name, apart) !== at(name, (look - 1) / LOOKS));
+      for (const name of moving) {
+        if (!cameOff.includes(name)) cameOff.push(name);
+        const part = moveOff(parts.get(name)!, ways.get(name)!, apart); // both maps hold every part
+        for (const other of names) {
+          if (other === name) continue;
+          // The base's pin sits in the drawer's maze. A real drawer goes round the walls; this one comes straight out.
+          if (name === 'drawer' && other === 'base') continue;
+          const overlap = biggestOverlap(part, moveOff(parts.get(other)!, ways.get(other)!, apart));
+          assert.ok(overlap < RIB, `the ${name} goes ${overlap.toFixed(2)} mm³ into the ${other}, ${apart} apart`);
+        }
+      }
+      assert.ok(inItsPlace(ways.get('base')!, apart), 'the base stays');
+      const { turned, by: [x, y, z] } = movedOff(ways.get('drawer')!, apart);
+      assert.ok(turned === 0 && x === 0 && z === 0 && y < 0, 'the drawer only slides forward');
+    }
+    assert.deepEqual(cameOff, COMES_OFF.filter((name) => parts.has(name)));
+
+    const box = moveOff(parts.get('top')!, ways.get('top')!, 1).boundingBox();
+    const drawerOut = moveOff(parts.get('drawer')!, ways.get('drawer')!, 1).boundingBox();
+    assert.ok(drawerOut.max[1] < box.min[1], 'the drawer is all the way out in front of the box');
+    for (const [part, under] of Object.entries(RESTS_ON)) {
+      if (part === 'drawer' || !parts.has(part)) continue;
+      const rise = (name: string) => movedOff(ways.get(name)!, 1).by[2];
+      assert.ok(rise(part) >= rise(under) + 8, `the ${part} ends clear of the ${under}`);
+    }
+  });
+}
+
+test('the twist pin turns a quarter turn anticlockwise, seen from above, and only then comes up', async () => {
+  const parts = await assemble(ROSETTE, HIDDEN);
+  const { off } = presentParts(ROSETTE, HIDDEN).find((part) => nameOf(part) === 'pin')!; // every present has one
+  let before = 0;
+  for (let look = 0; look <= 1000; look++) {
+    const { turned, by } = movedOff(off, look / 1000);
+    assert.ok(turned >= before && turned <= 90, `it turns one way only, to 90°: ${turned}° after ${before}°`);
+    if (turned < 90) assert.ok(by.every((mm) => mm === 0), 'it is locked until it has turned');
+    // Turned the other way, it would go four times this far into the top.
+    if (Math.floor(turned / 5) > Math.floor(before / 5)) {
+      const overlap = biggestOverlap(moveOff(parts.get('pin')!, off, look / 1000), parts.get('top')!);
+      assert.ok(overlap < 0.05, `turned ${turned.toFixed(0)}°, it goes ${overlap.toFixed(2)} mm³ into the top`);
+    }
+    before = turned;
+  }
+  assert.equal(before, 90);
+});
 
 /** Every bow is red but these. */
 const BOW_COLOURS: Record<string, Record<string, string>> = {

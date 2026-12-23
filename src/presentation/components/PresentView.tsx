@@ -1,15 +1,16 @@
 // Step 4: the whole present put together in 3D, with the Maker's own drawer and the base and bow they picked. It needs files
 // that only it and the full download use, so it waits until it is on screen, or on a phone until the Maker opens it.
-import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Slider from '@mui/material/Slider';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import ScenePicture, { sceneButton, scenePanel, type SceneNames } from './ScenePicture.tsx';
-import { TONES, hint, message } from './styles.ts';
+import { TONES, hint, label as labelStyle, message } from './styles.ts';
 import { TOKENS } from '../theme/tokens.ts';
 import { usePresentParts, type PresentFiles } from '../hooks/usePresentParts.ts';
 import { useSceneCode, type SceneModule } from '../hooks/useSceneCode.ts';
-import { PRESENT_LOADING, PRESENT_NOT_LOADED, PRESENT_NOT_SUPPORTED, presentName } from '../../domain/maker-session/index.ts';
+import { PRESENT_LOADING, PRESENT_NOT_LOADED, PRESENT_NOT_SUPPORTED, apartName, presentName } from '../../domain/maker-session/index.ts';
 import type { Base, Bow } from '../../domain/print-kit/index.ts';
 import type { PartColours, PresentScene } from '../drawer-scene.ts';
 
@@ -22,6 +23,16 @@ const NAMES: SceneNames = {
 const coloursOf = ({ primary, ribbon, snow }: (typeof TOKENS)['light' | 'dark']): PartColours => ({ green: primary, red: ribbon, white: snow });
 const LIGHT = coloursOf(TOKENS.light);
 const DARK = coloursOf(TOKENS.dark);
+
+/** The slider goes from 0 to this, and each of the five parts has a fifth of it to come off in. */
+const ALL_APART = 100;
+const ONE_PART = ALL_APART / 5;
+
+const slider = {
+  // 44 high to press, with the ends of the track in from the edge so that the thumb stays inside.
+  display: 'block', width: 'auto', mx: '0.75rem', py: '20px',
+  '& .MuiSlider-thumb, & .MuiSlider-track': { transition: 'none' },
+};
 
 /** How the picture of the bow and base picked is coming along; 'gone' once there is no picture any more. */
 type Progress = 'loading' | 'shown' | 'failed' | 'gone';
@@ -55,6 +66,9 @@ function Picture({ seed, drawer, bow, base, scenes, files, attempt, hidden, onPr
   const scene = useRef<PresentScene | null>(null);
   /** What the picture is of: the last bow and base until the new ones are drawn. */
   const [label, setLabel] = useState<string | null>(null);
+  /** How far the Maker has taken the present apart, on the slider. */
+  const [apart, setApart] = useState(0);
+  const sliderName = useId();
 
   useLayoutEffect(() => {
     try {
@@ -69,6 +83,7 @@ function Picture({ seed, drawer, bow, base, scenes, files, attempt, hidden, onPr
     };
   }, [scenes, onUnsupported, onProgress]);
   useLayoutEffect(() => scene.current?.recolour(colours), [colours]);
+  useLayoutEffect(() => scene.current?.takeApart(apart / ALL_APART), [apart]);
 
   useEffect(() => {
     if (!scene.current) return; // no 3D here, so its files would be downloaded for nothing
@@ -96,7 +111,11 @@ function Picture({ seed, drawer, bow, base, scenes, files, attempt, hidden, onPr
 
   return (
     <ScenePicture names={NAMES} label={label ?? ''} hidden={hidden} canvas={canvas} scene={scene}
-      group={group} onClose={onClose} />
+      group={group} onReset={() => setApart(0)} onClose={onClose}>
+      <Box id={sliderName} sx={{ ...labelStyle, m: '0.75rem 0 0' }}>Take present apart</Box>
+      <Slider value={apart} max={ALL_APART} shiftStep={ONE_PART} onChange={(_, value) => setApart(value)}
+        aria-labelledby={sliderName} getAriaValueText={(value) => apartName(value / ALL_APART)} sx={slider} />
+    </ScenePicture>
   );
 }
 
