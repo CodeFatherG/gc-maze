@@ -50,8 +50,8 @@ BR-11, BR-12, BR-13, BR-28
 ## In the code
 `src/domain/drawer-production/` (no DOM; public face `index.ts`): `drawer.ts` models the drawer and box shell as the
 reference generator does, `stamp.ts` cuts the maker's stamp, `label.ts` says how the seed reads in each label style,
-`stl.ts` writes the drawer file, `fit-tests.ts` runs the fit tests in the reference's order, and `make-drawer.ts` releases a drawer only when all pass and
-names its file (`drawerFileName`, BR-18). `src/application/drawer-production/` keeps the kernel and box ready between
+`stl.ts` writes the drawer file, `fit-tests.ts` runs the fit tests in the reference's order, and `make-drawer.ts`
+releases a drawer only when all pass and names its file (`drawerFileName`, BR-18). `src/application/drawer-production/` keeps the kernel and box ready between
 drawers (`warmUpDrawers`, `releaseDrawer`). `src/infrastructure/drawer-production/engine.ts` loads the geometry kernel,
 manifold-3d 4.0.0 (Apache-2.0), the reference's own kernel, served from `site/vendor/manifold/` with its licence. Only
 this context uses the kernel. Downloads and the zip belong to Maker Session (BR-25, BR-26).
