@@ -1,6 +1,7 @@
 // On a phone, Generate maze can be pressed from anywhere on the page, so the page brings step 2 on screen at the
 // press: the Maker always sees what happened.
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { blockWorkers } from '../support/worker-failures.ts';
 
 const PHONE = { width: 390, height: 844 };
 
@@ -77,12 +78,7 @@ const MESSAGES: Record<string, { ask: (u: Ui) => Promise<void>; says: RegExp; wo
 for (const [name, { ask, says, workersBlocked }] of Object.entries(MESSAGES)) {
   test(`on a phone, the message is on screen after Generate maze (${name})`, async ({ page }) => {
     if (workersBlocked) {
-      await page.addInitScript(() => {
-        // A stand-in that can't be created: it needs none of Worker's members.
-        window.Worker = function () {
-          throw new DOMException('Workers are blocked', 'SecurityError');
-        } as unknown as typeof Worker;
-      });
+      await blockWorkers(page);
     }
     await page.setViewportSize(PHONE);
     await page.goto('/');

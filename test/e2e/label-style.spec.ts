@@ -9,6 +9,7 @@ import { labelHasDots } from '../../src/domain/drawer-production/label.ts';
 import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { DRAWER_MIN, decodeSeedLabel, meshReport, readBinaryStl, readZip, stlToManifold } from '../support/stl-check.ts';
+import { failNextRun } from '../support/worker-failures.ts';
 
 const STYLES = ['Binary dots', 'Hex', 'Decimal'] as const;
 type StyleName = (typeof STYLES)[number];
@@ -60,33 +61,18 @@ async function expectNoDownloads(u: Ui): Promise<void> {
   for (const button of [u.zip, u.stl, u.sheet, u.print]) await expect(button).toBeDisabled();
 }
 
-/** Test-only: keep every run the page asks the worker for, and let failNextRun() make one fail. */
+/** Test-only: keep every run the page asks the worker for. */
 async function watchRuns(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.__runs = [];
-    window.__failNextRun = null;
     const post = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: [options?: StructuredSerializeOptions]) {
       window.__runs.push(message);
-      const fail = window.__failNextRun;
-      window.__failNextRun = null;
-      if (fail === 'crash') {
-        this.terminate();
-        // A stand-in for the browser's error event: the page reads only these.
-        setTimeout(() => this.onerror?.({ preventDefault() {}, message: 'crashed' } as ErrorEvent), 20);
-        return undefined;
-      }
-      // 'no-pin' has the drawer tested in a box without its pin. The page never sends this.
-      if (fail === 'fit test') message = { ...(message as object), fault: 'no-pin' };
       return post.call(this, message, ...rest);
     } as typeof post; // forwards both of postMessage's call forms unchanged
   });
 }
 const runs = (page: Page) => page.evaluate(() => window.__runs);
-const failNextRun = (page: Page, how: 'crash' | 'fit test') =>
-  page.evaluate((fail) => {
-    window.__failNextRun = fail;
-  }, how);
 
 const engravedIn = async (stl: Uint8Array) => decodeSeedLabel(await stlToManifold(stl, DRAWER_MIN));
 
@@ -323,15 +309,8 @@ test('choosing the style the drawer already has makes nothing again', async ({ p
 });
 
 test('a drawer that fails a fit test still shows its label in the chosen style', async ({ page }) => {
-  // Test-only: ask the worker to test the drawer in a box without its pin. The page never sends this.
-  await page.addInitScript(() => {
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: [options?: StructuredSerializeOptions]) {
-      if (message && typeof message === 'object' && 'seed' in message) message = { ...message, fault: 'no-pin' };
-      return post.call(this, message, ...rest);
-    } as typeof post; // forwards both of postMessage's call forms unchanged
-  });
   await page.goto('/');
+  await failNextRun(page, 'fit test');
   const u = ui(page);
   await u.style('Hex').click();
   await u.seed.fill('70');

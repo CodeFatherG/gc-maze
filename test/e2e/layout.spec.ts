@@ -1,6 +1,7 @@
 // The Maker sees the gift box page in four clear steps, readable and usable on a phone and a desktop,
 // in light and dark.
 import { test, expect, type Locator, type Page, type ViewportSize } from '@playwright/test';
+import { blockWorkers } from '../support/worker-failures.ts';
 
 const DESKTOP = { width: 1280, height: 720 };
 const PHONE = { width: 390, height: 844 };
@@ -238,12 +239,7 @@ test('messages are styled by what they mean (light)', async ({ page }) => {
   await expect(alert).toBeVisible();
   expect(await bgColour(alert), 'no seed found').toBe(problem);
 
-  await page.addInitScript(() => {
-    // A stand-in that can't be created: it needs none of Worker's members.
-    window.Worker = function () {
-      throw new DOMException('Workers are blocked', 'SecurityError');
-    } as unknown as typeof Worker;
-  });
+  await blockWorkers(page);
   await page.goto('/');
   await useMode(page, 'light');
   await generate(page, 70);

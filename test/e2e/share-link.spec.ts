@@ -4,6 +4,7 @@
 import { test, expect, type Browser, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { fixRandomStart } from '../support/random-start.ts';
+import { failNextRun } from '../support/worker-failures.ts';
 import { DRAWER_MIN, decodeSeedLabel, stlToManifold } from '../support/stl-check.ts';
 
 const UNUSABLE = "This link doesn't hold a maze we can rebuild. Check the link, or enter the seed.";
@@ -92,21 +93,6 @@ test('a maze picked by difficulty puts the seed it settled on in the address', a
 });
 
 test('the address keeps the last maze made until another is made', async ({ page }) => {
-  // Test-only: once armed, the next run fails as if the worker had crashed.
-  await page.addInitScript(() => {
-    window.__crashNextRun = false;
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: [options?: StructuredSerializeOptions]) {
-      if (window.__crashNextRun) {
-        window.__crashNextRun = false;
-        this.terminate();
-        // A stand-in for the browser's error event: the page reads only these.
-        setTimeout(() => this.onerror?.({ preventDefault() {}, message: 'crashed' } as ErrorEvent), 20);
-        return undefined;
-      }
-      return post.call(this, message, ...rest);
-    } as typeof post; // forwards both of postMessage's call forms unchanged
-  });
   await page.goto('/');
   const u = ui(page);
   await make(u, 70);
@@ -127,9 +113,7 @@ test('the address keeps the last maze made until another is made', async ({ page
   await expect(u.alert).toContainText('No maze has close to 80 moves');
   await expect(page).toHaveURL(seed70);
 
-  await page.evaluate(() => {
-    window.__crashNextRun = true;
-  });
+  await failNextRun(page, 'crash');
   await u.seed.fill('11893');
   await run(u);
   await expect(u.alert).toHaveText(FAILED);
@@ -140,15 +124,8 @@ test('the address keeps the last maze made until another is made', async ({ page
 });
 
 test('a maze whose drawer fails a fit test still goes in the address', async ({ page }) => {
-  // Test-only: ask the worker to test the drawer in a box without its pin. The page never sends this.
-  await page.addInitScript(() => {
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: [options?: StructuredSerializeOptions]) {
-      if (message && typeof message === 'object' && 'seed' in message) message = { ...message, fault: 'no-pin' };
-      return post.call(this, message, ...rest);
-    } as typeof post; // forwards both of postMessage's call forms unchanged
-  });
   await page.goto('/');
+  await failNextRun(page, 'fit test');
   const u = ui(page);
   await make(u, 70);
   await expect(u.alert).toContainText("failed the fit test 'Walls block'");

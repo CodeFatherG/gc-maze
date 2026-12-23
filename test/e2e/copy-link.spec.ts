@@ -2,6 +2,7 @@
 // address. The page must never say a link was copied when it wasn't, and must never hand over another maze's link.
 import { test, expect, type Page } from '@playwright/test';
 import { fixRandomStart } from '../support/random-start.ts';
+import { failNextRun } from '../support/worker-failures.ts';
 
 const COPIED = 'Link copied.';
 const NOT_COPIED = "Your browser didn't let us copy the link. Here it is to copy yourself:";
@@ -112,21 +113,6 @@ test('the button copies the link of the maze shown, not of the inputs', async ({
 });
 
 test('the button is there only while a maze is shown', async ({ page }) => {
-  // Test-only: once armed, the next run fails as if the worker had crashed.
-  await page.addInitScript(() => {
-    window.__crashNextRun = false;
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: [options?: StructuredSerializeOptions]) {
-      if (window.__crashNextRun) {
-        window.__crashNextRun = false;
-        this.terminate();
-        // A stand-in for the browser's error event: the page reads only these.
-        setTimeout(() => this.onerror?.({ preventDefault() {}, message: 'crashed' } as ErrorEvent), 20);
-        return undefined;
-      }
-      return post.call(this, message, ...rest);
-    } as typeof post; // forwards both of postMessage's call forms unchanged
-  });
   await page.goto('/?seed=70&label=binary');
   const u = ui(page);
   await expect(u.seed).toHaveValue('70');
@@ -153,24 +139,15 @@ test('the button is there only while a maze is shown', async ({ page }) => {
 
   await make(u, 70);
   await expect(u.copy).toBeVisible();
-  await page.evaluate(() => {
-    window.__crashNextRun = true;
-  });
+  await failNextRun(page, 'crash');
   await run(u);
   await expect(u.alert).toContainText('Something went wrong');
   await expect(u.copy, 'the run failed').toBeHidden();
 });
 
 test('a maze whose drawer failed a fit test can still be sent', async ({ page, baseURL }) => {
-  // Test-only: ask the worker to test the drawer in a box without its pin. The page never sends this.
-  await page.addInitScript(() => {
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: [options?: StructuredSerializeOptions]) {
-      if (message && typeof message === 'object' && 'seed' in message) message = { ...message, fault: 'no-pin' };
-      return post.call(this, message, ...rest);
-    } as typeof post; // forwards both of postMessage's call forms unchanged
-  });
   await page.goto('/');
+  await failNextRun(page, 'fit test');
   await fillClipboard(page);
   const u = ui(page);
   await make(u, 70);

@@ -17,6 +17,7 @@ import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts
 import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { fixRandomStart } from '../support/random-start.ts';
+import { failNextRun } from '../support/worker-failures.ts';
 import { MEASUREMENTS, assertMedianUnder } from '../support/timing.ts';
 
 const SUMMARY =
@@ -238,15 +239,8 @@ test.describe('released drawers', () => {
 });
 
 test('a drawer that fails a fit test blocks every download and names the test, but still shows the map', async ({ page }) => {
-  // Test-only: ask the worker to test the drawer in a box without its pin. The page never sends this.
-  await page.addInitScript(() => {
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: [options?: StructuredSerializeOptions]) {
-      if (message && typeof message === 'object' && 'seed' in message) message = { ...message, fault: 'no-pin' };
-      return post.call(this, message, ...rest);
-    } as typeof post; // forwards both of postMessage's call forms unchanged
-  });
   await page.goto('/');
+  await failNextRun(page, 'fit test');
   const u = await generate(page, 70);
   await expect(u.alert).toHaveText(
     "Seed 70's drawer failed the fit test 'Walls block', so it can't be downloaded. Please try another seed.",
@@ -270,21 +264,6 @@ test('a drawer that fails a fit test blocks every download and names the test, b
 });
 
 test('starting another run withdraws the previous downloads', async ({ page }) => {
-  // Test-only: once armed, the next run's message makes the worker fail as if it had crashed.
-  await page.addInitScript(() => {
-    window.__crashNextRun = false;
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: [options?: StructuredSerializeOptions]) {
-      if (window.__crashNextRun && message && typeof message === 'object' && 'seed' in message) {
-        window.__crashNextRun = false;
-        this.terminate();
-        // A stand-in for the browser's error event: the page reads only these.
-        setTimeout(() => this.onerror?.({ preventDefault() {}, message: 'crashed' } as ErrorEvent), 20);
-        return undefined;
-      }
-      return post.call(this, message, ...rest);
-    } as typeof post; // forwards both of postMessage's call forms unchanged
-  });
   await page.goto('/');
   const u = ui(page);
   const release11893 = async () => {
@@ -331,9 +310,7 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
 
   // (d) a run that crashes
   await release11893();
-  await page.evaluate(() => {
-    window.__crashNextRun = true;
-  });
+  await failNextRun(page, 'crash');
   await generate(page, 70);
   await expect(u.alert).toHaveText(FAILED);
   await expectNoDownloads(u, page);

@@ -1,6 +1,7 @@
 // A failing worker never leaves the page stuck: failures are reported, completion is announced to assistive
 // tech, and a worker that fails before any run (while warming up) stays quiet until Generate.
 import { test, expect, type Page } from '@playwright/test';
+import { blockWorkers, failNextRun } from '../support/worker-failures.ts';
 
 const FAILED = 'Something went wrong while building the maze. Please try again.';
 
@@ -10,12 +11,7 @@ async function generate(page: Page, seed: number | string): Promise<void> {
 }
 
 test('a worker that cannot be created does not leave the page stuck', async ({ page }) => {
-  await page.addInitScript(() => {
-    // A stand-in that can't be created: it needs none of Worker's members.
-    window.Worker = function () {
-      throw new DOMException('Workers are blocked', 'SecurityError');
-    } as unknown as typeof Worker;
-  });
+  await blockWorkers(page);
   await page.goto('/');
   await generate(page, 70);
   const button = page.getByRole('button', { name: 'Generate' });
@@ -26,17 +22,8 @@ test('a worker that cannot be created does not leave the page stuck', async ({ p
 });
 
 test('a worker that crashes during a run shows an error and allows another run', async ({ page }) => {
-  await page.addInitScript(() => {
-    // A stand-in that crashes on its first message; it offers only what the page uses.
-    window.Worker = class {
-      declare onerror: ((event: { preventDefault(): void; message: string }) => void) | null;
-      postMessage() {
-        setTimeout(() => this.onerror?.({ preventDefault() {}, message: 'boom' }), 50);
-      }
-      terminate() {}
-    } as unknown as typeof Worker;
-  });
   await page.goto('/');
+  await failNextRun(page, 'crash');
   await generate(page, 70);
   await expect(page.getByRole('alert')).toHaveText(FAILED);
   await expect(page.getByRole('button', { name: 'Generate' })).toBeEnabled();
