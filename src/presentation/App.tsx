@@ -59,7 +59,7 @@ export default function App() {
             onToggleRoute={toggleRoute} drawer={drawer} />
         </Box>
         <BoxStep base={base} onChooseBase={setBase} letter={bow.letter} onChooseBow={setBow} />
-        <DownloadStep run={run} bow={bow} base={base} state={giftBox} onDownload={download} />
+        <DownloadStep run={run} bow={bow} base={base} drawer={drawer} state={giftBox} onDownload={download} />
       </Box>
     </>
   );

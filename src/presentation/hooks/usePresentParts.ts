@@ -1,0 +1,36 @@
+// Gets the files of the present on show. A file that loaded is kept for the visit, so going back to a bow is quick. The full
+// download never uses these: it fetches its own, so what the picture did can't change what the Maker saves.
+import { useCallback, useRef } from 'react';
+import { presentParts } from '../../domain/maker-session/index.ts';
+import { PARTS_DIR, type Base, type Bow } from '../../domain/print-kit/index.ts';
+import { fetchFile } from '../../infrastructure/maker-session/index.ts';
+import type { ScenePart } from '../drawer-scene.ts';
+
+export interface PresentFiles {
+  /** Every part of the present with this drawer, bow and base; rejects when a file can't be loaded. */
+  get(drawer: ArrayBuffer, bow: Bow, base: Base): Promise<ScenePart[]>;
+  /** Fetch the files of this bow and base again next time: one of them can't be read. */
+  forget(bow: Bow, base: Base): void;
+}
+
+export function usePresentParts(): PresentFiles {
+  const kept = useRef(new Map<string, ArrayBuffer>());
+
+  const get = useCallback(async (drawer: ArrayBuffer, bow: Bow, base: Base) => {
+    const { signal } = new AbortController(); // never stopped: a file asked for is worth keeping
+    return Promise.all(presentParts(bow, base).map(async ({ file, colour, place }): Promise<ScenePart> => {
+      if (file === null) return { name: 'drawer', stl: drawer, colour, place };
+      let stl = kept.current.get(file);
+      if (!stl) {
+        const bytes = await fetchFile(PARTS_DIR + file, signal);
+        stl = new Uint8Array(bytes).buffer;
+        kept.current.set(file, stl);
+      }
+      return { name: file, stl, colour, place };
+    }));
+  }, []);
+  const forget = useCallback((bow: Bow, base: Base) => {
+    for (const { file } of presentParts(bow, base)) if (file !== null) kept.current.delete(file);
+  }, []);
+  return useRef<PresentFiles>({ get, forget }).current;
+}
