@@ -1,6 +1,6 @@
 // Bundles the page (src/main.tsx) into site/build/app.js, the one script site/index.html loads, and the maze
 // worker into site/maze-worker.js beside index.html, where the page starts it.
-// The static host runs `npm ci && npm run build` and publishes site/. `--watch` rebuilds both on change.
+// A release publishes the site/ that CI built and tested. `--watch` rebuilds both on change.
 import * as esbuild from 'esbuild';
 import { pathToFileURL } from 'node:url';
 

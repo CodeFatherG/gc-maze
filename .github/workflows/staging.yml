@@ -1,0 +1,92 @@
+name: Staging
+
+# Moves staging forward to main once every check has passed ten times in a row. It never changes the live site.
+on:
+  schedule:
+    - cron: '17 16 * * *' # nightly, in UTC
+  workflow_dispatch:
+
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.compare.outputs.needed }}
+    steps:
+      - name: Only the owner can move staging by hand
+        if: >-
+          (github.event_name == 'workflow_dispatch' && (github.actor != github.repository_owner || github.ref != 'refs/heads/main')) ||
+          ((github.event_name == 'workflow_dispatch' || github.run_attempt > 1) && github.triggering_actor != github.repository_owner)
+        run: |
+          echo "::error::Only the owner can start or re-run Staging, and only from main."
+          exit 1
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Stop here if staging is already up to date
+        id: compare
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          staging=$(git -c http.extraheader="$auth" ls-remote origin refs/heads/staging | cut -f1)
+          if [ "$staging" = "$GITHUB_SHA" ]; then
+            echo "staging is already at \`$GITHUB_SHA\`, so there is nothing to check." >> "$GITHUB_STEP_SUMMARY"
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          .github/scripts/fast-forward.sh staging "$GITHUB_SHA" --check
+          echo "needed=true" >> "$GITHUB_OUTPUT"
+
+  # Ten separate machines, so one run can't affect the next. The first failure stops the rest.
+  checks:
+    needs: prepare
+    if: needs.prepare.outputs.needed == 'true'
+    strategy:
+      fail-fast: true
+      matrix:
+        attempt: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
+    uses: ./.github/workflows/ci.yml
+    with:
+      attempt: ${{ matrix.attempt }}
+
+  move:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Only the owner can move staging by hand
+        if: >-
+          (github.event_name == 'workflow_dispatch' && (github.actor != github.repository_owner || github.ref != 'refs/heads/main')) ||
+          ((github.event_name == 'workflow_dispatch' || github.run_attempt > 1) && github.triggering_actor != github.repository_owner)
+        run: |
+          echo "::error::Only the owner can start or re-run Staging, and only from main."
+          exit 1
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Move staging forward
+        env:
+          TOKEN: ${{ github.token }}
+        run: .github/scripts/fast-forward.sh staging "$GITHUB_SHA"

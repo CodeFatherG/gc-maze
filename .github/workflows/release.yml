@@ -1,0 +1,167 @@
+name: Release
+run-name: Release from ${{ inputs.from }}
+
+# Puts a tested version of the site live. Started by the owner from the Actions page; see "Release" in README.md.
+# Pushing production by hand releases nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: Release from. Choose main to get past staging when a check there fails only sometimes.
+        type: choice
+        options: [staging, main]
+        default: staging
+
+# One release at a time. Without queue: max, a new run would cancel one already waiting.
+concurrency:
+  group: production
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - name: Only the owner can release
+        if: github.actor != github.repository_owner || github.triggering_actor != github.repository_owner || github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Only the owner can start a release, and only from main."
+          exit 1
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Find the commit to release
+        id: commit
+        env:
+          TOKEN: ${{ github.token }}
+          FROM: ${{ inputs.from }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          if ! git -c http.extraheader="$auth" fetch origin "refs/heads/$FROM"; then
+            echo "::error::Can't read the $FROM branch. If Staging has never passed, staging doesn't exist yet."
+            exit 1
+          fi
+          commit=$(git rev-parse FETCH_HEAD)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "Releasing \`$commit\` from \`$FROM\`." >> "$GITHUB_STEP_SUMMARY"
+      - name: Check production can move forward to it
+        env:
+          TOKEN: ${{ github.token }}
+          COMMIT: ${{ steps.commit.outputs.commit }}
+        run: .github/scripts/fast-forward.sh production "$COMMIT" --check
+
+  checks:
+    needs: prepare
+    uses: ./.github/workflows/ci.yml
+    with:
+      commit: ${{ needs.prepare.outputs.commit }}
+      keep-site: true
+
+  release:
+    needs: [prepare, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      COMMIT: ${{ needs.prepare.outputs.commit }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      # Checked again because re-running only this job skips the check above.
+      - name: Only the owner can release
+        if: github.actor != github.repository_owner || github.triggering_actor != github.repository_owner || github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Only the owner can start a release, and only from main."
+          exit 1
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.prepare.outputs.commit }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch --depth=1 origin "$COMMIT"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Get the site that was tested
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - name: Mark the site with its commit
+        run: printf '%s' "$COMMIT" > site/build/release.txt
+      - name: Upload the new version, not yet live
+        id: upload
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/upload.json
+        run: |
+          npx wrangler versions upload --message "Release $COMMIT"
+          version=$(jq -r 'select(.type == "version-upload") | .version_id // empty' "$WRANGLER_OUTPUT_FILE_PATH")
+          address=$(jq -r 'select(.type == "version-upload") | .preview_url // empty' "$WRANGLER_OUTPUT_FILE_PATH")
+          if [ -z "$version" ] || [ -z "$address" ]; then
+            echo "::error::Cloudflare gave no version or no address for it. Check that preview URLs are on for gc-maze."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "address=$address" >> "$GITHUB_OUTPUT"
+      - name: Check the new version at its own address
+        env:
+          ADDRESS: ${{ steps.upload.outputs.address }}
+        run: .github/scripts/check-site.sh "$ADDRESS" "$COMMIT" 5
+      - name: Move production forward
+        env:
+          TOKEN: ${{ github.token }}
+        run: .github/scripts/fast-forward.sh production "$COMMIT"
+      - name: Note the version that is live now
+        id: live
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          previous=$(npx wrangler deployments status --json |
+            jq -er 'if (.versions | length) == 1 then .versions[0].version_id else error("more than one version is live") end')
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+      - name: Make the new version live
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VERSION: ${{ steps.upload.outputs.version }}
+        run: npx wrangler versions deploy "$VERSION@100%" --message "Release $COMMIT" --yes
+      # Only for a switch that failed or was cancelled partway. A failed check of the live site undoes nothing: these
+      # files have already passed on Cloudflare, so a slow rollout is likelier than a broken site.
+      - name: Put the previous version back
+        if: always() && steps.live.outcome == 'success' && steps.deploy.outcome != 'success'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIOUS: ${{ steps.live.outputs.previous }}
+        run: npx wrangler versions deploy "$PREVIOUS@100%" --message "Put back after a failed release" --yes
+      - name: Check the live site
+        run: .github/scripts/check-site.sh https://gc-maze.papag.workers.dev "$COMMIT" 10
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: release-check-recordings
+          path: test-results/
+          retention-days: 7
