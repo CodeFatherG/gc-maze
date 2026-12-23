@@ -5,7 +5,7 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
 
 ## Code
 - All of the site's own code is strict TypeScript (`src/`, `test/`, `tools/`). Don't add `.js`, `.jsx` or `.mjs`
-  files; `test/typescript.test.ts` fails if you do.
+  files; `npm run lint` fails if you do.
 - `site/` is the published folder: static files only. `npm run build` writes `site/build/app.js` and
   `site/maze-worker.js` (both git-ignored).
 - Leave `site/vendor/` (third-party) and `test/fixtures/` (recorded data) as they are.
