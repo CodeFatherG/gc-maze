@@ -6,10 +6,10 @@ type Visitor = ReturnType<NonNullable<Rule['create']>>;
 type Property = Parameters<NonNullable<Visitor['Property']>>[0];
 type Call = Parameters<NonNullable<Visitor['CallExpression']>>[0];
 
-/** The name a property key, member access or argument gives, or null when it is worked out at run time. */
-function nameOf(key: Property['key'] | Call['arguments'][number] | undefined): string | null {
-  if (key?.type === 'Identifier') return key.name;
-  if (key?.type === 'Literal' && typeof key.value === 'string') return key.value;
+/** The name a property key or member access gives, or null when it is worked out at run time. */
+function nameOf(key: Property['key'] | Call['callee']): string | null {
+  if (key.type === 'Identifier') return key.name;
+  if (key.type === 'Literal' && typeof key.value === 'string') return key.value;
   return null;
 }
 
@@ -44,7 +44,8 @@ const typedWorkerMessages: Rule = {
     CallExpression(node) {
       const { callee } = node;
       const called = nameOf(callee.type === 'MemberExpression' ? callee.property : callee);
-      if (called === 'addEventListener' && nameOf(node.arguments[0]) === 'message') {
+      const [event] = node.arguments;
+      if (called === 'addEventListener' && event?.type === 'Literal' && event.value === 'message') {
         context.report({ node, message: USE_PROTOCOL });
       }
     },
