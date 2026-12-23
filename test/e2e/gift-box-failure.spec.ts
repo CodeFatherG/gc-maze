@@ -2,7 +2,7 @@
 // another one is picked it stays gone.
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { download, savedFiles } from '../support/downloads.ts';
-import { makeMaze, makerPage } from '../support/maker-page.ts';
+import { makeMaze, makerPage, showPresent } from '../support/maker-page.ts';
 
 /** The page, with the message for a gift box that couldn't be downloaded. */
 const failurePage = (page: Page) => ({
@@ -20,6 +20,7 @@ async function openWithMaze(page: Page) {
 
 test('a file that fails after another bow is picked is still reported', async ({ page }) => {
   const u = await openWithMaze(page);
+  await showPresent(page); // it needs the same files, so only the download asks for them from here on
   const held: Route[] = [];
   await page.route('**/2_Box_base.stl', (route) => void held.push(route));
   await u.everything.click();
