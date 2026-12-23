@@ -96,6 +96,11 @@ Actions (`.github/workflows/ci.yml`).
 A failed browser test keeps a recording of the run in `test-results/` (CI uploads it with the failed run's
 results). Open it with `npx playwright show-trace test-results/<test>/trace.zip`.
 
+No test fails for being slow. Each browser test run saves its timings as one JSON file in `timings/` (git-ignored): how
+long each test took, five first runs and the longest time each kept the page busy, with the commit and the machine. To
+look for a slowdown, compare files from the same kind of machine at a similar load. CI attaches the file to each run on
+GitHub's Actions page (`timings-...`) and keeps it for 90 days. Passing `--reporter` to Playwright turns this off for that run.
+
 Browser tests start their own server for this copy of the project, on a port worked out from the copy's
 folder (4200–4999, never 4173), so several worktrees can run them at once. They never reuse a running server.
 If the port is already taken, the run stops and says so.

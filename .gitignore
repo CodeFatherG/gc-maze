@@ -163,6 +163,9 @@ vite.config.ts.timestamp-*
 test-results/
 playwright-report/
 
+# Timings of each browser test run (test/support/timings-reporter.ts)
+/timings/
+
 # Reference material: source material that seeded the repo, never committed (see CLAUDE.md)
 /reference/
 
