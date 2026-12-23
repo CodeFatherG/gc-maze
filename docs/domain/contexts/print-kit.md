@@ -28,7 +28,8 @@ Gateway (catalogue of fixed parts).
 BR-14, BR-23, BR-27
 
 ## In the code
-`src/domain/print-kit/` (public face `index.ts`, the Open Host): `print-kit.ts` has the box parts for a chosen
-base (`boxParts`), the base catalogue (`Base`) and the bow catalogue (`Bow`, `BowFile`); the fixed parts are served from `site/fixed_parts/`. `print-notes.ts` has the print
-notes (`PRINT_NOTES`), shown on the page, and `printNotesText`, the same notes with the parts to print for the chosen
-base and bow, as the text file in the full download. It uses no other context.
+`src/domain/print-kit/` (public face `index.ts`, the Open Host): `print-kit.ts` has the box parts for a chosen base
+(`boxParts`), the base catalogue (`Base`) and the bow catalogue (`Bow`, `BowFile`); the fixed parts are served from
+`site/fixed_parts/`. `print-notes.ts` has the print notes (`PRINT_NOTES`), shown on the page, and `printNotesText`,
+the same notes with the parts to print for the chosen base and bow, as the text file in the full download. It uses no
+other context.
