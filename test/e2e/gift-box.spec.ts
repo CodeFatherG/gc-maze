@@ -42,7 +42,7 @@ async function make(u: Ui, seed: number): Promise<void> {
   await expect(u.everything).toBeEnabled();
 }
 
-const bowsIn = (names: string[]) => names.filter((name) => name.startsWith('7_Bow_')).sort();
+const bowsIn = (names: string[]) => names.filter((name) => name.startsWith('6_Bow_')).sort();
 const contentsOf = async (download: Download) => readZip(await download.path());
 
 const NOTES = 'Print_notes.txt';
@@ -79,12 +79,12 @@ async function countRuns(page: Page): Promise<() => Promise<number>> {
   return () => page.evaluate(() => Number(document.documentElement.dataset.runs ?? 0));
 }
 
-/** Hold back the short front ribbon, which every gift box needs. The files asked for so far, and a way to let them go. */
+/** Hold back the ribbon, which every gift box needs. The files asked for so far, and a way to let them go. */
 async function holdAPart(page: Page): Promise<{ asked: () => number; letGo: () => Promise<void> }> {
   const held: Route[] = [];
   let open = false;
   let asked = 0;
-  await page.route('**/6_Ribbon_front_short.stl', async (route) => {
+  await page.route('**/4_Ribbon_print_upside_down.stl', async (route) => {
     asked++;
     if (open) await route.continue();
     else held.push(route);
@@ -109,7 +109,7 @@ test('the list says what the download holds and follows the bow', async ({ page 
   await expect(u.contents.nth(0)).toContainText('seed 11893, hex');
   await expect(u.contents.nth(1)).toContainText('Solution sheet');
   await expect(u.contents.nth(2)).toContainText('Box parts');
-  for (const part of ['box top', 'box base', 'ribbon cross', 'side ribbon (print 3 copies)', 'short front ribbon']) {
+  for (const part of ['box top', 'box base', 'ribbon', 'twist pin']) {
     await expect(u.contents.nth(2)).toContainText(part);
   }
   await expect(u.contents.nth(3)).toContainText('A rosette');
@@ -128,12 +128,12 @@ test('picking another bow changes the next download, without making the maze aga
   const u = ui(page);
   await make(u, 70);
   for (const [bow, files] of [
-    [/^J holly/, ['7_Bow_J_holly_berries_red.stl', '7_Bow_J_holly_leaves_green.stl']],
-    [/^B classic/, ['7_Bow_B_classic.stl']],
+    [/^J holly/, ['6_Bow_J_holly_berry_cap.stl', '6_Bow_J_holly_leaves.stl']],
+    [/^B classic/, ['6_Bow_B_classic.stl']],
   ] as const) {
     await u.bow(bow).check();
     const { names, entries } = await contentsOf(await downloadEverything(page, u));
-    expect(names).toHaveLength(8 + files.length); // drawer, sheet, five box parts, the bow and the print notes
+    expect(names).toHaveLength(7 + files.length); // drawer, sheet, four box parts, the bow and the print notes
     expect(names).toContain(NOTES);
     expect(bowsIn(names)).toEqual(files);
     for (const file of files) expect(sha256(entries[file]), `${file} is the supplied part`).toBe(SUPPLIED[file]);
@@ -203,7 +203,7 @@ test("a box or bow file that won't load stops the download until it can load", a
   const saved = savedFiles(page);
   await make(u, 70);
   const failures: Record<string, [file: string, answer: (route: Route) => Promise<void>]> = {
-    'no connection': ['**/7_Bow_A_rosette.stl', (route) => route.abort()],
+    'no connection': ['**/6_Bow_A_rosette.stl', (route) => route.abort()],
     'missing file': ['**/2_Box_base.stl', (route) => route.fulfill({ status: 404, body: 'Not found' })],
     // Some hosts answer for a missing file with a page of the site and status 200.
     'a web page instead': ['**/2_Box_base.stl', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Hi</p>' })],
@@ -215,14 +215,14 @@ test("a box or bow file that won't load stops the download until it can load", a
     await page.unroute(file);
     const { ok, names } = await contentsOf(await downloadEverything(page, u));
     expect(ok, what).toBe(true);
-    expect(names, what).toHaveLength(9);
+    expect(names, what).toHaveLength(8);
     await expect(u.step.getByText(NOT_LOADED), what).toHaveCount(0);
   }
   expect(saved, 'one whole gift box for each time it could load').toEqual(
     Array(3).fill('Gift_Card_Slide_and_Seek_seed70.zip'),
   );
 
-  await page.route('**/7_Bow_A_rosette.stl', (route) => route.abort());
+  await page.route('**/6_Bow_A_rosette.stl', (route) => route.abort());
   await u.everything.click();
   await expect(u.step.getByText(NOT_LOADED)).toBeVisible();
   await u.bow(/^B classic/).check();
@@ -245,7 +245,7 @@ test('starting another run drops a download still being put together', async ({ 
   // Another file saved after the parts are let go: seed 70's gift box would have come before it.
   await Promise.all([page.waitForEvent('download'), u.boxTop.click()]);
   await downloadEverything(page, u);
-  expect(saved).toEqual(['1_Box_top_glue_on.stl', 'Gift_Card_Slide_and_Seek_seed72.zip']);
+  expect(saved).toEqual(['1_Box_top.stl', 'Gift_Card_Slide_and_Seek_seed72.zip']);
 });
 
 test('the zip keeps the bow chosen when the button was pressed', async ({ page }) => {
@@ -260,10 +260,10 @@ test('the zip keeps the bow chosen when the button was pressed', async ({ page }
   await expect(u.contents.nth(3)).toContainText('B classic');
   await part.letGo();
   const contents = await contentsOf(await saving);
-  expect(bowsIn(contents.names)).toEqual(['7_Bow_A_rosette.stl']);
+  expect(bowsIn(contents.names)).toEqual(['6_Bow_A_rosette.stl']);
   const notes = flat(notesIn(contents));
-  expect(notes, 'the notes describe the bow chosen when the button was pressed').toContain('7_Bow_A_rosette.stl');
-  expect(notes).not.toContain('7_Bow_B_classic.stl');
+  expect(notes, 'the notes describe the bow chosen when the button was pressed').toContain('6_Bow_A_rosette.stl');
+  expect(notes).not.toContain('6_Bow_B_classic.stl');
 });
 
 test('pressing again while the files load saves one zip', async ({ page }) => {
@@ -280,7 +280,7 @@ test('pressing again while the files load saves one zip', async ({ page }) => {
   await zip;
   // A second zip would have been saved before this file.
   await Promise.all([page.waitForEvent('download'), u.boxTop.click()]);
-  expect(saved).toEqual(['Gift_Card_Slide_and_Seek_seed70.zip', '1_Box_top_glue_on.stl']);
+  expect(saved).toEqual(['Gift_Card_Slide_and_Seek_seed70.zip', '1_Box_top.stl']);
 });
 
 test('the print notes in the download say what the page says', async ({ page }) => {
@@ -294,7 +294,7 @@ test('the print notes in the download say what the page says', async ({ page }) 
   expect(items.length, 'the page has print notes to compare with').toBeGreaterThan(0);
   for (const item of items) expect(notes).toContain(flat(item));
   const steps = await onPage.getByRole('list', { name: 'Assembly order' }).getByRole('listitem').allTextContents();
-  expect(steps).toHaveLength(4);
+  expect(steps).toHaveLength(5);
   expect(notes, 'the assembly steps are numbered in the page\'s order').toContain(
     steps.map((step, i) => `${i + 1}. ${flat(step)}`).join(' '),
   );
@@ -315,45 +315,38 @@ test('the print notes list every part with how many to print', async ({ page }) 
   const notes = flat(notesIn(await contentsOf(await downloadEverything(page, u))));
   expect(notes).toContain('Card drawer: print 1. Green.');
   const fixed = page.getByRole('region', { name: 'Fixed parts' });
-  for (const [name, file, copies] of [
-    ['Box top', '1_Box_top_glue_on.stl', 1],
-    ['Box base', '2_Box_base.stl', 1],
-    ['Ribbon cross', '4_Ribbon_top_cross.stl', 1],
-    ['Side ribbon', '5_Ribbon_side_x3.stl', 3],
-    ['Short front ribbon', '6_Ribbon_front_short.stl', 1],
+  for (const [name, file] of [
+    ['Box top', '1_Box_top.stl'],
+    ['Box base', '2_Box_base.stl'],
+    ['Ribbon', '4_Ribbon_print_upside_down.stl'],
+    ['Twist pin', '5_Twist_pin_print_lying_flat.stl'],
   ] as const) {
     // The part's note as the page shows it, under its link.
     const item = fixed.getByRole('listitem').filter({ has: page.getByRole('link', { name, exact: true }) });
     const note = flat((await item.textContent()) ?? '').slice(name.length).trim();
     expect(note, `${name} has a note on the page`).not.toBe('');
-    expect(notes).toContain(`${name}: ${file}, print ${copies}. ${note}`);
+    expect(notes).toContain(`${name}: ${file}, print 1. ${note}`);
   }
-  expect(notes).toContain('A rosette bow: 7_Bow_A_rosette.stl, print 1. Red.');
-  expect(notes.match(/7_Bow_\w+\.stl/g), 'only the chosen bow').toEqual(['7_Bow_A_rosette.stl']);
+  expect(notes).toContain('A rosette bow: 6_Bow_A_rosette.stl, print 1. Red.');
+  expect(notes.match(/6_Bow_\w+\.stl/g), 'only the chosen bow').toEqual(['6_Bow_A_rosette.stl']);
 });
 
-test("the print notes give the chosen bow's colour and the warnings the page shows", async ({ page }) => {
+test("the print notes give the chosen bow's colour and, for holly, both parts", async ({ page }) => {
   await page.goto('/');
   const u = ui(page);
   await make(u, 70);
   for (const [bow, lines] of [
-    [/^B classic/, ['B classic bow: 7_Bow_B_classic.stl, print 1. Red.']],
-    [/^H twisted loops/, ['H twisted loops bow: 7_Bow_H_twisted_loops.stl, print 1. Red.']],
-    [/^I snowflake/, ['I snowflake bow: 7_Bow_I_snowflake.stl, print 1. White.']],
+    [/^B classic/, ['B classic bow: 6_Bow_B_classic.stl, print 1. Red.']],
+    [/^H twisted loops/, ['H twisted loops bow: 6_Bow_H_twisted_loops.stl, print 1. Red.']],
+    [/^I snowflake/, ['I snowflake bow: 6_Bow_I_snowflake.stl, print 1. White.']],
     [/^J holly/, [
-      'Holly leaves: 7_Bow_J_holly_leaves_green.stl, print 1. Green.',
-      'Holly berries: 7_Bow_J_holly_berries_red.stl, print 1. Red.',
+      'Holly leaves: 6_Bow_J_holly_leaves.stl, print 1. Green.',
+      'Holly berry cap: 6_Bow_J_holly_berry_cap.stl, print 1. Red.',
     ]],
-    [/^A rosette/, ['A rosette bow: 7_Bow_A_rosette.stl, print 1. Red.']],
+    [/^A rosette/, ['A rosette bow: 6_Bow_A_rosette.stl, print 1. Red.']],
   ] as const) {
     await u.bow(bow).check();
     const notes = flat(notesIn(await contentsOf(await downloadEverything(page, u))));
     for (const line of lines) expect(notes, String(bow)).toContain(line);
-    const warnings = (await page.getByTestId('bow-notes').getByRole('listitem').allTextContents()).map(flat);
-    for (const warning of warnings) expect(notes, String(bow)).toContain(warning);
-    for (const [word, warning] of [['5 mm brim', /5 mm brim/i], ['most delicate', /most delicate/i]] as const) {
-      const shown = warnings.some((w) => warning.test(w));
-      expect(warning.test(notes), `${bow}: "${word}" in the notes only when the page shows it`).toBe(shown);
-    }
   }
 });

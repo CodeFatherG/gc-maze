@@ -8,27 +8,26 @@ const SUPPLIED: Record<string, string> = JSON.parse(
 );
 
 const FIXED_PARTS = [
-  { link: 'Box top', file: '1_Box_top_glue_on.stl' },
+  { link: 'Box top', file: '1_Box_top.stl' },
   { link: 'Box base', file: '2_Box_base.stl' },
-  { link: 'Ribbon cross', file: '4_Ribbon_top_cross.stl' },
-  { link: 'Side ribbon', file: '5_Ribbon_side_x3.stl' },
-  { link: 'Short front ribbon', file: '6_Ribbon_front_short.stl' },
+  { link: 'Ribbon', file: '4_Ribbon_print_upside_down.stl' },
+  { link: 'Twist pin', file: '5_Twist_pin_print_lying_flat.stl' },
 ];
 
 const BOWS = [
-  { name: /^A rosette/, files: ['7_Bow_A_rosette.stl'], colour: /colour: red/i },
-  { name: /^B classic/, files: ['7_Bow_B_classic.stl'], colour: /colour: red/i },
-  { name: /^C pom-pom/, files: ['7_Bow_C_pompom.stl'], colour: /colour: red/i },
-  { name: /^D flat/, files: ['7_Bow_D_flat.stl'], colour: /colour: red/i },
-  { name: /^E curling ribbon/, files: ['7_Bow_E_curling_ribbon.stl'], colour: /colour: red/i },
-  { name: /^F star/, files: ['7_Bow_F_star.stl'], colour: /colour: red/i },
-  { name: /^G big floppy/, files: ['7_Bow_G_big_floppy.stl'], colour: /colour: red/i },
-  { name: /^H twisted loops/, files: ['7_Bow_H_twisted_loops.stl'], colour: /colour: red/i },
-  { name: /^I snowflake.*best in white/i, files: ['7_Bow_I_snowflake.stl'], colour: /colour: white/i },
+  { name: /^A rosette/, files: ['6_Bow_A_rosette.stl'], colour: /colour: red/i },
+  { name: /^B classic/, files: ['6_Bow_B_classic.stl'], colour: /colour: red/i },
+  { name: /^C pom-pom/, files: ['6_Bow_C_pompom.stl'], colour: /colour: red/i },
+  { name: /^D flat/, files: ['6_Bow_D_flat.stl'], colour: /colour: red/i },
+  { name: /^E curling ribbon/, files: ['6_Bow_E_curling_ribbon.stl'], colour: /colour: red/i },
+  { name: /^F star/, files: ['6_Bow_F_star.stl'], colour: /colour: red/i },
+  { name: /^G big floppy/, files: ['6_Bow_G_big_floppy.stl'], colour: /colour: red/i },
+  { name: /^H twisted loops/, files: ['6_Bow_H_twisted_loops.stl'], colour: /colour: red/i },
+  { name: /^I snowflake.*best in white/i, files: ['6_Bow_I_snowflake.stl'], colour: /colour: white/i },
   {
     name: /^J holly/,
-    files: ['7_Bow_J_holly_leaves_green.stl', '7_Bow_J_holly_berries_red.stl'],
-    colour: /green leaves and red berries/i,
+    files: ['6_Bow_J_holly_leaves.stl', '6_Bow_J_holly_berry_cap.stl'],
+    colour: /green leaves and a red berry cap/i,
   },
 ];
 
@@ -38,8 +37,7 @@ const fixedParts = (page: Page) => page.getByRole('region', { name: 'Fixed parts
 const picker = (page: Page) => page.getByRole('group', { name: 'Choose a bow' });
 const bowRadio = (page: Page, name: RegExp) => picker(page).getByRole('radio', { name });
 const bowFiles = (page: Page) => page.getByTestId('bow-files');
-const bowNotes = (page: Page) => page.getByTestId('bow-notes');
-const bowLinks = (page: Page) => page.locator('a[href*="7_Bow_"]');
+const bowLinks = (page: Page) => page.locator('a[href*="6_Bow_"]');
 
 /** Click a link and return the downloaded file's suggested name and SHA-256. */
 async function download(page: Page, link: Locator) {
@@ -62,7 +60,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('the five fixed parts are offered without generating a maze', async ({ page }) => {
+test('the four fixed parts are offered without generating a maze', async ({ page }) => {
   const region = fixedParts(page);
   await expect(region).toBeVisible();
   for (const { link } of FIXED_PARTS) {
@@ -75,8 +73,7 @@ test('the five fixed parts are offered without generating a maze', async ({ page
     const text = (await item.innerText()).replace(link, '').trim();
     expect(text.length, `${link} has a line on what it is`).toBeGreaterThan(10);
   }
-  const side = region.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Side ribbon', exact: true }) });
-  await expect(side).toContainText(/print 3 copies/i);
+  await expect(region.getByRole('link')).toHaveCount(FIXED_PARTS.length);
   await expect(page.getByTestId('result')).toBeHidden();
 });
 
@@ -105,7 +102,7 @@ test('the bow picker shows ten bows, each with a thumbnail', async ({ page }) =>
 test('A rosette is chosen when the page opens', async ({ page }) => {
   await expect(bowRadio(page, /^A rosette/)).toBeChecked();
   await expect(bowLinks(page)).toHaveCount(1);
-  expect(await offeredBowFiles(page)).toEqual(['7_Bow_A_rosette.stl']);
+  expect(await offeredBowFiles(page)).toEqual(['6_Bow_A_rosette.stl']);
 });
 
 for (const { name, files, colour } of BOWS) {
@@ -122,16 +119,16 @@ for (const { name, files, colour } of BOWS) {
   });
 }
 
-test('holly offers green leaves and red berries', async ({ page }) => {
+test('holly offers green leaves and a red berry cap', async ({ page }) => {
   await chooseBow(page, /^J holly/);
-  const leaves = bowFiles(page).locator('a[href$="7_Bow_J_holly_leaves_green.stl"]');
-  const berries = bowFiles(page).locator('a[href$="7_Bow_J_holly_berries_red.stl"]');
+  const leaves = bowFiles(page).locator('a[href$="6_Bow_J_holly_leaves.stl"]');
+  const cap = bowFiles(page).locator('a[href$="6_Bow_J_holly_berry_cap.stl"]');
   await expect(leaves).toBeVisible();
-  await expect(berries).toBeVisible();
+  await expect(cap).toBeVisible();
   await expect(leaves).toContainText(/green/i);
   await expect(leaves).toContainText(/leaves/i);
-  await expect(berries).toContainText(/red/i);
-  await expect(berries).toContainText(/berries/i);
+  await expect(cap).toContainText(/red/i);
+  await expect(cap).toContainText(/berry cap/i);
 });
 
 for (const { name, files } of BOWS) {
@@ -145,48 +142,66 @@ for (const { name, files } of BOWS) {
   }
 }
 
-test('B classic and H twisted loops warn about the brim', async ({ page }) => {
-  await chooseBow(page, /^B classic/);
-  await expect(bowNotes(page)).toContainText(/5 mm brim/i);
-  await expect(bowNotes(page)).not.toContainText(/no brim/i);
-  await chooseBow(page, /^H twisted loops/);
-  await expect(bowNotes(page)).toContainText(/5 mm brim/i);
-  await expect(bowNotes(page)).toContainText(/most delicate/i);
-  await expect(bowNotes(page)).not.toContainText(/no brim/i);
-});
-
-test('other bows say they need no brim, and carry no warning', async ({ page }) => {
-  for (const { name } of BOWS.filter((b) => !/^\^[BH] /.test(b.name.source))) {
+test('no bow asks for a brim of its own, as one rule covers every part', async ({ page }) => {
+  for (const { name } of BOWS) {
     await chooseBow(page, name);
-    await expect(bowNotes(page)).toHaveText('No brim needed.');
-    // Plain text, not the bold warning style.
-    await expect(bowNotes(page).getByRole('listitem')).toHaveCSS('font-weight', '400');
-    await expect(bowFiles(page)).not.toContainText(/5 mm brim/i);
-    await expect(bowFiles(page)).not.toContainText(/most delicate/i);
+    await expect(bowFiles(page)).not.toContainText(/brim|delicate/i);
   }
 });
 
-test('the print notes cover printer, material, colours and assembly order', async ({ page }) => {
+test("holly's picture shows the berries on the middle of the leaves", async ({ page }) => {
+  const img = picker(page).locator('label', { has: page.getByRole('radio', { name: /^J holly/ }) }).locator('img');
+  await img.scrollIntoViewIfNeeded();
+  const centre = await img.evaluate(async (el: HTMLImageElement) => {
+    await el.decode();
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [el.naturalWidth, el.naturalHeight];
+    const ctx = canvas.getContext('2d')!; // a new canvas always gives a 2D context
+    ctx.drawImage(el, 0, 0);
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let [x, y, n] = [0, 0, 0];
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] <= 80 || data[i] <= 2 * data[i + 1]) continue; // only the berry cap is red
+      x += (i / 4) % canvas.width;
+      y += Math.floor(i / 4 / canvas.width);
+      n++;
+    }
+    return { x: x / n, y: y / n, width: canvas.width, height: canvas.height };
+  });
+  expect([centre.width, centre.height]).toEqual([240, 184]);
+  // Where the three leaves meet in the picture, as the cap covers it.
+  expect(Math.abs(centre.x - 142), `berries at x ${centre.x}`).toBeLessThanOrEqual(6);
+  expect(Math.abs(centre.y - 77), `berries at y ${centre.y}`).toBeLessThanOrEqual(6);
+});
+
+test('the print notes cover printer, settings, colours and assembly order', async ({ page }) => {
   const notes = page.getByRole('region', { name: 'Print notes' });
   for (const phrase of [
     /180 mm bed/i,
     /0\.4 mm nozzle/i,
     /PLA/,
+    /0\.20 mm layers, 2 walls, 5 top and 3 bottom layers, 10% gyroid infill and Arachne walls/i,
     /no supports/i,
+    /automatic brim \(5 mm\) on every part except the drawer/i,
+    /100% size/i,
     /no AMS/i,
     /orientation it loads in/i,
     /green for the box top, box base and drawer/i,
-    /red for the ribbons/i,
+    /drawer prints with its maze grooves down, and every bow with its hub on the bed/i,
+    /red for the ribbon and the bow/i,
+    /any bow fits/i,
     /for a new maze in the same box, make one from another seed and print only its drawer/i,
   ]) {
     await expect(notes).toContainText(phrase);
   }
   const steps = notes.getByRole('list', { name: 'Assembly order' }).getByRole('listitem');
-  await expect(steps).toHaveCount(4);
-  await expect(steps.nth(0)).toContainText(/test the drawer in the base before gluing/i);
-  await expect(steps.nth(1)).toContainText(/glue the top/i);
-  await expect(steps.nth(2)).toContainText(/glue the ribbons/i);
-  await expect(steps.nth(3)).toContainText(/glue the bow/i);
+  await expect(steps).toHaveCount(5);
+  await expect(steps.nth(0)).toContainText(/press the top straight down onto the base until all four joints click/i);
+  await expect(steps.nth(1)).toContainText(/twist pin.*flat sides facing left and right.*90° clockwise until it stops/i);
+  await expect(steps.nth(2)).toContainText(/lower the ribbon straight down over the pin.*sits flat/i);
+  await expect(steps.nth(3)).toContainText(/push the bow straight down onto the pin.*until it clicks.*holly.*berry cap/i);
+  await expect(steps.nth(4)).toContainText(/card in the drawer.*solution sheet.*to close/i);
+  await expect(page.locator('body')).not.toContainText(/glu(e|ing)/i);
 });
 
 test('the bow picker works from the keyboard', async ({ page }) => {
@@ -197,7 +212,7 @@ test('the bow picker works from the keyboard', async ({ page }) => {
   const b = bowRadio(page, /^B classic/);
   await expect(b).toBeChecked();
   await expect(b).toBeFocused();
-  expect(await offeredBowFiles(page)).toEqual(['7_Bow_B_classic.stl']);
+  expect(await offeredBowFiles(page)).toEqual(['6_Bow_B_classic.stl']);
 });
 
 test("picking bows and downloading parts stays on the site's own origin", async ({ page, context, baseURL }) => {
@@ -217,7 +232,7 @@ test("picking bows and downloading parts stays on the site's own origin", async 
 
   for (const { name } of BOWS) await chooseBow(page, name);
   await download(page, fixedParts(page).getByRole('link', { name: 'Box top', exact: true }));
-  await download(page, bowFiles(page).locator('a[href$="7_Bow_J_holly_berries_red.stl"]'));
+  await download(page, bowFiles(page).locator('a[href$="6_Bow_J_holly_berry_cap.stl"]'));
 
   const origin = new URL(baseURL!).origin; // the config always sets baseURL
   expect(requests.length).toBeGreaterThan(0);

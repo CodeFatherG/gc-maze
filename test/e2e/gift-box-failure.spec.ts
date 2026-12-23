@@ -30,7 +30,7 @@ test('a file that fails after another bow is picked is still reported', async ({
 
 test('a failure cleared by picking another bow does not come back with the first bow', async ({ page }) => {
   const u = await openWithMaze(page);
-  await page.route('**/7_Bow_A_rosette.stl', (route) => route.abort());
+  await page.route('**/6_Bow_A_rosette.stl', (route) => route.abort());
   await u.everything.click();
   await expect(u.failure).toBeVisible();
   await u.bow(/^B classic/).check();

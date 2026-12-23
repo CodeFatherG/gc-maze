@@ -14,7 +14,7 @@ export interface GiftBoxItem {
 
 /** Everything in the download for this seed and bow, in the Maker's words. */
 export function giftBoxContents(seed: number, labelStyle: LabelStyle, bow: Bow): GiftBoxItem[] {
-  const boxParts = FIXED_PARTS.map(({ name, copies }) => name.toLowerCase() + (copies > 1 ? ` (print ${copies} copies)` : ''));
+  const boxParts = FIXED_PARTS.map(({ name }) => name.toLowerCase());
   return [
     { name: 'Card drawer', detail: `seed ${seed}, ${LABEL_STYLE_NAMES[labelStyle].toLowerCase()}` },
     { name: 'Solution sheet', detail: `seed ${seed}` },

@@ -29,7 +29,7 @@ for free, in the browser. A new maze in the same box needs only a new drawer, ma
 3. A drawer can only be downloaded after every fit test has passed. A failure names the test and blocks all downloads.
 4. The Maker can download the drawer and the solution sheet, and print the sheet. Each file name includes the seed used.
 5. A link reproduces the same maze and drawer (seed used, label style).
-6. The fixed parts (box, ribbons, ten bows) and the print notes are available on the same page.
+6. The fixed parts (box, ribbon, twist pin, ten bows) and the print notes are available on the same page.
 7. The site costs nothing to run, keeps all work on the visitor's device and contacts no other site.
 8. Generating and testing a maze takes under 3 s on a mid-range phone and under 1 s on a desktop, and the page never freezes.
 
@@ -79,7 +79,7 @@ payment, and changes to the physical box, the reference generator or the accepta
 | BR-11 | The seed is engraved behind the drawer's front panel in the chosen style (binary dots by default, hex or decimal). It is hidden when the drawer is closed, shows after the first pull, and must read back as the seed used. | 11893 binary → `0010 1110 0111 0101`; hex → `2E75h` | Invariant | Spec 5.2 |
 | BR-12 | A drawer is released for download only if every fit test passes: logic, route clear, exit clear, walls block, no sideways escape, no second exit, no over-push, first pull clear, no lift, closed mesh. A failure blocks every download and names the failed test. | | Invariant | Spec 3.1, 6 |
 | BR-13 | The test summary reports how many walls blocked. For a correct drawer that is always 56. | | Calculation | Spec 6 |
-| BR-14 | Only the drawer changes between mazes. The box, ribbons and bows are the same for every maze. | | Invariant | Spec 9 |
+| BR-14 | Only the drawer changes between mazes. The box, ribbon, twist pin and bows are the same for every maze. | | Invariant | Spec 9 |
 | BR-15 | The solution sheet shows the map, the route, the stats, a loading note (direction and steps from the exit column's distance to the centre), "To open" steps with repeated moves merged, and "To close" (the opening steps reversed and inverted). | "Pull out 3 steps" | Calculation | Spec 8 |
 | BR-16 | The on-page map hides the solution route until the Maker asks to show it. | | Policy | Spec 3.1 |
 | BR-17 | The seed used and label style of the last maze made are kept in the link. Opening a link restores them but doesn't generate until the Maker presses Generate. A good seed is always accepted, with binary dots when the style is unknown; a bad seed gets a notice and the defaults. | `?seed=70&label=hex` | Policy | Spec 3.2; Maker decision 2026-12-22 (#8) |
@@ -88,9 +88,9 @@ payment, and changes to the physical box, the reference generator or the accepta
 | BR-20 | Nothing leaves the visitor's device and the site contacts no other site. | | Constraint | Spec 1 |
 | BR-21 | The site costs nothing to host and does all its work on the visitor's device. | | Constraint | Spec 1, 10 |
 | BR-22 | Generating and testing takes under 3 s on a mid-range phone and under 1 s on a desktop. The page stays responsive and shows progress. 50 generations in a row don't degrade it. | | Constraint | Spec 5, 11 |
-| BR-23 | There are ten bow options and the Maker prints only one. Every bow fits the same box. Holly is two files (green leaves, red berries). Bows B and H need a 5 mm brim. | | Constraint | Spec 9 |
+| BR-23 | There are ten bow options and the Maker prints only one. Every bow fits the same box. Every bow pushes onto the twist pin and can be swapped; nothing is glued. Holly is two files (green leaves, a red berry cap). | | Constraint | Spec 9; decision 0007 |
 | BR-24 | Withdrawn 2026-12-22: there is no search from a typed seed; every result shows the seed used and asks the Maker to note it (decision 0004). | | | |
-| BR-25 | The Maker downloads everything for the present as one zip, named after the seed used, once the bow is chosen: the drawer, the solution sheet, the five box parts, the chosen bow and the print notes for that bow. If a part doesn't load, nothing is saved. The drawer and the sheet can also be downloaded on their own. | `Gift_Card_Slide_and_Seek_seed70.zip` with A rosette holds 9 files; with J holly, 10 | Policy | Maker decisions 2026-12-21 (#4), 2026-12-22 (#5, #13, #40) |
+| BR-25 | The Maker downloads everything for the present as one zip, named after the seed used, once the bow is chosen: the drawer, the solution sheet, the four box parts, the chosen bow and the print notes for that bow. If a part doesn't load, nothing is saved. The drawer and the sheet can also be downloaded on their own. | `Gift_Card_Slide_and_Seek_seed70.zip` with A rosette holds 8 files; with J holly, 9 | Policy | Maker decisions 2026-12-21 (#4), 2026-12-22 (#5, #13, #40), 2026-12-23 (#48) |
 | BR-26 | Downloads belong to the latest run only: a failed fit test blocks them all, and starting another run withdraws the previous ones, also a zip still being put together, until a new drawer is released. While there is nothing to download, the page says why. | | Invariant | Maker decisions 2026-12-21 (#4), 2026-12-22 (#13) |
 
 ## Hotspots / open questions

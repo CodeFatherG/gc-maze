@@ -61,15 +61,6 @@ test('bow card focus outline is distinguishable (>= 3:1 against the page)', () =
   }
 });
 
-test('bow print warnings are readable text (>= 4.5:1 on the page)', () => {
-  for (const [mode, vars] of Object.entries(MODES)) {
-    const colour = colourOf('bowWarning', vars);
-    for (const ground of ['bg', 'surface', 'sunken']) {
-      assert.ok(contrast(colour, vars[ground]) >= 4.5, `${mode} vs ${ground} ${contrast(colour, vars[ground]).toFixed(2)}`);
-    }
-  }
-});
-
 test('theme text colours are readable (>= 4.5:1) in light and dark', () => {
   const pairs = [
     ['text', 'bg'], ['text', 'surface'], ['text', 'sunken'],
