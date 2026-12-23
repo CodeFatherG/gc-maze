@@ -3,7 +3,7 @@
 
     python3 tools/render_bow_thumbnails.py
 
-Reads site/fixed_parts/6_Bow_*.stl and writes site/fixed_parts/thumbs/bow-a.png ... bow-j.png
+Reads site/fixed_parts/6_Bow_*.stl and writes a picture of each bow, site/fixed_parts/thumbs/bow-<id>.png
 (240 x 184 px, the bow on its own). Needs numpy and Pillow (both in sandbox/requirements.txt).
 Rerun it whenever a bow STL changes, then commit the PNGs: CI has no Python.
 
@@ -28,19 +28,19 @@ WHITE = (0.93, 0.93, 0.95)
 LEAF = (0.08, 0.42, 0.18)
 HOLLY_CAP_LIFT = 4.6  # mm above the bed the berry cap sits on the leaves' hub (hub 6.8 mm less 2.2, design source)
 
-# letter -> [(stl file, colour, z lift)]
+# bow id -> [(stl file, colour, z lift)]
 BOWS = {
-    "a": [("6_Bow_A_rosette.stl", RED, 0)],
-    "b": [("6_Bow_B_classic.stl", RED, 0)],
-    "c": [("6_Bow_C_pompom.stl", RED, 0)],
-    "d": [("6_Bow_D_flat.stl", RED, 0)],
-    "e": [("6_Bow_E_curling_ribbon.stl", RED, 0)],
-    "f": [("6_Bow_F_star.stl", RED, 0)],
-    "g": [("6_Bow_G_big_floppy.stl", RED, 0)],
-    "h": [("6_Bow_H_twisted_loops.stl", RED, 0)],
-    "i": [("6_Bow_I_snowflake.stl", WHITE, 0)],
-    "j": [("6_Bow_J_holly_leaves.stl", LEAF, 0),
-          ("6_Bow_J_holly_berry_cap.stl", RED, HOLLY_CAP_LIFT)],
+    "rosette": [("6_Bow_rosette.stl", RED, 0)],
+    "classic": [("6_Bow_classic.stl", RED, 0)],
+    "pompom": [("6_Bow_pompom.stl", RED, 0)],
+    "flat": [("6_Bow_flat.stl", RED, 0)],
+    "curling-ribbon": [("6_Bow_curling_ribbon.stl", RED, 0)],
+    "star": [("6_Bow_star.stl", RED, 0)],
+    "big-floppy": [("6_Bow_big_floppy.stl", RED, 0)],
+    "twisted-loops": [("6_Bow_twisted_loops.stl", RED, 0)],
+    "snowflake": [("6_Bow_snowflake.stl", WHITE, 0)],
+    "holly": [("6_Bow_holly_leaves.stl", LEAF, 0),
+              ("6_Bow_holly_berry_cap.stl", RED, HOLLY_CAP_LIFT)],
 }
 
 
@@ -114,13 +114,13 @@ def render(parts, elev=32, azim=-70, size=SIZE, bg=255):
 def main():
     OUT.mkdir(exist_ok=True)
     big = (SIZE[0] * SUPERSAMPLE, SIZE[1] * SUPERSAMPLE)
-    for letter, files in BOWS.items():
+    for bow_id, files in BOWS.items():
         meshes = [(read_stl(PARTS / name), colour, lift) for name, colour, lift in files]
         # Every file has its hub's centre at the origin, so holly's cap lands on the middle of its leaves.
         parts = [(tris + [0, 0, lift], colour) for tris, colour, lift in meshes]
         img = Image.fromarray(render(parts, size=big)).resize(SIZE, Image.LANCZOS)
         img = img.quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-        target = OUT / f"bow-{letter}.png"
+        target = OUT / f"bow-{bow_id}.png"
         # The files drawn, so the tests notice a picture of an older bow.
         source = PngInfo()
         source.add_text("Source", " ".join(hashlib.sha256((PARTS / name).read_bytes()).hexdigest() for name, _, _ in files))

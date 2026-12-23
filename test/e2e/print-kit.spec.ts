@@ -18,19 +18,47 @@ const BASES = [
 ];
 
 const BOWS = [
-  { name: /^A rosette/, files: ['6_Bow_A_rosette.stl'], colour: /colour: red/i },
-  { name: /^B classic/, files: ['6_Bow_B_classic.stl'], colour: /colour: red/i },
-  { name: /^C pom-pom/, files: ['6_Bow_C_pompom.stl'], colour: /colour: red/i },
-  { name: /^D flat/, files: ['6_Bow_D_flat.stl'], colour: /colour: red/i },
-  { name: /^E curling ribbon/, files: ['6_Bow_E_curling_ribbon.stl'], colour: /colour: red/i },
-  { name: /^F star/, files: ['6_Bow_F_star.stl'], colour: /colour: red/i },
-  { name: /^G big floppy/, files: ['6_Bow_G_big_floppy.stl'], colour: /colour: red/i },
-  { name: /^H twisted loops/, files: ['6_Bow_H_twisted_loops.stl'], colour: /colour: red/i },
-  { name: /^I snowflake.*best in white/i, files: ['6_Bow_I_snowflake.stl'], colour: /colour: white/i },
   {
-    name: /^J holly/,
-    files: ['6_Bow_J_holly_leaves.stl', '6_Bow_J_holly_berry_cap.stl'],
+    name: /^Rosette/, files: ['6_Bow_rosette.stl'], colour: /colour: red/i,
+    label: 'Rosette', links: ['Rosette bow (red)'],
+  },
+  {
+    name: /^Classic/, files: ['6_Bow_classic.stl'], colour: /colour: red/i,
+    label: 'Classic', links: ['Classic bow (red)'],
+  },
+  {
+    name: /^Pom-pom/, files: ['6_Bow_pompom.stl'], colour: /colour: red/i,
+    label: 'Pom-pom', links: ['Pom-pom bow (red)'],
+  },
+  {
+    name: /^Flat/, files: ['6_Bow_flat.stl'], colour: /colour: red/i,
+    label: 'Flat', links: ['Flat bow (red)'],
+  },
+  {
+    name: /^Curling ribbon/, files: ['6_Bow_curling_ribbon.stl'], colour: /colour: red/i,
+    label: 'Curling ribbon', links: ['Curling ribbon bow (red)'],
+  },
+  {
+    name: /^Star/, files: ['6_Bow_star.stl'], colour: /colour: red/i,
+    label: 'Star', links: ['Star bow (red)'],
+  },
+  {
+    name: /^Big floppy/, files: ['6_Bow_big_floppy.stl'], colour: /colour: red/i,
+    label: 'Big floppy', links: ['Big floppy bow (red)'],
+  },
+  {
+    name: /^Twisted loops/, files: ['6_Bow_twisted_loops.stl'], colour: /colour: red/i,
+    label: 'Twisted loops', links: ['Twisted loops bow (red)'],
+  },
+  {
+    name: /^Snowflake.*best in white/i, files: ['6_Bow_snowflake.stl'], colour: /colour: white/i,
+    label: 'Snowflake (best in white)', links: ['Snowflake bow (white)'],
+  },
+  {
+    name: /^Holly/,
+    files: ['6_Bow_holly_leaves.stl', '6_Bow_holly_berry_cap.stl'],
     colour: /green leaves and a red berry cap/i,
+    label: 'Holly', links: ['Holly leaves (green)', 'Holly berry cap (red)'],
   },
 ];
 
@@ -107,30 +135,34 @@ test('the bow picker shows ten bows, each with a thumbnail', async ({ page }) =>
   }
 });
 
-test('A rosette is chosen when the page opens', async ({ page }) => {
-  await expect(makerPage(page).bow(/^A rosette/)).toBeChecked();
+test('Rosette is chosen when the page opens', async ({ page }) => {
+  await expect(makerPage(page).bow(/^Rosette/)).toBeChecked();
   await expect(bowLinks(page)).toHaveCount(1);
-  expect(await offeredBowFiles(page)).toEqual(['6_Bow_A_rosette.stl']);
+  expect(await offeredBowFiles(page)).toEqual(['6_Bow_rosette.stl']);
 });
 
-for (const { name, files, colour } of BOWS) {
-  test(`choosing ${label(name)} offers only its files and says its colour`, async ({ page }) => {
-    // Start from a different bow so the change is observable for A too.
-    await chooseBow(page, name.source.startsWith('^A') ? /^B classic/ : /^A rosette/);
+for (const { name, files, colour, label: bowLabel, links } of BOWS) {
+  test(`choosing ${label(name)} offers only its files and says its name and colour`, async ({ page }) => {
+    // Start from a different bow so the change is observable for Rosette too.
+    await chooseBow(page, name.source.startsWith('^Rosette') ? /^Classic/ : /^Rosette/);
     await chooseBow(page, name);
     await expect(bowLinks(page)).toHaveCount(files.length);
     expect(await offeredBowFiles(page)).toEqual([...files].sort());
     for (const file of files) {
       await expect(makerPage(page).bowFiles.locator(`a[href$="${file}"]`)).toHaveAttribute('download');
     }
+    await expect(makerPage(page).bowFiles).toContainText(`Your bow: ${bowLabel}.`);
     await expect(makerPage(page).bowFiles).toContainText(colour);
+    await expect(makerPage(page).bowFiles.getByRole('link')).toHaveText(links);
+    const announcement = page.getByRole('region', { name: 'Bow', exact: true }).locator('[aria-live="polite"]');
+    await expect(announcement).toHaveText(new RegExp(`^${bowLabel.replace(/[()]/g, '\\$&')} chosen\\. Colour: `));
   });
 }
 
 test('holly offers green leaves and a red berry cap', async ({ page }) => {
-  await chooseBow(page, /^J holly/);
-  const leaves = makerPage(page).bowFiles.locator('a[href$="6_Bow_J_holly_leaves.stl"]');
-  const cap = makerPage(page).bowFiles.locator('a[href$="6_Bow_J_holly_berry_cap.stl"]');
+  await chooseBow(page, /^Holly/);
+  const leaves = makerPage(page).bowFiles.locator('a[href$="6_Bow_holly_leaves.stl"]');
+  const cap = makerPage(page).bowFiles.locator('a[href$="6_Bow_holly_berry_cap.stl"]');
   await expect(leaves).toBeVisible();
   await expect(cap).toBeVisible();
   await expect(leaves).toContainText(/green/i);
@@ -158,7 +190,7 @@ test('no bow asks for a brim of its own, as one rule covers every part', async (
 });
 
 test("holly's picture shows the berries on the middle of the leaves", async ({ page }) => {
-  const img = makerPage(page).bows.locator('label', { has: page.getByRole('radio', { name: /^J holly/ }) }).locator('img');
+  const img = makerPage(page).bows.locator('label', { has: page.getByRole('radio', { name: /^Holly/ }) }).locator('img');
   await img.scrollIntoViewIfNeeded();
   const centre = await img.evaluate(async (el: HTMLImageElement) => {
     await el.decode();
@@ -215,14 +247,14 @@ test('the print notes cover printer, settings, colours and assembly order', asyn
 });
 
 test('the bow picker works from the keyboard', async ({ page }) => {
-  const a = makerPage(page).bow(/^A rosette/);
+  const a = makerPage(page).bow(/^Rosette/);
   await a.focus();
   await expect(a).toBeFocused();
   await page.keyboard.press('ArrowRight');
-  const b = makerPage(page).bow(/^B classic/);
+  const b = makerPage(page).bow(/^Classic/);
   await expect(b).toBeChecked();
   await expect(b).toBeFocused();
-  expect(await offeredBowFiles(page)).toEqual(['6_Bow_B_classic.stl']);
+  expect(await offeredBowFiles(page)).toEqual(['6_Bow_classic.stl']);
 });
 
 test("picking bases and bows and downloading parts stays on the site's own origin", async ({ page, context, baseURL }) => {
@@ -243,7 +275,7 @@ test("picking bases and bows and downloading parts stays on the site's own origi
   for (const { name } of BASES) await makerPage(page).base(name).check();
   for (const { name } of BOWS) await chooseBow(page, name);
   await download(page, makerPage(page).part('Box top'));
-  await download(page, makerPage(page).bowFiles.locator('a[href$="6_Bow_J_holly_berry_cap.stl"]'));
+  await download(page, makerPage(page).bowFiles.locator('a[href$="6_Bow_holly_berry_cap.stl"]'));
 
   const origin = new URL(baseURL!).origin; // the config always sets baseURL
   expect(requests.length).toBeGreaterThan(0);
