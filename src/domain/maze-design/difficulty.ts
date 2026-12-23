@@ -1,42 +1,66 @@
-// Maze Design: how hard a maze can be asked to be, and how hard one can get.
+// Maze Design: how hard a maze can be asked to be, and what every maze with that many moves has to be like.
 
-/** A maze's number of moves and push-backs. */
-export interface Size {
-  moves: number;
-  pushes: number;
-}
-
-/** What the numbers asked for mean: a maze close to them, or one with at least that many. */
+/** What the number asked for means: a maze close to it, or one with at least that many moves. */
 export type Meaning = 'close' | 'at-least';
 
-/** The moves and push-backs a Maker asks for, and what they mean. */
-export interface Difficulty extends Size {
+/** The moves a Maker asks for, and what they mean. A move is one slide in one direction, however far. */
+export interface Difficulty {
+  moves: number;
   meaning: Meaning;
 }
 
-// The presets also decide which sizes of maze get the most seeds (seed-numbers.ts), so changing one changes the maze that
+/** Every maze has from this many moves to that many. */
+export const FEWEST_MOVES = 18;
+export const MOST_MOVES = 48;
+
+// The presets also decide which numbers of moves get the most seeds (seed-numbers.ts), so changing one changes the maze that
 // nearly every seed makes.
-export const EASY: Readonly<Size> = Object.freeze({ moves: 30, pushes: 0 });
-export const NORMAL: Readonly<Size> = Object.freeze({ moves: 45, pushes: 5 });
-export const HARD: Readonly<Size> = Object.freeze({ moves: 50, pushes: 7 });
 export type Preset = 'easy' | 'normal' | 'hard';
-export const PRESETS: Readonly<Record<Preset, Readonly<Size>>> = Object.freeze({ easy: EASY, normal: NORMAL, hard: HARD });
+export const PRESETS: Readonly<Record<Preset, number>> = Object.freeze({ easy: 20, normal: 30, hard: 40 });
 
-/** The most moves and push-backs a maze can have. One maze has both, so asking for at least any numbers up to them finds one. */
-export const MOST_MOVES = 74;
-export const MOST_PUSH_BACKS = 27;
+/** How far from the number asked for a maze may be and still be close to it. */
+const CLOSE = 2;
 
-/** How far from the numbers asked for a maze may be and still be close to them. */
-const CLOSE_MOVES = 2;
-const CLOSE_PUSH_BACKS = 1;
+/** Moves the Maker may ask for: a whole number, never below the fewest. There is no upper limit. */
+export const isAllowedDifficulty = ({ moves }: Difficulty): boolean => Number.isInteger(moves) && moves >= FEWEST_MOVES;
 
-/** Numbers the Maker may ask for: whole, never below Easy, no upper limit. */
-export function isAllowedDifficulty({ moves, pushes }: Size): boolean {
-  return Number.isInteger(moves) && Number.isInteger(pushes) && moves >= EASY.moves && pushes >= EASY.pushes;
+/** Whether a maze with this many moves is what was asked for. */
+export const fits = (moves: number, asked: Difficulty): boolean =>
+  asked.meaning === 'at-least' ? moves >= asked.moves : Math.abs(moves - asked.moves) <= CLOSE;
+
+/** The fewest and most moves a request can give, or null when no maze fits it. */
+export function rangeOf(asked: Difficulty): { fewest: number; most: number } | null {
+  const fewest = Math.max(FEWEST_MOVES, asked.meaning === 'close' ? asked.moves - CLOSE : asked.moves);
+  const most = Math.min(MOST_MOVES, asked.meaning === 'close' ? asked.moves + CLOSE : MOST_MOVES);
+  return fewest <= most ? { fewest, most } : null;
 }
 
-/** Whether a maze of this size is what was asked for. No maze has under 30 moves, so close to 30 never gives fewer. */
-export function fits(size: Size, { moves, pushes, meaning }: Difficulty): boolean {
-  if (meaning === 'at-least') return size.moves >= moves && size.pushes >= pushes;
-  return Math.abs(size.moves - moves) <= CLOSE_MOVES && Math.abs(size.pushes - pushes) <= CLOSE_PUSH_BACKS;
+/** No Seed Fits: no maze is what was asked for. The suggestion is, when asked for with the same meaning. */
+export interface NoSeedFits {
+  kind: 'no-seed-fits';
+  difficulty: Difficulty;
+  suggestion: number;
+}
+
+/** No Seed Fits for an allowed request, or null when some maze fits it. Only asking for too many moves can fail. */
+export const noSeedFits = (difficulty: Difficulty): NoSeedFits | null =>
+  rangeOf(difficulty) ? null : { kind: 'no-seed-fits', difficulty, suggestion: MOST_MOVES };
+
+/** What a maze must be like to play as hard as its moves say. */
+export interface Quality {
+  /** The furthest one move may slide, in positions. */
+  longestSlide: number;
+  /** The fewest positions on the route with a wrong way to go. */
+  wrongTurns: number;
+  /** How many of those positions must have a wrong way that goes on for DEEP positions or more. */
+  deepWrongTurns: number;
+  /** Wrong ways opened first, each at its own place on the route, before the rest of the maze is filled in. */
+  planned: number;
+}
+export const DEEP = 3;
+
+export function qualityFor(moves: number): Readonly<Quality> {
+  if (moves < 25) return { longestSlide: 6, wrongTurns: 4, deepWrongTurns: 1, planned: 2 };
+  if (moves < 36) return { longestSlide: 5, wrongTurns: 6, deepWrongTurns: 2, planned: 4 };
+  return { longestSlide: 4, wrongTurns: 8, deepWrongTurns: 3, planned: 4 };
 }
