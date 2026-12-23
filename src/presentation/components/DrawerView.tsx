@@ -108,13 +108,13 @@ export default function DrawerView({ seed, drawer }: { seed: number; drawer: Arr
   const onUnsupported = useCallback(() => setView({ is: 'not-supported' }), []);
 
   useLayoutEffect(() => {
-    if (!moveFocus.current) return;
-    if (view.is === 'open') {
-      group.current?.focus(); // kept for a view that turns out not to be supported, which brings the button back
-    } else {
-      moveFocus.current = false;
-      opener.current?.focus();
+    if (view.is === 'not-supported') {
+      // The picture has just gone. If it took the focus with it, the button that is back takes it.
+      if (document.activeElement === document.body) opener.current?.focus();
+    } else if (moveFocus.current) {
+      (view.is === 'open' ? group : opener).current?.focus();
     }
+    moveFocus.current = false;
   }, [view]);
 
   let told: ReactNode = null;

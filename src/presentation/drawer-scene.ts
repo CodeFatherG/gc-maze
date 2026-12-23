@@ -9,7 +9,7 @@ import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 
 /** A drawer on show. Angles are in radians. */
 export interface DrawerScene {
-  /** Turn the drawer to the left and tip its far end up; a negative angle goes the other way. */
+  /** Turn the drawer to the left and tip its near end up; a negative angle goes the other way. */
   turn(left: number, up: number): void;
   /** Make it look this many times bigger; less than 1 makes it smaller. */
   zoom(times: number): void;
@@ -50,13 +50,14 @@ export function showDrawer(canvas: HTMLCanvasElement, stl: ArrayBuffer, colour: 
   scene.add(new Mesh(shape, plastic), new LineSegments(edges, ink), new HemisphereLight(0xffffff, 0x999999, 1.6));
   const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, radius / 50, radius * 20);
   const lamp = new DirectionalLight(0xffffff, 2);
-  lamp.position.set(-0.6, 0.8, 0.4);
   camera.add(lamp); // it moves with the viewer, so no side is ever dark
   scene.add(camera);
 
   // The drawer is flat, so it can come closer than a ball of its size could.
   const distance = (0.85 * radius) / Math.sin(MathUtils.degToRad(FIELD_OF_VIEW / 2));
   camera.position.setFromSphericalCoords(distance, START_TILT, START_TURN);
+  // Well to the upper left of the viewer: light from straight ahead would flatten the grooves.
+  lamp.position.set(-0.6, 0.8, 0.4).multiplyScalar(distance);
   const controls = new OrbitControls(camera, canvas);
   controls.minDistance = distance / 5;
   controls.maxDistance = distance * 2;
