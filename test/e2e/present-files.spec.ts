@@ -27,3 +27,16 @@ test('the present asks for each bow and box file only once a visit', async ({ pa
 
   expect([...files].sort(), 'every file once').toEqual([...new Set(files)].sort());
 });
+
+test('a browser without 3D downloads no box or bow files for the present', async ({ page, context }) => {
+  await page.setViewportSize(DESKTOP);
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  const files = askedFor(context, '.stl');
+  await page.goto('/');
+  const u = await makeMaze(page, 70);
+  await u.everything.scrollIntoViewIfNeeded();
+  await expect(page.getByText("Your browser can't show your present in 3D.")).toBeVisible();
+  expect(files).toEqual([]);
+});

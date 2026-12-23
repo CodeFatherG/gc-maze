@@ -71,6 +71,7 @@ function Picture({ seed, drawer, bow, base, scenes, files, attempt, hidden, onPr
   useLayoutEffect(() => scene.current?.recolour(colours), [colours]);
 
   useEffect(() => {
+    if (!scene.current) return; // no 3D here, so its files would be downloaded for nothing
     let wanted = true; // until another bow or base is picked, or the picture goes
     const put = async () => {
       const parts = await files.get(drawer, bow, base);
