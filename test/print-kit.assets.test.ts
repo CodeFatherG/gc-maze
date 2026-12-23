@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { BOWS } from '../src/domain/print-kit/index.ts';
+import { BASES, BOWS } from '../src/domain/print-kit/index.ts';
 
 const PARTS = new URL('../site/fixed_parts/', import.meta.url);
 const THUMBS = new URL('thumbs/', PARTS);
@@ -29,13 +29,16 @@ function pngText(png: Buffer, keyword: string): string | undefined {
   return undefined;
 }
 
-test('three base pictures and ten bow thumbnails exist as PNGs under 300 KB in all, each bow drawn from the file the site serves', () => {
+test('three base pictures and ten bow thumbnails exist as PNGs under 300 KB in all, each drawn from the files the site serves', () => {
   const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   let total = 0;
   const digests = new Set<string>();
-  for (const id of ['hidden', 'window', 'open']) {
+  assert.equal(BASES.length, 3);
+  for (const { id, name, part } of BASES) {
     const buf = fs.readFileSync(new URL(`base-${id}.png`, THUMBS));
     assert.ok(buf.subarray(0, 8).equals(PNG), `base-${id}.png is a PNG`);
+    // The picture tool records which base it drew, so a picture of an older base is noticed.
+    assert.equal(pngText(buf, 'Source'), sha256(fs.readFileSync(new URL(part.file, PARTS))), `base-${id}.png shows the served ${name}`);
     digests.add(sha256(buf));
     total += buf.length;
   }

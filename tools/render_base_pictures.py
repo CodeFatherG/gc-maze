@@ -8,8 +8,11 @@ base-open.png (240 x 184 px): each base seen straight from below, with a sample 
 shows how much of the maze the solver sees. Needs numpy and Pillow (both in sandbox/requirements.txt).
 Rerun it whenever a base STL changes, then commit the PNGs: CI has no Python.
 """
+import hashlib
+
 import numpy as np
 from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 
 from render_bow_thumbnails import OUT, PARTS, ROOT, SIZE, SUPERSAMPLE, read_stl, render
 
@@ -35,7 +38,10 @@ def main():
         img = Image.fromarray(render(parts, elev=-89.9, azim=-90, size=big)).resize(SIZE, Image.LANCZOS)
         img = img.quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
         target = OUT / f"base-{name}.png"
-        img.save(target, optimize=True)
+        # The base drawn, so the tests notice a picture of an older one.
+        source = PngInfo()
+        source.add_text("Source", hashlib.sha256((PARTS / file).read_bytes()).hexdigest())
+        img.save(target, optimize=True, pnginfo=source)
         print(f"{target.relative_to(ROOT)}  {target.stat().st_size} bytes")
 
 
