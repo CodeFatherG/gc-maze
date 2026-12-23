@@ -53,12 +53,11 @@ test('three base pictures and ten bow thumbnails exist as PNGs under 300 KB in a
   }
   assert.equal(BOWS.length, 10);
   for (const bow of BOWS) {
-    const letter = bow.letter.toLowerCase();
-    const buf = fs.readFileSync(new URL(`bow-${letter}.png`, THUMBS));
-    assert.ok(buf.subarray(0, 8).equals(PNG), `bow-${letter}.png is a PNG`);
+    const buf = fs.readFileSync(new URL(`bow-${bow.id}.png`, THUMBS));
+    assert.ok(buf.subarray(0, 8).equals(PNG), `bow-${bow.id}.png is a PNG`);
     // The picture tool records which files it drew, so a picture of an older bow is noticed.
     const drawn = bow.files.map(({ file }) => sha256(fs.readFileSync(new URL(file, PARTS)))).join(' ');
-    assert.equal(pngText(buf, 'Source'), drawn, `bow-${letter}.png shows the served ${bow.name}`);
+    assert.equal(pngText(buf, 'Source'), drawn, `bow-${bow.id}.png shows the served ${bow.name}`);
     digests.add(pictureDigest(buf));
     total += buf.length;
   }

@@ -1,15 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BASES, BOWS, DEFAULT_BASE, DEFAULT_BOW, PARTS_DIR, baseById, bowByLetter, boxParts,
+  BASES, BOWS, DEFAULT_BASE, DEFAULT_BOW, PARTS_DIR, baseById, bowById, boxParts,
 } from '../../src/domain/print-kit/print-kit.ts';
 import { SUPPLIED } from '../support/supplied-parts.ts';
 
-test('ten bows, A to J, in order, with their picker labels', () => {
-  assert.deepEqual(BOWS.map((b) => b.letter), [...'ABCDEFGHIJ']);
+test('ten bows, in order, with their picker labels', () => {
+  assert.deepEqual(BOWS.map((b) => b.id), [
+    'rosette', 'classic', 'pompom', 'flat', 'curling-ribbon', 'star', 'big-floppy', 'twisted-loops', 'snowflake', 'holly',
+  ]);
   assert.deepEqual(BOWS.map((b) => b.label), [
-    'A rosette', 'B classic', 'C pom-pom', 'D flat', 'E curling ribbon', 'F star', 'G big floppy',
-    'H twisted loops', 'I snowflake (best in white)', 'J holly',
+    'Rosette', 'Classic', 'Pom-pom', 'Flat', 'Curling ribbon', 'Star', 'Big floppy',
+    'Twisted loops', 'Snowflake (best in white)', 'Holly',
   ]);
 });
 
@@ -58,10 +60,10 @@ test('every bow file is a supplied part, and every supplied bow is offered once'
 
 test('holly is green leaves and a red berry cap; every other bow is one file', () => {
   for (const bow of BOWS) {
-    if (bow.letter === 'J') {
+    if (bow.id === 'holly') {
       assert.deepEqual(bow.files.map((f) => [f.file, f.colour]), [
-        ['6_Bow_J_holly_leaves.stl', 'green'],
-        ['6_Bow_J_holly_berry_cap.stl', 'red'],
+        ['6_Bow_holly_leaves.stl', 'green'],
+        ['6_Bow_holly_berry_cap.stl', 'red'],
       ]);
       assert.equal(bow.colour, 'green leaves and a red berry cap');
     } else {
@@ -70,19 +72,19 @@ test('holly is green leaves and a red berry cap; every other bow is one file', (
   }
 });
 
-test('colours: red A to H, white I', () => {
+test('colours: every one-file bow is red, except the white snowflake', () => {
   for (const bow of BOWS.slice(0, 8)) assert.equal(bow.colour, 'red', bow.label);
-  assert.equal(bowByLetter('I')?.colour, 'white');
+  assert.equal(bowById('snowflake')?.colour, 'white');
 });
 
 test('thumbnails are the rendered bow pictures', () => {
-  for (const bow of BOWS) assert.equal(bow.thumbnail, `${PARTS_DIR}thumbs/bow-${bow.letter.toLowerCase()}.png`);
+  for (const bow of BOWS) assert.equal(bow.thumbnail, `${PARTS_DIR}thumbs/bow-${bow.id}.png`);
 });
 
-test('bowByLetter finds a bow or gives undefined; the default is a real bow', () => {
-  assert.equal(bowByLetter('H')?.label, 'H twisted loops');
-  assert.equal(bowByLetter('K'), undefined);
-  assert.equal(bowByLetter(DEFAULT_BOW)?.label, 'A rosette');
+test('bowById finds a bow or gives undefined; the default is a real bow', () => {
+  assert.equal(bowById('twisted-loops')?.label, 'Twisted loops');
+  assert.equal(bowById('A'), undefined);
+  assert.equal(bowById(DEFAULT_BOW)?.label, 'Rosette');
 });
 
 test('the catalogue cannot be changed by the page', () => {
