@@ -12,7 +12,8 @@
     "test": "npm run typecheck && npm run lint && npm run check:layers && npm run test:unit && npm run test:e2e",
     "lint": "oxlint && node tools/check-file-types.ts",
     "check:layers": "node tools/check-layers.ts",
-    "test:unit": "node --test \"test/**/*.test.ts\"",
+    "test:unit": "node --test --test-concurrency=3 \"test/**/*.test.ts\"",
+    "test:everything": "EVERYTHING=1 npm test",
     "test:e2e": "npm run build && playwright test",
     "serve": "npm run build && node test/support/serve.ts",
     "typecheck": "tsc -p src && tsc -p src/infrastructure/maker-session/worker && tsc -p ."

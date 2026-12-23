@@ -1,5 +1,6 @@
 // What every Maker does, whichever browser and device they have: make a maze, save its files, print its sheet. This runs
-// in every browser the site supports, at desktop and phone size; the other browser tests run in Chromium only.
+// in every browser the site supports, at desktop and phone size, before the site is published; the other browser tests run
+// in Chromium only.
 import { test, expect } from '@playwright/test';
 import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts';
 import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
