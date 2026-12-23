@@ -1,5 +1,5 @@
 {
-  "source": "site/_headers at commit 8c5f05a (#15), the policy #17 must not loosen",
+  "source": "The loosest security headers the site may send. Tightening the site needs no change here; allowing more is a decision",
   "X-Content-Type-Options": "nosniff",
   "Content-Security-Policy": {
     "default-src": ["'self'"],

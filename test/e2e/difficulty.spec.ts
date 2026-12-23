@@ -5,6 +5,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { fixRandomStart } from '../support/random-start.ts';
 import { stlToManifold, readMaze, routeStats, isOpenIn, readBinaryStl, meshReport, DRAWER_MIN } from '../support/stl-check.ts';
+import { blockWorkers } from '../support/worker-failures.ts';
 
 const PHONE = { width: 390, height: 844 };
 
@@ -45,12 +46,7 @@ async function expectMeaning(u: Ui, chosen: 'Close to' | 'At least'): Promise<vo
 
 /** Open the page where mazes can't be made at all, so whatever it says comes from the page alone. */
 async function openWithoutWorker(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    // A stand-in that can't be created: it needs none of Worker's members.
-    window.Worker = function () {
-      throw new DOMException('Workers are blocked', 'SecurityError');
-    } as unknown as typeof Worker;
-  });
+  await blockWorkers(page);
   await page.goto('/');
 }
 
