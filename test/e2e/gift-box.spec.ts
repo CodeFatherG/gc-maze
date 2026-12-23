@@ -1,8 +1,10 @@
 // The Maker downloads the whole gift box in one place at the end: step 4 lists what the download holds, follows the
 // chosen base and bow, says why when there is nothing to download, and never saves a gift box with a part missing. The download
-// carries the print notes, so the Maker can print and build the box later without the page.
+// carries the print notes, so the Maker can print and build the box later without the page, and the licence, so anyone
+// the files reach knows who to credit and what they may do with them.
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { download, savedFiles } from '../support/downloads.ts';
+import { CREDIT, LICENCE_URL } from '../support/licence.ts';
 import { makeMaze, makerPage, showPresent } from '../support/maker-page.ts';
 import { readZip } from '../support/stl-check.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
@@ -74,7 +76,7 @@ test('the list says what the download holds and follows the base and the bow', a
   const u = giftBoxPage(page);
   await u.style('Hex').click();
   await make(page, 11893);
-  await expect(u.contents).toHaveCount(5);
+  await expect(u.contents).toHaveCount(6);
   await expect(u.contents.nth(0)).toContainText('Card drawer');
   await expect(u.contents.nth(0)).toContainText('seed 11893, hex');
   await expect(u.contents.nth(1)).toContainText('Solution sheet');
@@ -85,6 +87,7 @@ test('the list says what the download holds and follows the base and the bow', a
   await expect(u.contents.nth(3)).toHaveText(/Bow · rosette$/);
   await expect(u.contents.nth(4)).toContainText('Print notes');
   await expect(u.contents.nth(4)).toContainText(NOTES);
+  await expect(u.contents.nth(5)).toHaveText(/Licence · LICENSE\.txt$/);
   await expect(u.step).toContainText('Gift_Card_Slide_and_Seek_seed11893.zip');
 
   await u.bow(/^Holly/).check();
@@ -107,7 +110,7 @@ test('picking another bow changes the next download, without making the maze aga
   ] as const) {
     await u.bow(bow).check();
     const { names, entries } = await downloadBox(page);
-    expect(names).toHaveLength(7 + files.length); // drawer, sheet, four box parts, the bow and the print notes
+    expect(names).toHaveLength(8 + files.length); // drawer, sheet, four box parts, the bow, the print notes and the licence
     expect(names).toContain(NOTES);
     expect(bowsIn(names)).toEqual(files);
     for (const file of files) expect(sha256(entries[file]), `${file} is the supplied part`).toBe(SUPPLIED[file]);
@@ -127,7 +130,7 @@ test('picking another base changes the next download, without making the maze ag
   ] as const) {
     await u.base(base).check();
     const contents = await downloadBox(page);
-    expect(contents.names).toHaveLength(8); // drawer, sheet, four box parts, the bow and the print notes
+    expect(contents.names).toHaveLength(9); // drawer, sheet, four box parts, the bow, the print notes and the licence
     expect(basesIn(contents.names)).toEqual([file]);
     expect(sha256(contents.entries[file]), `${file} is the supplied part`).toBe(SUPPLIED[file]);
     expect(notesIn(contents).match(/2_Box_base\w*\.stl/g), 'the notes list only the chosen base').toEqual([file]);
@@ -157,7 +160,7 @@ test('step 4 says why there is nothing to download yet', async ({ page, context 
   await expectOff(IN_PROGRESS);
   letGo();
   await expect(u.everything).toBeEnabled();
-  await expect(u.contents).toHaveCount(5);
+  await expect(u.contents).toHaveCount(6);
   for (const reason of [NO_MAZE_YET, IN_PROGRESS, NO_DRAWER]) await expect(u.step.getByText(reason)).toHaveCount(0);
 
   await u.seed.fill('abc');
@@ -209,7 +212,7 @@ test("a box or bow file that won't load stops the download until it can load", a
     await page.unroute(file);
     const { ok, names } = await downloadBox(page);
     expect(ok, what).toBe(true);
-    expect(names, what).toHaveLength(8);
+    expect(names, what).toHaveLength(9);
     await expect(u.step.getByText(NOT_LOADED), what).toHaveCount(0);
   }
   expect(saved, 'one whole gift box for each time it could load').toEqual(
@@ -347,5 +350,28 @@ test("the print notes give the chosen bow's colour and, for holly, both parts", 
     await u.bow(bow).check();
     const notes = flat(notesIn(await downloadBox(page)));
     for (const line of lines) expect(notes, String(bow)).toContain(line);
+  }
+});
+
+test('the licence in the download says who to credit and what is allowed', async ({ page }) => {
+  await page.goto('/');
+  await make(page, 70);
+  const { names, entries } = await downloadBox(page);
+  expect(names).toContain('LICENSE.txt');
+  // Strict UTF-8, so a broken character fails.
+  const licence = flat(new TextDecoder('utf-8', { fatal: true }).decode(entries['LICENSE.txt']));
+  for (const said of [
+    CREDIT,
+    'Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)',
+    'Print, copy and share these files.',
+    'Change them and share what you make.',
+    'Give credit, link to the licence and say if you changed anything.',
+    "Don't use them commercially, such as by selling the files or prints of them.",
+    'Share anything you make from them under this same licence.',
+    "It doesn't cover the website's source code.",
+    `licensed under CC BY-NC-SA 4.0 ${LICENCE_URL} `,
+    `${LICENCE_URL}legalcode`,
+  ]) {
+    expect(licence).toContain(said);
   }
 });

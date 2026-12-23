@@ -17,7 +17,7 @@ Gateway (between the Maker and the core).
 | Maze Design | Maze Accepted · No Seed Fits | event |
 | Drawer Production | Drawer Modelled · Drawer Released · Fit Test Failed | event |
 | Solution Guide | Solution Sheet Ready | event |
-| Print Kit | Fixed parts, bases, bows, print notes | query |
+| Print Kit | Fixed parts, bases, bows, print notes, licence | query |
 
 ## Outbound communication
 | Collaborator | Message | Type |
@@ -31,7 +31,7 @@ Gateway (between the Maker and the core).
 | Range | The moves the maze will have, shown before Generate. When no maze fits, what to ask for instead |
 | Seed used | The typed seed, or the seed a pick by difficulty settled on. The Maker notes it to make the maze again |
 | Shared link | The page address of the last maze made: its seed used and label style. Opening it restores both without generating. A good seed is always accepted (an unknown style becomes binary dots); a bad one gets a notice and the defaults. While a maze is shown, the Maker can send its link in one action: the share menu on a phone or tablet that has one, copied otherwise |
-| Full download | One zip with everything for the present: the released drawer, the solution sheet, the box parts with the chosen base, the chosen bow and the print notes for them |
+| Full download | One zip with everything for the present: the released drawer, the solution sheet, the box parts with the chosen base, the chosen bow, the print notes for them and the licence |
 | Re-engrave | Choosing another label style while a maze is shown remakes that maze's drawer. The seed, maze and map stay on screen, and the downloads are withdrawn until the new drawer passes every fit test. If that breaks, the maze stays, to try again |
 | 3D view | The released drawer to turn around on the page. It shows by itself, except on a phone, where the Maker opens it and it stays open for the drawers that follow until closed. While a run goes on, the old drawer is withdrawn from it like the downloads |
 | Present view | The whole present put together, to turn around in step 4: the released drawer in its box, with the base and bow picked. It loads when step 4 comes on screen, or on a phone when the Maker opens it. A slider takes it apart: the drawer slides out, then the bow, ribbon, twist pin and box top come off in turn; moving it back builds the present in the assembly order. The drawer comes straight out, through the base's pin, where a real one has to follow its maze. Another bow or base changes it and keeps the angle and how far apart it is; Reset, or a new drawer, shows it put together |

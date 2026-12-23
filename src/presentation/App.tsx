@@ -6,13 +6,14 @@ import MazeStep from './components/MazeStep.tsx';
 import CheckStep from './components/CheckStep.tsx';
 import BoxStep from './components/BoxStep.tsx';
 import DownloadStep from './components/DownloadStep.tsx';
+import Footer from './components/Footer.tsx';
 import { useGiftBox } from './hooks/useGiftBox.ts';
 import { DEFAULT_BASE, DEFAULT_BOW, baseById, bowById, type Base, type Bow } from '../domain/print-kit/index.ts';
 import { DEFAULT_LABEL_STYLE, readLink, type LabelStyle } from '../domain/maker-session/index.ts';
 import { useLinkAddress } from './hooks/useLinkAddress.ts';
 import { useMazeRun } from './hooks/useMazeRun.ts';
 import type { MazeChoice } from '../application/maker-session/index.ts';
-import { PHONE, PHONE_QUERY, BAR_HEIGHT } from './components/styles.ts';
+import { PHONE, PHONE_QUERY } from './components/styles.ts';
 
 export default function App() {
   const [run, request, restyle, save, sheetUrl, toggleRoute, releasedFiles, drawer] = useMazeRun();
@@ -40,8 +41,8 @@ export default function App() {
   return (
     <>
       <TopBar />
-      <Box component="main" sx={{ maxWidth: '75rem', mx: 'auto', p: '2.5rem 2rem 4rem',
-        [PHONE]: { p: `1.25rem 1rem calc(${BAR_HEIGHT} + 1.5rem)` } }}>
+      <Box component="main" sx={{ maxWidth: '75rem', mx: 'auto', p: '2.5rem 2rem 2rem',
+        [PHONE]: { p: '1.25rem 1rem' } }}>
         <Box sx={{ mb: '2rem', [PHONE]: { mb: '1rem' } }}>
           <Box component="h1" sx={{ m: 0, fontSize: '2.25rem', lineHeight: 1.15, letterSpacing: '-0.01em', fontWeight: 700,
             [PHONE]: { fontSize: '1.75rem' } }}>
@@ -61,6 +62,7 @@ export default function App() {
         <BoxStep base={base} onChooseBase={setBase} bowId={bow.id} onChooseBow={setBow} />
         <DownloadStep run={run} bow={bow} base={base} drawer={drawer} state={giftBox} onDownload={download} />
       </Box>
+      <Footer />
     </>
   );
 }

@@ -1,4 +1,4 @@
-// What the full download holds: the drawer and sheet for the seed used, the box parts with the chosen base, the chosen bow and the print notes.
+// What the full download holds: the drawer and sheet for the seed used, the box parts with the chosen base, the chosen bow, the print notes and the licence.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { giftBoxContents, partFiles } from '../../src/domain/maker-session/gift-box.ts';
@@ -22,13 +22,14 @@ test('the parts are the four box parts with only the chosen base, then every fil
   assert.deepEqual(partFiles(bow('holly'), base('open')), [...boxWith('2_Box_base_cutout_open.stl'), '6_Bow_holly_leaves.stl', '6_Bow_holly_berry_cap.stl']);
 });
 
-test('the contents name the seed, the label style, every box part, which base, the bow and the print notes', () => {
+test('the contents name the seed, the label style, every box part, which base, the bow, the print notes and the licence', () => {
   assert.deepEqual(giftBoxContents(70, 'binary', bow('snowflake'), base('window')), [
     { name: 'Card drawer', detail: 'seed 70, binary dots' },
     { name: 'Solution sheet', detail: 'seed 70' },
     { name: 'Box parts', detail: 'box top, box base (small window), ribbon, twist pin' },
     { name: 'Bow', detail: 'snowflake (best in white)' },
     { name: 'Print notes', detail: 'Print_notes.txt' },
+    { name: 'Licence', detail: 'LICENSE.txt' },
   ]);
   assert.equal(giftBoxContents(11893, 'hex', bow('rosette'), base('hidden'))[0].detail, 'seed 11893, hex');
   assert.equal(giftBoxContents(11893, 'decimal', bow('rosette'), base('hidden'))[0].detail, 'seed 11893, decimal');

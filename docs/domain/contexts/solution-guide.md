@@ -24,7 +24,7 @@ Analysis (derives instructions from the route).
 ## Ubiquitous language
 | Term | Meaning in this context |
 |---|---|
-| Solution sheet | Printable page with the map, the route, the stats, the loading note, "To open" and "To close" |
+| Solution sheet | Printable page with the map, the route, the stats, the loading note, "To open" and "To close", and the licence line at the foot |
 | Step | 6 mm of drawer travel. Right and left as seen from the front |
 | Loading note | How far to slide the drawer sideways before inserting it, from the exit column's distance to the centre |
 | To open / To close | Merged move lists. Closing is opening reversed, with each direction inverted |
@@ -40,7 +40,7 @@ BR-15, BR-16
 `src/domain/solution-guide/` (public face `index.ts`): `solution.ts` (step lists, loading note, map walls) and `sheet.ts`
 (the sheet as drawing calls, and its file name). The sheet reads only `MazeForSheet` (seed, exit, route, stats,
 openings) from Maze Accepted, and the label as engraved as its own `EngravedLabel` (the text, and whether it is dots to
-explain), passed on by Maker Session. `src/application/solution-guide/` makes the sheet (`makeSolutionSheet`);
+explain) and the licence line, both passed on by Maker Session. `src/application/solution-guide/` makes the sheet (`makeSolutionSheet`);
 `src/infrastructure/solution-guide/paint.ts` paints it on a canvas as a PNG.
 
 | Event | Type |
