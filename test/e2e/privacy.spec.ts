@@ -1,5 +1,7 @@
 // The site makes no requests to any other site, so nothing about the Maker leaves the device.
 import { test, expect } from '@playwright/test';
+import { download } from '../support/downloads.ts';
+import { generateSeed, makerPage, pressGenerate } from '../support/maker-page.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 
 test('the page only requests its own origin', async ({ page, context, baseURL }) => {
@@ -17,26 +19,16 @@ test('the page only requests its own origin', async ({ page, context, baseURL })
   });
 
   await page.goto('/');
-  const seed = page.getByLabel('Seed', { exact: true });
-  const generate = page.getByRole('button', { name: 'Generate' });
-
-  for (const value of ['11893', '2']) {
-    await seed.fill(value);
-    await generate.click();
-    await expect(generate).toBeEnabled();
-  }
-  await expect(page.getByTestId('seed-used')).toHaveText('2');
+  for (const seed of [11893, 2]) await generateSeed(page, seed);
+  const u = makerPage(page);
+  await expect(u.seedUsed).toHaveText('2');
   // A pick by difficulty too (a Normal pick from 71 takes 72).
   await fixRandomStart(page, 71);
-  await page.getByRole('group', { name: 'Difficulty' }).getByRole('button', { name: 'Normal', exact: true }).click();
-  await generate.click();
-  await expect(generate).toBeEnabled();
-  await expect(page.getByTestId('seed-used')).toHaveText('72');
-  const [zip] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Download everything (.zip)' }).click(),
-  ]);
-  expect(zip.suggestedFilename()).toBe('Gift_Card_Slide_and_Seek_seed72.zip');
+  await u.preset('Normal').click();
+  await pressGenerate(page);
+  await expect(u.seedUsed).toHaveText('72');
+  const zip = await download(page, u.everything);
+  expect(zip.name).toBe('Gift_Card_Slide_and_Seek_seed72.zip');
   expect(requests.filter((url) => url.endsWith('.stl')).length, 'the box and bow files were fetched').toBeGreaterThan(0);
 
   const origin = new URL(baseURL!).origin; // the config always sets baseURL

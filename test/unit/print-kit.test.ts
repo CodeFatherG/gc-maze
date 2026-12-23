@@ -1,11 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import {
   BASES, BOWS, DEFAULT_BASE, DEFAULT_BOW, PARTS_DIR, baseById, bowByLetter, boxParts,
 } from '../../src/domain/print-kit/print-kit.ts';
-
-const supplied = JSON.parse(fs.readFileSync(new URL('../fixtures/fixed-parts.sha256.json', import.meta.url), 'utf8'));
+import { SUPPLIED } from '../support/supplied-parts.ts';
 
 test('ten bows, A to J, in order, with their picker labels', () => {
   assert.deepEqual(BOWS.map((b) => b.letter), [...'ABCDEFGHIJ']);
@@ -50,12 +48,12 @@ test('a box has four parts, with only the chosen base, each with how it lies on 
 
 test('every supplied part that is not a bow is offered with one of the bases', () => {
   const offered = new Set(BASES.flatMap((base) => boxParts(base).map((p) => p.file)));
-  assert.deepEqual([...offered].sort(), Object.keys(supplied).filter((f) => !f.startsWith('6_Bow_')).sort());
+  assert.deepEqual([...offered].sort(), Object.keys(SUPPLIED).filter((f) => !f.startsWith('6_Bow_')).sort());
 });
 
 test('every bow file is a supplied part, and every supplied bow is offered once', () => {
   const files = BOWS.flatMap((b) => b.files.map((f) => f.file));
-  assert.deepEqual([...files].sort(), Object.keys(supplied).filter((f) => f.startsWith('6_Bow_')).sort());
+  assert.deepEqual([...files].sort(), Object.keys(SUPPLIED).filter((f) => f.startsWith('6_Bow_')).sort());
 });
 
 test('holly is green leaves and a red berry cap; every other bow is one file', () => {

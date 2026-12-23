@@ -58,3 +58,9 @@ A test that fails once and passes when run again is intermittent. Don't get held
 - Create a ticket that records what failed, the error, the recording if one was kept, how often it failed, and the
   steps to reproduce it.
 - If a re-run passes, carry on with the work and mention the ticket in the recap or PR.
+
+### Slow CI runs
+When a CI run is much slower than recent runs, cancel it and run it again. You don't need to ask.
+- Read the cancelled run's log first (GitHub releases it once the job ends), and say what was slow.
+- If the tests themselves were slow, or the new run is slow too, report it: the site may have slowed down.
+- This is only for slow runs. Never re-run a failed test to hide the failure.
