@@ -4,6 +4,7 @@
 // Not exported from this context's index: the page must never load the geometry kernel or the route tables.
 import { prepareMazes, requestMaze, type MazeAccepted, type MazeOutcome } from '../../domain/maze-design/index.ts';
 import { DEFAULT_LABEL_STYLE, labelHasDots } from '../../domain/drawer-production/index.ts';
+import { licenceLine } from '../../domain/print-kit/index.ts';
 import { mapWalls } from '../../domain/solution-guide/index.ts';
 import { releaseDrawer, warmUpDrawers } from '../drawer-production/index.ts';
 import { makeSolutionSheet, type SheetPainter } from '../solution-guide/index.ts';
@@ -38,7 +39,7 @@ export async function runMaze(request: RunRequest, { onPhase, paint }: RunOption
     const drawer = await releaseDrawer(outcome.maze, { labelStyle, onPhase, fault });
     const view: MazeAcceptedView = { ...acceptedView(outcome), label: drawer.label, labelStyle };
     if (!drawer.released) return { ...view, drawer: { released: false, failedTest: drawer.failedTest } };
-    const sheet = await makeSolutionSheet(outcome.maze, { text: drawer.label, dots: labelHasDots(labelStyle) }, paint);
+    const sheet = await makeSolutionSheet(outcome.maze, { text: drawer.label, dots: labelHasDots(labelStyle) }, licenceLine(), paint);
     return {
       ...view,
       drawer: { released: true, wallsBlocked: drawer.wallsBlocked, file: { kind: 'stl', name: drawer.fileName, bytes: exactBytes(drawer.stl) } },

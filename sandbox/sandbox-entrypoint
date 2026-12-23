@@ -1,0 +1,32 @@
+#!/bin/sh
+# Give the sandbox its own writable ~/.claude/settings.json, then run the command.
+#
+# The host's settings are copied in at every launch, except effort levels: once the
+# sandbox has its own settings, its effort levels are kept and the host's ignored.
+# The host's file is never written.
+set -eu
+
+host="${SANDBOX_HOST_SETTINGS:-/etc/claude-sandbox/settings.json}"
+own="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
+
+is_settings() { [ -s "$1" ] && jq -e 'type == "object"' "$1" >/dev/null 2>&1; }
+
+if is_settings "$host"; then
+  tmp="$(mktemp "$own.XXXXXX")"
+  if is_settings "$own"; then
+    jq -n --slurpfile host "$host" --slurpfile own "$own" '
+      ($host[0] | del(.effortLevel, .modelSettings[]?.effortLevel))
+      * ($own[0] | with_entries(select(.key == "effortLevel")))
+      * {modelSettings: (($own[0].modelSettings // {})
+          | map_values(with_entries(select(.key == "effortLevel")))
+          | with_entries(select(.value != {})))}
+    ' > "$tmp"
+  else
+    cat "$host" > "$tmp"   # first launch: start from the host's effort levels
+  fi
+  mv -f "$tmp" "$own"
+else
+  echo "warning: can't read the host's Claude settings; keeping the sandbox's own." >&2
+fi
+
+exec docker-entrypoint.sh "$@"

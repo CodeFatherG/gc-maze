@@ -6,6 +6,7 @@ import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { sheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 import { labelHasDots } from '../../src/domain/drawer-production/label.ts';
 import { download } from '../support/downloads.ts';
+import { SHEET_LICENCE } from '../support/licence.ts';
 import { BUTTON, generateSeed, LABEL_STYLES, makerPage, pressGenerate, type LabelStyle, type MakerPage } from '../support/maker-page.ts';
 import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
@@ -66,7 +67,7 @@ for (const [name, style, text] of [['Hex', 'hex', '2E75h'], ['Decimal', 'decimal
     expect(sheet.name).toBe('Solution_sheet_seed11893.png');
     const painted = await page.evaluate(
       async ([url, layout]) => Array.from<number>(await (await import(url)).sheetPng(layout)),
-      [BUNDLE_URL, sheetLayout(layOutMaze(11893), { text, dots: labelHasDots(style) })] as const,
+      [BUNDLE_URL, sheetLayout(layOutMaze(11893), { text, dots: labelHasDots(style) }, SHEET_LICENCE)] as const,
     );
     expect(sheet.bytes.equals(Buffer.from(painted)), 'the same picture as the sheet laid out outside the browser').toBe(true);
 
@@ -135,7 +136,7 @@ test('choosing another style re-engraves the maze shown, and the style stays cho
   const sheet = await download(page, u.sheet);
   const painted = await page.evaluate(
     async ([url, layout]) => Array.from<number>(await (await import(url)).sheetPng(layout)),
-    [BUNDLE_URL, sheetLayout(layOutMaze(71), { text: '0047h', dots: labelHasDots('hex') })] as const,
+    [BUNDLE_URL, sheetLayout(layOutMaze(71), { text: '0047h', dots: labelHasDots('hex') }, SHEET_LICENCE)] as const,
   );
   expect(sheet.bytes.equals(Buffer.from(painted)), 'the sheet shows the new label').toBe(true);
   const { entries } = readZip((await download(page, u.everything)).path);

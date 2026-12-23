@@ -18,7 +18,7 @@ flowchart LR
   MD -- "Customer/Supplier<br/>Maze Accepted" --> SG
   DP -- "Drawer Released / Fit Test Failed" --> MS
   SG -- "Solution Sheet Ready" --> MS
-  PK -- "Open Host: fixed parts, bases, bows, print notes" --> MS
+  PK -- "Open Host: fixed parts, bases, bows, print notes, licence" --> MS
   DP -- "Published Language: drawer file named by seed" --> ACC
 ```
 
@@ -33,7 +33,7 @@ U = upstream, D = downstream. Arrows point downstream.
 | Maze Design | Solution Guide | Customer/Supplier | Maze Accepted: the route, its stats and the exit. |
 | Maker Session | Maze Design | Customer/Supplier | Maze Requested: a typed seed, or a difficulty with a random start. |
 | Drawer Production | Acceptance suite | Published Language | The drawer file, named with its seed (BR-18). The suite decodes it from its geometry alone. |
-| Print Kit | Maker Session | Open Host | The fixed parts, the base options, the bow options and the print notes. These never change between mazes (BR-14). |
+| Print Kit | Maker Session | Open Host | The fixed parts, the base options, the bow options, the print notes and the licence. These never change between mazes (BR-14). |
 
 ## Cross-context constraints (product-wide)
 

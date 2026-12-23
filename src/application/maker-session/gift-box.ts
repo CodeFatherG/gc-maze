@@ -1,8 +1,8 @@
 // Maker Session: the full download. The box parts with the chosen base, and the chosen bow, are fetched from the site
-// and go into one zip with the run's drawer and sheet and the print notes for them, named after the seed used. A part
-// that doesn't load means no zip at all (BR-25).
+// and go into one zip with the run's drawer and sheet, the print notes for them and the licence, named after the seed
+// used. A part that doesn't load means no zip at all (BR-25).
 import { bundleFileName, partFiles, PRINT_NOTES_FILE } from '../../domain/maker-session/index.ts';
-import { PARTS_DIR, printNotesText, type Base, type Bow } from '../../domain/print-kit/index.ts';
+import { LICENCE_FILE, licenceText, PARTS_DIR, printNotesText, type Base, type Bow } from '../../domain/print-kit/index.ts';
 import { zipFiles, type ZipEntry } from '../../infrastructure/maker-session/index.ts';
 
 export interface GiftBoxRequest {
@@ -18,7 +18,9 @@ export interface GiftBoxRequest {
 
 /** The zip to save, named after the seed; rejects when any part fails to load. */
 export async function assembleGiftBox({ seed, bow, base, own, fetchFile, signal }: GiftBoxRequest): Promise<{ name: string; bytes: Uint8Array<ArrayBuffer> }> {
-  const notes: ZipEntry = { name: PRINT_NOTES_FILE, bytes: new TextEncoder().encode(printNotesText(bow, base)) };
+  const text = (name: string, value: string): ZipEntry => ({ name, bytes: new TextEncoder().encode(value) });
   const parts = await Promise.all(partFiles(bow, base).map(async (name) => ({ name, bytes: await fetchFile(PARTS_DIR + name, signal) })));
-  return { name: bundleFileName(seed), bytes: zipFiles([...own, ...parts, notes]) };
+  return { name: bundleFileName(seed), bytes: zipFiles([
+    ...own, ...parts, text(PRINT_NOTES_FILE, printNotesText(bow, base)), text(LICENCE_FILE, licenceText()),
+  ]) };
 }

@@ -1,5 +1,6 @@
 // Print Kit: the print notes. The page shows them, and the full download carries them as a plain text file, so the
 // Maker can print and build the box later without the page. Both read the same text, so they always match.
+import { LICENCE, LICENCE_FILE } from './licence.ts';
 import { boxParts, type Base, type Bow } from './print-kit.ts';
 
 export interface PrintNotes {
@@ -89,6 +90,9 @@ export function printNotesText(bow: Bow, base: Base): string {
     '',
     'ASSEMBLY ORDER',
     ...assembly.flatMap((step, i) => wrap(step, `${i + 1}. `, '   ')),
+    '',
+    'LICENCE',
+    ...item(`Free to share and remix with credit, under the same licence, not for sale (${LICENCE.shortName}). ${LICENCE_FILE} has the details.`),
   ];
   return lines.join(EOL) + EOL;
 }

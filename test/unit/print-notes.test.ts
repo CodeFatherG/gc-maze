@@ -15,11 +15,20 @@ const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
 test('the sections come in reading order, each after a blank line', () => {
   const lines = linesOf(printNotesText(bow('rosette'), HIDDEN));
-  const headings = ['PRINTER SETUP', 'COLOURS', 'PARTS TO PRINT', 'ASSEMBLY ORDER'];
+  const headings = ['PRINTER SETUP', 'COLOURS', 'PARTS TO PRINT', 'ASSEMBLY ORDER', 'LICENCE'];
   assert.equal(lines[0], 'GIFT CARD SLIDE & SEEK: PRINT NOTES');
   const at = headings.map((h) => lines.indexOf(h));
   assert.deepEqual([...at].sort((a, b) => a - b), at, 'in order');
   for (const i of at) assert.equal(lines[i - 1], '', `blank line before ${lines[i]}`);
+});
+
+test('the notes end by saying how they may be shared and where the licence is', () => {
+  const lines = linesOf(printNotesText(bow('rosette'), HIDDEN));
+  assert.ok(lines.includes('LICENCE'));
+  assert.equal(
+    flat(lines.slice(lines.indexOf('LICENCE') + 1).join(' ')),
+    '- Free to share and remix with credit, under the same licence, not for sale (CC BY-NC-SA 4.0). LICENSE.txt has the details.',
+  );
 });
 
 test('every base and bow gives lines of at most 80 characters, ended by CRLF, the last one included', () => {

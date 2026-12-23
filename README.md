@@ -14,7 +14,7 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `site/` | The published site: plain static files. `npm run build` adds `site/build/app.js`, `site/build/drawer-scene.js` (the 3D views, loaded only once there is a drawer to show) and `site/maze-worker.js` (all git-ignored) |
 | `site/index.html` | Page shell: loads the bundle; says the site needs JavaScript when it is off |
 | `src/` | All of the site's own code, in TypeScript, bundled by `tools/build.ts` (esbuild). Laid out by layer, then by domain context. `package.json` marks it free of side effects, so the page bundle drops whatever it doesn't use: no module may do work when it is imported, except the two entries (`presentation/main.tsx` and the maze worker) |
-| `src/domain/<context>/` | Each domain context's rules, with its public face in `index.ts`: `maze-design` (the algorithm that turns every seed into a maze, `docs/maze-algorithm.md`; the presets, the range a difficulty gives, the pick by difficulty), `drawer-production` (the drawer and box shell, the drawer file and its name, the fit tests), `solution-guide` (the step lists, the map, the solution sheet and its name), `print-kit` (the box parts, the base and bow catalogues, the print notes), `maker-session` (reading the seed, plain-language messages, the shared link, what a run shows, what the full download holds) |
+| `src/domain/<context>/` | Each domain context's rules, with its public face in `index.ts`: `maze-design` (the algorithm that turns every seed into a maze, `docs/maze-algorithm.md`; the presets, the range a difficulty gives, the pick by difficulty), `drawer-production` (the drawer and box shell, the drawer file and its name, the fit tests), `solution-guide` (the step lists, the map, the solution sheet and its name), `print-kit` (the box parts, the base and bow catalogues, the print notes, the licence of the downloaded files), `maker-session` (reading the seed, plain-language messages, the shared link, what a run shows, what the full download holds) |
 | `src/application/<context>/` | Each context's use cases: Drawer Production releases drawers with the kernel kept warm, Solution Guide makes the sheet, Maker Session owns the run (maze, drawer, sheet) and puts the full download together |
 | `src/infrastructure/<context>/` | What talks to the outside: the geometry kernel loader, the sheet painter (canvas), and for Maker Session the maze worker (`worker/`, served as `site/maze-worker.js`) with its typed messages, the zip, saving and fetching files |
 | `src/presentation/` | The page in React and Material UI (MUI): `App.tsx`, `main.tsx`, `drawer-scene.ts` (the drawer and the whole present in 3D, the only code that uses three.js), `components/`, `hooks/` and `theme/` (Pine & Ribbon colours, light and dark; `tokens.ts` is the one place they are defined) |
@@ -125,7 +125,8 @@ The container is removed on exit, so check what survives before you change setti
 | --- | --- | --- |
 | This repo, including `.git/config` | Yes, it's the host folder | Yes |
 | `~/.claude/skills`, this repo's `~/.claude/projects` folder | Yes, host folders | Yes |
-| `~/.claude/agents`, `~/.claude/plugins`, `~/.claude/settings.json` | Yes, host files | No: edit them on the host |
+| `~/.claude/agents`, `~/.claude/plugins` | Yes, host files | No: edit them on the host |
+| `~/.claude/settings.json` | Effort levels only; the rest is copied from the host at each launch | Yes, the host's file is never changed |
 | The rest of `~/.claude` (login, history), `~/.cache`, `~/.npm`, `~/.config` | Yes, per-project volumes | Yes |
 | `~/.gitconfig`, other home files, installed packages | No | Yes, until restart |
 
