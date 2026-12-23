@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  BASES, BOWS, DEFAULT_BASE, DEFAULT_BOW, PARTS_DIR, baseById, bowByLetter, boxParts, needsBrim, partNote,
+  BASES, BOWS, DEFAULT_BASE, DEFAULT_BOW, PARTS_DIR, baseById, bowByLetter, boxParts,
 } from '../../src/domain/print-kit/print-kit.ts';
 
 const supplied = JSON.parse(fs.readFileSync(new URL('../fixtures/fixed-parts.sha256.json', import.meta.url), 'utf8'));
@@ -23,7 +23,7 @@ test('three bases, from the hardest to solve to the easiest, each saying how muc
   ]);
   for (const base of BASES) {
     assert.equal(base.picture, `${PARTS_DIR}thumbs/base-${base.id}.png`);
-    assert.ok(partNote(base.part).includes(base.name), `${base.name}: the parts list says which base it is`);
+    assert.ok(base.part.what.includes(base.name), `${base.name}: the parts list says which base it is`);
   }
 });
 
@@ -33,34 +33,39 @@ test('baseById finds a base or gives undefined; the floor is hidden until the Ma
   assert.equal(baseById(DEFAULT_BASE)?.name, 'Hidden floor');
 });
 
-test('a box has five parts, with only the chosen base; only the side ribbon is printed more than once', () => {
+test('a box has four parts, with only the chosen base, each with how it lies on the bed', () => {
   for (const base of BASES) {
     const parts = boxParts(base);
-    assert.deepEqual(parts.map((p) => p.file), [
-      '1_Box_top_glue_on.stl', base.part.file, '4_Ribbon_top_cross.stl', '5_Ribbon_side_x3.stl', '6_Ribbon_front_short.stl',
+    assert.deepEqual(parts.map((p) => [p.name, p.file]), [
+      ['Box top', '1_Box_top.stl'],
+      ['Box base', base.part.file],
+      ['Ribbon', '4_Ribbon_print_upside_down.stl'],
+      ['Twist pin', '5_Twist_pin_print_lying_flat.stl'],
     ]);
-    assert.deepEqual(parts.filter((p) => p.copies !== 1).map((p) => [p.name, p.copies]), [['Side ribbon', 3]]);
+    for (const [i, orientation] of [
+      /prints with its open side on the bed/i, /prints upright, pegs up/i, /prints upside down/i, /prints lying on a flat side/i,
+    ].entries()) assert.match(parts[i].what, orientation);
   }
 });
 
 test('every supplied part that is not a bow is offered with one of the bases', () => {
   const offered = new Set(BASES.flatMap((base) => boxParts(base).map((p) => p.file)));
-  assert.deepEqual([...offered].sort(), Object.keys(supplied).filter((f) => !f.startsWith('7_Bow_')).sort());
+  assert.deepEqual([...offered].sort(), Object.keys(supplied).filter((f) => !f.startsWith('6_Bow_')).sort());
 });
 
 test('every bow file is a supplied part, and every supplied bow is offered once', () => {
   const files = BOWS.flatMap((b) => b.files.map((f) => f.file));
-  assert.deepEqual([...files].sort(), Object.keys(supplied).filter((f) => f.startsWith('7_Bow_')).sort());
+  assert.deepEqual([...files].sort(), Object.keys(supplied).filter((f) => f.startsWith('6_Bow_')).sort());
 });
 
-test('holly is green leaves and red berries; every other bow is one file', () => {
+test('holly is green leaves and a red berry cap; every other bow is one file', () => {
   for (const bow of BOWS) {
     if (bow.letter === 'J') {
       assert.deepEqual(bow.files.map((f) => [f.file, f.colour]), [
-        ['7_Bow_J_holly_leaves_green.stl', 'green'],
-        ['7_Bow_J_holly_berries_red.stl', 'red'],
+        ['6_Bow_J_holly_leaves.stl', 'green'],
+        ['6_Bow_J_holly_berry_cap.stl', 'red'],
       ]);
-      assert.equal(bow.colour, 'green leaves and red berries');
+      assert.equal(bow.colour, 'green leaves and a red berry cap');
     } else {
       assert.equal(bow.files.length, 1, bow.label);
     }
@@ -70,28 +75,6 @@ test('holly is green leaves and red berries; every other bow is one file', () =>
 test('colours: red A to H, white I', () => {
   for (const bow of BOWS.slice(0, 8)) assert.equal(bow.colour, 'red', bow.label);
   assert.equal(bowByLetter('I')?.colour, 'white');
-});
-
-test("the side ribbon's count comes from the catalogue, not from its note", () => {
-  const parts = boxParts(BASES[0]);
-  const side = parts.find((p) => p.copies > 1);
-  assert.ok(side);
-  assert.equal(side.name, 'Side ribbon');
-  assert.doesNotMatch(side.what, /\d|copies/);
-  assert.equal(partNote(side), `${side.what} Print 3 copies.`);
-  for (const part of parts.filter((p) => p.copies === 1)) assert.equal(partNote(part), part.what);
-});
-
-test('only B and H need a brim', () => {
-  assert.deepEqual(BOWS.filter(needsBrim).map((b) => b.letter), ['B', 'H']);
-});
-
-test('only B and H carry print warnings; H is the most delicate', () => {
-  for (const bow of BOWS) {
-    if (bow.letter === 'B') assert.deepEqual(bow.notes, ['Print with a 5 mm brim.']);
-    else if (bow.letter === 'H') assert.deepEqual(bow.notes, ['Print with a 5 mm brim.', 'The most delicate bow to print.']);
-    else assert.deepEqual(bow.notes, [], bow.label);
-  }
 });
 
 test('thumbnails are the rendered bow pictures', () => {
@@ -109,7 +92,7 @@ test('the catalogue cannot be changed by the page', () => {
   assert.ok(Object.isFrozen(BASES) && BASES.every((b) => Object.isFrozen(b)));
   assert.ok(boxParts(BASES[0]).every((p) => Object.isFrozen(p)));
   for (const bow of BOWS) {
-    assert.ok(Object.isFrozen(bow) && Object.isFrozen(bow.files) && Object.isFrozen(bow.notes), bow.label);
+    assert.ok(Object.isFrozen(bow) && Object.isFrozen(bow.files), bow.label);
     for (const f of bow.files) assert.ok(Object.isFrozen(f));
   }
 });

@@ -30,6 +30,7 @@ export const BODY_L = 92.5;
 export const DRAWER_EXTENTS = [97.0, 99.5, 5.0];
 /** Where each exported part's minimum corner sits in the assembled box's frame. */
 export const DRAWER_MIN: Vec3 = [-W / 2, -4.0, 0.0];
+export const LOWER_MIN: Vec3 = [-W / 2, 0, 0];
 export const UPPER_MIN: Vec3 = [-W / 2 - RIM, -RIM, SLOT_TOP];
 export const colX = (c: number): number => -(c - 2) * PITCH;
 export const rowY = (r: number): number => PIN_Y + r * PITCH;
@@ -280,15 +281,9 @@ async function labelFootprint(drawer: Manifold): Promise<CrossSection> {
   return foot;
 }
 
-/** What hides the label from above: the box top just above the slot, plus the 12 mm front ribbon (y −1…1). */
-async function cover(boxTop: Manifold): Promise<CrossSection> {
-  const M = await manifold();
-  const top = boxTop.slice(SLOT_TOP + 0.1);
-  const ribbon = M.CrossSection.square([12, 2]).translate([-6, -1]);
-  const all = top.add(ribbon);
-  top.delete();
-  ribbon.delete();
-  return all;
+/** What hides the label from above: the box top just above the slot. */
+function cover(boxTop: Manifold): CrossSection {
+  return boxTop.slice(SLOT_TOP + 0.1);
 }
 
 /**
@@ -300,7 +295,7 @@ export async function labelVisibility(
   boxTop: Manifold,
 ): Promise<{ labelArea: number; visibleWhenClosed: number; coveredAfterFirstPull: number }> {
   const foot = await labelFootprint(drawer);
-  const cov = await cover(boxTop);
+  const cov = cover(boxTop);
   const shown = foot.subtract(cov);
   const pulled = foot.translate([0, -PITCH]);
   const hidden = pulled.intersect(cov);

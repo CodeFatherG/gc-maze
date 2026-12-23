@@ -1,33 +1,40 @@
 // Print Kit: the print notes. The page shows them, and the full download carries them as a plain text file, so the
 // Maker can print and build the box later without the page. Both read the same text, so they always match.
-import { NO_BRIM, boxParts, needsBrim, partNote, type Base, type Bow } from './print-kit.ts';
+import { boxParts, type Base, type Bow } from './print-kit.ts';
 
 export interface PrintNotes {
   readonly setup: readonly string[];
   readonly colours: readonly string[];
-  /** In order; the first step is the one that matters most. */
+  /** In order. */
   readonly assembly: readonly string[];
 }
 
 export const PRINT_NOTES: PrintNotes = Object.freeze({
   setup: Object.freeze([
     'A1 mini or any printer with a 180 mm bed or bigger, a 0.4 mm nozzle and PLA.',
+    '0.20 mm layers, 2 walls, 5 top and 3 bottom layers, 10% gyroid infill and Arachne walls.',
     'No supports and no AMS.',
-    'Print every part in the orientation it loads in.',
+    'Automatic brim (5 mm) on every part except the drawer. ' +
+      'Give the drawer no brim: a leftover edge can catch in the slot.',
+    'Print every part at 100% size, in the orientation it loads in. ' +
+      'The drawer prints with its maze grooves down, and every bow with its hub on the bed.',
     'The three bases differ only in the window in the floor. Print one; each fits the same box.',
     'For a new maze in the same box, make one from another seed and print only its drawer.',
   ]),
   colours: Object.freeze([
-    'Colours: green for the box top, box base and drawer; red for the ribbons and the bow ' +
-      '(white for the snowflake; holly is green leaves and red berries).',
+    'Colours: green for the box top, box base and drawer; red for the ribbon and the bow ' +
+      '(white for the snowflake; holly is green leaves and a red berry cap). The twist pin can be any colour.',
     'A drawer in a contrasting colour makes the grooves easier to read from below.',
-    'Every bow glues onto the centre of the ribbon cross, so none needs a different box.',
+    'Every bow pushes onto the same pin, so any bow fits. To swap it, pull it straight up and push on another.',
   ]),
   assembly: Object.freeze([
-    'Test the drawer in the base before gluing anything.',
-    'Glue the top onto the base (the pegs line them up).',
-    'Glue the ribbons into their grooves (the side strips cross the joint).',
-    'Glue the bow to the middle of the ribbon cross.',
+    'Press the top straight down onto the base until all four joints click.',
+    'Drop the twist pin into the hole in the top, flat sides facing left and right, ' +
+      'and turn it 90° clockwise until it stops.',
+    'Lower the ribbon straight down over the pin and into the grooves, then press its centre until the cross sits flat.',
+    'Push the bow straight down onto the pin, loops pointing left and right, until it clicks. ' +
+      'For holly, then press the berry cap onto the leaves.',
+    'Put the card in the drawer, load the drawer as the solution sheet says, then follow "To close" on the sheet.',
   ]),
 });
 
@@ -56,15 +63,11 @@ function wrap(text: string, lead: string, indent: string): string[] {
 const item = (text: string): string[] => wrap(text, '- ', '  ');
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
-/**
- * The bow's files and its advice. A bow in more than one file gets a line of its own with the advice under it, so the
- * advice reads as being for the whole bow, not for its last part.
- */
+/** The bow's files. A bow in more than one file gets a line of its own with the files under it. */
 function bowLines(bow: Bow): string[] {
   const parts = bow.files.map(({ what, file, colour }) => `${what}: ${file}, print 1. ${capital(colour)}.`);
-  const advice = [...(needsBrim(bow) ? [] : [NO_BRIM]), ...bow.notes].flatMap((note) => wrap(note, '    ', '    '));
-  if (parts.length === 1) return [...item(parts[0]), ...advice];
-  return [...item(`${bow.label} bow, ${parts.length} files:`), ...advice, ...parts.flatMap((part) => wrap(part, '  - ', '    '))];
+  if (parts.length === 1) return item(parts[0]);
+  return [...item(`${bow.label} bow, ${parts.length} files:`), ...parts.flatMap((part) => wrap(part, '  - ', '    '))];
 }
 
 /** The print notes for a gift box with this base and bow, as UTF-8-ready text with CRLF line endings. */
@@ -81,7 +84,7 @@ export function printNotesText(bow: Bow, base: Base): string {
     '',
     'PARTS TO PRINT',
     ...item('Card drawer: print 1. Green.'),
-    ...boxParts(base).flatMap((part) => item(`${part.name}: ${part.file}, print ${part.copies}. ${partNote(part)}`)),
+    ...boxParts(base).flatMap((part) => item(`${part.name}: ${part.file}, print 1. ${part.what}`)),
     ...bowLines(bow),
     '',
     'ASSEMBLY ORDER',

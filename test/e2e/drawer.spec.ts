@@ -192,12 +192,11 @@ test.describe('released drawers', () => {
     const contents = readZip(zip.path);
     expect(contents.ok).toBe(true);
     const parts = [
-      '1_Box_top_glue_on.stl',
+      '1_Box_top.stl',
       '2_Box_base.stl',
-      '4_Ribbon_top_cross.stl',
-      '5_Ribbon_side_x3.stl',
-      '6_Ribbon_front_short.stl',
-      '7_Bow_A_rosette.stl', // the bow chosen until the Maker picks another
+      '4_Ribbon_print_upside_down.stl',
+      '5_Twist_pin_print_lying_flat.stl',
+      '6_Bow_A_rosette.stl', // the bow chosen until the Maker picks another
     ];
     expect([...contents.names].sort()).toEqual(
       [...parts, '3_Card_drawer_seed11893.stl', 'Solution_sheet_seed11893.png', 'Print_notes.txt'].sort(),

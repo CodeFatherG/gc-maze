@@ -1,7 +1,7 @@
-// The five box parts, with the chosen base; the same for every maze.
+// The four box parts, with the chosen base; the same for every maze.
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
-import { PARTS_DIR, boxParts, partNote, type Base } from '../../domain/print-kit/index.ts';
+import { PARTS_DIR, boxParts, type Base } from '../../domain/print-kit/index.ts';
 import { c, hint } from './styles.ts';
 
 export const partLink = { display: 'inline-flex', alignItems: 'center', minHeight: 44, fontWeight: 700, fontSize: '0.9375rem' };
@@ -21,7 +21,7 @@ export default function FixedParts({ base }: { base: Base }) {
               sx={{ width: 14, height: 14, borderRadius: '4px', flex: 'none', bgcolor: part.colour === 'green' ? 'primary.main' : c('pine.ribbon') }} />
             <Box component="span" sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
               <Link href={PARTS_DIR + part.file} download sx={partLink}>{part.name}</Link>
-              <Box component="span" sx={small}>{partNote(part)}</Box>
+              <Box component="span" sx={small}>{part.what}</Box>
             </Box>
           </Box>
         ))}

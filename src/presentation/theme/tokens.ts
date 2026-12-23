@@ -55,5 +55,4 @@ export const ROLES = Object.freeze({
   focusRing: 'primary',
   chosenBow: 'primary',
   bowFocusRing: 'primary',
-  bowWarning: 'dangerText',
 });

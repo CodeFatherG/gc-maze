@@ -14,19 +14,19 @@ const base = (id: string): Base => {
   assert.ok(found);
   return found;
 };
-const boxWith = (baseFile: string) => ['1_Box_top_glue_on.stl', baseFile, '4_Ribbon_top_cross.stl', '5_Ribbon_side_x3.stl', '6_Ribbon_front_short.stl'];
+const boxWith = (baseFile: string) => ['1_Box_top.stl', baseFile, '4_Ribbon_print_upside_down.stl', '5_Twist_pin_print_lying_flat.stl'];
 
-test('the parts are the five box parts with only the chosen base, then every file of the chosen bow and no other', () => {
-  assert.deepEqual(partFiles(bow('A'), base('hidden')), [...boxWith('2_Box_base.stl'), '7_Bow_A_rosette.stl']);
-  assert.deepEqual(partFiles(bow('A'), base('window')), [...boxWith('2_Box_base_cutout_peek.stl'), '7_Bow_A_rosette.stl']);
-  assert.deepEqual(partFiles(bow('J'), base('open')), [...boxWith('2_Box_base_cutout_open.stl'), '7_Bow_J_holly_leaves_green.stl', '7_Bow_J_holly_berries_red.stl']);
+test('the parts are the four box parts with only the chosen base, then every file of the chosen bow and no other', () => {
+  assert.deepEqual(partFiles(bow('A'), base('hidden')), [...boxWith('2_Box_base.stl'), '6_Bow_A_rosette.stl']);
+  assert.deepEqual(partFiles(bow('A'), base('window')), [...boxWith('2_Box_base_cutout_peek.stl'), '6_Bow_A_rosette.stl']);
+  assert.deepEqual(partFiles(bow('J'), base('open')), [...boxWith('2_Box_base_cutout_open.stl'), '6_Bow_J_holly_leaves.stl', '6_Bow_J_holly_berry_cap.stl']);
 });
 
 test('the contents name the seed, the label style, every box part, which base, the bow and the print notes', () => {
   assert.deepEqual(giftBoxContents(70, 'binary', bow('I'), base('window')), [
     { name: 'Card drawer', detail: 'seed 70, binary dots' },
     { name: 'Solution sheet', detail: 'seed 70' },
-    { name: 'Box parts', detail: 'box top, box base (small window), ribbon cross, side ribbon (print 3 copies), short front ribbon' },
+    { name: 'Box parts', detail: 'box top, box base (small window), ribbon, twist pin' },
     { name: 'Bow', detail: 'I snowflake (best in white)' },
     { name: 'Print notes', detail: 'Print_notes.txt' },
   ]);

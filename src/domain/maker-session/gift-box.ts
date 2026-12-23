@@ -14,10 +14,7 @@ export interface GiftBoxItem {
 
 /** Everything in the download for this seed, base and bow, in the Maker's words. */
 export function giftBoxContents(seed: number, labelStyle: LabelStyle, bow: Bow, base: Base): GiftBoxItem[] {
-  const parts = boxParts(base).map((part) => {
-    const which = part === base.part ? ` (${base.name.toLowerCase()})` : '';
-    return part.name.toLowerCase() + which + (part.copies > 1 ? ` (print ${part.copies} copies)` : '');
-  });
+  const parts = boxParts(base).map((part) => part.name.toLowerCase() + (part === base.part ? ` (${base.name.toLowerCase()})` : ''));
   return [
     { name: 'Card drawer', detail: `seed ${seed}, ${LABEL_STYLE_NAMES[labelStyle].toLowerCase()}` },
     { name: 'Solution sheet', detail: `seed ${seed}` },

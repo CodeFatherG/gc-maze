@@ -12,7 +12,6 @@ export const notesGrid = {
 };
 
 export default function PrintNotes() {
-  const [first, ...rest] = PRINT_NOTES.assembly;
   return (
     <>
       <div>
@@ -30,8 +29,7 @@ export default function PrintNotes() {
       <div>
         <Box component="h4" id="assembly-title" sx={h4}>Assembly order</Box>
         <Box component="ol" aria-labelledby="assembly-title" sx={list}>
-          <li><strong>{first}</strong></li>
-          {rest.map((step) => <li key={step}>{step}</li>)}
+          {PRINT_NOTES.assembly.map((step) => <li key={step}>{step}</li>)}
         </Box>
       </div>
     </>

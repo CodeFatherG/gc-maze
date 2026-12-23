@@ -53,12 +53,12 @@ test('the notes say how the bases differ and which drawer colour is easier to re
 
 test('a long item wraps between words, under its own indent', () => {
   const lines = linesOf(printNotesText(bow('A'), HIDDEN));
-  const side = lines.findIndex((l) => l.startsWith('- Side ribbon:'));
-  assert.ok(side >= 0);
-  assert.match(lines[side + 1], /^ {2}\S/, 'wrapped text is indented two spaces');
-  assert.ok(!lines[side].endsWith(' '), 'no space left at the end of a line');
+  const ribbon = lines.findIndex((l) => l.startsWith('- Ribbon:'));
+  assert.ok(ribbon >= 0);
+  assert.match(lines[ribbon + 1], /^ {2}\S/, 'wrapped text is indented two spaces');
+  assert.ok(!lines[ribbon].endsWith(' '), 'no space left at the end of a line');
   const assembly = lines.slice(lines.indexOf('ASSEMBLY ORDER') + 1);
-  assert.deepEqual(assembly.filter((l) => /^\d\. /.test(l)).map((l) => l[0]), ['1', '2', '3', '4']);
+  assert.deepEqual(assembly.filter((l) => /^\d\. /.test(l)).map((l) => l[0]), ['1', '2', '3', '4', '5']);
 });
 
 test('a new maze comes from another seed, not from reprinting the same drawer', () => {
@@ -72,38 +72,34 @@ test('the page notes are all in the file, word for word', () => {
   PRINT_NOTES.assembly.forEach((step, i) => assert.ok(text.includes(`${i + 1}. ${step}`), step));
 });
 
-test('the parts to print give the count: the side ribbon three times, the rest once', () => {
+test('the parts to print are the box parts and the drawer, one of each', () => {
   const text = flat(printNotesText(bow('A'), HIDDEN));
-  assert.ok(text.includes('- Side ribbon: 5_Ribbon_side_x3.stl, print 3. Red.'));
-  assert.ok(text.includes('- Box top: 1_Box_top_glue_on.stl, print 1. Green.'));
+  assert.ok(text.includes('- Box top: 1_Box_top.stl, print 1. Green.'));
+  assert.ok(text.includes('- Box base: 2_Box_base.stl, print 1. Green.'));
+  assert.ok(text.includes('- Ribbon: 4_Ribbon_print_upside_down.stl, print 1. Red.'));
+  assert.ok(text.includes('- Twist pin: 5_Twist_pin_print_lying_flat.stl, print 1. Green, or any colour'));
   assert.ok(text.includes('- Card drawer: print 1. Green.'));
 });
 
-test('holly is two lines in their own colours; B and H carry warnings and the rest say they need no brim', () => {
-  const holly = flat(printNotesText(bow('J'), HIDDEN));
-  assert.ok(holly.includes('- Holly leaves: 7_Bow_J_holly_leaves_green.stl, print 1. Green.'));
-  assert.ok(holly.includes('- Holly berries: 7_Bow_J_holly_berries_red.stl, print 1. Red.'));
-  const h = linesOf(printNotesText(bow('H'), HIDDEN));
-  const bowLine = h.findIndex((l) => l.startsWith('- H twisted loops bow:'));
-  assert.deepEqual(h.slice(bowLine + 1, bowLine + 3), ['    Print with a 5 mm brim.', '    The most delicate bow to print.']);
-  for (const letter of 'ACDEFGIJ') {
-    const lines = linesOf(printNotesText(bow(letter), HIDDEN));
-    const noBrim = lines.indexOf('    No brim needed.');
-    assert.match(lines[noBrim - 1] ?? '', /7_Bow_|bow, \d files:$/, `${letter}: said right under the bow`);
-    assert.doesNotMatch(lines.join('\n'), /5 mm brim|delicate/, letter);
-  }
-  for (const letter of 'BH') assert.doesNotMatch(printNotesText(bow(letter), HIDDEN), /No brim/, letter);
-  assert.doesNotMatch(printNotesText(bow('B'), HIDDEN), /delicate/);
-});
-
-test("a bow in more than one file gets its advice once, for the whole bow, above its parts", () => {
+test('holly is two parts in their own colours, listed under the bow', () => {
   const lines = linesOf(printNotesText(bow('J'), HIDDEN));
   const at = lines.indexOf('- J holly bow, 2 files:');
   assert.ok(at >= 0);
-  assert.deepEqual(lines.slice(at + 1, at + 4), [
-    '    No brim needed.',
-    '  - Holly leaves: 7_Bow_J_holly_leaves_green.stl, print 1. Green.',
-    '  - Holly berries: 7_Bow_J_holly_berries_red.stl, print 1. Red.',
+  assert.deepEqual(lines.slice(at + 1, at + 3), [
+    '  - Holly leaves: 6_Bow_J_holly_leaves.stl, print 1. Green.',
+    '  - Holly berry cap: 6_Bow_J_holly_berry_cap.stl, print 1. Red.',
   ]);
-  assert.equal(lines.filter((l) => l.includes('No brim')).length, 1);
+});
+
+test('the brim is one rule for every part, never advice for one bow', () => {
+  for (const letter of 'ABCDEFGHIJ') {
+    const text = flat(printNotesText(bow(letter), HIDDEN));
+    assert.equal(text.match(/brim \(5 mm\)/gi)?.length, 1, `${letter}: said once`);
+    assert.match(text, /on every part except the drawer/i, letter);
+    assert.doesNotMatch(text, /no brim needed|delicate/i, letter);
+  }
+});
+
+test('nothing in the box is glued, whichever bow is chosen', () => {
+  for (const letter of 'ABCDEFGHIJ') assert.doesNotMatch(printNotesText(bow(letter), HIDDEN), /glu(e|ing)/i, letter);
 });

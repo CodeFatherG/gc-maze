@@ -193,9 +193,9 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
   expect(await page.getByRole('button').allInnerTexts()).toEqual(
     ['Easy', 'Normal', 'Hard', 'Close to', 'At least', 'Generate maze', 'Binary dots', 'Hex', 'Decimal', 'Download everything (.zip)'],
   );
-  await expect(page.getByRole('link')).toHaveCount(10);
+  await expect(page.getByRole('link')).toHaveCount(9);
   await expect(page.getByRole('navigation', { name: 'Steps' }).getByRole('link')).toHaveCount(4);
-  await expect(page.getByRole('region', { name: 'Fixed parts' }).getByRole('link')).toHaveCount(5);
+  await expect(page.getByRole('region', { name: 'Fixed parts' }).getByRole('link')).toHaveCount(4);
   await expect(page.getByTestId('bow-files').getByRole('link')).toHaveCount(1);
   await expect(page.getByRole('textbox')).toHaveCount(3);
   for (const name of ['Moves', 'Push-backs', 'Seed']) await expect(page.getByRole('textbox', { name, exact: true })).toHaveCount(1);
@@ -335,7 +335,7 @@ test('a phone can generate, download a part and pick a bow by keyboard', async (
   await toggle(page, 'Fixed parts').click();
   const boxTop = page.getByRole('region', { name: 'Fixed parts' }).getByRole('link', { name: 'Box top', exact: true });
   const [dl] = await Promise.all([page.waitForEvent('download'), boxTop.click()]);
-  expect(dl.suggestedFilename()).toBe('1_Box_top_glue_on.stl');
+  expect(dl.suggestedFilename()).toBe('1_Box_top.stl');
 
   await toggle(page, 'Bow').click();
   const picker = page.getByRole('group', { name: 'Choose a bow' });
@@ -345,7 +345,7 @@ test('a phone can generate, download a part and pick a bow by keyboard', async (
   const b = picker.getByRole('radio', { name: /^B classic/ });
   await expect(b).toBeChecked();
   await expect(b).toBeFocused();
-  await expect(page.getByTestId('bow-files').locator('a[href$="7_Bow_B_classic.stl"]')).toBeVisible();
+  await expect(page.getByTestId('bow-files').locator('a[href$="6_Bow_B_classic.stl"]')).toBeVisible();
 });
 
 const sectionContent: Record<string, (page: Page) => Locator> = {
@@ -458,7 +458,7 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.getByRole('alert')).toBeVisible();
   },
   'part not loaded': async (page) => {
-    await page.route('**/7_Bow_A_rosette.stl', (route) => route.abort());
+    await page.route('**/6_Bow_A_rosette.stl', (route) => route.abort());
     await generate(page, 70);
     await page.getByRole('button', { name: 'Download everything (.zip)' }).click();
     await expect(step(page, 3).getByText(/didn't load/)).toBeVisible();

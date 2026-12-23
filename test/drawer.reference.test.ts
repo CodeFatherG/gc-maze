@@ -113,7 +113,8 @@ test('every character, and the shortest and longest numbers, read back from the 
 });
 
 test('the label is hidden when closed and shows after the first pull', async () => {
-  const boxTop = await stlToManifold(fixture('1_Box_top_glue_on.stl'), UPPER_MIN);
+  const served = fs.readFileSync(new URL('../site/fixed_parts/1_Box_top.stl', import.meta.url)); // the top the Maker prints
+  const boxTop = await stlToManifold(served, UPPER_MIN);
   for (const [style, seed] of [['binary', 11893], ['hex', 11893], ['hex', 0x89ab], ['decimal', 65535], ['decimal', 0]] as const) {
     const name = `seed ${seed} in ${style}`;
     const drawer = await stlToManifold(release(layOutMaze(seed), style), DRAWER_MIN);
@@ -123,7 +124,7 @@ test('the label is hidden when closed and shows after the first pull', async () 
     assert.ok(seen.visibleWhenClosed < 1e-6, `${name}: ${seen.visibleWhenClosed} mm² shows while closed`);
     assert.ok(seen.coveredAfterFirstPull < 1e-6, `${name}: ${seen.coveredAfterFirstPull} mm² still covered after one pull`);
     if (style !== 'binary') {
-      // Set back 1.2 mm, so no character shows through the gaps beside the front ribbon. The characters start exactly
+      // Set back 1.2 mm, so no character shows at the front of the closed drawer. The characters start exactly
       // there and the file rounds to 32-bit numbers, so the strip checked stops just short of it.
       const near = await engravedNearFront(drawer, 1.199);
       assert.ok(near < 1e-6, `${name}: ${near} mm² is engraved too close to the panel front`);

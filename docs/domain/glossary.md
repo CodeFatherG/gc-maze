@@ -33,7 +33,7 @@
 | Shared link | The page address after a maze is made. It holds the seed used and label style, and opening it restores them without generating. The Maker can copy or share it while the maze is shown | Maker Session | `?seed=70&label=hex` | |
 | Re-engrave | Remake the drawer of the maze shown in another label style. The seed and maze stay the same | Maker Session | Binary dots → Hex | Generate (asks for a maze) |
 | Run | One press of Generate, or one re-engraving, through to release or failure | Maker Session | | |
-| Fixed part | Box top, base and ribbons, the same for every maze | Print Kit | | Drawer |
+| Fixed part | Box top, base, ribbon and twist pin, the same for every maze | Print Kit | | Drawer |
 | Base option | One of three bases: hidden floor, small window or open floor. Each shows more of the maze from below; the maze and drawer stay the same. Print only one | Print Kit | Small window | Difficulty (a different maze) |
 | Bow option | One of ten bows, A–J. Print only one | Print Kit | J holly (two files) | |
 | Reference generator | The Python generator that is the source of truth for the drawer, box and solution sheet; no longer for mazes | External | | |
