@@ -134,8 +134,8 @@ export default function DrawerView({ seed, drawer }: { seed: number; drawer: Arr
 
   // Every new drawer is a new try, so a view that failed for the last one may still come up.
   useEffect(() => {
-    if (drawer && !byHand) show();
-  }, [drawer, byHand, show]);
+    if (drawer && (opened || !byHand)) show();
+  }, [drawer, byHand, opened, show]);
 
   useLayoutEffect(() => {
     if (code.is === 'not-supported') {
