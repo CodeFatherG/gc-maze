@@ -12,6 +12,18 @@ export interface Place {
   readonly at: readonly [x: number, y: number, z: number];
 }
 
+/**
+ * How a part comes off the finished box. Parts come off one at a time, the last one on first, so each has a stretch of the
+ * whole taking apart to itself: from 0, put together, to 1, all apart.
+ */
+export interface WayOff {
+  readonly during: readonly [from: number, to: number];
+  /** How far it goes, in mm in the box's frame. */
+  readonly by: readonly [x: number, y: number, z: number];
+  /** Degrees to turn before it can move: anticlockwise from above, about the upright line through the middle of the box. */
+  readonly turned: 0 | 90;
+}
+
 /** A box part, the same for every maze. */
 export interface FixedPart {
   readonly file: string;
@@ -20,6 +32,8 @@ export interface FixedPart {
   /** What it is and how it lies on the bed. */
   readonly what: string;
   readonly place: Place;
+  /** Null for the base, which stays. */
+  readonly off: WayOff | null;
 }
 
 export type BaseId = 'hidden' | 'window' | 'open';
@@ -40,6 +54,7 @@ export interface BowFile {
   readonly colour: PartColour;
   readonly what: string;
   readonly place: Place;
+  readonly off: WayOff;
 }
 
 export interface Bow {
@@ -61,6 +76,8 @@ interface BowSpec {
     pinHole?: readonly [x: number, y: number];
     /** Its height in the finished box; on the ribbon if not given. */
     height?: number;
+    /** How it comes off; straight up in the bow's stretch if not given. */
+    off?: WayOff;
   }>;
   best?: string;
 }
@@ -73,14 +90,31 @@ function place(tipped: Place['tipped'], ...at: [x: number, y: number, z: number]
   return Object.freeze({ tipped, at: Object.freeze(at) });
 }
 
+/** The way off for a part that goes straight up. */
+const up = (from: number, to: number, mm: number, turned: WayOff['turned'] = 0): WayOff =>
+  Object.freeze({ during: Object.freeze([from, to] as const), by: Object.freeze([0, 0, mm] as const), turned });
+
+/** How much of its stretch a part that turns spends turning. */
+const TURNING = 1 / 3;
+
+/** How far a part has turned (degrees) and moved (mm) when the present is `apart`: 0 is put together, 1 all apart. */
+export function movedOff(off: WayOff | null, apart: number): { turned: number; by: readonly [x: number, y: number, z: number] } {
+  if (!off) return { turned: 0, by: [0, 0, 0] };
+  const { during: [from, to], by: [x, y, z], turned } = off;
+  const done = Math.min(1, Math.max(0, (apart - from) / (to - from)));
+  const turning = turned ? TURNING : 0;
+  const gone = Math.max(0, (done - turning) / (1 - turning));
+  return { turned: turned && turned * Math.min(1, done / turning), by: [x * gone, y * gone, z * gone] };
+}
+
 // Measured from the files: each part rests on the one below without going into it (test/assembled-present.test.ts).
 /** The middle of the box, front to back, where the pin stands. */
 const PIN_Y = 50;
 /** The top of the ribbon's cross, which every bow sits on. */
 const RIBBON_TOP = 37;
 
-function part(file: string, name: string, colour: PartColour, what: string, where: Place): FixedPart {
-  return Object.freeze({ file, name, colour, what, place: where });
+function part(file: string, name: string, colour: PartColour, what: string, where: Place, off: WayOff | null): FixedPart {
+  return Object.freeze({ file, name, colour, what, place: where, off });
 }
 
 /** `shows` in the middle of a sentence. */
@@ -93,7 +127,7 @@ function base(id: BaseId, name: string, shows: string, file: string): Base {
     shows,
     picture: `${PARTS_DIR}thumbs/base-${id}.png`,
     part: part(file, 'Box base', 'green', `Green. The drawer slides into it. ${name}: ${then(shows)} Prints upright, pegs up.`,
-      place(0, -48.5, 0, 0)),
+      place(0, -48.5, 0, 0), null),
   });
 }
 
@@ -110,18 +144,21 @@ export function baseById(id: string): Base | undefined {
 }
 
 const BOX_TOP = part('1_Box_top.stl', 'Box top', 'green', 'Green. Presses onto the base. Prints with its open side on the bed.',
-  place(0, -49.5, -1, 7.8));
+  place(0, -49.5, -1, 7.8), up(0.8, 1, 14));
 const RIBBON = part('4_Ribbon_print_upside_down.stl', 'Ribbon', 'red',
-  'Red. One piece that runs over the top and down all four sides. Prints upside down: the cross on the bed, legs up.', place(180, 0, PIN_Y, RIBBON_TOP));
+  'Red. One piece that runs over the top and down all four sides. Prints upside down: the cross on the bed, legs up.', place(180, 0, PIN_Y, RIBBON_TOP),
+  up(0.4, 0.6, 52));
 const TWIST_PIN = part('5_Twist_pin_print_lying_flat.stl', 'Twist pin', 'green',
   'Green, or any colour, as the bow hides it. Locks into the top and holds the ribbon and bow. ' +
-    'Prints lying on a flat side; it is small, so a spare is handy.', place(-90, 0, PIN_Y - 2, 35.2));
+    'Prints lying on a flat side; it is small, so a spare is handy.', place(-90, 0, PIN_Y - 2, 35.2), up(0.6, 0.8, 28, 90));
 
 /**
  * The box parts to print, with the chosen base and no other. One of each makes the box. Every part pushes together, so
  * nothing is glued.
  */
 export const boxParts = (chosen: Base): readonly FixedPart[] => [BOX_TOP, chosen.part, RIBBON, TWIST_PIN];
+
+const BOW_OFF = up(0.2, 0.4, 62);
 
 function bow(id: string, name: string, { colour = 'red', files, best = '' }: BowSpec): Bow {
   return Object.freeze({
@@ -130,8 +167,8 @@ function bow(id: string, name: string, { colour = 'red', files, best = '' }: Bow
     label: `${name}${best ? ` (${best})` : ''}`,
     colour,
     thumbnail: `${PARTS_DIR}thumbs/bow-${id}.png`,
-    files: Object.freeze(files.map(({ file, colour: own = 'red', what = `${name} bow`, pinHole: [x, y] = [0, 0], height = RIBBON_TOP }) =>
-      Object.freeze({ file, colour: own, what, place: place(0, 0 - x, PIN_Y - y, height) }))),
+    files: Object.freeze(files.map(({ file, colour: own = 'red', what = `${name} bow`, pinHole: [x, y] = [0, 0], height = RIBBON_TOP, off = BOW_OFF }) =>
+      Object.freeze({ file, colour: own, what, place: place(0, 0 - x, PIN_Y - y, height), off }))),
   });
 }
 
@@ -148,8 +185,8 @@ export const BOWS: readonly Bow[] = Object.freeze([
   bow('holly', 'Holly', {
     colour: 'green leaves and a red berry cap',
     files: [
-      { file: '6_Bow_holly_leaves.stl', colour: 'green', what: 'Holly leaves' },
-      { file: '6_Bow_holly_berry_cap.stl', colour: 'red', what: 'Holly berry cap', height: RIBBON_TOP + 4.5 },
+      { file: '6_Bow_holly_leaves.stl', colour: 'green', what: 'Holly leaves', off: up(0.3, 0.4, 62) },
+      { file: '6_Bow_holly_berry_cap.stl', colour: 'red', what: 'Holly berry cap', height: RIBBON_TOP + 4.5, off: up(0.2, 0.3, 74) },
     ],
   }),
 ]);

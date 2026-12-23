@@ -18,8 +18,8 @@ export function usePresentParts(): PresentFiles {
 
   const get = useCallback(async (drawer: ArrayBuffer, bow: Bow, base: Base) => {
     const { signal } = new AbortController(); // never stopped: a file asked for is worth keeping
-    return Promise.all(presentParts(bow, base).map(async ({ file, colour, place }): Promise<ScenePart> => {
-      if (file === null) return { name: 'drawer', stl: drawer, colour, place };
+    return Promise.all(presentParts(bow, base).map(async ({ file, colour, place, off }): Promise<ScenePart> => {
+      if (file === null) return { name: 'drawer', stl: drawer, colour, place, off };
       let stl = kept.current.get(file);
       if (!stl) {
         const asked = fetchFile(PARTS_DIR + file, signal).then((bytes) => new Uint8Array(bytes).buffer);
@@ -29,7 +29,7 @@ export function usePresentParts(): PresentFiles {
         });
         stl = asked;
       }
-      return { name: file, stl: await stl, colour, place };
+      return { name: file, stl: await stl, colour, place, off };
     }));
   }, []);
   const forget = useCallback((bow: Bow, base: Base) => {
