@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Staging and Release run every check in every browser, on the commit they are about to publish.
+  # Staging and Release run every check, and the main journey in every browser, on the commit they are about to publish.
   workflow_call:
     inputs:
       commit:
@@ -13,7 +13,7 @@ on:
         type: string
         default: ''
       everything:
-        description: Run every browser test in every browser, not only what a pull request needs.
+        description: Run every browser test, and the main journey in every browser, not only what a pull request needs.
         type: boolean
         default: false
       keep-site:
@@ -57,9 +57,10 @@ jobs:
         run: npx playwright install chromium
       - if: ${{ inputs.everything }}
         run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run ${{ inputs.everything && 'test:everything' || 'test' }}
+      - run: npm test
         env:
           CI: true
+          EVERYTHING: ${{ inputs.everything && '1' || '' }}
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

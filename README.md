@@ -51,11 +51,11 @@ npm run build -- --watch   # rebuild on change while serving
 The site is live at https://gc-maze.papag.workers.dev/, on Cloudflare's free hosting (`wrangler.jsonc`). Merging to
 `main` doesn't change it. Two workflows on GitHub's Actions page do the work, and only the repo's owner can start them:
 
-- **Staging** runs every check in every browser on the latest `main`, and moves the `staging` branch there only if they
-  pass. It also runs every night, and stops at once if `staging` is up to date. It never changes the live site.
+- **Staging** runs every check on the latest `main`, with the main journey in every browser, and moves the `staging`
+  branch there only if they pass. It also runs every night, and stops at once if `staging` is up to date. It never changes the live site.
   If it fails, read why first. Then start it again, or use GitHub's "Re-run failed jobs".
 - **Release** puts the site live from `staging`. Choose `main` instead to get past `staging` when a check there fails
-  only sometimes. It runs every check in every browser again, uploads the new version and checks it at its own address, moves the
+  only sometimes. It runs all of those checks again, uploads the new version and checks it at its own address, moves the
   `production` branch forward, makes the version live, then checks the live site. After a release from `main`,
   releasing from `staging` is refused until Staging catches up, because `production` never moves back.
 
@@ -84,7 +84,7 @@ token and replace the secret. Don't connect this repo to Cloudflare's own builds
 ```
 npx playwright install chromium firefox webkit   # once
 npm test                          # type check, lint, layer check, unit tests, then build and browser tests
-npm run test:everything           # the same, with every browser test in every browser
+npm run test:everything           # the same, with every browser test, and the main journey in every browser
 npm run typecheck
 npm run lint
 npm run check:layers
