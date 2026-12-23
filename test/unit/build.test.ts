@@ -31,3 +31,20 @@ test('only the worker carries the code that counts routes', async () => {
   assert.ok((await bytesOf(workerOptions)) > 0, 'the worker has it');
   assert.equal(await bytesOf(pageOptions), 0, 'the page does not');
 });
+
+test('the script every Maker loads has no 3D code', async () => {
+  // The 3D view is bigger than the rest of the page, and most Makers may never open it.
+  const { metafile } = await esbuild.build({ ...pageOptions, write: false, metafile: true, logLevel: 'silent' });
+  const outputs = metafile!.outputs;
+  const has3d = (file: string) => Object.keys(outputs[file].inputs).some((input) => input.startsWith('node_modules/three/'));
+  const page = Object.keys(outputs).find((file) => outputs[file].entryPoint === 'src/presentation/main.tsx');
+  assert.equal(page, 'site/build/app.js', 'the script the page asks for');
+
+  // What the browser fetches as soon as the page opens: the page's script and everything it imports outright.
+  const atOnce = new Set([page]);
+  for (const file of atOnce) {
+    for (const { path: imported, kind } of outputs[file].imports) if (kind === 'import-statement') atOnce.add(imported);
+  }
+  assert.deepEqual([...atOnce].filter(has3d), [], 'loaded with the page');
+  assert.ok(Object.keys(outputs).some(has3d), 'loaded later');
+});

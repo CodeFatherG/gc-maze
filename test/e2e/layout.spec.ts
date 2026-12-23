@@ -103,6 +103,12 @@ async function chooseNothing(page: Page) {
   await generate(page, '');
 }
 
+/** Open the 3D view of the drawer just made. */
+async function openDrawerView(page: Page) {
+  await page.getByRole('button', { name: 'View drawer in 3D' }).click();
+  await expect(page.getByRole('img', { name: /^3D view of the drawer/ })).toBeVisible();
+}
+
 async function openAllSections(page: Page) {
   for (const name of SECTIONS) {
     const t = toggle(page, name);
@@ -268,6 +274,8 @@ test('no sideways scrolling on a phone', async ({ page }) => {
   await generate(page, 70);
   await expect(page.getByTestId('seed-used')).toHaveText('70');
   expect(await noSidewaysScroll(page), 'after a run').toBe(true);
+  await openDrawerView(page);
+  expect(await noSidewaysScroll(page), 'with the 3D view open').toBe(true);
   await openAllSections(page);
   expect(await noSidewaysScroll(page), 'with every section open').toBe(true);
 });
@@ -277,6 +285,7 @@ test('every control is at least 44 by 44 on a phone', async ({ page }) => {
   await openAllSections(page);
   await generate(page, 70);
   await expect(page.getByTestId('seed-used')).toHaveText('70');
+  await openDrawerView(page);
   const small = await page.evaluate(() => {
     const out: string[] = [];
     // Inputs, buttons and links: label and value are read where the control has them.
