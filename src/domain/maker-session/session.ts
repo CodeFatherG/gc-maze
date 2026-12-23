@@ -110,6 +110,12 @@ export const VIEW_NOT_SUPPORTED = "Your browser can't show the drawer in 3D. Eve
 export const VIEW_NOT_LOADED =
   "The 3D view didn't load. Check your connection and try again. If it still doesn't load, reload the page.";
 
+// Step 4: the 3D view of the whole present.
+export const PRESENT_LOADING = 'Putting your present together in 3D…';
+export const PRESENT_NOT_SUPPORTED = "Your browser can't show your present in 3D. The download works as usual.";
+export const PRESENT_NOT_LOADED =
+  "Your present couldn't be shown in 3D. Check your connection and try again. If it still doesn't work, reload the page.";
+
 /** Downloaded files are named after the seed actually used (BR-18). The drawer and the sheet are named by the
  * contexts that make them; Maker Session names what it puts together. */
 export const bundleFileName = (seed: number): string => `Gift_Card_Slide_and_Seek_seed${seed}.zip`;

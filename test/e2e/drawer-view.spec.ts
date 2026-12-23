@@ -1,11 +1,13 @@
 // The Maker can turn the drawer around in 3D before downloading it, to check what they are about to print. On a phone
 // a finger on it turns the drawer instead of scrolling the page, so there it waits to be opened. The view is extra: opening
 // the page never loads it, and when it can't be shown the rest of the page works as before.
-import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { download } from '../support/downloads.ts';
+import { drag, middleOf, scrollY, touchScreen } from '../support/gestures.ts';
 import { holdWorker } from '../support/held-worker.ts';
 import { DRAWER_TURNS, generateSeed, makeMaze, makerPage, openDrawerView, pressGenerate } from '../support/maker-page.ts';
 import { expectChanged, expectSame } from '../support/picture.ts';
+import { askedFor } from '../support/requests.ts';
 import { DESKTOP, PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 
@@ -30,25 +32,6 @@ async function openDrawer(page: Page, seed: number) {
   return u;
 }
 
-/** The middle of the picture, once it is in the middle of the screen, clear of the phone's Generate bar. */
-async function middleOfPicture(page: Page) {
-  const picture = makerPage(page).drawerPicture;
-  await picture.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  const box = (await picture.boundingBox())!; // the callers have it on show
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
-
-/** Every script asked for from now on, by the page or its worker. */
-function scriptsAskedFor(context: BrowserContext): string[] {
-  const scripts: string[] = [];
-  context.on('request', (request) => {
-    if (new URL(request.url()).pathname.endsWith('.js')) scripts.push(request.url());
-  });
-  return scripts;
-}
-
-const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
-
 test.use({ viewport: DESKTOP });
 
 test('the 3D view starts on the maze side of the drawer on screen', async ({ page, context }) => {
@@ -70,7 +53,7 @@ test('the 3D view starts on the maze side of the drawer on screen', async ({ pag
 
 test('the Maker turns, zooms and moves the drawer with a mouse', async ({ page }) => {
   const u = await viewDrawer(page, 70);
-  const { x, y } = await middleOfPicture(page);
+  const middle = await middleOf(u.drawerPicture);
   const start = await u.drawerPicture.screenshot();
   const scrolled = await scrollY(page);
   const reset = async () => {
@@ -78,23 +61,17 @@ test('the Maker turns, zooms and moves the drawer with a mouse', async ({ page }
     await expectSame(u.drawerPicture, start, 'Reset view puts the drawer back');
   };
 
-  const drag = async (button: 'left' | 'right') => {
-    await page.mouse.move(x, y);
-    await page.mouse.down({ button });
-    await page.mouse.move(x + 60, y + 30, { steps: 5 });
-    await page.mouse.up({ button });
-  };
-  await drag('left');
+  await drag(page, middle, 'left');
   await expectChanged(u.drawerPicture, start, 'a drag turns it');
   await reset();
 
-  await page.mouse.move(x, y);
+  await page.mouse.move(middle.x, middle.y);
   await page.mouse.wheel(0, -300);
   await expectChanged(u.drawerPicture, start, 'the wheel zooms it');
   expect(await scrollY(page), 'the wheel over the drawer leaves the page where it is').toBe(scrolled);
   await reset();
 
-  await drag('right');
+  await drag(page, middle, 'right');
   await expectChanged(u.drawerPicture, start, 'a drag with the right button moves it');
   await reset();
 });
@@ -104,27 +81,15 @@ test.describe('on a touch screen', () => {
 
   test('the Maker turns, zooms and moves the drawer by touch', async ({ page, context }) => {
     const u = await openDrawer(page, 70);
-    const { x, y } = await middleOfPicture(page);
+    const { x, y } = await middleOf(u.drawerPicture);
     const start = await u.drawerPicture.screenshot();
     const scrolled = await scrollY(page);
-    const touch = await context.newCDPSession(page);
-
-    /** Move fingers in a straight line, each from its first point to its second. */
-    const slide = async (fingers: Array<{ from: [number, number]; to: [number, number] }>) => {
-      const at = (share: number) => fingers.map(({ from, to }, id) => ({
-        id, x: from[0] + (to[0] - from[0]) * share, y: from[1] + (to[1] - from[1]) * share,
-      }));
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
-      for (const share of [0.25, 0.5, 0.75, 1]) {
-        await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(share) });
-      }
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    };
+    const slide = await touchScreen(context, page);
     const changesPicture = async (why: string) => {
       await expectChanged(u.drawerPicture, start, why);
       expect(await scrollY(page), `${why}, and the page stays where it is`).toBe(scrolled);
       await u.resetDrawerView.click();
-      await middleOfPicture(page);
+      await middleOf(u.drawerPicture);
       await expectSame(u.drawerPicture, start, 'Reset view puts the drawer back');
     };
 
@@ -185,7 +150,7 @@ for (const [held, viewport] of Object.entries({ upright: PHONE, 'on its side': {
     test.use({ viewport, hasTouch: true, isMobile: true });
 
     test('the 3D view waits to be opened, and its code with it', async ({ page, context }) => {
-      const scripts = scriptsAskedFor(context);
+      const scripts = askedFor(context, '.js');
       await page.goto('/');
       const u = await makeMaze(page, 70);
       await expect(u.openDrawerView).toBeEnabled();
@@ -239,7 +204,7 @@ test('re-engraving takes the old drawer out of the 3D view until the new one pas
 
 test('the 3D code is asked for only once there is a drawer to show', async ({ page, context }) => {
   const worker = await holdWorker(page);
-  const scripts = scriptsAskedFor(context);
+  const scripts = askedFor(context, '.js');
   await page.goto('/');
   const u = makerPage(page);
   await u.seed.fill('70');
@@ -346,13 +311,13 @@ test('the 3D view still works after being opened many times', async ({ page }) =
   });
   await page.setViewportSize(PHONE);
   const u = await openDrawer(page, 70);
-  await middleOfPicture(page);
+  await middleOf(u.drawerPicture);
   const first = await u.drawerPicture.screenshot();
   for (let i = 0; i < 20; i++) {
     await u.closeDrawerView.click();
     await openDrawerView(page);
   }
-  await middleOfPicture(page);
+  await middleOf(u.drawerPicture);
   await expectSame(u.drawerPicture, first, 'still the drawer');
   expect(warnings).toEqual([]);
 });

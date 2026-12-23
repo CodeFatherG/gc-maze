@@ -1,12 +1,25 @@
 // Print Kit: the box parts, the three bases and the ten bow options. Only the drawer changes between mazes;
 // these never do (BR-14, BR-23, BR-27).
+export type PartColour = 'green' | 'red' | 'white';
+
+/**
+ * Where a part goes in the finished box. Its file lies as it prints, so tip it about its own x axis (degrees), then move
+ * it, into the box's frame: in mm, x to the right, y into the box from its front, z up, from the middle of the front's
+ * bottom edge.
+ */
+export interface Place {
+  readonly tipped: -90 | 0 | 180;
+  readonly at: readonly [x: number, y: number, z: number];
+}
+
 /** A box part, the same for every maze. */
 export interface FixedPart {
   readonly file: string;
   readonly name: string;
-  readonly colour: 'green' | 'red';
+  readonly colour: PartColour;
   /** What it is and how it lies on the bed. */
   readonly what: string;
+  readonly place: Place;
 }
 
 export type BaseId = 'hidden' | 'window' | 'open';
@@ -24,8 +37,9 @@ export interface Base {
 /** One file to print for a bow, in its colour. */
 export interface BowFile {
   readonly file: string;
-  readonly colour: string;
+  readonly colour: PartColour;
   readonly what: string;
+  readonly place: Place;
 }
 
 export interface Bow {
@@ -39,7 +53,15 @@ export interface Bow {
 
 interface BowSpec {
   colour?: string;
-  files: ReadonlyArray<{ file: string; colour?: string; what?: string }>;
+  files: ReadonlyArray<{
+    file: string;
+    colour?: PartColour;
+    what?: string;
+    /** The middle of the hole for the twist pin, in the file; bows are not all drawn around it. The file's origin if not given. */
+    pinHole?: readonly [x: number, y: number];
+    /** Its height in the finished box; on the ribbon if not given. */
+    height?: number;
+  }>;
   best?: string;
 }
 
@@ -47,8 +69,18 @@ export const PARTS_DIR = 'fixed_parts/';
 export const DEFAULT_BOW = 'rosette';
 export const DEFAULT_BASE: BaseId = 'hidden';
 
-function part(file: string, name: string, colour: FixedPart['colour'], what: string): FixedPart {
-  return Object.freeze({ file, name, colour, what });
+function place(tipped: Place['tipped'], ...at: [x: number, y: number, z: number]): Place {
+  return Object.freeze({ tipped, at: Object.freeze(at) });
+}
+
+// Measured from the files: each part rests on the one below without going into it (test/assembled-present.test.ts).
+/** The middle of the box, front to back, where the pin stands. */
+const PIN_Y = 50;
+/** The top of the ribbon's cross, which every bow sits on. */
+const RIBBON_TOP = 37;
+
+function part(file: string, name: string, colour: PartColour, what: string, where: Place): FixedPart {
+  return Object.freeze({ file, name, colour, what, place: where });
 }
 
 /** `shows` in the middle of a sentence. */
@@ -60,7 +92,8 @@ function base(id: BaseId, name: string, shows: string, file: string): Base {
     name,
     shows,
     picture: `${PARTS_DIR}thumbs/base-${id}.png`,
-    part: part(file, 'Box base', 'green', `Green. The drawer slides into it. ${name}: ${then(shows)} Prints upright, pegs up.`),
+    part: part(file, 'Box base', 'green', `Green. The drawer slides into it. ${name}: ${then(shows)} Prints upright, pegs up.`,
+      place(0, -48.5, 0, 0)),
   });
 }
 
@@ -76,12 +109,13 @@ export function baseById(id: string): Base | undefined {
   return BASES.find((b) => b.id === id);
 }
 
-const BOX_TOP = part('1_Box_top.stl', 'Box top', 'green', 'Green. Presses onto the base. Prints with its open side on the bed.');
+const BOX_TOP = part('1_Box_top.stl', 'Box top', 'green', 'Green. Presses onto the base. Prints with its open side on the bed.',
+  place(0, -49.5, -1, 7.8));
 const RIBBON = part('4_Ribbon_print_upside_down.stl', 'Ribbon', 'red',
-  'Red. One piece that runs over the top and down all four sides. Prints upside down: the cross on the bed, legs up.');
+  'Red. One piece that runs over the top and down all four sides. Prints upside down: the cross on the bed, legs up.', place(180, 0, PIN_Y, RIBBON_TOP));
 const TWIST_PIN = part('5_Twist_pin_print_lying_flat.stl', 'Twist pin', 'green',
   'Green, or any colour, as the bow hides it. Locks into the top and holds the ribbon and bow. ' +
-    'Prints lying on a flat side; it is small, so a spare is handy.');
+    'Prints lying on a flat side; it is small, so a spare is handy.', place(-90, 0, PIN_Y - 2, 35.2));
 
 /**
  * The box parts to print, with the chosen base and no other. One of each makes the box. Every part pushes together, so
@@ -96,25 +130,26 @@ function bow(id: string, name: string, { colour = 'red', files, best = '' }: Bow
     label: `${name}${best ? ` (${best})` : ''}`,
     colour,
     thumbnail: `${PARTS_DIR}thumbs/bow-${id}.png`,
-    files: Object.freeze(files.map((f) => Object.freeze({ colour, what: `${name} bow`, ...f }))),
+    files: Object.freeze(files.map(({ file, colour: own = 'red', what = `${name} bow`, pinHole: [x, y] = [0, 0], height = RIBBON_TOP }) =>
+      Object.freeze({ file, colour: own, what, place: place(0, 0 - x, PIN_Y - y, height) }))),
   });
 }
 
 export const BOWS: readonly Bow[] = Object.freeze([
   bow('rosette', 'Rosette', { files: [{ file: '6_Bow_rosette.stl' }] }),
-  bow('classic', 'Classic', { files: [{ file: '6_Bow_classic.stl' }] }),
+  bow('classic', 'Classic', { files: [{ file: '6_Bow_classic.stl', pinHole: [0, 1] }] }),
   bow('pompom', 'Pom-pom', { files: [{ file: '6_Bow_pompom.stl' }] }),
-  bow('flat', 'Flat', { files: [{ file: '6_Bow_flat.stl' }] }),
-  bow('curling-ribbon', 'Curling ribbon', { files: [{ file: '6_Bow_curling_ribbon.stl' }] }),
+  bow('flat', 'Flat', { files: [{ file: '6_Bow_flat.stl', pinHole: [0, 4] }] }),
+  bow('curling-ribbon', 'Curling ribbon', { files: [{ file: '6_Bow_curling_ribbon.stl', pinHole: [0.31, -0.05] }] }),
   bow('star', 'Star', { files: [{ file: '6_Bow_star.stl' }] }),
-  bow('big-floppy', 'Big floppy', { files: [{ file: '6_Bow_big_floppy.stl' }] }),
-  bow('twisted-loops', 'Twisted loops', { files: [{ file: '6_Bow_twisted_loops.stl' }] }),
-  bow('snowflake', 'Snowflake', { colour: 'white', best: 'best in white', files: [{ file: '6_Bow_snowflake.stl' }] }),
+  bow('big-floppy', 'Big floppy', { files: [{ file: '6_Bow_big_floppy.stl', pinHole: [-0.02, 0] }] }),
+  bow('twisted-loops', 'Twisted loops', { files: [{ file: '6_Bow_twisted_loops.stl', pinHole: [0.72, 0.03] }] }),
+  bow('snowflake', 'Snowflake', { colour: 'white', best: 'best in white', files: [{ file: '6_Bow_snowflake.stl', colour: 'white' }] }),
   bow('holly', 'Holly', {
     colour: 'green leaves and a red berry cap',
     files: [
       { file: '6_Bow_holly_leaves.stl', colour: 'green', what: 'Holly leaves' },
-      { file: '6_Bow_holly_berry_cap.stl', colour: 'red', what: 'Holly berry cap' },
+      { file: '6_Bow_holly_berry_cap.stl', colour: 'red', what: 'Holly berry cap', height: RIBBON_TOP + 4.5 },
     ],
   }),
 ]);

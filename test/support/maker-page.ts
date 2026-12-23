@@ -6,6 +6,11 @@ export type Preset = 'Easy' | 'Normal' | 'Hard';
 export const LABEL_STYLES = ['Binary dots', 'Hex', 'Decimal'] as const;
 export type LabelStyle = (typeof LABEL_STYLES)[number];
 export const DRAWER_TURNS = ['Turn left', 'Turn right', 'Tilt up', 'Tilt down', 'Zoom in', 'Zoom out'] as const;
+/** The buttons that move the whole present in 3D, named apart from the drawer's. */
+export const PRESENT_TURNS = [
+  'Turn present left', 'Turn present right', 'Tilt present up', 'Tilt present down', 'Zoom in on present', 'Zoom out from present',
+] as const;
+export type PresentTurn = (typeof PRESENT_TURNS)[number];
 export type DrawerTurn = (typeof DRAWER_TURNS)[number];
 
 /** The full names of the buttons that some tests must also find from inside the page, in the same moment as a press. */
@@ -88,6 +93,14 @@ export function makerPage(within: Page | Locator) {
 
     // Step 4: the whole gift box.
     everything: button(BUTTON.everything),
+    /** The whole present in 3D. Only a phone has the buttons that open and close it. */
+    presentView: within.getByRole('group', { name: '3D view of your present', exact: true }),
+    presentPicture: within.getByRole('img', { name: /^3D view of your present for seed/ }),
+    turnPresent: (name: PresentTurn) => button(name),
+    resetPresentView: button('Reset present view'),
+    openPresentView: button('View present in 3D'),
+    closePresentView: button('Close present view'),
+    retryPresentView: button('Load present again'),
   };
 }
 export type MakerPage = ReturnType<typeof makerPage>;
@@ -119,4 +132,18 @@ export async function openDrawerView(page: Page): Promise<void> {
   const u = makerPage(page);
   await u.openDrawerView.click();
   await expect(u.drawerPicture).toBeVisible();
+}
+
+/** Go to step 4, where the whole present then shows in 3D by itself. */
+export async function showPresent(page: Page): Promise<void> {
+  const u = makerPage(page);
+  await u.everything.scrollIntoViewIfNeeded();
+  await expect(u.presentPicture).toBeVisible();
+}
+
+/** Open the 3D view of the whole present, on a phone. */
+export async function openPresentView(page: Page): Promise<void> {
+  const u = makerPage(page);
+  await u.openPresentView.click();
+  await expect(u.presentPicture).toBeVisible();
 }
