@@ -19,7 +19,8 @@ import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { failNextRun } from '../support/worker-failures.ts';
-import { MEASUREMENTS, assertMedianUnder } from '../support/timing.ts';
+import { holdWorker } from '../support/held-worker.ts';
+import { MEASUREMENTS, recordTimings } from '../support/timing.ts';
 
 const SUMMARY =
   "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear";
@@ -80,70 +81,32 @@ async function expectNoDownloads(u: Ui, page: Page): Promise<void> {
   expect(await printSource(page)).toBeNull();
 }
 
-test('a run shows each phase in order and never blocks the page', async ({ browser }) => {
-  // 200 ms is the usual limit for a page to feel quick to answer a tap. Maze work done on the main thread
-  // instead of in the worker takes longer than that.
-  const longest: number[] = [];
-  const shown: number[][] = [];
-  for (let i = 0; i < MEASUREMENTS; i++) {
-    const run = await watchARun(browser);
-    longest.push(run.longestTask);
-    shown.push(run.phases);
-  }
-  // Judged before the phases, so the times are printed even when a slow page also skipped a phase.
-  assertMedianUnder('longest main-thread task in a run', 200, longest);
-
-  for (const phases of shown) {
-    expect(phases, 'phases in the order shown').toEqual([...phases].sort((a, b) => a - b));
-    expect(phases[0], 'the first phase shown').toBe(0);
-    expect(phases.at(-1), 'the last phase shown').toBe(PHASES.length - 1);
-  }
-  // Modelling lasts a few milliseconds, so a stall at that moment can skip it. Most runs must still show it.
-  for (const [i, phase] of PHASES.entries()) {
-    const runs = shown.filter((phases) => phases.includes(i)).length;
-    expect(runs, `runs that showed ${phase}, of ${JSON.stringify(shown)}`).toBeGreaterThan(MEASUREMENTS / 2);
-  }
-});
-
-/** What the status line says in each phase of a run, in order. */
-const PHASES = [/^Building maze…/, /^Modelling drawer…$/, /^Testing fit…$/, /^Done/];
-
-/**
- * Run seed 11893 on a freshly opened page. Gives the phases its status line showed (as indexes into PHASES)
- * and its longest main-thread task in ms (0 if none was long).
- */
-async function watchARun(browser: Browser): Promise<{ phases: number[]; longestTask: number }> {
-  const page = await browser.newPage();
-  await page.addInitScript(() => {
-    window.__statuses = [];
-    window.__longTasks = [];
-    new PerformanceObserver((list) => {
-      for (const e of list.getEntries()) window.__longTasks.push({ start: e.startTime, duration: e.duration });
-    }).observe({ type: 'longtask', buffered: true });
-    document.addEventListener('DOMContentLoaded', () => {
-      const status = document.querySelector('[role="status"]')!; // the page always has its status line
-      new MutationObserver(() => window.__statuses.push(status.textContent)).observe(status, {
-        childList: true,
-        characterData: true,
-        subtree: true,
-      });
-    });
-  });
+test('a run shows each phase in order, and the page stays usable while it works', async ({ page }) => {
+  // The maze and the drawer are made in the worker. If the page made them itself, it would freeze for as long as that
+  // takes, and it would show them here although nothing from the worker has reached it.
+  const worker = await holdWorker(page);
   await page.goto('/');
-  // Without this, a browser that can't report long tasks would look like a page that never blocks.
-  expect(await page.evaluate(() => PerformanceObserver.supportedEntryTypes), 'what the browser can observe').toContain('longtask');
   const u = ui(page);
   await u.seed.fill('11893');
-  const clickedAt = await page.evaluate(() => performance.now());
   await u.generate.click();
-  await expect(u.status).toHaveText(/^Done/);
 
-  const statuses = await page.evaluate(() => window.__statuses);
-  const phases = statuses.map((s) => PHASES.findIndex((phase) => phase.test(String(s)))).filter((i) => i >= 0);
-  const longTasks = (await page.evaluate(() => window.__longTasks)).filter((t) => t.start >= clickedAt);
-  await page.close();
-  return { phases, longestTask: Math.max(0, ...longTasks.map((t) => t.duration)) };
-}
+  await expect(u.status).toHaveText(/^Building maze…/);
+  await expect(u.generate).toBeDisabled();
+  const base = page.getByRole('radio', { name: /^Open floor/ });
+  await base.check();
+  await expect(base, 'the page answers while the maze is made').toBeChecked();
+  await expect(u.result).toBeHidden();
+
+  await worker.next();
+  await expect(u.status).toHaveText('Modelling drawer…');
+  await worker.next();
+  await expect(u.status).toHaveText('Testing fit…');
+  await expect(u.result, 'no maze before the worker is done').toBeHidden();
+  await worker.next();
+  await expect(u.status).toHaveText('Done. Using seed 11893.');
+  await expect(u.seedUsed).toHaveText('11893');
+  await expectReleased(u);
+});
 
 test.describe('released drawers', () => {
   test.beforeEach(async ({ page }) => {
@@ -332,19 +295,36 @@ test("when the geometry engine can't load, an error shows and Generate works aga
   await expectReleased(u);
 });
 
-test('the first run after opening the page finishes within two seconds', async ({ browser }) => {
-  // The site's target for a desktop is one second. Shared test machines can be slow, so the limit is double that:
-  // it catches a large slowdown only. Phones have their own target, which only a real phone can check.
+test('every first run after opening the page finishes, and its speed is recorded', async ({ browser }) => {
+  // The site's target for a desktop is one second. A test machine can be slow or busy, so the times are recorded to
+  // compare between runs, and never judged here.
   const took: number[] = [];
-  for (let i = 0; i < MEASUREMENTS; i++) took.push(await firstRunTime(browser));
-  assertMedianUnder('first run, from Generate to Done', 2000, took);
+  const longest: number[] = [];
+  try {
+    for (let i = 0; i < MEASUREMENTS; i++) {
+      const run = await firstRun(browser);
+      took.push(run.took);
+      longest.push(run.longestTask);
+    }
+  } finally {
+    // A run that fails must not lose the times of those before it: they may show why.
+    recordTimings('first run, from Generate to Done', took);
+    recordTimings('longest page task in a first run', longest);
+  }
 });
 
-/** Open the page afresh and give the time its first run takes, in ms. */
-async function firstRunTime(browser: Browser): Promise<number> {
+/**
+ * Open the page afresh and make seed 11893. Gives the time from Generate to Done and the longest time the page was busy
+ * without a break (0 if never for 50 ms), in ms.
+ */
+async function firstRun(browser: Browser): Promise<{ took: number; longestTask: number }> {
   const page = await browser.newPage();
   await page.addInitScript(() => {
     window.__doneAt = null;
+    window.__longTasks = [];
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) window.__longTasks.push({ start: e.startTime, duration: e.duration });
+    }).observe({ type: 'longtask', buffered: true });
     document.addEventListener('DOMContentLoaded', () => {
       const status = document.querySelector('[role="status"]')!; // the page always has its status line
       new MutationObserver(() => {
@@ -353,6 +333,8 @@ async function firstRunTime(browser: Browser): Promise<number> {
     });
   });
   await page.goto('/');
+  // Without this, a browser that can't report long tasks would be recorded as a page that is never busy.
+  expect(await page.evaluate(() => PerformanceObserver.supportedEntryTypes), 'what the browser can observe').toContain('longtask');
   const u = ui(page);
   await u.seed.fill('11893');
   const clickedAt = await page.evaluate(() => {
@@ -362,8 +344,10 @@ async function firstRunTime(browser: Browser): Promise<number> {
     return t;
   });
   await expect(u.summary).toBeVisible();
-  const doneAt = await page.evaluate(() => window.__doneAt);
+  const { doneAt, longTasks } = await page.evaluate(() => ({ doneAt: window.__doneAt, longTasks: window.__longTasks }));
   expect(doneAt, 'the status reached "Done"').not.toBeNull();
   await page.close();
-  return doneAt! - clickedAt;
+  // The press's own task starts just before the press, so count every task that ends after it.
+  const during = longTasks.filter((t) => t.start + t.duration > clickedAt);
+  return { took: doneAt! - clickedAt, longestTask: Math.max(0, ...during.map((t) => t.duration)) };
 }

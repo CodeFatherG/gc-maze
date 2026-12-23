@@ -25,7 +25,8 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `tools/render_base_pictures.py`, `tools/render_bow_thumbnails.py` | Redraw the base and bow pictures in `site/fixed_parts/thumbs/` from the STLs (numpy, Pillow). Rerun and commit the PNGs when a base or a bow changes |
 | `site/_headers` | Response headers for the static host (Content-Security-Policy: own origin only) |
 | `tsconfig.json`, `src/tsconfig.json`, `src/infrastructure/maker-session/worker/tsconfig.json` | The strict type checks, sharing `tsconfig.base.json`: the page (all of `src/`) against what a browser page offers, the maze worker and what it imports against what a browser worker offers, and `test/` and `tools/` against Node. Page or worker code that uses a Node-only feature, or worker code that uses a page-only one, fails the check |
-| `test/` | `*.test.ts`: Node tests (every seed's maze, headers, static site, unit). `e2e/*.spec.ts`: Playwright browser tests. `support/`: helpers the tests share |
+| `test/` | `*.test.ts`: Node tests (every seed's maze, headers, static site, unit). `e2e/*.spec.ts`: Playwright browser tests. `support/`: helpers the tests share, and the reporter that saves each browser test run's timings |
+| `timings/` | Git-ignored: the timings of each browser test run (see Test below) |
 | `test/fixtures/seed-mazes.json` | The maze algorithm's published examples and its fingerprint |
 | `test/fixtures/golden-mazes.json` | Mazes from the reference generator, for the solution sheet's tests |
 | `test/fixtures/reference/` | Reference drawers (seeds 70 and 11893, in each label style), and their mazes, from the reference generator |
@@ -97,6 +98,11 @@ Actions (`.github/workflows/ci.yml`).
 
 A failed browser test keeps a recording of the run in `test-results/` (CI uploads it with the failed run's
 results). Open it with `npx playwright show-trace test-results/<test>/trace.zip`.
+
+No test fails for being slow. Each browser test run saves its timings as one JSON file in `timings/` (git-ignored): how
+long each test took, five first runs and the longest time each kept the page busy, with the commit and the machine. To
+look for a slowdown, compare files from the same kind of machine at a similar load. CI attaches the file to each run on
+GitHub's Actions page (`timings-...`) and keeps it for 90 days. Passing `--reporter` to Playwright turns this off for that run.
 
 Browser tests start their own server for this copy of the project, on a port worked out from the copy's
 folder (4200–4999, never 4173), so several worktrees can run them at once. They never reuse a running server.

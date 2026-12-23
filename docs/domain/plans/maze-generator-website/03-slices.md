@@ -77,7 +77,7 @@ so that I never waste a print or give a present that can't be opened.
 - AC-4 Given seed 11893, Then the result shows the label as engraved, `0010 1110 0111 0101`; the drawer carries 16 dots behind the front panel (big = 1, small = 0, MSB on the left), hidden when closed and visible after the first one-step pull.
 - AC-5 Given a downloaded seed 70 drawer, Then it is one closed solid with no holes or broken triangles, and it slices with no errors in Bambu Studio (checked by hand before release).
 - AC-6 Given a released drawer, When the Maker starts another run, Then its downloads are withdrawn until a new drawer is released; if the drawer can't be modelled on the device, a plain error shows, nothing can be downloaded, and Generate works again.
-**Constraint:** under 3 s on a mid-range phone and under 1 s on a desktop; the test machine only catches a large slowdown: the median of five first runs must be under 2 s (real phones in S8).
+**Constraint:** under 3 s on a mid-range phone and under 1 s on a desktop; test machines vary too much to judge this, so each browser test run records five first runs to compare over time (real phones in S8).
 **Out of scope:** hex and decimal labels (S5), solution sheet (S3), the 50-generation endurance check (S8), the Random button (S6).
 **Relationships:** Blocked by S1 (an accepted maze is needed to make a drawer). S7 (#3) and S3 (#5) add their files to the zip.
 

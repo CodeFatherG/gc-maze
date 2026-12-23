@@ -47,9 +47,11 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
   Read it before deciding why the test failed.
 - A failed test is never retried automatically, and a failure is never hidden by loosening an assertion or raising a
   timeout, unless the user approves that change.
-- A timing check (a speed or "never blocks" budget) must still fail on a real slowdown, but must not fail on
-  one slow sample from a busy machine. Take five measurements and judge them with `assertMedianUnder`
-  (`test/support/timing.ts`), and base the limit on a stated target.
+- No test passes or fails on how long something took: a busy machine would fail it, and the site may be fine. Record the
+  time with `recordTimings` (`test/support/timing.ts`) instead. To check that the page never blocks, hold the worker
+  (`test/support/held-worker.ts`) and use the page.
+- The time limits in `playwright.config.ts` only stop a stuck test. Don't lower them or set shorter ones in a test.
+- Each browser test run saves its timings in `timings/` (git-ignored; CI keeps them for 90 days). See `README.md`.
 
 ### Intermittent tests
 A test that fails once and passes when run again is intermittent. Don't get held up by it:

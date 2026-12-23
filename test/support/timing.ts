@@ -1,22 +1,23 @@
-// The verdict for checks that time the site. One measurement can't tell a slow site from a test machine that
-// stalled for a moment, so each check takes several and is judged on their median.
-import assert from 'node:assert/strict';
+// Timings the browser tests take of the site. How long something takes depends on the machine and on what else it is
+// doing, so a test never judges a time: it records it, and timings-reporter.ts keeps it with the run's other timings.
+import { test } from '@playwright/test';
 
-/** How many measurements a timing check takes: two stalls can't fail it, three slow ones do. */
+/** How many times to measure one thing, so a stall on the machine stands out from the rest. */
 export const MEASUREMENTS = 5;
 
-/** Fail unless the median of the measurements is under the limit. Pass or fail, print them all in the order taken. */
-export function assertMedianUnder(what: string, limitMs: number, measuredMs: readonly number[]): void {
-  assert.equal(measuredMs.length, MEASUREMENTS, `${what}: needs ${MEASUREMENTS} measurements, got ${measuredMs.length}`);
-  assert.ok(
-    measuredMs.every((ms) => Number.isFinite(ms) && ms >= 0),
-    `${what}: invalid measurement in ${measuredMs.join(', ')}`,
-  );
-  const median = [...measuredMs].sort((a, b) => a - b)[(MEASUREMENTS - 1) / 2];
-  const line = `${what}: median ${shown(median)} ms, limit ${limitMs} ms (measured ${measuredMs.map(shown).join(', ')} ms)`;
-  console.log(line);
-  assert.ok(median < limitMs, line);
+/** The kind of note recordTimings leaves on a test, for the reporter to find. */
+export const TIMING = 'timing';
+
+/** What a timing note holds, as JSON. */
+export interface Timings {
+  what: string;
+  ms: readonly number[];
 }
 
-/** Rounded for reading; the verdict uses the exact value. */
-const shown = (ms: number) => Math.round(ms * 10) / 10;
+/** Record what the running test measured, in the order taken, and print it. With no measurements, it records nothing. */
+export function recordTimings(what: string, ms: readonly number[]): void {
+  if (ms.length === 0) return;
+  test.info().annotations.push({ type: TIMING, description: JSON.stringify({ what, ms } satisfies Timings) });
+  const median = [...ms].sort((a, b) => a - b)[Math.floor(ms.length / 2)];
+  console.log(`${what}: median ${Math.round(median)} ms (measured ${ms.map(Math.round).join(', ')} ms)`);
+}
