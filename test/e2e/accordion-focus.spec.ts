@@ -1,9 +1,7 @@
 // Crossing the phone breakpoint (rotating, zooming) must not leave
 // keyboard focus on something that was just hidden or removed.
 import { test, expect } from '@playwright/test';
-
-const DESKTOP = { width: 1280, height: 720 };
-const PHONE = { width: 390, height: 844 };
+import { DESKTOP, PHONE } from '../support/screens.ts';
 
 test('focus inside a section moves to its toggle when the section folds', async ({ page }) => {
   await page.setViewportSize(DESKTOP);

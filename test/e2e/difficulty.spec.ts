@@ -4,10 +4,9 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { fixRandomStart } from '../support/random-start.ts';
+import { PHONE } from '../support/screens.ts';
 import { stlToManifold, readMaze, routeStats, isOpenIn, readBinaryStl, meshReport, DRAWER_MIN } from '../support/stl-check.ts';
 import { blockWorkers } from '../support/worker-failures.ts';
-
-const PHONE = { width: 390, height: 844 };
 
 const ui = (page: Page) => ({
   seed: page.getByRole('textbox', { name: 'Seed', exact: true }),

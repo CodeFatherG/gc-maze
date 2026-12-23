@@ -1,10 +1,10 @@
 // Generate maze moves the page only when that helps: never on a desktop or tablet, and on a phone not away from a number the
 // Maker has to correct in step 1.
 import { test, expect, type Page } from '@playwright/test';
+import { DESKTOP, PHONE } from '../support/screens.ts';
 
 // On a tablet the steps stack as on a phone, but Generate sits in step 1, right above step 2.
-const WIDER = { desktop: { width: 1280, height: 720 }, tablet: { width: 800, height: 1000 } };
-const PHONE = { width: 390, height: 844 };
+const WIDER = { desktop: DESKTOP, tablet: { width: 800, height: 1000 } };
 
 const ui = (page: Page) => ({
   seed: page.getByRole('textbox', { name: 'Seed', exact: true }),

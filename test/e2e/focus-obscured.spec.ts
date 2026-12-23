@@ -1,9 +1,10 @@
 // WCAG 2.2 SC 2.4.11 Focus Not Obscured (Minimum): on a phone,
 // the fixed Generate bar must never hide the control keyboard focus has just moved to.
 import { test, expect } from '@playwright/test';
+import { PHONE } from '../support/screens.ts';
 
 test('tabbing down a phone page never hides the focused control under the Generate bar', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(PHONE);
   await page.goto('/');
   for (const name of ['Base', 'Fixed parts', 'Bow', 'Print notes']) {
     await page.getByRole('button', { name, exact: true }).click();

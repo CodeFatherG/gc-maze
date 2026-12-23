@@ -2,12 +2,12 @@
 // address. The page must never say a link was copied when it wasn't, and must never hand over another maze's link.
 import { test, expect, type Page } from '@playwright/test';
 import { fixRandomStart } from '../support/random-start.ts';
+import { PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 
 const COPIED = 'Link copied.';
 const NOT_COPIED = "Your browser didn't let us copy the link. Here it is to copy yourself:";
 const NOTHING_COPIED_YET = 'whatever the Maker copied before';
-const PHONE = { width: 390, height: 844 };
 const SMALL_PHONE = { width: 320, height: 640 };
 
 const ui = (page: Page) => ({

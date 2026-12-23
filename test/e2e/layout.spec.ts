@@ -1,10 +1,9 @@
 // The Maker sees the gift box page in four clear steps, readable and usable on a phone and a desktop,
 // in light and dark.
 import { test, expect, type Locator, type Page, type ViewportSize } from '@playwright/test';
+import { DESKTOP, PHONE } from '../support/screens.ts';
 import { blockWorkers } from '../support/worker-failures.ts';
 
-const DESKTOP = { width: 1280, height: 720 };
-const PHONE = { width: 390, height: 844 };
 const VIEWPORTS = { desktop: DESKTOP, phone: PHONE };
 
 const STEPS = ['1 Your maze', '2 Check your maze', '3 Box & bow', '4 Download your gift box'];

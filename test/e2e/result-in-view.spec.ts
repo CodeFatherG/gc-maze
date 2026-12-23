@@ -1,9 +1,8 @@
 // On a phone, Generate maze can be pressed from anywhere on the page, so the page brings step 2 on screen at the
 // press: the Maker always sees what happened.
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { PHONE } from '../support/screens.ts';
 import { blockWorkers } from '../support/worker-failures.ts';
-
-const PHONE = { width: 390, height: 844 };
 
 const ui = (page: Page) => ({
   seed: page.getByRole('textbox', { name: 'Seed', exact: true }),

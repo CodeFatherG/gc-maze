@@ -2,7 +2,6 @@
 // blocked with the failed test named. The solution sheet travels with the drawer and is blocked with it, and so
 // does the full download, which stays on the page but can't be used.
 import { test, expect, type Browser, type Locator, type Page } from '@playwright/test';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import {
   readBinaryStl,
@@ -18,16 +17,13 @@ import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
+import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 import { holdWorker } from '../support/held-worker.ts';
 import { MEASUREMENTS, recordTimings } from '../support/timing.ts';
 
 const SUMMARY =
   "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear";
-const SUPPLIED: Record<string, string> = JSON.parse(
-  fs.readFileSync(new URL('../fixtures/fixed-parts.sha256.json', import.meta.url), 'utf8'),
-);
-const sha256 = (bytes: Buffer) => crypto.createHash('sha256').update(bytes).digest('hex');
 const FAILED = 'Something went wrong while building the maze. Please try again.';
 
 const ui = (page: Page) => ({

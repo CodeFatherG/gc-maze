@@ -2,15 +2,9 @@
 // chosen base and bow, says why when there is nothing to download, and never saves a gift box with a part missing. The download
 // carries the print notes, so the Maker can print and build the box later without the page.
 import { test, expect, type Download, type Page, type Route } from '@playwright/test';
-import crypto from 'node:crypto';
-import fs from 'node:fs';
 import { readZip } from '../support/stl-check.ts';
+import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
 import { failNextRun } from '../support/worker-failures.ts';
-
-const SUPPLIED: Record<string, string> = JSON.parse(
-  fs.readFileSync(new URL('../fixtures/fixed-parts.sha256.json', import.meta.url), 'utf8'),
-);
-const sha256 = (bytes: Buffer) => crypto.createHash('sha256').update(bytes).digest('hex');
 
 const NO_MAZE_YET = 'Make a maze in step 1 first. Once its drawer passes every fit test, you can download everything here.';
 const IN_PROGRESS = 'Your maze is being made. You can download everything once its drawer passes every fit test.';

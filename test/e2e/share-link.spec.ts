@@ -4,6 +4,7 @@
 import { test, expect, type Browser, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { fixRandomStart } from '../support/random-start.ts';
+import { PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 import { DRAWER_MIN, decodeSeedLabel, stlToManifold } from '../support/stl-check.ts';
 
@@ -11,7 +12,6 @@ const UNUSABLE = "This link doesn't hold a maze we can rebuild. Check the link, 
 const FAILED = 'Something went wrong while building the maze. Please try again.';
 const STYLES = ['Binary dots', 'Hex', 'Decimal'] as const;
 type StyleName = (typeof STYLES)[number];
-const PHONE = { width: 390, height: 844 };
 
 const ui = (page: Page) => ({
   seed: page.getByLabel('Seed', { exact: true }),

@@ -1,11 +1,7 @@
 // The Maker downloads the fixed parts, picks a base and a bow and reads the print notes.
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
-
-const SUPPLIED: Record<string, string> = JSON.parse(
-  fs.readFileSync(new URL('../fixtures/fixed-parts.sha256.json', import.meta.url), 'utf8'),
-);
+import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
 
 const FIXED_PARTS = [
   { link: 'Box top', file: '1_Box_top.stl' },
@@ -38,7 +34,6 @@ const BOWS = [
 ];
 
 const label = (name: RegExp) => name.source.replace(/^\^/, '').replace(/\.\*.*$/, '');
-const sha256 = (buf: Buffer) => crypto.createHash('sha256').update(buf).digest('hex');
 const fixedParts = (page: Page) => page.getByRole('region', { name: 'Fixed parts' });
 const picker = (page: Page) => page.getByRole('group', { name: 'Choose a bow' });
 const bowRadio = (page: Page, name: RegExp) => picker(page).getByRole('radio', { name });
