@@ -2,6 +2,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { download } from '../support/downloads.ts';
 import { makerPage } from '../support/maker-page.ts';
+import { picturePixels } from '../support/pixels.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
 
 const FIXED_PARTS = [
@@ -191,24 +192,19 @@ test('no bow asks for a brim of its own, as one rule covers every part', async (
 
 test("holly's picture shows the berries on the middle of the leaves", async ({ page }) => {
   const img = makerPage(page).bows.locator('label', { has: page.getByRole('radio', { name: /^Holly/ }) }).locator('img');
-  await img.scrollIntoViewIfNeeded();
-  const centre = await img.evaluate(async (el: HTMLImageElement) => {
-    await el.decode();
-    const canvas = document.createElement('canvas');
-    [canvas.width, canvas.height] = [el.naturalWidth, el.naturalHeight];
-    const ctx = canvas.getContext('2d')!; // a new canvas always gives a 2D context
-    ctx.drawImage(el, 0, 0);
-    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    let [x, y, n] = [0, 0, 0];
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i] <= 80 || data[i] <= 2 * data[i + 1]) continue; // only the berry cap is red
-      x += (i / 4) % canvas.width;
-      y += Math.floor(i / 4 / canvas.width);
+  const picture = await picturePixels(img);
+  expect([picture.width, picture.height]).toEqual([240, 184]);
+  let [x, y, n] = [0, 0, 0];
+  for (let py = 0; py < picture.height; py++) {
+    for (let px = 0; px < picture.width; px++) {
+      const [red, green] = picture.at(px, py);
+      if (red <= 80 || red <= 2 * green) continue; // only the berry cap is red
+      x += px;
+      y += py;
       n++;
     }
-    return { x: x / n, y: y / n, width: canvas.width, height: canvas.height };
-  });
-  expect([centre.width, centre.height]).toEqual([240, 184]);
+  }
+  const centre = { x: x / n, y: y / n };
   // Where the three leaves meet in the picture, as the cap covers it.
   expect(Math.abs(centre.x - 142), `berries at x ${centre.x}`).toBeLessThanOrEqual(6);
   expect(Math.abs(centre.y - 77), `berries at y ${centre.y}`).toBeLessThanOrEqual(6);
