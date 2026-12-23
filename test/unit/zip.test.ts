@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { zipFiles, crc32 } from '../../src/download/zip.ts';
+import { zipFiles, crc32 } from '../../src/infrastructure/maker-session/zip.ts';
 
 const enc = (s: string) => new TextEncoder().encode(s);
 

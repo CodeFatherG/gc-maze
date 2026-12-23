@@ -4,10 +4,10 @@ import { test } from 'node:test';
 import v8 from 'node:v8';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { loadEngine } from '../../src/drawer/engine.ts';
-import { makeDrawer, prepareBox } from '../../src/drawer/make-drawer.ts';
-import { liveObjects } from '../../src/drawer/scope.ts';
-import { layOutMaze } from '../../src/maze/maze.ts';
+import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts';
+import { makeDrawer, prepareBox } from '../../src/domain/drawer-production/make-drawer.ts';
+import { liveObjects } from '../../src/domain/drawer-production/scope.ts';
+import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 
 test('every kernel object made for a drawer is freed', async () => {
   const M = await loadEngine();

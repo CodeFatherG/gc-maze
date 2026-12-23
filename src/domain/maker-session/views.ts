@@ -1,0 +1,68 @@
+// Maker Session's view of each event from the core: plain data only, so a run's outcome can cross from the worker to
+// the page. Maze Accepted carries the drawer's outcome and, for a released drawer only, Solution Sheet Ready.
+import type {
+  Cell, InvalidDifficulty, InvalidSeed, MazeAccepted, MazeRequest, MazeStats, NoSeedFits,
+} from '../maze-design/index.ts';
+import type { Fault, FitTestName, LabelStyle } from '../drawer-production/index.ts';
+import type { MapWalls } from '../solution-guide/index.ts';
+
+/**
+ * One maze run, as the page asks for it: a typed seed or a pick by difficulty, and how to engrave the seed (binary dots
+ * when left out). `fault` is test-only; the page never sends it.
+ */
+export type RunRequest = MazeRequest & { labelStyle?: LabelStyle; fault?: Fault };
+
+export type FileKind = 'stl' | 'png';
+/** A file the Maker can save, named by the context that made it; its bytes are transferred, not copied. */
+export interface OfferedFile {
+  kind: FileKind;
+  name: string;
+  bytes: ArrayBuffer;
+}
+
+/** Drawer Released, as the page sees it: the drawer file to offer. */
+export interface DrawerReleasedView {
+  released: true;
+  wallsBlocked: number;
+  file: OfferedFile;
+}
+/** Fit Test Failed, as the page sees it. */
+export interface FitTestFailedView {
+  released: false;
+  failedTest: FitTestName;
+}
+/** Solution Sheet Ready, as the page sees it: the sheet file to offer. */
+export interface SolutionSheetReadyView {
+  file: OfferedFile;
+}
+
+/** The map preview: closed edges, the route, and the exit. */
+export interface MazeMap {
+  walls: MapWalls;
+  route: Cell[];
+  exitCol: number;
+}
+
+/** Maze Accepted, as the page sees it: plain data only (no maze functions), plus the drawer's outcome. */
+export type MazeAcceptedView = Omit<MazeAccepted, 'maze'> & {
+  exitCol: number;
+  moveSequence: string;
+  stats: MazeStats;
+  /** Always sent by the worker; the page still copes without it and simply shows no map. */
+  map?: MazeMap;
+  /** The seed label as engraved, and the style it is engraved in. */
+  label?: string;
+  labelStyle?: LabelStyle;
+  drawer?: DrawerReleasedView | FitTestFailedView;
+  /** Only with a released drawer: a sheet is never made for a drawer that might fail in the hand. */
+  sheet?: SolutionSheetReadyView;
+};
+
+/** The run failed in the worker (or the worker could not run). */
+export interface RunFailed {
+  kind: 'error';
+}
+
+export type RunOutcome = MazeAcceptedView | InvalidSeed | InvalidDifficulty | NoSeedFits | RunFailed;
+
+export type RunPhase = 'modelling' | 'testing';

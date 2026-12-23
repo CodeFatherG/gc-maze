@@ -1,7 +1,7 @@
 // Every seed gets a size of maze, and no seed is left over.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { numbersFor, seedShares } from '../../src/maze/seed-numbers.ts';
+import { numbersFor, seedShares } from '../../src/domain/maze-design/seed-numbers.ts';
 
 test('the shares add up to every seed, and each size gets the seeds it is due', () => {
   const shares = seedShares();

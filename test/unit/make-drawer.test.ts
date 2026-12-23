@@ -1,9 +1,9 @@
 import type { ManifoldToplevel } from 'manifold-3d';
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadEngine } from '../../src/drawer/engine.ts';
-import { makeDrawer, prepareBox, type DrawerReleased, type FitTestFailed } from '../../src/drawer/make-drawer.ts';
-import { layOutMaze } from '../../src/maze/maze.ts';
+import { loadEngine } from '../../src/infrastructure/drawer-production/index.ts';
+import { makeDrawer, prepareBox, type DrawerReleased, type FitTestFailed } from '../../src/domain/drawer-production/index.ts';
+import { layOutMaze } from '../../src/domain/maze-design/index.ts';
 
 let M: ManifoldToplevel;
 
@@ -14,7 +14,9 @@ before(async () => {
   M = await loadEngine();
 });
 
-test('a released drawer reports its phases, label, walls and file', () => {
+// Drawer Production names the file it publishes, after the seed used, so the Maker and the acceptance suite can tell
+// which maze a drawer holds.
+test('a released drawer reports its phases, label, walls and its file, named after the seed', () => {
   const phases: string[] = [];
   const result = makeDrawer(M, layOutMaze(70), { onPhase: (p) => phases.push(p) });
   assert.deepEqual(phases, ['modelling', 'testing']);
@@ -23,6 +25,7 @@ test('a released drawer reports its phases, label, walls and file', () => {
   assert.equal(released(result)?.wallsBlocked, 56);
   assert.ok(released(result)?.stl instanceof Uint8Array);
   assert.match(new TextDecoder().decode(released(result)?.stl.subarray(0, 80)), /^Gift Card Slide & Seek drawer seed 70 /);
+  assert.equal(released(result)?.fileName, '3_Card_drawer_seed70.stl');
 });
 
 test('a box without its pin fails "Walls block" and gives no file', () => {

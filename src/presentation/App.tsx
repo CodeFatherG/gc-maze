@@ -1,0 +1,64 @@
+// The gift box page in four steps.
+import { useRef, useState } from 'react';
+import Box from '@mui/material/Box';
+import TopBar from './components/TopBar.tsx';
+import MazeStep from './components/MazeStep.tsx';
+import CheckStep from './components/CheckStep.tsx';
+import BoxStep from './components/BoxStep.tsx';
+import DownloadStep from './components/DownloadStep.tsx';
+import { useGiftBox } from './hooks/useGiftBox.ts';
+import { DEFAULT_BOW, bowByLetter, type Bow } from '../domain/print-kit/index.ts';
+import { DEFAULT_LABEL_STYLE, readLink, type LabelStyle } from '../domain/maker-session/index.ts';
+import { useLinkAddress } from './hooks/useLinkAddress.ts';
+import { useMazeRun } from './hooks/useMazeRun.ts';
+import type { MazeChoice } from '../application/maker-session/index.ts';
+import { PHONE, PHONE_QUERY, BAR_HEIGHT } from './components/styles.ts';
+
+export default function App() {
+  const [run, request, restyle, save, sheetUrl, toggleRoute, releasedFiles] = useMazeRun();
+  const [link] = useState(() => readLink(location.search)); // read once, before a maze made here changes the address
+  useLinkAddress(run.result, link);
+  const [labelStyle, setLabelStyle] = useState<LabelStyle>(link.kind === 'maze' ? link.labelStyle : DEFAULT_LABEL_STYLE);
+  const [bow, setBow] = useState<Bow>(() => bowByLetter(DEFAULT_BOW)!); // the default is in the catalogue
+  const [giftBox, download] = useGiftBox(run.result?.released ?? false, run.result?.seedUsed ?? null, releasedFiles, bow);
+  const checkStep = useRef<HTMLDivElement>(null);
+  /**
+   * On a phone, Generate can be pressed far from step 2, so bring step 2 on screen at the press. The page has already
+   * been updated by then. The move isn't animated: step 2 can change height during a run and leave an animation off target.
+   */
+  const generate = (choice: MazeChoice) => {
+    request(choice, labelStyle);
+    if (window.matchMedia(PHONE_QUERY).matches) checkStep.current?.scrollIntoView();
+  };
+  /** The next Generate uses the style, and a maze already shown is engraved in it now. */
+  const chooseStyle = (style: LabelStyle) => {
+    if (run.running) return; // the drawer being made has its style already
+    setLabelStyle(style);
+    restyle(style);
+  };
+  return (
+    <>
+      <TopBar />
+      <Box component="main" sx={{ maxWidth: '75rem', mx: 'auto', p: '2.5rem 2rem 4rem',
+        [PHONE]: { p: `1.25rem 1rem calc(${BAR_HEIGHT} + 1.5rem)` } }}>
+        <Box sx={{ mb: '2rem', [PHONE]: { mb: '1rem' } }}>
+          <Box component="h1" sx={{ m: 0, fontSize: '2.25rem', lineHeight: 1.15, letterSpacing: '-0.01em', fontWeight: 700,
+            [PHONE]: { fontSize: '1.75rem' } }}>
+            Hide a gift card behind a maze
+          </Box>
+          <Box component="p" sx={{ m: '0.625rem 0 0', fontSize: '1.0625rem', color: 'text.secondary', maxWidth: '42.5rem',
+            lineHeight: 1.5, [PHONE]: { fontSize: '0.9375rem' } }}>
+            Pick a difficulty or a seed, and the site makes the maze and checks its drawer fits. The box and bow are the same every time, so a
+            new maze needs only a new drawer.
+          </Box>
+        </Box>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'flex-start', [PHONE]: { gap: '1rem' } }}>
+          <MazeStep link={link} running={run.running} onRequest={generate} />
+          <CheckStep ref={checkStep} run={run} labelStyle={labelStyle} onStyle={chooseStyle} onSave={save} sheetUrl={sheetUrl} onToggleRoute={toggleRoute} />
+        </Box>
+        <BoxStep letter={bow.letter} onChoose={setBow} />
+        <DownloadStep run={run} bow={bow} state={giftBox} onDownload={download} />
+      </Box>
+    </>
+  );
+}

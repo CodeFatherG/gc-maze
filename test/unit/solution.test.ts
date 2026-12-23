@@ -1,9 +1,9 @@
 // The Solution Guide's building blocks: the map's walls and the step lists at their edges.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mapWalls, stepLists } from '../../src/solution/solution.ts';
-import { layOutMaze, COLS, ROWS, type Cell } from '../../src/maze/maze.ts';
-import type { Wall } from '../../src/solution/solution.ts';
+import { mapWalls, stepLists } from '../../src/domain/solution-guide/solution.ts';
+import { layOutMaze, COLS, ROWS, type Cell } from '../../src/domain/maze-design/maze.ts';
+import type { Wall } from '../../src/domain/solution-guide/solution.ts';
 
 const key = ([c1, r1, c2, r2]: Wall) => `${c1},${r1}-${c2},${r2}`;
 

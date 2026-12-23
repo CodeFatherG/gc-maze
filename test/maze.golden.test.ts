@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { layOutMaze } from '../src/maze/maze.ts';
+import { layOutMaze } from '../src/domain/maze-design/maze.ts';
 
 interface Example {
   seed: number;

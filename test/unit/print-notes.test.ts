@@ -1,8 +1,8 @@
 // The print notes as a plain text file: readable in any editor, with the parts to print for the chosen bow.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRINT_NOTES, printNotesText } from '../../src/print-kit/print-notes.ts';
-import { bowByLetter, type Bow } from '../../src/print-kit/print-kit.ts';
+import { PRINT_NOTES, printNotesText } from '../../src/domain/print-kit/print-notes.ts';
+import { bowByLetter, type Bow } from '../../src/domain/print-kit/print-kit.ts';
 
 const bow = (letter: string): Bow => {
   const found = bowByLetter(letter);

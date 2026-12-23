@@ -3,11 +3,11 @@
 import type { ManifoldToplevel } from 'manifold-3d';
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadEngine } from '../../src/drawer/engine.ts';
-import { buildDrawer, buildShell } from '../../src/drawer/drawer.ts';
-import { toBinaryStl } from '../../src/drawer/stl.ts';
-import { runFitTests, type FitTestParts } from '../../src/drawer/fit-tests.ts';
-import { layOutMaze } from '../../src/maze/maze.ts';
+import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts';
+import { buildDrawer, buildShell } from '../../src/domain/drawer-production/drawer.ts';
+import { toBinaryStl } from '../../src/domain/drawer-production/stl.ts';
+import { runFitTests, type FitTestParts } from '../../src/domain/drawer-production/fit-tests.ts';
+import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 
 let M: ManifoldToplevel;
 let parts: FitTestParts;

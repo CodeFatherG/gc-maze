@@ -3,9 +3,9 @@
 // the sheet for the seed used, and Print must put only the sheet on paper, on one page, and only when the Maker asks for it.
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { labelText } from '../../src/drawer/label.ts';
-import { layOutMaze } from '../../src/maze/maze.ts';
-import { sheetLayout, type SheetLayout } from '../../src/solution/sheet.ts';
+import { labelText } from '../../src/domain/drawer-production/label.ts';
+import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
+import { sheetLayout, type SheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
 import { referenceMaze } from '../support/reference-maze.ts';
 
@@ -75,7 +75,7 @@ function unitSegments(lines: Array<[Point, Point]>): string[] {
 }
 
 /** The sheet for the maze seed 70 makes, laid out outside the browser. */
-const sheet70 = sheetLayout(layOutMaze(70), labelText(70));
+const sheet70 = sheetLayout(layOutMaze(70), { text: labelText(70), dots: true });
 const lines70 = sheet70.ops.flatMap((o) => (o.op === 'line' ? [o] : []));
 const expectedWalls = () =>
   unitSegments(lines70.filter((o) => o.width === 5).map((o): [Point, Point] => [toCell(o.points[0]), toCell(o.points.at(-1)!)]));
@@ -257,9 +257,9 @@ async function compareWithReference(page: Page, oursPng: Buffer) {
 }
 
 test("the reference's maze for seed 70 paints the reference's sheet: size, text positions and map", async ({ page }) => {
-  await serveBundle(page, `export { sheetPng } from './src/solution/paint.ts';`);
+  await serveBundle(page, `export { sheetPng } from './src/infrastructure/solution-guide/paint.ts';`);
   await page.goto('/');
-  const png = await paint(page, sheetLayout(referenceMaze(70), labelText(70)));
+  const png = await paint(page, sheetLayout(referenceMaze(70), { text: labelText(70), dots: true }));
   const result = await compareWithReference(page, png);
   expect(result.size).toEqual([1800, 2200]);
   expect(result.mapRefInOurs, "share of the reference map's ink matched in ours").toBeGreaterThanOrEqual(0.99);
@@ -269,7 +269,7 @@ test("the reference's maze for seed 70 paints the reference's sheet: size, text 
 });
 
 test("the seed 70 sheet download is that seed's sheet, named after it", async ({ page }) => {
-  await serveBundle(page, `export { sheetPng } from './src/solution/paint.ts';`);
+  await serveBundle(page, `export { sheetPng } from './src/infrastructure/solution-guide/paint.ts';`);
   await page.goto('/');
   const u = await generate(page, 70);
   await expect(u.sheet).toBeEnabled();

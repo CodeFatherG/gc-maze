@@ -1,13 +1,13 @@
 // A screen reader can't see the red route, so while the Maker has the solution shown, the steps are also
 // there as text (the same lines as the sheet). Hidden again with the route, so nothing is read out by accident.
 import { test, expect } from '@playwright/test';
-import { labelText } from '../../src/drawer/label.ts';
-import { layOutMaze } from '../../src/maze/maze.ts';
-import { sheetLayout } from '../../src/solution/sheet.ts';
+import { labelText } from '../../src/domain/drawer-production/label.ts';
+import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
+import { sheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 
 /** The lines the sheet for seed 70 lists in the column at x. */
 const column = (x: number) =>
-  sheetLayout(layOutMaze(70), labelText(70)).ops.flatMap((o) =>
+  sheetLayout(layOutMaze(70), { text: labelText(70), dots: true }).ops.flatMap((o) =>
     o.op === 'text' && o.x === x && o.y >= 300 ? [o.text.replace(/^\s*\d+\. /, '')] : []);
 
 test('showing the solution gives screen readers the steps, hiding it takes them away', async ({ page }) => {

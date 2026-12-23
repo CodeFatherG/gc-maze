@@ -1,0 +1,23 @@
+// Maker Session: the full download. Every box part and the chosen bow, fetched from the site, go into one zip with the
+// run's drawer and sheet and the print notes for that bow, named after the seed used. A part that doesn't load means
+// no zip at all (BR-25).
+import { bundleFileName, partFiles, PRINT_NOTES_FILE } from '../../domain/maker-session/index.ts';
+import { PARTS_DIR, printNotesText, type Bow } from '../../domain/print-kit/index.ts';
+import { zipFiles, type ZipEntry } from '../../infrastructure/maker-session/index.ts';
+
+export interface GiftBoxRequest {
+  seed: number;
+  bow: Bow;
+  /** The latest released drawer and sheet. */
+  own: readonly ZipEntry[];
+  /** Fetches one of the site's files by address; throws when it can't. */
+  fetchFile: (url: string, signal: AbortSignal) => Promise<Uint8Array>;
+  signal: AbortSignal;
+}
+
+/** The zip to save, named after the seed; rejects when any part fails to load. */
+export async function assembleGiftBox({ seed, bow, own, fetchFile, signal }: GiftBoxRequest): Promise<{ name: string; bytes: Uint8Array<ArrayBuffer> }> {
+  const notes: ZipEntry = { name: PRINT_NOTES_FILE, bytes: new TextEncoder().encode(printNotesText(bow)) };
+  const parts = await Promise.all(partFiles(bow).map(async (name) => ({ name, bytes: await fetchFile(PARTS_DIR + name, signal) })));
+  return { name: bundleFileName(seed), bytes: zipFiles([...own, ...parts, notes]) };
+}

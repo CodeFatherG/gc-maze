@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {
   layOutMaze, requestMaze, rangeOf, isAllowedDifficulty, COLS, ROWS, START, EASY, NORMAL, HARD, PRESETS, MAX_SEED,
   MOST_MOVES, MOST_PUSH_BACKS, type Cell, type Difficulty, type MazeOutcome, type Size,
-} from '../../src/maze/maze.ts';
-import { numbersFor } from '../../src/maze/seed-numbers.ts';
+} from '../../src/domain/maze-design/maze.ts';
+import { numbersFor } from '../../src/domain/maze-design/seed-numbers.ts';
 
 /** The outcome when it is Maze Accepted, else undefined (so a wrong kind fails the assertion that reads it). */
 const ifAccepted = (o: MazeOutcome) => (o.kind === 'accepted' ? o : undefined);
