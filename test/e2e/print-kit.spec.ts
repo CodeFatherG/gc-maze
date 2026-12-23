@@ -1,4 +1,4 @@
-// The Maker downloads the fixed parts, picks a bow and reads the print notes.
+// The Maker downloads the fixed parts, picks a base and a bow and reads the print notes.
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -13,6 +13,12 @@ const FIXED_PARTS = [
   { link: 'Ribbon cross', file: '4_Ribbon_top_cross.stl' },
   { link: 'Side ribbon', file: '5_Ribbon_side_x3.stl' },
   { link: 'Short front ribbon', file: '6_Ribbon_front_short.stl' },
+];
+
+const BASES = [
+  { name: /^Hidden floor/, file: '2_Box_base.stl' },
+  { name: /^Small window/, file: '2_Box_base_cutout_peek.stl' },
+  { name: /^Open floor/, file: '2_Box_base_cutout_open.stl' },
 ];
 
 const BOWS = [
@@ -37,6 +43,7 @@ const sha256 = (buf: Buffer) => crypto.createHash('sha256').update(buf).digest('
 const fixedParts = (page: Page) => page.getByRole('region', { name: 'Fixed parts' });
 const picker = (page: Page) => page.getByRole('group', { name: 'Choose a bow' });
 const bowRadio = (page: Page, name: RegExp) => picker(page).getByRole('radio', { name });
+const baseRadio = (page: Page, name: RegExp) => page.getByRole('group', { name: 'Choose a base' }).getByRole('radio', { name });
 const bowFiles = (page: Page) => page.getByTestId('bow-files');
 const bowNotes = (page: Page) => page.getByTestId('bow-notes');
 const bowLinks = (page: Page) => page.locator('a[href*="7_Bow_"]');
@@ -83,6 +90,22 @@ test('the five fixed parts are offered without generating a maze', async ({ page
 for (const { link, file } of FIXED_PARTS) {
   test(`each fixed part downloads unchanged: ${file}`, async ({ page }) => {
     const got = await download(page, fixedParts(page).getByRole('link', { name: link, exact: true }));
+    expect(got.name).toBe(file);
+    expect(got.digest).toBe(SUPPLIED[file]);
+  });
+}
+
+for (const { name, file } of BASES) {
+  test(`choosing ${label(name)} offers only that base, unchanged, and leaves the other parts alone`, async ({ page }) => {
+    // Start from a different base so the change is observable for the hidden floor too.
+    await baseRadio(page, name.source.startsWith('^Open') ? /^Small window/ : /^Open floor/).check();
+    await baseRadio(page, name).check();
+    const links = fixedParts(page).getByRole('link');
+    const offered = await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')?.split('/').pop()));
+    expect(offered).toEqual(FIXED_PARTS.map((part) => (part.link === 'Box base' ? file : part.file)));
+    const item = fixedParts(page).getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Box base', exact: true }) });
+    await expect(item, 'the list says which base it is').toContainText(label(name));
+    const got = await download(page, item.getByRole('link'));
     expect(got.name).toBe(file);
     expect(got.digest).toBe(SUPPLIED[file]);
   });
@@ -178,6 +201,8 @@ test('the print notes cover printer, material, colours and assembly order', asyn
     /green for the box top, box base and drawer/i,
     /red for the ribbons/i,
     /for a new maze in the same box, make one from another seed and print only its drawer/i,
+    /the three bases differ only in the window in the floor/i,
+    /a drawer in a contrasting colour makes the grooves easier to read from below/i,
   ]) {
     await expect(notes).toContainText(phrase);
   }
@@ -200,7 +225,7 @@ test('the bow picker works from the keyboard', async ({ page }) => {
   expect(await offeredBowFiles(page)).toEqual(['7_Bow_B_classic.stl']);
 });
 
-test("picking bows and downloading parts stays on the site's own origin", async ({ page, context, baseURL }) => {
+test("picking bases and bows and downloading parts stays on the site's own origin", async ({ page, context, baseURL }) => {
   const requests: string[] = [];
   context.on('request', (req) => requests.push(req.url()));
   const cspErrors: string[] = [];
@@ -215,6 +240,7 @@ test("picking bows and downloading parts stays on the site's own origin", async 
   });
   await page.goto('/');
 
+  for (const { name } of BASES) await baseRadio(page, name).check();
   for (const { name } of BOWS) await chooseBow(page, name);
   await download(page, fixedParts(page).getByRole('link', { name: 'Box top', exact: true }));
   await download(page, bowFiles(page).locator('a[href$="7_Bow_J_holly_berries_red.stl"]'));

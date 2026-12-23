@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 test('tabbing down a phone page never hides the focused control under the Generate bar', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  for (const name of ['Fixed parts', 'Bow', 'Print notes']) {
+  for (const name of ['Base', 'Fixed parts', 'Bow', 'Print notes']) {
     await page.getByRole('button', { name, exact: true }).click();
   }
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -19,7 +19,7 @@ test('tabbing down a phone page never hides the focused control under the Genera
       if (!el || el === document.body) return null;
       const bar = document.querySelector('.generate-bar')!; // the phone bar is always on the page
       if (bar.contains(el)) return { skip: true };
-      const target = (el.matches('input[type="radio"]') ? el.closest('label') : el)!; // every bow radio has a label
+      const target = (el.matches('input[type="radio"]') ? el.closest('label') : el)!; // every base and bow radio has a label
       const r = target.getBoundingClientRect();
       const points = [[r.left + 4, r.top + 4], [r.right - 4, r.top + 4], [r.left + 4, r.bottom - 4], [r.right - 4, r.bottom - 4]];
       const covered = points.filter(([x, y]) => bar.contains(document.elementFromPoint(x, y))).length;

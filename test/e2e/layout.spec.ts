@@ -8,7 +8,7 @@ const PHONE = { width: 390, height: 844 };
 const VIEWPORTS = { desktop: DESKTOP, phone: PHONE };
 
 const STEPS = ['1 Your maze', '2 Check your maze', '3 Box & bow', '4 Download your gift box'];
-const SECTIONS = ['Fixed parts', 'Bow', 'Print notes'];
+const SECTIONS = ['Base', 'Fixed parts', 'Bow', 'Print notes'];
 
 // Pine & Ribbon tokens from the agreed wireframes (Theme artboard).
 type Mode = 'light' | 'dark';
@@ -169,6 +169,7 @@ test('each step holds what works today', async ({ page }) => {
   await expect(check.getByRole('group', { name: 'Seed label' }), 'there before any maze is made').toBeVisible();
 
   const box = step(page, 2);
+  await expect(box.getByRole('group', { name: 'Choose a base' })).toBeVisible();
   await expect(box.getByRole('region', { name: 'Fixed parts' })).toBeVisible();
   await expect(box.getByRole('group', { name: 'Choose a bow' })).toBeVisible();
   await expect(box.getByRole('region', { name: 'Print notes' })).toBeVisible();
@@ -199,13 +200,15 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
   await expect(page.getByRole('textbox')).toHaveCount(3);
   for (const name of ['Moves', 'Push-backs', 'Seed']) await expect(page.getByRole('textbox', { name, exact: true })).toHaveCount(1);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
-  await expect(page.getByRole('radio')).toHaveCount(10);
+  await expect(page.getByRole('group', { name: 'Choose a base' }).getByRole('radio')).toHaveCount(3);
+  await expect(page.getByRole('group', { name: 'Choose a bow' }).getByRole('radio')).toHaveCount(10);
+  await expect(page.getByRole('radio')).toHaveCount(13);
 });
 
 test('the only controls are the ones that work (phone)', async ({ page }) => {
   await open(page, PHONE);
   expect((await page.getByRole('button').allInnerTexts()).map((t) => t.trim()).sort()).toEqual(
-    ['At least', 'Binary dots', 'Bow', 'Close to', 'Decimal', 'Download everything (.zip)', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Hex', 'Normal', 'Print notes'],
+    ['At least', 'Base', 'Binary dots', 'Bow', 'Close to', 'Decimal', 'Download everything (.zip)', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Hex', 'Normal', 'Print notes'],
   );
   await expect(page.getByRole('link')).toHaveCount(4);
   await expect(page.getByRole('navigation', { name: 'Steps' }).getByRole('link')).toHaveCount(4);
@@ -346,6 +349,7 @@ test('a phone can generate, download a part and pick a bow by keyboard', async (
 });
 
 const sectionContent: Record<string, (page: Page) => Locator> = {
+  Base: (page) => page.getByRole('group', { name: 'Choose a base' }),
   'Fixed parts': (page) => page.getByRole('region', { name: 'Fixed parts' }).getByRole('link', { name: 'Box top', exact: true }),
   Bow: (page) => page.getByRole('group', { name: 'Choose a bow' }),
   'Print notes': (page) => page.getByRole('list', { name: 'Assembly order' }),
@@ -537,10 +541,10 @@ for (const mode of MODE_NAMES) {
     });
   }
 
-  test(`the chosen bow is shown by more than colour (${mode})`, async ({ page }) => {
+  for (const choice of ['base', 'bow']) test(`the chosen ${choice} is shown by more than colour (${mode})`, async ({ page }) => {
     await open(page);
     await useMode(page, mode);
-    const chosen = page.getByRole('group', { name: 'Choose a bow' }).getByRole('radio', { checked: true });
+    const chosen = page.getByRole('group', { name: `Choose a ${choice}` }).getByRole('radio', { checked: true });
     await expect(chosen).toHaveCount(1);
     const found = await chosen.evaluate((el: HTMLInputElement) => {
       const { parse, ratio, bgOf } = window.__wc;
@@ -555,8 +559,8 @@ for (const mode of MODE_NAMES) {
         markVisible = m.w >= 10 && m.h >= 10 && m.on;
       } else {
         // The input is drawn by its wrapper. The wrapper must hold a mark that shows only when
-        // checked: shown here, and zero-size or invisible in the same place on an unchecked bow.
-        // The bow radios sit in one group with nine unchecked others, each in its own wrapper.
+        // checked: shown here, and zero-size or invisible in the same place on an unchecked one.
+        // The radios sit in one group with the unchecked others, each in its own wrapper.
         const group = el.closest('[role="radiogroup"], fieldset')!;
         const other = [...group.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find((r) => !r.checked)!;
         const mine = [...el.parentElement!.querySelectorAll('*')].filter((n) => n !== el);
@@ -568,7 +572,7 @@ for (const mode of MODE_NAMES) {
           return b.w < 1 || b.h < 1 || !b.on;
         });
       }
-      const card = el.closest('label')!; // every bow radio has its card
+      const card = el.closest('label')!; // every base and bow radio has its card
       const border = parse(getComputedStyle(card).borderTopColor);
       return {
         markVisible,

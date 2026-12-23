@@ -1,6 +1,8 @@
 {
   "1_Box_top_glue_on.stl": "434cf7335b22a21c5d87fcb180a312e63d285d7357344e604014c72c8c048f4d",
   "2_Box_base.stl": "89ca93e07f6c8f7c7de2a70e9e2b9c2d50bd717248c49ae005090eb9710dd97d",
+  "2_Box_base_cutout_open.stl": "d885688c7e461d16feff1319d9c3a91d7cac0d5371ea3d0634f23b7d2cfb301f",
+  "2_Box_base_cutout_peek.stl": "92207725ae618d5e8d936203f87d31ff5630234254b15291a5d1cad5a17c3023",
   "4_Ribbon_top_cross.stl": "1da114a5d5a6a8122c7e9c7c503cea5588f9e2f39cc0b8610b3fe050c82050be",
   "5_Ribbon_side_x3.stl": "fd8f1ad70dc3bbc4b33d5d235de2a6d3c7830930acb1527526b5fd760a6663a6",
   "6_Ribbon_front_short.stl": "3d04fbbedcd530bd56199b3e4b5ad325940797aafc3c02bdf62d281bf923a701",

@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { BOWS, DEFAULT_BOW, FIXED_PARTS, PARTS_DIR, bowByLetter, needsBrim, partNote } from '../../src/domain/print-kit/print-kit.ts';
+import {
+  BASES, BOWS, DEFAULT_BASE, DEFAULT_BOW, PARTS_DIR, baseById, bowByLetter, boxParts, needsBrim, partNote,
+} from '../../src/domain/print-kit/print-kit.ts';
 
 const supplied = JSON.parse(fs.readFileSync(new URL('../fixtures/fixed-parts.sha256.json', import.meta.url), 'utf8'));
 
@@ -13,9 +15,37 @@ test('ten bows, A to J, in order, with their picker labels', () => {
   ]);
 });
 
-test('the five box parts are the supplied parts that are not bows; only the side ribbon is printed more than once', () => {
-  assert.deepEqual(FIXED_PARTS.map((p) => p.file).sort(), Object.keys(supplied).filter((f) => !f.startsWith('7_Bow_')).sort());
-  assert.deepEqual(FIXED_PARTS.filter((p) => p.copies !== 1).map((p) => [p.name, p.copies]), [['Side ribbon', 3]]);
+test('three bases, from the hardest to solve to the easiest, each saying how much of the maze it shows', () => {
+  assert.deepEqual(BASES.map((b) => [b.id, b.name, b.shows, b.part.file]), [
+    ['hidden', 'Hidden floor', 'Shows none of the maze.', '2_Box_base.stl'],
+    ['window', 'Small window', 'Shows the pin and about a quarter of the maze.', '2_Box_base_cutout_peek.stl'],
+    ['open', 'Open floor', 'Shows the whole maze.', '2_Box_base_cutout_open.stl'],
+  ]);
+  for (const base of BASES) {
+    assert.equal(base.picture, `${PARTS_DIR}thumbs/base-${base.id}.png`);
+    assert.ok(partNote(base.part).includes(base.name), `${base.name}: the parts list says which base it is`);
+  }
+});
+
+test('baseById finds a base or gives undefined; the floor is hidden until the Maker picks another', () => {
+  assert.equal(baseById('open')?.name, 'Open floor');
+  assert.equal(baseById('glass'), undefined);
+  assert.equal(baseById(DEFAULT_BASE)?.name, 'Hidden floor');
+});
+
+test('a box has five parts, with only the chosen base; only the side ribbon is printed more than once', () => {
+  for (const base of BASES) {
+    const parts = boxParts(base);
+    assert.deepEqual(parts.map((p) => p.file), [
+      '1_Box_top_glue_on.stl', base.part.file, '4_Ribbon_top_cross.stl', '5_Ribbon_side_x3.stl', '6_Ribbon_front_short.stl',
+    ]);
+    assert.deepEqual(parts.filter((p) => p.copies !== 1).map((p) => [p.name, p.copies]), [['Side ribbon', 3]]);
+  }
+});
+
+test('every supplied part that is not a bow is offered with one of the bases', () => {
+  const offered = new Set(BASES.flatMap((base) => boxParts(base).map((p) => p.file)));
+  assert.deepEqual([...offered].sort(), Object.keys(supplied).filter((f) => !f.startsWith('7_Bow_')).sort());
 });
 
 test('every bow file is a supplied part, and every supplied bow is offered once', () => {
@@ -43,12 +73,13 @@ test('colours: red A to H, white I', () => {
 });
 
 test("the side ribbon's count comes from the catalogue, not from its note", () => {
-  const side = FIXED_PARTS.find((p) => p.copies > 1);
+  const parts = boxParts(BASES[0]);
+  const side = parts.find((p) => p.copies > 1);
   assert.ok(side);
   assert.equal(side.name, 'Side ribbon');
   assert.doesNotMatch(side.what, /\d|copies/);
   assert.equal(partNote(side), `${side.what} Print 3 copies.`);
-  for (const part of FIXED_PARTS.filter((p) => p.copies === 1)) assert.equal(partNote(part), part.what);
+  for (const part of parts.filter((p) => p.copies === 1)) assert.equal(partNote(part), part.what);
 });
 
 test('only B and H need a brim', () => {
@@ -75,7 +106,8 @@ test('bowByLetter finds a bow or gives undefined; the default is a real bow', ()
 
 test('the catalogue cannot be changed by the page', () => {
   assert.ok(Object.isFrozen(BOWS));
-  assert.ok(Object.isFrozen(FIXED_PARTS) && FIXED_PARTS.every((p) => Object.isFrozen(p)));
+  assert.ok(Object.isFrozen(BASES) && BASES.every((b) => Object.isFrozen(b)));
+  assert.ok(boxParts(BASES[0]).every((p) => Object.isFrozen(p)));
   for (const bow of BOWS) {
     assert.ok(Object.isFrozen(bow) && Object.isFrozen(bow.files) && Object.isFrozen(bow.notes), bow.label);
     for (const f of bow.files) assert.ok(Object.isFrozen(f));
