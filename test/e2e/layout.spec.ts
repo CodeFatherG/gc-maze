@@ -377,6 +377,40 @@ test('Box & bow sections are accordions on a phone', async ({ page }) => {
   await expect(makerPage(page).printNotes).toBeVisible();
 });
 
+// Empty space below the last line looks like a part of the page that didn't load.
+test('the page ends just below its last line on a phone, whichever sections are open', async ({ page }) => {
+  await open(page, PHONE);
+  const footer = page.getByRole('contentinfo');
+  const pageLength = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const pastFoot = () => footer.evaluate((el) =>
+    Math.abs(document.documentElement.scrollHeight - (el.getBoundingClientRect().bottom + window.scrollY)));
+  await expect.poll(pastFoot, { message: 'every section closed' }).toBeLessThanOrEqual(1);
+
+  const closedLength = await pageLength();
+  for (const name of SECTIONS) {
+    const toggle = makerPage(page).sectionToggle(name);
+    const section = page.getByRole('region', { name, exact: true });
+    const sectionHeight = async () => (await section.boundingBox())!.height; // a closed section still shows its toggle
+    const closedHeight = await sectionHeight();
+    await toggle.click();
+    await expect(sectionContent[name](page)).toBeVisible();
+    await expect.poll(pastFoot, { message: `${name} open` }).toBeLessThanOrEqual(1);
+    const shown = (await sectionHeight()) - closedHeight;
+    expect(shown, `${name} shows something`).toBeGreaterThan(0);
+    expect(Math.abs((await pageLength()) - closedLength - shown), `${name} adds what it shows`).toBeLessThanOrEqual(1);
+    await toggle.click();
+    await expect(sectionContent[name](page)).toBeHidden();
+    await expect.poll(pageLength, { message: `${name} closed again` }).toBe(closedLength);
+  }
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const lastLine = (await footer.getByRole('link').boundingBox())!; // the foot is always shown
+  const bar = (await makerPage(page).generate.boundingBox())!; // so is the phone bar
+  const gap = bar.y - (lastLine.y + lastLine.height);
+  expect(gap, 'the last line is clear of the Generate bar').toBeGreaterThanOrEqual(0);
+  expect(gap, 'the last line is just above the Generate bar').toBeLessThanOrEqual(40);
+});
+
 test('Box & bow sections are always open on desktop', async ({ page }) => {
   await open(page, DESKTOP);
   const box = step(page, 2);

@@ -57,7 +57,9 @@ function PhoneFold({
         region: { role: undefined, id: `${id}-body` },
       }}
       sx={{ ...card, ...sx, p: '0.5rem 1.125rem', '&::before': { display: 'none' }, '&.MuiAccordion-rounded': { borderRadius: '16px' },
-        '&.Mui-expanded': { pb: '1.125rem' } }}
+        '&.Mui-expanded': { pb: '1.125rem' },
+        // A closed section must cut off all it holds: without this, its radio buttons and hidden text lengthen the page.
+        '& .MuiCollapse-root': { position: 'relative' } }}
     >
       <AccordionSummary
         aria-controls={`${id}-body`}
