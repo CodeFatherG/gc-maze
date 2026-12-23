@@ -1,15 +1,22 @@
 // What step 2 shows during and after a maze run (one run at a time; messages from the Maker Session).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initialRun, runReducer, whyNoDownload, type RunAction } from '../../src/run/run-state.ts';
-import { MAZE_IN_PROGRESS, NO_DRAWER, NO_MAZE_YET } from '../../src/session/session.ts';
-import type { MazeAcceptedView } from '../../src/worker/protocol.ts';
+import {
+  initialRun, runReducer, whyNoDownload, MAZE_IN_PROGRESS, NO_DRAWER, NO_MAZE_YET,
+  type MazeAcceptedView, type OfferedFile, type RunAction,
+} from '../../src/domain/maker-session/index.ts';
 
 const STATS = { moves: 46, pushes: 6, turns: 28, deadEnds: 13 };
 // No map: the result then shows none, which the reducer must cope with.
 const accepted = (seedUsed: number): MazeAcceptedView =>
   ({ kind: 'accepted', seedUsed, stats: STATS, exitCol: 1, moveSequence: '' });
 const after = (...actions: RunAction[]) => actions.reduce(runReducer, initialRun);
+/** A released drawer comes with its own file, and the solution sheet as a separate outcome. */
+const file = (kind: OfferedFile['kind'], name: string): OfferedFile => ({ kind, name, bytes: new ArrayBuffer(0) });
+const releasedParts = (seed: number) => ({
+  drawer: { released: true as const, wallsBlocked: 56, file: file('stl', `3_Card_drawer_seed${seed}.stl`) },
+  sheet: { file: file('png', `Solution_sheet_seed${seed}.png`) },
+});
 
 test('the page starts idle with the hint showing', () => {
   assert.deepEqual(initialRun, { running: false, started: false, status: '', alert: null, result: null });
@@ -74,7 +81,7 @@ test('the drawer phases replace the building message', () => {
 });
 
 test('a released drawer shows its label and fit summary and offers downloads', () => {
-  const outcome = { ...accepted(11893), label: '0010 1110 0111 0101', drawer: { released: true, wallsBlocked: 56, files: [] } } satisfies MazeAcceptedView;
+  const outcome = { ...accepted(11893), label: '0010 1110 0111 0101', ...releasedParts(11893) } satisfies MazeAcceptedView;
   const s = after({ type: 'start' }, { type: 'finish', outcome });
   assert.equal(s.result?.label, '0010 1110 0111 0101');
   assert.equal(s.result?.summary,
@@ -100,7 +107,7 @@ test('a drawer that failed a fit test shows the maze but no downloads, as a prob
 });
 
 const released70 = {
-  ...accepted(70), label: '0000 0000 0100 0110', drawer: { released: true, wallsBlocked: 56, files: [] },
+  ...accepted(70), label: '0000 0000 0100 0110', ...releasedParts(70),
 } satisfies MazeAcceptedView;
 const made70: RunAction[] = [{ type: 'start' }, { type: 'finish', outcome: released70 }];
 
@@ -140,7 +147,7 @@ test('there is nothing to restyle without a maze', () => {
 
 test('only a released drawer can be downloaded; anything else says why not', () => {
   const start: RunAction = { type: 'start' };
-  const released = { ...accepted(70), drawer: { released: true, wallsBlocked: 56, files: [] } } satisfies MazeAcceptedView;
+  const released = { ...accepted(70), ...releasedParts(70) } satisfies MazeAcceptedView;
   const failed = { ...accepted(70), drawer: { released: false, failedTest: 'Walls block' } } satisfies MazeAcceptedView;
   assert.equal(whyNoDownload(initialRun), NO_MAZE_YET);
   assert.equal(whyNoDownload(after(start)), MAZE_IN_PROGRESS);

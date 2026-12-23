@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { labelText } from '../../src/drawer/label.ts';
+import { drawerFileName, labelHasDots, labelText } from '../../src/domain/drawer-production/index.ts';
 
 for (const [style, seed, text] of [
   ['binary', 0, '0000 0000 0000 0000'],
@@ -25,4 +25,15 @@ for (const [style, seed, text] of [
 
 test('the seed is engraved in binary when no style is given', () => {
   assert.equal(labelText(11893), '0010 1110 0111 0101');
+});
+
+test('only the binary label is made of dots, which the solution sheet then explains', () => {
+  assert.equal(labelHasDots('binary'), true);
+  assert.equal(labelHasDots('hex'), false);
+  assert.equal(labelHasDots('decimal'), false);
+});
+
+test('the drawer file is named after the seed used', () => {
+  assert.equal(drawerFileName(70), '3_Card_drawer_seed70.stl');
+  assert.equal(drawerFileName(11893), '3_Card_drawer_seed11893.stl');
 });

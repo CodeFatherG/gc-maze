@@ -2,11 +2,11 @@
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadEngine } from '../../src/drawer/engine.ts';
-import { buildDrawer, buildShell, DIMENSIONS } from '../../src/drawer/drawer.ts';
-import { plainCollider, tiledCollider, tileShell } from '../../src/drawer/collision.ts';
-import { liveObjects, dispose } from '../../src/drawer/scope.ts';
-import { layOutMaze } from '../../src/maze/maze.ts';
+import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts';
+import { buildDrawer, buildShell, DIMENSIONS } from '../../src/domain/drawer-production/drawer.ts';
+import { plainCollider, tiledCollider, tileShell } from '../../src/domain/drawer-production/collision.ts';
+import { liveObjects, dispose } from '../../src/domain/drawer-production/scope.ts';
+import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 
 const { PITCH, FLOOR } = DIMENSIONS;
 let M: ManifoldToplevel;

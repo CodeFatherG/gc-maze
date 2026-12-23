@@ -4,10 +4,10 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { loadEngine } from '../src/drawer/engine.ts';
-import { makeDrawer, type DrawerReleased } from '../src/drawer/make-drawer.ts';
-import { labelText } from '../src/drawer/label.ts';
-import { layOutMaze, type LaidOutMaze } from '../src/maze/maze.ts';
+import { loadEngine } from '../src/infrastructure/drawer-production/engine.ts';
+import { makeDrawer, type DrawerReleased } from '../src/domain/drawer-production/make-drawer.ts';
+import { labelText } from '../src/domain/drawer-production/label.ts';
+import { layOutMaze, type LaidOutMaze } from '../src/domain/maze-design/maze.ts';
 import {
   stlToManifold,
   extents,

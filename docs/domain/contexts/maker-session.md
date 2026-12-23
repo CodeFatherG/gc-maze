@@ -44,16 +44,26 @@ BR-10, BR-17, BR-18, BR-24, BR-25, BR-26
 - On a phone, pressing Generate brings Check your maze on screen at once, so the Maker sees the progress, then the result or the message.
 
 ## In the code
-`src/session/session.ts` (reading the seed, messages, file names), `src/session/link.ts` (the shared link), `src/components/ShareLink.tsx` (sending it), `src/download/` (the full download: what it holds, fetching the parts, the zip), the page in `src/` and the maze
-worker (`src/worker/`). The page and the worker exchange only the typed messages in `src/worker/protocol.ts`: a `RunRequest`
-in, `WorkerMessage`s out, ending with a `RunOutcome`. Maker Session's view of each event:
+- `src/domain/maker-session/` (public face `index.ts`): `session.ts` (reading the seed, messages, the zip and print
+  notes names), `link.ts` (the shared link), `run-state.ts` (what a run shows), `gift-box.ts` (what the full download
+  holds) and `views.ts` (its view of each event). As the gateway, its index also passes on what the page shows of the
+  other contexts (label styles, presets, step lists).
+- `src/application/maker-session/`: `run.ts` owns the run: Maze Design, then Drawer Production, then Solution Guide, one
+  `RunOutcome` back (not exported from the index, so the page never loads the kernel). `choose-run.ts` turns a request
+  into a run or a refusal; `gift-box.ts` puts the full download together.
+- `src/infrastructure/maker-session/`: the maze worker (`worker/maze-worker.ts`), which only relays runs off the main
+  thread, and the typed messages between it and the page (`worker/protocol.ts`: a `RunRequest` in, `WorkerMessage`s out,
+  ending with a `RunOutcome`); the zip, saving and fetching files.
+- The page, `src/presentation/` (`components/ShareLink.tsx` sends the link), reaches the core only through this context.
+
+Maker Session's view of each event:
 
 | Event | Type |
 |---|---|
 | Maze Accepted | `MazeAcceptedView` (plain data, with the map and the drawer's outcome) |
 | No Seed Fits | `NoSeedFits` (from Maze Design; the page finds it itself, without a run) |
-| Drawer Released · Fit Test Failed | `DrawerReleasedView` · `FitTestFailedView` |
+| Drawer Released · Fit Test Failed | `DrawerReleasedView` (with the drawer file) · `FitTestFailedView` |
 | Drawer Modelled | the `phase` message |
-| Solution Sheet Ready | no type of its own yet (follow-up #22) |
+| Solution Sheet Ready | `SolutionSheetReadyView`, the accepted maze's `sheet` (only with a released drawer) |
 
 A failed run is `RunFailed`; a seed that isn't valid is `InvalidSeed`; a difficulty below Easy is `InvalidDifficulty`.

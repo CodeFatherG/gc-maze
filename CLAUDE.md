@@ -9,9 +9,9 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
 - `site/` is the published folder: static files only. `npm run build` writes `site/build/app.js` and
   `site/maze-worker.js` (both git-ignored).
 - Leave `site/vendor/` (third-party) and `test/fixtures/` (recorded data) as they are.
-- A seed must always make the same maze. If you change `src/maze/` or a preset so that any maze changes, get the user's
-  approval, and update `docs/maze-algorithm.md`, its fingerprint and `test/fixtures/seed-mazes.json`; the browser test
-  `test/e2e/every-seed.spec.ts` fails until the fixture is updated.
+- A seed must always make the same maze. If you change `src/domain/maze-design/` or a preset so that any maze changes,
+  get the user's approval, and update `docs/maze-algorithm.md`, its fingerprint and `test/fixtures/seed-mazes.json`;
+  the browser test `test/e2e/every-seed.spec.ts` fails until the fixture is updated.
 - Node: the version in `.node-version` (22.19 or later; it runs the `.ts` build and tests directly).
 
 ## References
@@ -29,9 +29,10 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
 | Command | What it runs |
 |---|---|
 | `npm run typecheck` | `tsc` in strict mode, three checks: all of `src/` without Node (page), the maze worker and what it imports without Node or page-only features (worker), and `test/`, `tools/` and the Playwright config with Node |
+| `npm run check:layers` | the layer check (`tools/check-layers.ts`): every import keeps to its DDD layer and domain context (see `README.md`) |
 | `npm run test:unit` | Node tests (`test/**/*.test.ts`) |
 | `npm run test:e2e` | build, then Playwright browser tests (`test/e2e/*.spec.ts`) |
-| `npm test` | all three, in that order (what CI runs) |
+| `npm test` | typecheck, check:layers, test:unit, test:e2e, in that order (what CI runs) |
 
 ## Testing
 - Run `npm test` before calling an implementation done, and report the results with the other test evidence.

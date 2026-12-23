@@ -2,7 +2,7 @@
 // alone, with none of the site's own route finding, so a mistake there can't hide itself.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { layOutMaze, type LaidOutMaze } from '../src/maze/maze.ts';
+import { layOutMaze, type LaidOutMaze } from '../src/domain/maze-design/maze.ts';
 
 const COLS = 5;
 const ROWS = 15;

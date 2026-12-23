@@ -2,8 +2,8 @@
 // and never pass off a damaged seed as a different maze.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LABEL_STYLES } from '../../src/drawer/label.ts';
-import { linkQuery, readLink } from '../../src/session/link.ts';
+import { LABEL_STYLES } from '../../src/domain/drawer-production/label.ts';
+import { linkQuery, readLink } from '../../src/domain/maker-session/link.ts';
 
 test('a link names its seed and label style', () => {
   assert.equal(linkQuery(70, 'binary'), '?seed=70&label=binary');

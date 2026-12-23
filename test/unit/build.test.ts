@@ -26,7 +26,7 @@ test('only the worker carries the code that counts routes', async () => {
   // Building the route tables takes long enough to freeze the page, so the page must have no way to do it.
   const bytesOf = async (options: esbuild.BuildOptions) => {
     const { metafile } = await esbuild.build({ ...options, write: false, metafile: true, logLevel: 'silent' });
-    return Object.values(metafile!.outputs).reduce((n, out) => n + (out.inputs['src/maze/routes.ts']?.bytesInOutput ?? 0), 0);
+    return Object.values(metafile!.outputs).reduce((n, out) => n + (out.inputs['src/domain/maze-design/routes.ts']?.bytesInOutput ?? 0), 0);
   };
   assert.ok((await bytesOf(workerOptions)) > 0, 'the worker has it');
   assert.equal(await bytesOf(pageOptions), 0, 'the page does not');

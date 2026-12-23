@@ -16,7 +16,7 @@ flowchart TD
   X -- no --> R
 ```
 
-The code is in `src/maze/`:
+The code is in `src/domain/maze-design/`:
 
 | File | What it does |
 | --- | --- |

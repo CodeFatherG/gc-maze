@@ -8,7 +8,7 @@ const { fingerprint } = JSON.parse(fs.readFileSync(new URL('../fixtures/seed-maz
 test('the browser makes the published maze for every seed', async ({ page }) => {
   await serveBundle(
     page,
-    `import { layOutMaze } from './src/maze/maze.ts';
+    `import { layOutMaze } from './src/domain/maze-design/maze.ts';
      import { fingerprintLine } from './test/support/fingerprint.ts';
      export async function fingerprint() {
        const lines = [];

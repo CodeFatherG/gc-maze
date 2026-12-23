@@ -1,7 +1,7 @@
 // The route counts decide which mazes exist and how likely each is, so they are checked against walking every route.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { countRoutes, drawRoute, routeTables } from '../../src/maze/routes.ts';
+import { countRoutes, drawRoute, routeTables } from '../../src/domain/maze-design/routes.ts';
 
 const COLS = 5;
 const ROWS = 15;
