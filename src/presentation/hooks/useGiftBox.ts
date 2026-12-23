@@ -9,8 +9,8 @@ export type GiftBoxState = 'idle' | 'loading' | 'failed';
 
 /**
  * [state, download()]. `files` gives the latest released drawer and sheet; `seed` is the seed they were made from. A
- * download holds the files, the base and the bow as they were when it was asked for, and is dropped when another is asked for or
- * the drawer is withdrawn.
+ * download holds the files, the base and the bow as they were when it was asked for, and is dropped when
+ * another is asked for or the drawer is withdrawn.
  */
 export function useGiftBox(
   released: boolean,
@@ -31,7 +31,8 @@ export function useGiftBox(
     };
   }, [released]);
 
-  // A failure told before another base or bow was picked says nothing about the new one's files. One that comes later is still told.
+  // A failure told before another base or bow was picked says nothing about the new one's files.
+  // One that comes later is still told.
   useLayoutEffect(() => setState((s) => (s === 'failed' ? 'idle' : s)), [bow, base]);
 
   const download = async () => {

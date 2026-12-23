@@ -1,4 +1,5 @@
-// Print Kit: the box parts, the three bases and the ten bow options. Only the drawer changes between mazes; these never do (BR-14, BR-23).
+// Print Kit: the box parts, the three bases and the ten bow options. Only the drawer changes between mazes;
+// these never do (BR-14, BR-23, BR-27).
 /** A box part, the same for every maze. */
 export interface FixedPart {
   readonly file: string;

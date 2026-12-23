@@ -1,6 +1,6 @@
-// Maker Session: the full download. Every box part, with the chosen base, and the chosen bow, fetched from the site, go into one zip with the
-// run's drawer and sheet and the print notes for them, named after the seed used. A part that doesn't load means
-// no zip at all (BR-25).
+// Maker Session: the full download. The box parts with the chosen base, and the chosen bow, are fetched from the site
+// and go into one zip with the run's drawer and sheet and the print notes for them, named after the seed used. A part
+// that doesn't load means no zip at all (BR-25).
 import { bundleFileName, partFiles, PRINT_NOTES_FILE } from '../../domain/maker-session/index.ts';
 import { PARTS_DIR, printNotesText, type Base, type Bow } from '../../domain/print-kit/index.ts';
 import { zipFiles, type ZipEntry } from '../../infrastructure/maker-session/index.ts';
