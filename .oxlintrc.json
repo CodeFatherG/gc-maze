@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react"],
+  "jsPlugins": ["./tools/lint-rules.ts"],
+  "categories": { "correctness": "off" },
+  "ignorePatterns": ["site/vendor/**", "test/fixtures/**", ".claude/worktrees/**"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error"
+  },
+  "overrides": [
+    { "files": ["test/e2e/**", "playwright.config.ts"], "rules": { "gc-maze/no-retries": "error" } },
+    { "files": ["src/**"], "rules": { "gc-maze/typed-worker-messages": "error" } },
+    {
+      "files": ["src/infrastructure/maker-session/worker/protocol.ts"],
+      "rules": { "gc-maze/typed-worker-messages": "off" }
+    }
+  ]
+}

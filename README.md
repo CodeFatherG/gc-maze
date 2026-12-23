@@ -19,12 +19,13 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `src/infrastructure/<context>/` | What talks to the outside: the geometry kernel loader, the sheet painter (canvas), and for Maker Session the maze worker (`worker/`, served as `site/maze-worker.js`) with its typed messages, the zip, saving and fetching files |
 | `src/presentation/` | The page in React and Material UI (MUI): `App.tsx`, `main.tsx`, `components/`, `hooks/` and `theme/` (Pine & Ribbon colours, light and dark; `tokens.ts` is the one place they are defined) |
 | `tools/check-layers.ts` | The layer check (`npm run check:layers`): code reaches another context only through its `index.ts` and only along the context map's arrows (`docs/domain/context-map.md`); domain uses no other layer; infrastructure serves its own context; the page reaches the core only through Maker Session and the Print Kit; only the page uses React and MUI, and only Drawer Production the geometry kernel |
+| `.oxlintrc.json`, `tools/lint-rules.ts`, `tools/check-file-types.ts` | The lint step (`npm run lint`): browser tests are never retried, the page and the maze worker talk only through their typed messages, React hooks are used correctly, and the site's own code is all TypeScript |
 | `site/vendor/manifold/` | The geometry kernel, manifold-3d 4.0.0 (Apache-2.0, see its `LICENSE`), served from the site itself |
 | `site/fixed_parts/` | Box, ribbon and bow STLs, served unchanged; `thumbs/` holds the bow pictures |
 | `tools/render_bow_thumbnails.py` | Redraws `site/fixed_parts/thumbs/` from the bow STLs (numpy, Pillow). Rerun and commit the PNGs when a bow changes |
 | `site/_headers` | Response headers for the static host (Content-Security-Policy: own origin only) |
 | `tsconfig.json`, `src/tsconfig.json`, `src/infrastructure/maker-session/worker/tsconfig.json` | The strict type checks, sharing `tsconfig.base.json`: the page (all of `src/`) against what a browser page offers, the maze worker and what it imports against what a browser worker offers, and `test/` and `tools/` against Node. Page or worker code that uses a Node-only feature, or worker code that uses a page-only one, fails the check |
-| `test/` | `*.test.ts`: Node tests (every seed's maze, headers, static site, type check, unit). `e2e/*.spec.ts`: Playwright browser tests |
+| `test/` | `*.test.ts`: Node tests (every seed's maze, headers, static site, unit). `e2e/*.spec.ts`: Playwright browser tests. `support/`: helpers the tests share |
 | `test/fixtures/seed-mazes.json` | The maze algorithm's published examples and its fingerprint |
 | `test/fixtures/golden-mazes.json` | Mazes from the reference generator, for the solution sheet's tests |
 | `test/fixtures/reference/` | Reference drawers (seeds 70 and 11893, in each label style), their mazes and the box top from the reference generator |
@@ -80,8 +81,10 @@ token and replace the secret. Don't connect this repo to Cloudflare's own builds
 
 ```
 npx playwright install chromium   # once
-npm test                          # type check, unit tests, then build and browser tests
+npm test                          # type check, lint, layer check, unit tests, then build and browser tests
 npm run typecheck
+npm run lint
+npm run check:layers
 npm run test:unit
 npm run test:e2e
 ```

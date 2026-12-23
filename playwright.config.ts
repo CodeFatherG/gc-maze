@@ -6,8 +6,7 @@ import { testPort } from './test/support/test-port.ts';
 const PORT = testPort(import.meta.dirname);
 const LOCAL = `http://127.0.0.1:${PORT}`;
 
-// SITE_URL checks a published copy of the site instead, and starts no server. Set it for one command only: the
-// unit tests expect the local server.
+// SITE_URL checks a published copy of the site instead, and starts no server.
 const SITE_URL = process.env.SITE_URL;
 
 export default defineConfig({

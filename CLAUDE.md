@@ -5,7 +5,7 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
 
 ## Code
 - All of the site's own code is strict TypeScript (`src/`, `test/`, `tools/`). Don't add `.js`, `.jsx` or `.mjs`
-  files; `test/typescript.test.ts` fails if you do.
+  files; `npm run lint` fails if you do.
 - `site/` is the published folder: static files only. `npm run build` writes `site/build/app.js` and
   `site/maze-worker.js` (both git-ignored).
 - Leave `site/vendor/` (third-party) and `test/fixtures/` (recorded data) as they are.
@@ -29,10 +29,11 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
 | Command | What it runs |
 |---|---|
 | `npm run typecheck` | `tsc` in strict mode, three checks: all of `src/` without Node (page), the maze worker and what it imports without Node or page-only features (worker), and `test/`, `tools/` and the Playwright config with Node |
+| `npm run lint` | Oxlint (`.oxlintrc.json`, with our own rules in `tools/lint-rules.ts`): no retries in browser tests, worker messages only through the typed functions, React hook rules. Then `tools/check-file-types.ts`: no JavaScript in the site's own code |
 | `npm run check:layers` | the layer check (`tools/check-layers.ts`): every import keeps to its DDD layer and domain context (see `README.md`) |
 | `npm run test:unit` | Node tests (`test/**/*.test.ts`) |
 | `npm run test:e2e` | build, then Playwright browser tests (`test/e2e/*.spec.ts`) |
-| `npm test` | typecheck, check:layers, test:unit, test:e2e, in that order (what CI runs) |
+| `npm test` | typecheck, lint, check:layers, test:unit, test:e2e, in that order (what CI runs) |
 
 ## Testing
 - Run `npm test` before calling an implementation done, and report the results with the other test evidence.
@@ -40,6 +41,8 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
   rules, repo layout, ignore files or moved folders. Check those by hand (`git grep`, `ls`) and say in the PR that
   they are untested by choice. When such a change alters something the product shows (a name on the solution sheet),
   update the product test that already checks it.
+- Before writing test setup, fakes or helpers, look in `test/support/` for one to reuse. When a second test needs the
+  same code, move it there and use it in both. Keep the expected results in the test itself.
 - A failed browser test keeps a recording (`test-results/<test>/trace.zip`, opened with `npx playwright show-trace`).
   Read it before deciding why the test failed.
 - A failed test is never retried automatically, and a failure is never hidden by loosening an assertion or raising a

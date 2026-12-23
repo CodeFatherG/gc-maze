@@ -5,6 +5,7 @@ import { test, expect, type Download, type Page, type Route } from '@playwright/
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { readZip } from '../support/stl-check.ts';
+import { failNextRun } from '../support/worker-failures.ts';
 
 const SUPPLIED: Record<string, string> = JSON.parse(
   fs.readFileSync(new URL('../fixtures/fixed-parts.sha256.json', import.meta.url), 'utf8'),
@@ -169,13 +170,7 @@ test('step 4 says why there is nothing to download yet', async ({ page, context 
   await u.generate.click();
   await expectOff(NO_DRAWER);
 
-  // Test-only: ask the worker to test the drawer in a box without its pin. The page never sends this.
-  await page.evaluate(() => {
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, message: object, ...rest: [options?: StructuredSerializeOptions]) {
-      return post.call(this, { ...message, fault: 'no-pin' }, ...rest);
-    } as typeof post; // forwards both of postMessage's call forms unchanged
-  });
+  await failNextRun(page, 'fit test');
   await u.seed.fill('70');
   await u.generate.click();
   await expect(page.getByRole('alert')).toContainText("failed the fit test 'Walls block'");

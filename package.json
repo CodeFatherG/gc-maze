@@ -9,7 +9,8 @@
   "description": "Gift Card Slide & Seek: a static site that turns a seed into an accepted hidden maze.",
   "scripts": {
     "build": "node tools/build.ts",
-    "test": "npm run typecheck && npm run check:layers && npm run test:unit && npm run test:e2e",
+    "test": "npm run typecheck && npm run lint && npm run check:layers && npm run test:unit && npm run test:e2e",
+    "lint": "oxlint && node tools/check-file-types.ts",
     "check:layers": "node tools/check-layers.ts",
     "test:unit": "node --test \"test/**/*.test.ts\"",
     "test:e2e": "npm run build && playwright test",
@@ -22,6 +23,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
+    "oxlint": "1.99.0",
     "typescript": "7.1.2",
     "wrangler": "4.177.0"
   },
