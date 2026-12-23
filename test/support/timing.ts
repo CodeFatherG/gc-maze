@@ -14,8 +14,9 @@ export interface Timings {
   ms: readonly number[];
 }
 
-/** Record what the running test measured, in the order taken, and print it. */
+/** Record what the running test measured, in the order taken, and print it. With no measurements, it records nothing. */
 export function recordTimings(what: string, ms: readonly number[]): void {
+  if (ms.length === 0) return;
   test.info().annotations.push({ type: TIMING, description: JSON.stringify({ what, ms } satisfies Timings) });
   const median = [...ms].sort((a, b) => a - b)[Math.floor(ms.length / 2)];
   console.log(`${what}: median ${Math.round(median)} ms (measured ${ms.map(Math.round).join(', ')} ms)`);

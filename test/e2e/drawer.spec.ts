@@ -297,13 +297,17 @@ test('every first run after opening the page finishes, and its speed is recorded
   // compare between runs, and never judged here.
   const took: number[] = [];
   const longest: number[] = [];
-  for (let i = 0; i < MEASUREMENTS; i++) {
-    const run = await firstRun(browser);
-    took.push(run.took);
-    longest.push(run.longestTask);
+  try {
+    for (let i = 0; i < MEASUREMENTS; i++) {
+      const run = await firstRun(browser);
+      took.push(run.took);
+      longest.push(run.longestTask);
+    }
+  } finally {
+    // A run that fails must not lose the times of those before it: they may show why.
+    recordTimings('first run, from Generate to Done', took);
+    recordTimings('longest page task in a first run', longest);
   }
-  recordTimings('first run, from Generate to Done', took);
-  recordTimings('longest page task in a first run', longest);
 });
 
 /**
