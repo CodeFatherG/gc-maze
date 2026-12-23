@@ -81,7 +81,7 @@ token and replace the secret. Don't connect this repo to Cloudflare's own builds
 ## Test
 
 ```
-npx playwright install chromium   # once
+npx playwright install chromium firefox webkit   # once
 npm test                          # type check, lint, layer check, unit tests, then build and browser tests
 npm run typecheck
 npm run lint
@@ -90,8 +90,10 @@ npm run test:unit
 npm run test:e2e
 ```
 
-Browser tests need Chromium's system libraries. The sandbox image (`sandbox/Dockerfile`) installs them.
-On another machine, use `npx playwright install --with-deps chromium`. CI runs everything in GitHub
+Every browser test runs in Chromium. The main journey (`test/e2e/main-journey.spec.ts`) also runs in Firefox and in WebKit,
+Safari's engine, at desktop and phone size. The browsers need system libraries, which the sandbox image
+(`sandbox/Dockerfile`) installs: rebuild it with `docker compose build` if a browser won't start.
+On another machine, use `npx playwright install --with-deps chromium firefox webkit`. CI runs everything in GitHub
 Actions (`.github/workflows/ci.yml`).
 
 A failed browser test keeps a recording of the run in `test-results/` (CI uploads it with the failed run's

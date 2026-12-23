@@ -7,6 +7,7 @@ import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { sheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 import { labelHasDots } from '../../src/domain/drawer-production/label.ts';
 import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
+import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { DRAWER_MIN, decodeSeedLabel, meshReport, readBinaryStl, readZip, stlToManifold } from '../support/stl-check.ts';
 import { failNextRun } from '../support/worker-failures.ts';
@@ -200,11 +201,16 @@ test('choosing another style re-engraves the maze shown, and the style stays cho
 
 test('while the maze is re-engraved, it stays on screen with every download withdrawn', async ({ page }) => {
   await watchRuns(page);
+  await watchPrints(page);
   await page.goto('/');
   const u = ui(page);
   await u.seed.fill('70');
   await run(u);
   await expect(u.stl).toBeEnabled();
+  // Its sheet is loaded for printing too, so there is one to withdraw.
+  await u.print.click();
+  await expect.poll(async () => (await printCalls(page)).length).toBe(1);
+  expect(await printSource(page)).not.toBeNull();
 
   // Pressed and read in one go, so the run can't end in between.
   const during = await page.evaluate(() => {

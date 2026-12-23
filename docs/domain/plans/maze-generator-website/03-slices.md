@@ -146,12 +146,12 @@ so that I can load and test the box without the Recipient seeing the solution.
 **Story:** As a Maker, I want the box, ribbons and my chosen bow with clear print and assembly notes, so that I can build the whole present.
 **Business rules made true:** BR-14, BR-23
 **Acceptance criteria:**
-- AC-1 Given the page, Then the box top, box base, ribbon cross, side ribbon and short front ribbon can each be downloaded, with what each part is.
-- AC-2 Given the side ribbon, Then the notes say to print 3 copies.
+- AC-1 Given the page, Then the box top, box base, ribbon and twist pin can each be downloaded, with what each part is.
+- AC-2 Given each of those parts, Then the notes say to print one, and the box goes together without glue (decision 0007).
 - AC-3 Given the bow picker, Then ten bow options are shown, each with a thumbnail: A rosette, B classic, C pom-pom, D flat, E curling ribbon, F star, G big floppy, H twisted loops, I snowflake, J holly.
-- AC-4 Given the Maker chooses holly, Then both files are offered: the leaves (green) and the berries (red).
-- AC-5 Given the Maker chooses B classic or H twisted loops, Then the notes say a 5 mm brim is needed (and that H is the most delicate to print).
-- AC-6 Given the print notes, Then they state: a 180 mm bed or bigger, 0.4 mm nozzle, PLA, no supports, no AMS, print each part in the orientation it loads in; the colours per part; test the drawer in the base before gluing; the gluing order; and that a new maze in the same box comes from another seed, printing only its drawer.
+- AC-4 Given the Maker chooses holly, Then both files are offered: the leaves (green) and the berry cap (red).
+- AC-5 Given any bow, Then the notes give one brim rule for every part: automatic, and none on the drawer.
+- AC-6 Given the print notes, Then they state: a 180 mm bed or bigger, 0.4 mm nozzle, PLA, no supports, no AMS, print each part in the orientation it loads in; the colours per part; the order the parts snap together in; and that a new maze in the same box comes from another seed, printing only its drawer.
 - AC-7 Given any fixed part downloaded, Then it is identical to the supplied fixed part.
 **Out of scope:** changing box dimensions.
 **Relationships:** None.

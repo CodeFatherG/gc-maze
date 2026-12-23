@@ -16,6 +16,7 @@ import {
 import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts';
 import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
+import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 import { holdWorker } from '../support/held-worker.ts';
@@ -62,10 +63,6 @@ async function download(page: Page, button: Locator) {
   const [dl] = await Promise.all([page.waitForEvent('download'), button.click()]);
   return { name: dl.suggestedFilename(), bytes: fs.readFileSync(await dl.path()), path: await dl.path() };
 }
-
-/** The sheet image Print sends to paper, or null when there is none. */
-const printSource = (page: Page) =>
-  page.evaluate(() => document.querySelector('[data-testid="print-sheet"]')?.getAttribute('src') || null);
 
 async function expectReleased(u: Ui): Promise<void> {
   await expect(u.summary).toBeVisible();
@@ -226,12 +223,18 @@ test('a drawer that fails a fit test blocks every download and names the test, b
 });
 
 test('starting another run withdraws the previous downloads', async ({ page }) => {
+  await watchPrints(page);
   await page.goto('/');
   const u = ui(page);
   const release11893 = async () => {
     await generate(page, 11893);
     await expect(u.seedUsed).toHaveText('11893');
     await expectReleased(u);
+    // Its sheet is loaded for printing too, so there is one to withdraw.
+    const printed = (await printCalls(page)).length;
+    await u.print.click();
+    await expect.poll(async () => (await printCalls(page)).length).toBe(printed + 1);
+    expect(await printSource(page)).not.toBeNull();
   };
 
   // (a) a request with neither a difficulty nor a seed

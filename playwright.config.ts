@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 import { testPort } from './test/support/test-port.ts';
 
 // Each copy of the project serves its own site on its own port, and a run never reuses a server already
@@ -11,6 +11,8 @@ const SITE_URL = process.env.SITE_URL;
 
 const CI = Boolean(process.env.CI);
 const MINUTE = 60_000;
+
+const MAIN_JOURNEY = '**/main-journey.spec.ts';
 
 export default defineConfig({
   testDir: 'test/e2e',
@@ -38,5 +40,14 @@ export default defineConfig({
     url: `${LOCAL}/__health`,
     reuseExistingServer: false,
   },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' } },
+    // The other browsers and sizes run only what every Maker does, to keep the checks quick.
+    { name: 'chromium-phone', testMatch: MAIN_JOURNEY, use: { ...devices['Pixel 7'] } },
+    { name: 'firefox', testMatch: MAIN_JOURNEY, use: { browserName: 'firefox' } },
+    // Playwright can't make Firefox pretend to be a phone, so this is a phone's screen and touch only.
+    { name: 'firefox-phone', testMatch: MAIN_JOURNEY, use: { browserName: 'firefox', viewport: { width: 412, height: 839 }, hasTouch: true } },
+    { name: 'webkit', testMatch: MAIN_JOURNEY, use: { browserName: 'webkit' } },
+    { name: 'webkit-phone', testMatch: MAIN_JOURNEY, use: { ...devices['iPhone 15'] } },
+  ],
 });
