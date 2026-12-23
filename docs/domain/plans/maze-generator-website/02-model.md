@@ -27,7 +27,7 @@ sequenceDiagram
   participant DP as Drawer Production
   participant SG as Solution Guide
   Maker->>MS: Generate (Normal, binary)
-  MS->>MD: Request Maze (close to 45/5, random start 71)
+  MS->>MD: Request Maze (close to 30, random start 71)
   MD-->>MD: Maze Laid Out · Exit Chosen (seed 72, the first that fits)
   MD-->>MS: Maze Accepted (seed 72, stats)
   MD-->>DP: Maze Accepted
