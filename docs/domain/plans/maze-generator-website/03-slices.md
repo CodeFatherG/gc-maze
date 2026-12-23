@@ -115,6 +115,11 @@ so that I can load and test the box without the Recipient seeing the solution.
 **Business rules made true:** BR-7, BR-8, BR-9, BR-19 (decision 0006)
 **Relationships:** Builds on S4 and #28.
 
+## Harder mazes have more corners, and a straight slide counts as one move (#75)
+**Story:** As a Maker, I want a harder maze to have more corners and more places to go wrong, so that Hard really is harder to solve.
+**Business rules made true:** BR-2, BR-5, BR-6, BR-7, BR-8, BR-9, BR-19 (decision 0008)
+**Relationships:** Builds on #28 and #29.
+
 ## Slice S5 (#7): Maker chooses how the seed is engraved
 **Story:** As a Maker, I want the seed engraved as binary dots, hex or decimal, so that the clue suits the Recipient.
 **Business rules made true:** BR-11
