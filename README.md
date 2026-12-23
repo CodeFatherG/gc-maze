@@ -30,6 +30,8 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `test/fixtures/golden-mazes.json` | Mazes from the reference generator, for the solution sheet's tests |
 | `test/fixtures/reference/` | Reference drawers (seeds 70 and 11893, in each label style), their mazes and the box top from the reference generator |
 | `test/fixtures/fixed-parts.sha256.json` | Fingerprints of the supplied fixed parts and bows |
+| `.github/workflows/`, `.github/scripts/` | The checks (`ci.yml`), and the Staging and Release workflows with their scripts: see Release below |
+| `wrangler.jsonc` | How Cloudflare serves `site/` |
 | `docs/maze-algorithm.md` | How a seed becomes a maze, in plain words with diagrams |
 | `docs/domain/` | Domain model, glossary, decisions and delivery plan |
 | `reference/` | Git-ignored source material that seeded the repo (reference generator, acceptance suite, spec). Not part of the project and may be missing: see CLAUDE.md |
@@ -42,13 +44,38 @@ npm run serve        # builds, then serves http://127.0.0.1:4173/
 npm run build -- --watch   # rebuild on change while serving
 ```
 
-## Publish
+## Release
 
-The host builds the page, then serves `site/` as plain files (no server code):
+The site is live at https://gc-maze.papag.workers.dev/, on Cloudflare's free hosting (`wrangler.jsonc`). Merging to
+`main` doesn't change it. Two workflows on GitHub's Actions page do the work, and only the repo's owner can start them:
 
-- Build command: `npm ci && npm run build`
-- Publish folder: `site/`
-- Node: the version in `.node-version` (22.18 or later runs the TypeScript build script). Check that the host reads it
+- **Staging** runs every check ten times on the latest `main`, and moves the `staging` branch there only if all ten
+  pass. It also runs every night, and stops at once if `staging` is up to date. It never changes the live site.
+  If one run fails, start it again: GitHub's "Re-run failed jobs" is refused, because all ten must pass together.
+- **Release** puts the site live from `staging`. Choose `main` instead to get past `staging` when a check there fails
+  only sometimes. It runs the checks once, uploads the new version and checks it at its own address, moves the
+  `production` branch forward, makes the version live, then checks the live site. After a release from `main`,
+  releasing from `staging` is refused until Staging catches up, because `production` never moves back.
+
+Both branches only ever move forward, without a pull request. Never push to them by hand: it releases nothing, and a
+commit that `main` lacks blocks the next run.
+
+If a release fails, the run names the step:
+
+- **Before "Make the new version live":** the live site hasn't changed. Fix the problem, or start Release again.
+- **"Make the new version live":** the run puts the previous version back. Start Release again to retry.
+- **"Check the live site":** the new version is live and nothing is undone, because the cause may only be a slow rollout.
+  Open the site. If it is broken, put the previous version back.
+
+**To put the previous version back:** in the Cloudflare dashboard, open **Workers & Pages > gc-maze > Deployments**,
+choose the three dots beside the version you want, then **Rollback**.
+
+**First-time setup:** in the Cloudflare dashboard, open **Workers & Pages > gc-maze > Settings > Domains & Routes** and
+turn on **Version URLs**. Release needs them to check a version before it goes live.
+
+Release uses two GitHub Actions secrets, `CLOUDFLARE_API_TOKEN` (limited to the `gc-maze` Worker) and
+`CLOUDFLARE_ACCOUNT_ID`. When the token expires, releases fail at the upload and the live site stays up: make a new
+token and replace the secret. Don't connect this repo to Cloudflare's own builds, which would skip all of these checks.
 
 ## Test
 

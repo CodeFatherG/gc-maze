@@ -4,7 +4,7 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22.19"
   },
   "description": "Gift Card Slide & Seek: a static site that turns a seed into an accepted hidden maze.",
   "scripts": {
@@ -24,7 +24,8 @@
     "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
     "oxlint": "1.99.0",
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "wrangler": "4.177.0"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",
