@@ -3,17 +3,19 @@
 
     python3 tools/render_bow_thumbnails.py
 
-Reads site/fixed_parts/7_Bow_*.stl and writes site/fixed_parts/thumbs/bow-a.png ... bow-j.png
+Reads site/fixed_parts/6_Bow_*.stl and writes site/fixed_parts/thumbs/bow-a.png ... bow-j.png
 (240 x 184 px, the bow on its own). Needs numpy and Pillow (both in sandbox/requirements.txt).
 Rerun it whenever a bow STL changes, then commit the PNGs: CI has no Python.
 
 The shaded z-buffer renderer is a cut-down port of the box designer's own renderer,
 with the same camera and colours as its bow sheet.
 """
+import hashlib
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 PARTS = ROOT / "site" / "fixed_parts"
@@ -24,21 +26,21 @@ SUPERSAMPLE = 3  # render bigger, then shrink, for smooth edges
 RED = (0.82, 0.10, 0.16)
 WHITE = (0.93, 0.93, 0.95)
 LEAF = (0.08, 0.42, 0.18)
-HOLLY_BERRY_LIFT = 2.6  # mm the berries sit above the leaves (design source's bow sheet)
+HOLLY_CAP_LIFT = 4.6  # mm above the bed the berry cap sits on the leaves' hub (hub 6.8 mm less 2.2, design source)
 
 # letter -> [(stl file, colour, z lift)]
 BOWS = {
-    "a": [("7_Bow_A_rosette.stl", RED, 0)],
-    "b": [("7_Bow_B_classic.stl", RED, 0)],
-    "c": [("7_Bow_C_pompom.stl", RED, 0)],
-    "d": [("7_Bow_D_flat.stl", RED, 0)],
-    "e": [("7_Bow_E_curling_ribbon.stl", RED, 0)],
-    "f": [("7_Bow_F_star.stl", RED, 0)],
-    "g": [("7_Bow_G_big_floppy.stl", RED, 0)],
-    "h": [("7_Bow_H_twisted_loops.stl", RED, 0)],
-    "i": [("7_Bow_I_snowflake.stl", WHITE, 0)],
-    "j": [("7_Bow_J_holly_leaves_green.stl", LEAF, 0),
-          ("7_Bow_J_holly_berries_red.stl", RED, HOLLY_BERRY_LIFT)],
+    "a": [("6_Bow_A_rosette.stl", RED, 0)],
+    "b": [("6_Bow_B_classic.stl", RED, 0)],
+    "c": [("6_Bow_C_pompom.stl", RED, 0)],
+    "d": [("6_Bow_D_flat.stl", RED, 0)],
+    "e": [("6_Bow_E_curling_ribbon.stl", RED, 0)],
+    "f": [("6_Bow_F_star.stl", RED, 0)],
+    "g": [("6_Bow_G_big_floppy.stl", RED, 0)],
+    "h": [("6_Bow_H_twisted_loops.stl", RED, 0)],
+    "i": [("6_Bow_I_snowflake.stl", WHITE, 0)],
+    "j": [("6_Bow_J_holly_leaves.stl", LEAF, 0),
+          ("6_Bow_J_holly_berry_cap.stl", RED, HOLLY_CAP_LIFT)],
 }
 
 
@@ -50,12 +52,6 @@ def read_stl(path):
         raise ValueError(f"{path.name} is not a binary STL")
     rec = np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("attr", "<u2")])
     return np.frombuffer(data, rec, count, offset=84)["v"].astype(float)
-
-
-def bed_offset(tris):
-    """Shift that centres x/y on the bounding box and puts the bottom on z = 0."""
-    lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)
-    return np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
 
 
 def render(parts, elev=32, azim=-70, size=SIZE, bg=255):
@@ -120,13 +116,15 @@ def main():
     big = (SIZE[0] * SUPERSAMPLE, SIZE[1] * SUPERSAMPLE)
     for letter, files in BOWS.items():
         meshes = [(read_stl(PARTS / name), colour, lift) for name, colour, lift in files]
-        # Every part of a bow moves with the first one (holly: berries keep their place on the leaves).
-        offset = bed_offset(meshes[0][0])
-        parts = [(tris - offset + [0, 0, lift], colour) for tris, colour, lift in meshes]
+        # Every file has its hub's centre at the origin, so holly's cap lands on the middle of its leaves.
+        parts = [(tris + [0, 0, lift], colour) for tris, colour, lift in meshes]
         img = Image.fromarray(render(parts, size=big)).resize(SIZE, Image.LANCZOS)
         img = img.quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
         target = OUT / f"bow-{letter}.png"
-        img.save(target, optimize=True)
+        # The files drawn, so the tests notice a picture of an older bow.
+        source = PngInfo()
+        source.add_text("Source", " ".join(hashlib.sha256((PARTS / name).read_bytes()).hexdigest() for name, _, _ in files))
+        img.save(target, optimize=True, pnginfo=source)
         print(f"{target.relative_to(ROOT)}  {target.stat().st_size} bytes")
 
 

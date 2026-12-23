@@ -4,9 +4,8 @@ export interface FixedPart {
   readonly file: string;
   readonly name: string;
   readonly colour: 'green' | 'red';
+  /** What it is and how it lies on the bed. */
   readonly what: string;
-  /** How many of it the box needs; the file is supplied once. */
-  readonly copies: number;
 }
 
 /** One file to print for a bow, in its colour. */
@@ -23,40 +22,33 @@ export interface Bow {
   readonly colour: string;
   readonly thumbnail: string;
   readonly files: readonly BowFile[];
-  readonly notes: readonly string[];
 }
 
 interface BowSpec {
   colour?: string;
   files: ReadonlyArray<{ file: string; colour?: string; what?: string }>;
-  notes?: readonly string[];
   best?: string;
 }
 
 export const PARTS_DIR = 'fixed_parts/';
 export const DEFAULT_BOW = 'A';
 
-function part(file: string, name: string, colour: FixedPart['colour'], what: string, copies = 1): FixedPart {
-  return Object.freeze({ file, name, colour, what, copies });
+function part(file: string, name: string, colour: FixedPart['colour'], what: string): FixedPart {
+  return Object.freeze({ file, name, colour, what });
 }
 
+/** One of each makes the box. Every part pushes together, so nothing is glued. */
 export const FIXED_PARTS: readonly FixedPart[] = Object.freeze([
-  part('1_Box_top_glue_on.stl', 'Box top', 'green', 'Green. Glues onto the base; print with 10–15% infill.'),
-  part('2_Box_base.stl', 'Box base', 'green', 'Green. The drawer slides into it.'),
-  part('4_Ribbon_top_cross.stl', 'Ribbon cross', 'red', 'Red. Glues into the groove on the top.'),
-  part('5_Ribbon_side_x3.stl', 'Side ribbon', 'red', 'Red. They cross the joint between top and base.', 3),
-  part('6_Ribbon_front_short.stl', 'Short front ribbon', 'red', 'Red. Sits above the drawer slot.'),
+  part('1_Box_top.stl', 'Box top', 'green', 'Green. Presses onto the base. Prints with its open side on the bed.'),
+  part('2_Box_base.stl', 'Box base', 'green', 'Green. The drawer slides into it. Prints upright, pegs up.'),
+  part('4_Ribbon_print_upside_down.stl', 'Ribbon', 'red',
+    'Red. One piece that runs over the top and down all four sides. Prints upside down: the cross on the bed, legs up.'),
+  part('5_Twist_pin_print_lying_flat.stl', 'Twist pin', 'green',
+    'Green, or any colour, as the bow hides it. Locks into the top and holds the ribbon and bow. ' +
+      'Prints lying on a flat side; it is small, so a spare is handy.'),
 ]);
 
-/** What the Maker reads about a part: its note, then how many to print when it is more than one. */
-export const partNote = ({ what, copies }: FixedPart): string => (copies > 1 ? `${what} Print ${copies} copies.` : what);
-
-const BRIM = 'Print with a 5 mm brim.';
-/** Said for every bow that needs no brim, so a Maker printing from the notes alone knows. */
-export const NO_BRIM = 'No brim needed.';
-const DELICATE = 'The most delicate bow to print.';
-
-function bow(letter: string, name: string, { colour = 'red', files, notes = [], best = '' }: BowSpec): Bow {
+function bow(letter: string, name: string, { colour = 'red', files, best = '' }: BowSpec): Bow {
   return Object.freeze({
     letter,
     name,
@@ -64,30 +56,27 @@ function bow(letter: string, name: string, { colour = 'red', files, notes = [], 
     colour,
     thumbnail: `${PARTS_DIR}thumbs/bow-${letter.toLowerCase()}.png`,
     files: Object.freeze(files.map((f) => Object.freeze({ colour, what: `${letter} ${name} bow`, ...f }))),
-    notes: Object.freeze([...notes]),
   });
 }
 
 export const BOWS: readonly Bow[] = Object.freeze([
-  bow('A', 'rosette', { files: [{ file: '7_Bow_A_rosette.stl' }] }),
-  bow('B', 'classic', { files: [{ file: '7_Bow_B_classic.stl' }], notes: [BRIM] }),
-  bow('C', 'pom-pom', { files: [{ file: '7_Bow_C_pompom.stl' }] }),
-  bow('D', 'flat', { files: [{ file: '7_Bow_D_flat.stl' }] }),
-  bow('E', 'curling ribbon', { files: [{ file: '7_Bow_E_curling_ribbon.stl' }] }),
-  bow('F', 'star', { files: [{ file: '7_Bow_F_star.stl' }] }),
-  bow('G', 'big floppy', { files: [{ file: '7_Bow_G_big_floppy.stl' }] }),
-  bow('H', 'twisted loops', { files: [{ file: '7_Bow_H_twisted_loops.stl' }], notes: [BRIM, DELICATE] }),
-  bow('I', 'snowflake', { colour: 'white', best: 'best in white', files: [{ file: '7_Bow_I_snowflake.stl' }] }),
+  bow('A', 'rosette', { files: [{ file: '6_Bow_A_rosette.stl' }] }),
+  bow('B', 'classic', { files: [{ file: '6_Bow_B_classic.stl' }] }),
+  bow('C', 'pom-pom', { files: [{ file: '6_Bow_C_pompom.stl' }] }),
+  bow('D', 'flat', { files: [{ file: '6_Bow_D_flat.stl' }] }),
+  bow('E', 'curling ribbon', { files: [{ file: '6_Bow_E_curling_ribbon.stl' }] }),
+  bow('F', 'star', { files: [{ file: '6_Bow_F_star.stl' }] }),
+  bow('G', 'big floppy', { files: [{ file: '6_Bow_G_big_floppy.stl' }] }),
+  bow('H', 'twisted loops', { files: [{ file: '6_Bow_H_twisted_loops.stl' }] }),
+  bow('I', 'snowflake', { colour: 'white', best: 'best in white', files: [{ file: '6_Bow_I_snowflake.stl' }] }),
   bow('J', 'holly', {
-    colour: 'green leaves and red berries',
+    colour: 'green leaves and a red berry cap',
     files: [
-      { file: '7_Bow_J_holly_leaves_green.stl', colour: 'green', what: 'Holly leaves' },
-      { file: '7_Bow_J_holly_berries_red.stl', colour: 'red', what: 'Holly berries' },
+      { file: '6_Bow_J_holly_leaves.stl', colour: 'green', what: 'Holly leaves' },
+      { file: '6_Bow_J_holly_berry_cap.stl', colour: 'red', what: 'Holly berry cap' },
     ],
   }),
 ]);
-
-export const needsBrim = (bow: Bow): boolean => bow.notes.includes(BRIM);
 
 /** 'A'..'J' → the bow, or undefined. */
 export function bowByLetter(letter: string): Bow | undefined {
