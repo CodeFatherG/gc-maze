@@ -7,7 +7,7 @@ import CheckStep from './components/CheckStep.tsx';
 import BoxStep from './components/BoxStep.tsx';
 import DownloadStep from './components/DownloadStep.tsx';
 import { useGiftBox } from './hooks/useGiftBox.ts';
-import { DEFAULT_BOW, bowByLetter, type Bow } from '../domain/print-kit/index.ts';
+import { DEFAULT_BASE, DEFAULT_BOW, baseById, bowByLetter, type Base, type Bow } from '../domain/print-kit/index.ts';
 import { DEFAULT_LABEL_STYLE, readLink, type LabelStyle } from '../domain/maker-session/index.ts';
 import { useLinkAddress } from './hooks/useLinkAddress.ts';
 import { useMazeRun } from './hooks/useMazeRun.ts';
@@ -20,7 +20,8 @@ export default function App() {
   useLinkAddress(run.result, link);
   const [labelStyle, setLabelStyle] = useState<LabelStyle>(link.kind === 'maze' ? link.labelStyle : DEFAULT_LABEL_STYLE);
   const [bow, setBow] = useState<Bow>(() => bowByLetter(DEFAULT_BOW)!); // the default is in the catalogue
-  const [giftBox, download] = useGiftBox(run.result?.released ?? false, run.result?.seedUsed ?? null, releasedFiles, bow);
+  const [base, setBase] = useState<Base>(() => baseById(DEFAULT_BASE)!); // so is this one
+  const [giftBox, download] = useGiftBox(run.result?.released ?? false, run.result?.seedUsed ?? null, releasedFiles, bow, base);
   const checkStep = useRef<HTMLDivElement>(null);
   /**
    * On a phone, Generate can be pressed far from step 2, so bring step 2 on screen at the press. The page has already
@@ -56,8 +57,8 @@ export default function App() {
           <MazeStep link={link} running={run.running} onRequest={generate} />
           <CheckStep ref={checkStep} run={run} labelStyle={labelStyle} onStyle={chooseStyle} onSave={save} sheetUrl={sheetUrl} onToggleRoute={toggleRoute} />
         </Box>
-        <BoxStep letter={bow.letter} onChoose={setBow} />
-        <DownloadStep run={run} bow={bow} state={giftBox} onDownload={download} />
+        <BoxStep base={base} onChooseBase={setBase} letter={bow.letter} onChooseBow={setBow} />
+        <DownloadStep run={run} bow={bow} base={base} state={giftBox} onDownload={download} />
       </Box>
     </>
   );

@@ -1,7 +1,7 @@
 // The full download, as the page drives it: Maker Session puts the zip together (all parts or nothing); this keeps the
 // download's state, drops it when the drawer is withdrawn, and saves the zip.
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { Bow } from '../../domain/print-kit/index.ts';
+import type { Base, Bow } from '../../domain/print-kit/index.ts';
 import { assembleGiftBox } from '../../application/maker-session/index.ts';
 import { fetchFile, saveFile, type ZipEntry } from '../../infrastructure/maker-session/index.ts';
 
@@ -9,7 +9,7 @@ export type GiftBoxState = 'idle' | 'loading' | 'failed';
 
 /**
  * [state, download()]. `files` gives the latest released drawer and sheet; `seed` is the seed they were made from. A
- * download holds the files and the bow as they were when it was asked for, and is dropped when another is asked for or
+ * download holds the files, the base and the bow as they were when it was asked for, and is dropped when another is asked for or
  * the drawer is withdrawn.
  */
 export function useGiftBox(
@@ -17,6 +17,7 @@ export function useGiftBox(
   seed: number | null,
   files: () => readonly ZipEntry[],
   bow: Bow,
+  base: Base,
 ): [state: GiftBoxState, download: () => void] {
   const [state, setState] = useState<GiftBoxState>('idle');
   const fetching = useRef<AbortController | null>(null);
@@ -30,8 +31,8 @@ export function useGiftBox(
     };
   }, [released]);
 
-  // A failure told before another bow was picked says nothing about that bow's files. One that comes later is still told.
-  useLayoutEffect(() => setState((s) => (s === 'failed' ? 'idle' : s)), [bow]);
+  // A failure told before another base or bow was picked says nothing about the new one's files. One that comes later is still told.
+  useLayoutEffect(() => setState((s) => (s === 'failed' ? 'idle' : s)), [bow, base]);
 
   const download = async () => {
     if (!released || seed === null) return;
@@ -42,7 +43,7 @@ export function useGiftBox(
     const own = files();
     setState('loading');
     try {
-      const box = await assembleGiftBox({ seed, bow, own, fetchFile, signal });
+      const box = await assembleGiftBox({ seed, bow, base, own, fetchFile, signal });
       if (signal.aborted) return;
       saveFile(box.name, box.bytes, 'application/zip');
       setState('idle');

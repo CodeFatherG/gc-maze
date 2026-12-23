@@ -8,7 +8,7 @@
 | **Drawer Production** | Core | Turns an accepted maze into a drawer that is guaranteed to fit the fixed box, with the seed engraved, and releases it only when every fit test passes. | BR-11, BR-12, BR-13 |
 | **Solution Guide** | Supporting | Tells the Maker (never the Recipient) how to load, close and open the box: the solution sheet and the map preview. | BR-15, BR-16 |
 | **Maker Session** | Supporting | The Maker's request, progress, results and shareable link. It explains refusals in plain language and names the files. | BR-10, BR-17, BR-18, BR-24, BR-25, BR-26 |
-| **Print Kit** | Generic | The parts that never change (box, ribbons, ten bows) and how to print and assemble them. | BR-14, BR-23 |
+| **Print Kit** | Generic | The parts that never change (box, three bases, ribbons, ten bows) and how to print and assemble them. | BR-14, BR-23, BR-27 |
 | *(product-wide)* | | Privacy, free hosting, speed | BR-20, BR-21, BR-22 |
 
 Why two core contexts: **Maze Design** is where the puzzle (and its difficulty) lives, a different language
@@ -135,5 +135,5 @@ Every rule has exactly one owner:
 - **Drawer Production:** BR-11–13.
 - **Solution Guide:** BR-15, 16.
 - **Maker Session:** BR-10, 17, 18, 24, 25, 26.
-- **Print Kit:** BR-14, 23.
+- **Print Kit:** BR-14, 23, 27.
 - **Product-wide:** BR-20–22.

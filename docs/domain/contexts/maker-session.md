@@ -17,7 +17,7 @@ Gateway (between the Maker and the core).
 | Maze Design | Maze Accepted · No Seed Fits | event |
 | Drawer Production | Drawer Modelled · Drawer Released · Fit Test Failed | event |
 | Solution Guide | Solution Sheet Ready | event |
-| Print Kit | Fixed parts, bows, print notes | query |
+| Print Kit | Fixed parts, bases, bows, print notes | query |
 
 ## Outbound communication
 | Collaborator | Message | Type |
@@ -31,7 +31,7 @@ Gateway (between the Maker and the core).
 | Range | The moves and push-backs the maze will have, shown before Generate. When no maze fits, what to ask for instead |
 | Seed used | The typed seed, or the seed a pick by difficulty settled on. The Maker notes it to make the maze again |
 | Shared link | The page address of the last maze made: its seed used and label style. Opening it restores both without generating. A good seed is always accepted (an unknown style becomes binary dots); a bad one gets a notice and the defaults. While a maze is shown, the Maker can send its link in one action: the share menu on a phone or tablet that has one, copied otherwise |
-| Full download | One zip with everything for the present: the released drawer, the solution sheet, the box parts, the chosen bow and the print notes for it |
+| Full download | One zip with everything for the present: the released drawer, the solution sheet, the box parts with the chosen base, the chosen bow and the print notes for them |
 | Re-engrave | Choosing another label style while a maze is shown remakes that maze's drawer. The seed, maze and map stay on screen, and the downloads are withdrawn until the new drawer passes every fit test. If that breaks, the maze stays, to try again |
 | Run | One press of Generate, or one re-engraving, through to release or failure. Only one run at a time |
 

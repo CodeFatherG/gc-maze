@@ -1,6 +1,6 @@
 // Print Kit: the print notes. The page shows them, and the full download carries them as a plain text file, so the
 // Maker can print and build the box later without the page. Both read the same text, so they always match.
-import { FIXED_PARTS, NO_BRIM, needsBrim, partNote, type Bow } from './print-kit.ts';
+import { NO_BRIM, boxParts, needsBrim, partNote, type Base, type Bow } from './print-kit.ts';
 
 export interface PrintNotes {
   readonly setup: readonly string[];
@@ -14,11 +14,13 @@ export const PRINT_NOTES: PrintNotes = Object.freeze({
     'A1 mini or any printer with a 180 mm bed or bigger, a 0.4 mm nozzle and PLA.',
     'No supports and no AMS.',
     'Print every part in the orientation it loads in.',
+    'The three bases differ only in the window in the floor. Print one; each fits the same box.',
     'For a new maze in the same box, make one from another seed and print only its drawer.',
   ]),
   colours: Object.freeze([
     'Colours: green for the box top, box base and drawer; red for the ribbons and the bow ' +
       '(white for the snowflake; holly is green leaves and red berries).',
+    'A drawer in a contrasting colour makes the grooves easier to read from below.',
     'Every bow glues onto the centre of the ribbon cross, so none needs a different box.',
   ]),
   assembly: Object.freeze([
@@ -65,8 +67,8 @@ function bowLines(bow: Bow): string[] {
   return [...item(`${bow.label} bow, ${parts.length} files:`), ...advice, ...parts.flatMap((part) => wrap(part, '  - ', '    '))];
 }
 
-/** The print notes for a gift box with this bow, as UTF-8-ready text with CRLF line endings. */
-export function printNotesText(bow: Bow): string {
+/** The print notes for a gift box with this base and bow, as UTF-8-ready text with CRLF line endings. */
+export function printNotesText(bow: Bow, base: Base): string {
   const { setup, colours, assembly } = PRINT_NOTES;
   const lines = [
     'GIFT CARD SLIDE & SEEK: PRINT NOTES',
@@ -79,7 +81,7 @@ export function printNotesText(bow: Bow): string {
     '',
     'PARTS TO PRINT',
     ...item('Card drawer: print 1. Green.'),
-    ...FIXED_PARTS.flatMap((part) => item(`${part.name}: ${part.file}, print ${part.copies}. ${partNote(part)}`)),
+    ...boxParts(base).flatMap((part) => item(`${part.name}: ${part.file}, print ${part.copies}. ${partNote(part)}`)),
     ...bowLines(bow),
     '',
     'ASSEMBLY ORDER',
