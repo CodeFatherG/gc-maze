@@ -87,7 +87,7 @@ RUN corepack enable \
 # a different uid on some hosts. SSH remotes are rewritten because no keys are mounted.
 # commit.cleanup=scissors keeps '#<ticket> - ' commit subjects (commit skill) from
 # being stripped as comments when a message is written in an editor.
-COPY --chmod=755 git-credential-mcp-github gh /usr/local/bin/
+COPY --chmod=755 git-credential-mcp-github gh sandbox-entrypoint /usr/local/bin/
 RUN git config --system --add safe.directory '*' \
     && git config --system init.defaultBranch main \
     && git config --system commit.cleanup scissors \
@@ -112,7 +112,7 @@ RUN npm install -g \
         wrangler \
     && npm cache clean --force
 
-# ~/.claude is a per-project volume with host skills, agents, plugins, settings
+# ~/.claude is a per-project volume with host skills, agents, plugins
 # and this repo's transcripts/memory mounted on top (see compose.yaml). Setting
 # CLAUDE_CONFIG_DIR keeps .claude.json inside it so it persists with the volume.
 # Auto-update is off because the install is baked into the image.
@@ -121,5 +121,5 @@ ENV CLAUDE_CONFIG_DIR=${USER_HOME}/.claude \
     WRANGLER_SEND_METRICS=false \
     SHELL=/bin/bash
 
-
+ENTRYPOINT ["sandbox-entrypoint"]
 CMD ["claude"]

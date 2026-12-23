@@ -4,7 +4,9 @@
 # Host paths mounted, all at the same absolute paths as on the host:
 #   - this repo (read-write)
 #   - ~/.claude/skills (read-write, so skills can be refined from here)
-#   - ~/.claude/agents, ~/.claude/plugins, ~/.claude/settings.json (read-only)
+#   - ~/.claude/agents, ~/.claude/plugins (read-only)
+#   - ~/.claude/settings.json (read-only, outside ~/.claude: at each launch
+#     sandbox/sandbox-entrypoint copies it in, keeping the sandbox's effort levels)
 #   - ~/.claude/projects/<this repo> (read-write: this repo's transcripts and
 #     memory, shared with host sessions in this repo)
 #   - a copy of your host MCP server definitions (read-only), made by claude.sh
@@ -33,7 +35,7 @@ services:
       - ${HOME}/.claude/skills:${HOME}/.claude/skills
       - ${HOME}/.claude/agents:${HOME}/.claude/agents:ro
       - ${HOME}/.claude/plugins:${HOME}/.claude/plugins:ro
-      - ${HOME}/.claude/settings.json:${HOME}/.claude/settings.json:ro
+      - ${HOME}/.claude/settings.json:/etc/claude-sandbox/settings.json:ro
       - ${HOME}/.claude/projects/${CLAUDE_PROJECT_KEY:?run via ./claude.sh}:${HOME}/.claude/projects/${CLAUDE_PROJECT_KEY}
       - ${SANDBOX_MCP_CONFIG:?run via ./claude.sh}:/etc/claude-sandbox/mcp.json:ro
       # Tool caches, also per project.

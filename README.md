@@ -125,7 +125,8 @@ The container is removed on exit, so check what survives before you change setti
 | --- | --- | --- |
 | This repo, including `.git/config` | Yes, it's the host folder | Yes |
 | `~/.claude/skills`, this repo's `~/.claude/projects` folder | Yes, host folders | Yes |
-| `~/.claude/agents`, `~/.claude/plugins`, `~/.claude/settings.json` | Yes, host files | No: edit them on the host |
+| `~/.claude/agents`, `~/.claude/plugins` | Yes, host files | No: edit them on the host |
+| `~/.claude/settings.json` | Effort levels only; the rest is copied from the host at each launch | Yes, the host's file is never changed |
 | The rest of `~/.claude` (login, history), `~/.cache`, `~/.npm`, `~/.config` | Yes, per-project volumes | Yes |
 | `~/.gitconfig`, other home files, installed packages | No | Yes, until restart |
 
