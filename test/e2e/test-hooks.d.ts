@@ -34,6 +34,7 @@ interface Window {
   __doneAt: number | null;
   __printCalls: PrintCall[];
   __sheetLoads: number;
+  __timesLoading: number;
   __lastWorker: Worker;
   __shared: ShareData[];
 }

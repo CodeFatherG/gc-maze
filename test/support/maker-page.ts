@@ -5,6 +5,8 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export type Preset = 'Easy' | 'Normal' | 'Hard';
 export const LABEL_STYLES = ['Binary dots', 'Hex', 'Decimal'] as const;
 export type LabelStyle = (typeof LABEL_STYLES)[number];
+export const DRAWER_TURNS = ['Turn left', 'Turn right', 'Tilt up', 'Tilt down', 'Zoom in', 'Zoom out'] as const;
+export type DrawerTurn = (typeof DRAWER_TURNS)[number];
 
 /** The full names of the buttons that some tests must also find from inside the page, in the same moment as a press. */
 export const BUTTON = {
@@ -62,6 +64,14 @@ export function makerPage(within: Page | Locator) {
     stl: button(BUTTON.stl),
     sheet: button(BUTTON.sheet),
     print: button(BUTTON.print),
+    /** The drawer in 3D. Only a phone has the buttons that open and close it. */
+    drawerView: within.getByRole('group', { name: '3D view of the drawer', exact: true }),
+    drawerPicture: within.getByRole('img', { name: /^3D view of the drawer for seed/ }),
+    turnDrawer: (name: DrawerTurn) => button(name),
+    resetDrawerView: button('Reset view'),
+    openDrawerView: button('View drawer in 3D'),
+    closeDrawerView: button('Close 3D view'),
+    retryDrawerView: button('Try again'),
 
     // Step 3: the box and the bow.
     /** The button that opens and closes a section on a phone. */
@@ -102,4 +112,11 @@ export async function makeMaze(page: Page, seed: number): Promise<MakerPage> {
   const u = await generateSeed(page, seed);
   await expect(u.seedUsed).toHaveText(String(seed));
   return u;
+}
+
+/** Open the 3D view of the drawer just made, on a phone. Anywhere else it shows by itself. */
+export async function openDrawerView(page: Page): Promise<void> {
+  const u = makerPage(page);
+  await u.openDrawerView.click();
+  await expect(u.drawerPicture).toBeVisible();
 }

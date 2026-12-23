@@ -27,6 +27,9 @@ test('the page only requests its own origin', async ({ page, context, baseURL })
   await u.preset('Normal').click();
   await pressGenerate(page);
   await expect(u.seedUsed).toHaveText('72');
+  // The 3D view loads code of its own, and draws with it.
+  await expect(u.drawerPicture).toHaveAccessibleName('3D view of the drawer for seed 72');
+  await u.turnDrawer('Turn left').click();
   const zip = await download(page, u.everything);
   expect(zip.name).toBe('Gift_Card_Slide_and_Seek_seed72.zip');
   expect(requests.filter((url) => url.endsWith('.stl')).length, 'the box and bow files were fetched').toBeGreaterThan(0);
