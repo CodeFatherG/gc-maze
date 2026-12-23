@@ -19,7 +19,7 @@ export function giftBoxContents(seed: number, labelStyle: LabelStyle, bow: Bow, 
     { name: 'Card drawer', detail: `seed ${seed}, ${LABEL_STYLE_NAMES[labelStyle].toLowerCase()}` },
     { name: 'Solution sheet', detail: `seed ${seed}` },
     { name: 'Box parts', detail: parts.join(', ') },
-    { name: 'Bow', detail: bow.label },
+    { name: 'Bow', detail: bow.label.toLowerCase() },
     { name: 'Print notes', detail: PRINT_NOTES_FILE },
   ];
 }

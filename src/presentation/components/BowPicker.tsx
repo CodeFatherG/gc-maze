@@ -4,27 +4,27 @@ import Link from '@mui/material/Link';
 import FormControl from '@mui/material/FormControl';
 import FormLabel from '@mui/material/FormLabel';
 import RadioGroup from '@mui/material/RadioGroup';
-import { BOWS, PARTS_DIR, bowByLetter } from '../../domain/print-kit/index.ts';
+import { BOWS, PARTS_DIR, bowById } from '../../domain/print-kit/index.ts';
 import { PHONE, c, visuallyHidden } from './styles.ts';
 import PictureCard, { pickerLegend } from './PictureCard.tsx';
 import { partLink, small } from './FixedParts.tsx';
 
 export default function BowPicker({
-  letter, announced, onChoose,
-}: { letter: string; announced: string; onChoose: (letter: string) => void }) {
-  const bow = bowByLetter(letter);
-  if (!bow) return null; // the letter always comes from the catalogue (BoxStep checks every choice)
+  id, announced, onChoose,
+}: { id: string; announced: string; onChoose: (id: string) => void }) {
+  const bow = bowById(id);
+  if (!bow) return null; // the id always comes from the catalogue (BoxStep checks every choice)
   return (
     <>
       <FormControl component="fieldset" sx={{ border: 0, p: 0, m: 0, minWidth: 0, display: 'block' }}>
         <FormLabel component="legend" id="bow-legend" sx={pickerLegend}>
           Choose a bow
         </FormLabel>
-        <RadioGroup name="bow" aria-labelledby="bow-legend" value={letter} onChange={(e) => onChoose(e.target.value)}
+        <RadioGroup name="bow" aria-labelledby="bow-legend" value={id} onChange={(e) => onChoose(e.target.value)}
           sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '0.625rem',
             [PHONE]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' } }}>
           {BOWS.map((b) => (
-            <PictureCard key={b.letter} value={b.letter} picture={b.thumbnail}>{b.label}</PictureCard>
+            <PictureCard key={b.id} value={b.id} picture={b.thumbnail}>{b.label}</PictureCard>
           ))}
         </RadioGroup>
       </FormControl>
