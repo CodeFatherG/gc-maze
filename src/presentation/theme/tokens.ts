@@ -21,7 +21,8 @@ export const TOKENS = Object.freeze({
     noticeBg: '#FDF5E1',
     noticeText: '#6E4F06',
     noticeBorder: '#F2DFA9',
-    ribbon: '#B8322A', // part swatch only
+    ribbon: '#B8322A', // red parts only
+    snow: '#FFFFFF', // white parts only
     shadow: 'rgba(30, 27, 22, 0.08)',
   }),
   dark: Object.freeze({
@@ -45,6 +46,7 @@ export const TOKENS = Object.freeze({
     noticeText: '#E6B941',
     noticeBorder: '#8E6609',
     ribbon: '#D6453A',
+    snow: '#F3EFE6',
     shadow: 'rgba(0, 0, 0, 0.4)',
   }),
 });

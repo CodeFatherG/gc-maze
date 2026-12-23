@@ -93,6 +93,7 @@ payment, and changes to the physical box, the reference generator or the accepta
 | BR-25 | The Maker downloads everything for the present as one zip, named after the seed used, once the base and bow are chosen: the drawer, the solution sheet, the four box parts with the chosen base, the chosen bow and the print notes for them. If a part doesn't load, nothing is saved. The drawer and the sheet can also be downloaded on their own. | `Gift_Card_Slide_and_Seek_seed70.zip` with the rosette holds 8 files; with holly, 9 | Policy | Maker decisions 2026-12-21 (#4), 2026-12-22 (#5, #13, #40), 2026-12-22 (#49), 2026-12-23 (#48) |
 | BR-26 | Downloads belong to the latest run only: a failed fit test blocks them all, and starting another run withdraws the previous ones, also a zip still being put together, until a new drawer is released. While there is nothing to download, the page says why. | | Invariant | Maker decisions 2026-12-21 (#4), 2026-12-22 (#13) |
 | BR-27 | There are three bases and the Maker prints only one: hidden floor (the default), small window or open floor. They differ only in the window in the floor, and never change the maze or the drawer. | | Constraint | Maker decision 2026-12-22 (#49) |
+| BR-28 | Every drawer has the maker's stamp, the PapaG logo, upright in the middle of its card pocket, whatever the maze or label style. It never changes the maze, the fit or the seed label. | 19 mm across, 0.4 mm deep, at least 0.6 mm of floor left over a groove | Invariant | Maker decision 2026-12-23 (#72) |
 
 ## Hotspots / open questions
 

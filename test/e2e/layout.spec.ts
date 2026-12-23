@@ -2,7 +2,7 @@
 // in light and dark.
 import { test, expect, type Locator, type Page, type ViewportSize } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { generateSeed, makerPage, pressGenerate } from '../support/maker-page.ts';
+import { generateSeed, makerPage, openDrawerView, openPresentView, pressGenerate } from '../support/maker-page.ts';
 import { DESKTOP, PHONE } from '../support/screens.ts';
 import { blockWorkers } from '../support/worker-failures.ts';
 
@@ -259,6 +259,9 @@ test('no sideways scrolling on a phone', async ({ page }) => {
   await generateSeed(page, 70);
   await expect(makerPage(page).seedUsed).toHaveText('70');
   expect(await noSidewaysScroll(page), 'after a run').toBe(true);
+  await openDrawerView(page);
+  await openPresentView(page);
+  expect(await noSidewaysScroll(page), 'with both 3D views open').toBe(true);
   await openAllSections(page);
   expect(await noSidewaysScroll(page), 'with every section open').toBe(true);
 });
@@ -268,6 +271,8 @@ test('every control is at least 44 by 44 on a phone', async ({ page }) => {
   await openAllSections(page);
   await generateSeed(page, 70);
   await expect(makerPage(page).seedUsed).toHaveText('70');
+  await openDrawerView(page);
+  await openPresentView(page);
   const small = await page.evaluate(() => {
     const out: string[] = [];
     // Inputs, buttons and links: label and value are read where the control has them.

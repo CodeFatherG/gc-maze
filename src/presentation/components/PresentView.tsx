@@ -1,0 +1,167 @@
+// Step 4: the whole present put together in 3D, with the Maker's own drawer and the base and bow they picked. It needs files
+// that only it and the full download use, so it waits until it is on screen, or on a phone until the Maker opens it.
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from 'react';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import ScenePicture, { sceneButton, scenePanel, type SceneNames } from './ScenePicture.tsx';
+import { TONES, hint, message } from './styles.ts';
+import { TOKENS } from '../theme/tokens.ts';
+import { usePresentParts, type PresentFiles } from '../hooks/usePresentParts.ts';
+import { useSceneCode, type SceneModule } from '../hooks/useSceneCode.ts';
+import { PRESENT_LOADING, PRESENT_NOT_LOADED, PRESENT_NOT_SUPPORTED, presentName } from '../../domain/maker-session/index.ts';
+import type { Base, Bow } from '../../domain/print-kit/index.ts';
+import type { PartColours, PresentScene } from '../drawer-scene.ts';
+
+const NAMES: SceneNames = {
+  group: '3D view of your present', left: 'Turn present left', right: 'Turn present right', up: 'Tilt present up',
+  down: 'Tilt present down', closer: 'Zoom in on present', further: 'Zoom out from present', reset: 'Reset present view',
+  close: 'Close present view',
+};
+
+const coloursOf = ({ primary, ribbon, snow }: (typeof TOKENS)['light' | 'dark']): PartColours => ({ green: primary, red: ribbon, white: snow });
+const LIGHT = coloursOf(TOKENS.light);
+const DARK = coloursOf(TOKENS.dark);
+
+/** How the picture of the bow and base picked is coming along; 'gone' once there is no picture any more. */
+type Progress = 'loading' | 'shown' | 'failed' | 'gone';
+
+/** What that comes to on the page. A failure stays until something is shown, so an old bow never comes back in the meantime. */
+interface PictureState {
+  loading: boolean;
+  drawn: boolean;
+  failed: boolean;
+}
+const NO_PICTURE: PictureState = { loading: false, drawn: false, failed: false };
+function after(state: PictureState, progress: Progress): PictureState {
+  switch (progress) {
+    case 'loading': return { ...state, loading: true };
+    case 'shown': return { loading: false, drawn: true, failed: false };
+    case 'failed': return { ...state, loading: false, failed: true };
+    case 'gone': return NO_PICTURE;
+  }
+}
+
+/** The picture, which changes its bow and base in place, so the Maker keeps the angle they turned it to. */
+function Picture({ seed, drawer, bow, base, scenes, files, attempt, hidden, onProgress, group, onUnsupported, onClose }: {
+  seed: number; drawer: ArrayBuffer; bow: Bow; base: Base; scenes: SceneModule; files: PresentFiles;
+  /** Goes up by one each time the Maker asks to try again. */
+  attempt: number; hidden: boolean; onProgress: (progress: Progress) => void;
+  group: RefObject<HTMLDivElement | null>; onUnsupported: () => void; onClose: (() => void) | null;
+}) {
+  const colours = useMediaQuery('(prefers-color-scheme: dark)', { noSsr: true }) ? DARK : LIGHT;
+  const firstColours = useRef(colours);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<PresentScene | null>(null);
+  /** What the picture is of: the last bow and base until the new ones are drawn. */
+  const [label, setLabel] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    try {
+      scene.current = scenes.showPresent(canvas.current!, firstColours.current); // the canvas is always rendered
+    } catch {
+      onUnsupported();
+    }
+    return () => {
+      scene.current?.dispose();
+      scene.current = null;
+      onProgress('gone');
+    };
+  }, [scenes, onUnsupported, onProgress]);
+  useLayoutEffect(() => scene.current?.recolour(colours), [colours]);
+
+  useEffect(() => {
+    if (!scene.current) return; // no 3D here, so its files would be downloaded for nothing
+    let wanted = true; // until another bow or base is picked, or the picture goes
+    const put = async () => {
+      const parts = await files.get(drawer, bow, base);
+      if (!wanted || !scene.current) return;
+      try {
+        if (!(await scene.current.setParts(parts))) return;
+      } catch (error) {
+        files.forget(bow, base);
+        throw error;
+      }
+      setLabel(presentName(seed, bow, base)); // it is drawn, even if another has been picked since
+      if (wanted) onProgress('shown');
+    };
+    onProgress('loading');
+    put().catch(() => {
+      if (wanted) onProgress('failed');
+    });
+    return () => {
+      wanted = false;
+    };
+  }, [seed, drawer, bow, base, files, attempt, onProgress]);
+
+  return (
+    <ScenePicture names={NAMES} label={label ?? ''} hidden={hidden} canvas={canvas} scene={scene}
+      group={group} onClose={onClose} />
+  );
+}
+
+/** drawer: the released drawer's file, or null while there is none; there is then nothing to show. */
+export default function PresentView({ seed, drawer, bow, base }: { seed: number; drawer: ArrayBuffer | null; bow: Bow; base: Base }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const [onScreen, setOnScreen] = useState(false);
+  const [{ loading, drawn, failed }, onProgress] = useReducer(after, NO_PICTURE);
+  const [attempt, setAttempt] = useState(0);
+  /** The Maker asked to try again. The button stays until the picture takes its place, so the focus has somewhere to be. */
+  const [again, setAgain] = useState(false);
+  const files = usePresentParts();
+  const pictureShown = drawn && !failed;
+  const { byHand, opened, code, opener, group, show, close, onUnsupported, followFocus } = useSceneCode(onScreen ? drawer : null, pictureShown);
+  const progressed = useCallback((progress: Progress) => {
+    if (progress === 'shown') {
+      followFocus();
+      setAgain(false);
+    }
+    onProgress(progress);
+  }, [followFocus]);
+
+  // Once a drawer's present has been on screen it stays, so it is ready again when the Maker comes back from picking a bow.
+  useEffect(() => {
+    if (!drawer) return;
+    const watcher = new IntersectionObserver((seen) => {
+      if (!seen.some(({ isIntersecting }) => isIntersecting)) return;
+      watcher.disconnect();
+      setOnScreen(true);
+    });
+    watcher.observe(panel.current!); // rendered whenever there is a drawer
+    return () => {
+      watcher.disconnect();
+      setOnScreen(false);
+    };
+  }, [drawer]);
+
+  if (!drawer) return null;
+  const wanted = opened && (byHand || onScreen);
+  const loadAgain = failed || (!byHand && (code.is === 'not-loaded' || (again && code.is !== 'not-supported')));
+  const tryAgain = () => {
+    setAgain(true);
+    if (failed) setAttempt((n) => n + 1);
+    else show();
+  };
+  let told: ReactNode = null;
+  if (code.is === 'not-supported') told = <Box component="p" sx={{ ...message, ...TONES.notice }}>{PRESENT_NOT_SUPPORTED}</Box>;
+  else if (code.is === 'loading' || loading) told = <Box component="p" sx={hint}>{PRESENT_LOADING}</Box>;
+  else if (code.is === 'not-loaded' || failed) told = <Box component="p" sx={{ ...message, ...TONES.problem }}>{PRESENT_NOT_LOADED}</Box>;
+
+  return (
+    <Box ref={panel} sx={{ ...scenePanel, flex: '1 1 22rem' }}>
+      {wanted && code.is === 'ready' && (
+        <Picture seed={seed} drawer={drawer} bow={bow} base={base} scenes={code.scenes} files={files} attempt={attempt}
+          hidden={!pictureShown} onProgress={progressed} group={group} onUnsupported={onUnsupported} onClose={byHand ? close : null} />
+      )}
+      {!(wanted && pictureShown) && (byHand || loadAgain) && (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.5rem' }}>
+          <Button ref={opener} variant="outlined" onClick={loadAgain ? tryAgain : show} sx={sceneButton}>
+            {loadAgain ? 'Load present again' : 'View present in 3D'}
+          </Button>
+          {byHand && failed && <Button variant="outlined" onClick={close} sx={sceneButton}>{NAMES.close}</Button>}
+        </Box>
+      )}
+      <Box aria-live="polite" sx={{ '& > p': { mt: '0.75rem' } }}>{told}</Box>
+    </Box>
+  );
+}

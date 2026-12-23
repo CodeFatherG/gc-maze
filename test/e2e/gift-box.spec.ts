@@ -3,7 +3,7 @@
 // carries the print notes, so the Maker can print and build the box later without the page.
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { download, savedFiles } from '../support/downloads.ts';
-import { makeMaze, makerPage } from '../support/maker-page.ts';
+import { makeMaze, makerPage, showPresent } from '../support/maker-page.ts';
 import { readZip } from '../support/stl-check.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
 import { failNextRun } from '../support/worker-failures.ts';
@@ -228,6 +228,7 @@ test('starting another run drops a download still being put together', async ({ 
   const u = giftBoxPage(page);
   const saved = savedFiles(page);
   await make(page, 70);
+  await showPresent(page); // it needs the same files, so only the download asks for them from here on
   const part = await holdAPart(page);
   await u.everything.click();
   await expect.poll(part.asked).toBe(1);
@@ -246,6 +247,7 @@ test('the zip keeps the base and bow chosen when the button was pressed', async 
   await page.goto('/');
   const u = giftBoxPage(page);
   await make(page, 70);
+  await showPresent(page); // it needs the same files, so only the download asks for them from here on
   const part = await holdAPart(page);
   const saving = page.waitForEvent('download');
   await u.everything.click();
@@ -269,6 +271,7 @@ test('pressing again while the files load saves one zip', async ({ page }) => {
   const u = giftBoxPage(page);
   const saved = savedFiles(page);
   await make(page, 70);
+  await showPresent(page); // it needs the same files, so only the download asks for them from here on
   const part = await holdAPart(page);
   await u.everything.click();
   await expect.poll(part.asked).toBe(1);

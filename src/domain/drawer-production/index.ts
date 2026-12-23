@@ -2,4 +2,4 @@
 export * from './make-drawer.ts';
 export * from './label.ts';
 export { FIT_TESTS, type FitTestName } from './fit-tests.ts';
-export type { MazeForDrawer } from './drawer.ts';
+export { DRAWER_IN_BOX, type MazeForDrawer } from './drawer.ts';

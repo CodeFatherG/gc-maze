@@ -1,5 +1,5 @@
 // Drawer Production: the drawer and the box shell it slides in. The drawer is a line-by-line port of the reference
-// generator (its build_drawer / seed_label), so the same seed gives the same drawer.
+// generator (its build_drawer / seed_label), so the same seed gives the same drawer, plus the maker's stamp (stamp.ts).
 //
 // Frame (the reference's): x = width (+ to the viewer's right), y = depth (front face of the panel at
 // y = 0, + into the box), z = up. The drawer's bottom is at z = 0; in the box it sits at z = FLOOR.
@@ -7,6 +7,7 @@ import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d';
 import { COLS, ROWS, type AcceptedMaze, type Cell } from '../maze-design/index.ts';
 import { DEFAULT_LABEL_STYLE, labelText, type LabelStyle } from './label.ts';
 import { scoped, type Scope } from './scope.ts';
+import { stampCut } from './stamp.ts';
 
 /** What Drawer Production reads from an accepted maze. */
 export type MazeForDrawer = Pick<AcceptedMaze, 'seed' | 'exitCol' | 'route' | 'isOpen'>;
@@ -51,6 +52,9 @@ export const DIMENSIONS = Object.freeze({
   COLS, ROWS, BODY_W, BODY_L, BODY_T, GROOVE_D, PITCH, CH_W, PIN_D, PIN_H, PANEL_T, END_D,
   FLOOR, SLOT_TOP, PIN_Y, INNER_W, W, D, H, RIM,
 });
+
+/** Where the corner of the drawer's file goes in the box's frame, with the drawer closed: its pull tab sticks out in front. */
+export const DRAWER_IN_BOX: readonly [x: number, y: number, z: number] = Object.freeze([-W / 2, -4, FLOOR] as const);
 
 const colX = (c: number): number => -(c - 2) * PITCH;
 const rowY = (r: number): number => PIN_Y + r * PITCH;
@@ -156,7 +160,10 @@ function barLabel(g: Shapes, text: string): Manifold {
   return g.union(cuts);
 }
 
-/** The drawer for an accepted maze ({ seed, exitCol, isOpen }), its seed engraved in `labelStyle`, in the reference's frame. */
+/**
+ * The drawer for an accepted maze ({ seed, exitCol, isOpen }), its seed engraved in `labelStyle` and the maker's stamp in
+ * the middle of its card pocket, in the reference's frame.
+ */
 export function buildDrawer(M: ManifoldToplevel, maze: MazeForDrawer, labelStyle: LabelStyle = DEFAULT_LABEL_STYLE): Manifold {
   return scoped((s) => {
     const g = shapes(M, s);
@@ -188,6 +195,7 @@ export function buildDrawer(M: ManifoldToplevel, maze: MazeForDrawer, labelStyle
     const ex = colX(maze.exitCol);
     const ey = rowY(ROWS - 1);
     cuts.push(g.box(ex - CH_W / 2, ey - CH_W / 2, -1, ex + CH_W / 2, PANEL_T + BODY_L + 1, GROOVE_D));
-    return g.sub(g.sub(drawer, g.union(cuts)), seedLabel(g, maze.seed, labelStyle));
+    const labelled = g.sub(g.sub(drawer, g.union(cuts)), seedLabel(g, maze.seed, labelStyle));
+    return g.sub(labelled, stampCut(M, s, [0, PANEL_T + END_D + CARD_POCKET[1] / 2, BODY_T - POCKET_D]));
   });
 }

@@ -23,7 +23,7 @@ const randomStart = (): number => crypto.getRandomValues(new Uint16Array(1))[0];
 /**
  * [state, request(choice, labelStyle), restyle(labelStyle) (engrave the maze shown in that style), save(kind),
  *  sheetUrl (the latest released solution sheet, or null), toggleRoute() (show or hide the route on the map),
- *  releasedFiles() (the latest released drawer and sheet, or none)]
+ *  releasedFiles() (the latest released drawer and sheet, or none), drawer (the latest released drawer's file, or null)]
  */
 export function useMazeRun(): [
   state: RunState,
@@ -33,9 +33,11 @@ export function useMazeRun(): [
   sheetUrl: string | null,
   toggleRoute: () => void,
   releasedFiles: () => ZipEntry[],
+  drawer: ArrayBuffer | null,
 ] {
   const [state, dispatch] = useReducer(runReducer, initialRun);
   const [sheetUrl, setSheetUrl] = useState<string | null>(null);
+  const [drawer, setDrawer] = useState<ArrayBuffer | null>(null);
   const sheet = useRef<string | null>(null); // the URL behind sheetUrl, so it can be released when replaced
 
   /** Show the given sheet (PNG bytes), or none; the previous one's URL is released. */
@@ -55,12 +57,13 @@ export function useMazeRun(): [
       worker.current.terminate();
       worker.current = null;
     }
-    const drawer = outcome.kind === 'accepted' ? outcome.drawer : undefined;
+    const made = outcome.kind === 'accepted' ? outcome.drawer : undefined;
     const sheet = outcome.kind === 'accepted' ? outcome.sheet : undefined;
-    if (drawer?.released) {
-      const offered = sheet ? [drawer.file, sheet.file] : [drawer.file];
+    if (made?.released) {
+      const offered = sheet ? [made.file, sheet.file] : [made.file];
       files.current = Object.fromEntries(offered.map((f) => [f.kind, { name: f.name, bytes: f.bytes }]));
       showSheet(files.current.png?.bytes ?? null);
+      setDrawer(made.file.bytes);
     }
     dispatch({ type: 'finish', outcome });
   };
@@ -95,6 +98,7 @@ export function useMazeRun(): [
     delete document.documentElement.dataset.printSheet;
     flushSync(() => {
       showSheet(null);
+      setDrawer(null);
       dispatch(action);
     });
   };
@@ -153,5 +157,5 @@ export function useMazeRun(): [
   const releasedFiles = () =>
     [files.current.stl, files.current.png].filter((f) => f !== undefined).map(({ name, bytes }) => ({ name, bytes: new Uint8Array(bytes) }));
 
-  return [state, request, restyle, save, sheetUrl, toggleRoute, releasedFiles];
+  return [state, request, restyle, save, sheetUrl, toggleRoute, releasedFiles, drawer];
 }
