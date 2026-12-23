@@ -2,7 +2,7 @@
 // in light and dark.
 import { test, expect, type Locator, type Page, type ViewportSize } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { generateSeed, makerPage, openDrawerView, openPresentView, pressGenerate } from '../support/maker-page.ts';
+import { generateSeed, makerPage, openDrawerView, openPresentView, pressGenerate, waitForRun } from '../support/maker-page.ts';
 import { DESKTOP, PHONE } from '../support/screens.ts';
 import { blockWorkers } from '../support/worker-failures.ts';
 
@@ -323,6 +323,7 @@ test('Generate maze can be pressed from anywhere on a phone', async ({ page }) =
   await reachable('the bottom');
   const box = (await button.boundingBox())!; // in view (checked above)
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await waitForRun(page);
   await expect(makerPage(page).seedUsed).toHaveText('70');
 });
 

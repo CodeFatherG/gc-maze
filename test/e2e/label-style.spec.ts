@@ -7,7 +7,7 @@ import { sheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 import { labelHasDots } from '../../src/domain/drawer-production/label.ts';
 import { download } from '../support/downloads.ts';
 import { SHEET_LICENCE } from '../support/licence.ts';
-import { BUTTON, generateSeed, LABEL_STYLES, makerPage, pressGenerate, type LabelStyle, type MakerPage } from '../support/maker-page.ts';
+import { BUTTON, generateSeed, LABEL_STYLES, makerPage, pressGenerate, waitForRun, type LabelStyle, type MakerPage } from '../support/maker-page.ts';
 import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
@@ -87,6 +87,7 @@ test('a maze picked by difficulty is engraved in the chosen style', async ({ pag
   await u.preset('Hard').click();
   for (const [name, style, text] of [['Hex', 'hex', '0047h'], ['Decimal', 'decimal', '71']] as const) {
     await u.style(name).click();
+    await waitForRun(page); // with a maze shown, the new style re-engraves it
     await pressGenerate(page);
     await expect(u.seedUsed).toHaveText('71');
     await expect(u.label).toHaveText(text);
@@ -122,7 +123,7 @@ test('choosing another style re-engraves the maze shown, and the style stays cho
   // A pick by difficulty would now settle on another seed, so only the maze shown can give 71 again.
   await fixRandomStart(page, 72);
   await u.style('Hex').click();
-  await expect(u.generate).toBeEnabled();
+  await waitForRun(page);
   await expectChosen(u, 'Hex');
   await expect(u.label).toHaveText('0047h');
   await expect(u.result).not.toContainText('big dot');
@@ -187,6 +188,7 @@ test('while the maze is re-engraved, it stays on screen with every download with
     usable: [], printSheet: null, seedShown: '70', mapShown: true, summaryShown: false, status: 'Modelling drawer…',
   });
 
+  await waitForRun(page);
   await expect(u.stl).toBeEnabled();
   await expect(u.sheet).toBeEnabled();
   await expect(u.everything).toBeEnabled();
@@ -206,6 +208,7 @@ test("the style can't change while a maze is being made", async ({ page }) => {
     (generate as HTMLButtonElement).click();
     (hex as HTMLButtonElement).click();
   }, await u.generate.elementHandle());
+  await waitForRun(page);
   await expect(u.label).toHaveText('0000 0000 0100 0110');
   await expectChosen(u, 'Binary dots');
   expect(await runs(page)).toHaveLength(1);
@@ -221,6 +224,7 @@ test('a re-engraved drawer that fails a fit test keeps the maze but not the down
 
   await failNextRun(page, 'fit test');
   await u.style('Hex').click();
+  await waitForRun(page);
   await expect(u.alert).toContainText("failed the fit test 'Walls block'");
   await expect(u.label).toHaveText('0046h');
   expect(await mazeShown(u)).toEqual(maze);
@@ -245,6 +249,7 @@ test('when re-engraving breaks, the maze stays and the same style can be tried a
   await expect(page).toHaveURL('/?seed=70&label=binary');
 
   await u.style('Hex').click();
+  await waitForRun(page);
   await expect(u.stl).toBeEnabled();
   await expect(u.alert).toBeHidden();
   await expect(u.label).toHaveText('0046h');

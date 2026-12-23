@@ -5,7 +5,7 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { download, savedFiles } from '../support/downloads.ts';
 import { CREDIT, LICENCE_URL } from '../support/licence.ts';
-import { makeMaze, makerPage, showPresent } from '../support/maker-page.ts';
+import { makeMaze, makerPage, pressGenerate, showPresent, waitForRun } from '../support/maker-page.ts';
 import { readZip } from '../support/stl-check.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
 import { failNextRun } from '../support/worker-failures.ts';
@@ -159,6 +159,7 @@ test('step 4 says why there is nothing to download yet', async ({ page, context 
   await u.generate.click();
   await expectOff(IN_PROGRESS);
   letGo();
+  await waitForRun(page);
   await expect(u.everything).toBeEnabled();
   await expect(u.contents).toHaveCount(6);
   for (const reason of [NO_MAZE_YET, IN_PROGRESS, NO_DRAWER]) await expect(u.step.getByText(reason)).toHaveCount(0);
@@ -169,7 +170,7 @@ test('step 4 says why there is nothing to download yet', async ({ page, context 
 
   await failNextRun(page, 'fit test');
   await u.seed.fill('70');
-  await u.generate.click();
+  await pressGenerate(page);
   await expect(u.alert).toContainText("failed the fit test 'Walls block'");
   await expectOff(NO_DRAWER);
   await expect(u.check, 'step 2 promises no full download').not.toContainText('full download');
