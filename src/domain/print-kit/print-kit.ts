@@ -17,6 +17,7 @@ export interface Place {
  * whole taking apart to itself: from 0, put together, to 1, all apart.
  */
 export interface WayOff {
+  /** Its stretch. Maker Session's apartName says the part's name for the same stretch: change them together. */
   readonly during: readonly [from: number, to: number];
   /** How far it goes, in mm in the box's frame. */
   readonly by: readonly [x: number, y: number, z: number];

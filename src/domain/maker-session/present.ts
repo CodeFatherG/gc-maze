@@ -20,7 +20,10 @@ const DRAWER: PresentPart = Object.freeze({
 export const presentParts = (bow: Bow, base: Base): readonly PresentPart[] =>
   [DRAWER, ...[...boxParts(base), ...bow.files].map(({ file, colour, place, off }) => ({ file, colour, place, off }))];
 
-/** The parts in the order they come off, and where on the way from put together (0) to all apart (1) each is off. */
+/**
+ * The parts in the order they come off, and where on the way from put together (0) to all apart (1) each is off. The same as
+ * the end of each part's own stretch (WayOff.during): change them together.
+ */
 const OFF_BY: ReadonlyArray<readonly [name: string, apart: number]> = [
   ['Drawer', 0.2], ['Bow', 0.4], ['Ribbon', 0.6], ['Twist pin', 0.8], ['Box top', 1],
 ];
