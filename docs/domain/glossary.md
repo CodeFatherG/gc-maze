@@ -29,6 +29,7 @@
 | Solution sheet | The Maker's printable instructions: map, route, loading note, To open, To close | Solution Guide | | Map preview |
 | Map preview | The on-page map. The route is hidden until revealed | Solution Guide | | |
 | 3D view | The drawer's own file, shown on the page to turn around before it is printed. Only for a released drawer. It starts on the underside, so the maze is a mirror image of the map preview | Maker Session | | Map preview |
+| Present view | The finished present in 3D, beside the full download: the released drawer, closed in its box, with the base and bow picked, each part in its print colour. Only for a released drawer | Maker Session | | 3D view (the drawer alone) |
 | Step | 6 mm of drawer travel, as counted on the solution sheet | Solution Guide | "Pull out 3 steps" | Move |
 | Maze request | A typed seed, or a difficulty; and a label style | Maker Session | | |
 | Shared link | The page address after a maze is made. It holds the seed used and label style, and opening it restores them without generating. The Maker can copy or share it while the maze is shown | Maker Session | `?seed=70&label=hex` | |

@@ -52,6 +52,9 @@ export const DIMENSIONS = Object.freeze({
   FLOOR, SLOT_TOP, PIN_Y, INNER_W, W, D, H, RIM,
 });
 
+/** Where the corner of the drawer's file goes in the box's frame, with the drawer closed: its pull tab sticks out in front. */
+export const DRAWER_IN_BOX: readonly [x: number, y: number, z: number] = Object.freeze([-W / 2, -4, FLOOR] as const);
+
 const colX = (c: number): number => -(c - 2) * PITCH;
 const rowY = (r: number): number => PIN_Y + r * PITCH;
 

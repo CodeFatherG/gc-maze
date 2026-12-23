@@ -34,6 +34,7 @@ Gateway (between the Maker and the core).
 | Full download | One zip with everything for the present: the released drawer, the solution sheet, the box parts with the chosen base, the chosen bow and the print notes for them |
 | Re-engrave | Choosing another label style while a maze is shown remakes that maze's drawer. The seed, maze and map stay on screen, and the downloads are withdrawn until the new drawer passes every fit test. If that breaks, the maze stays, to try again |
 | 3D view | The released drawer to turn around on the page. It shows by itself, except on a phone, where the Maker opens it and it stays open for the drawers that follow until closed. While a run goes on, the old drawer is withdrawn from it like the downloads |
+| Present view | The whole present put together, to turn around in step 4: the released drawer in its box, with the base and bow picked. It loads when step 4 comes on screen, or on a phone when the Maker opens it. Another bow or base changes it and keeps the angle |
 | Run | One press of Generate, or one re-engraving, through to release or failure. Only one run at a time |
 
 ## Business decisions (rules owned here)
@@ -47,7 +48,7 @@ BR-10, BR-17, BR-18, BR-24, BR-25, BR-26
 ## In the code
 - `src/domain/maker-session/` (public face `index.ts`): `session.ts` (reading the seed, messages, the zip and print
   notes names), `link.ts` (the shared link), `run-state.ts` (what a run shows), `gift-box.ts` (what the full download
-  holds) and `views.ts` (its view of each event). As the gateway, its index also passes on what the page shows of the
+  holds), `present.ts` (the parts of the finished present, and where the drawer goes among them) and `views.ts` (its view of each event). As the gateway, its index also passes on what the page shows of the
   other contexts (label styles, presets, step lists).
 - `src/application/maker-session/`: `run.ts` owns the run: Maze Design, then Drawer Production, then Solution Guide, one
   `RunOutcome` back (not exported from the index, so the page never loads the kernel). `choose-run.ts` turns a request

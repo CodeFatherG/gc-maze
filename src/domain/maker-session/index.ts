@@ -3,6 +3,7 @@ export * from './session.ts';
 export * from './link.ts';
 export * from './run-state.ts';
 export * from './gift-box.ts';
+export * from './present.ts';
 export * from './views.ts';
 
 // Maker Session is the gateway between the Maker and the core: the page reaches the other contexts only through it,
