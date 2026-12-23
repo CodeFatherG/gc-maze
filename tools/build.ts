@@ -1,6 +1,7 @@
-// Bundles the page (src/presentation/main.tsx) into site/build/app.js, the one script site/index.html loads, and the maze
+// Bundles the page (src/presentation/main.tsx) into site/build/app.js, the one script site/index.html loads; the 3D view's
+// code into site/build/drawer-scene.js, which the page loads only once there is a drawer to show; and the maze
 // worker into site/maze-worker.js beside index.html, where the page starts it.
-// A release publishes the site/ that CI built and tested. `--watch` rebuilds both on change.
+// A release publishes the site/ that CI built and tested. `--watch` rebuilds all three on change.
 import * as esbuild from 'esbuild';
 import { pathToFileURL } from 'node:url';
 
@@ -13,12 +14,27 @@ const shared: esbuild.BuildOptions = {
   logLevel: 'info',
 };
 
+/** The page asks for the 3D view's code by its address, so none of it is in the page's own script. */
+const separateDrawerScene: esbuild.Plugin = {
+  name: 'separate-drawer-scene',
+  setup(build) {
+    build.onResolve({ filter: /\/drawer-scene\.ts$/ }, () => ({ path: './drawer-scene.js', external: true }));
+  },
+};
+
 export const pageOptions: esbuild.BuildOptions = {
   ...shared,
   entryPoints: ['src/presentation/main.tsx'],
   outfile: 'site/build/app.js',
   jsx: 'automatic',
   define: { 'process.env.NODE_ENV': '"production"' },
+  plugins: [separateDrawerScene],
+};
+
+export const drawerSceneOptions: esbuild.BuildOptions = {
+  ...shared,
+  entryPoints: ['src/presentation/drawer-scene.ts'],
+  outfile: 'site/build/drawer-scene.js',
 };
 
 /** The browser loads the geometry kernel from the site's own copy, beside the worker, never from npm. */
@@ -38,7 +54,7 @@ export const workerOptions: esbuild.BuildOptions = {
 
 /** Build only when run as a script, so tests can import the options without starting a build. */
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const all = [pageOptions, workerOptions];
+  const all = [pageOptions, drawerSceneOptions, workerOptions];
   if (process.argv.includes('--watch')) {
     for (const options of all) await (await esbuild.context(options)).watch();
   } else {
