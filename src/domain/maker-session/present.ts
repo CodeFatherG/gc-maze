@@ -17,4 +17,4 @@ export const presentParts = (bow: Bow, base: Base): readonly PresentPart[] =>
 
 /** The present in words, for Makers who can't see the picture. */
 export const presentName = (seed: number, bow: Bow, base: Base): string =>
-  `3D view of your present for seed ${seed}: ${bow.name} bow, ${base.name.toLowerCase()} base`;
+  `3D view of your present for seed ${seed}: ${bow.name.toLowerCase()} bow, ${base.name.toLowerCase()} base`;

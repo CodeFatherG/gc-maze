@@ -25,20 +25,20 @@ test('a file that fails after another bow is picked is still reported', async ({
   await page.route('**/2_Box_base.stl', (route) => void held.push(route));
   await u.everything.click();
   await expect.poll(() => held.length).toBe(1);
-  await u.bow(/^B classic/).check();
+  await u.bow(/^Classic/).check();
   await held[0].abort();
   await expect(u.failure).toBeVisible();
 });
 
 test('a failure cleared by picking another bow does not come back with the first bow', async ({ page }) => {
   const u = await openWithMaze(page);
-  await page.route('**/6_Bow_A_rosette.stl', (route) => route.abort());
+  await page.route('**/6_Bow_rosette.stl', (route) => route.abort());
   await u.everything.click();
   await expect(u.failure).toBeVisible();
-  await u.bow(/^B classic/).check();
+  await u.bow(/^Classic/).check();
   await expect(u.failure).toHaveCount(0);
-  await u.bow(/^A rosette/).check();
-  await expect(u.bow(/^A rosette/)).toBeChecked();
+  await u.bow(/^Rosette/).check();
+  await expect(u.bow(/^Rosette/)).toBeChecked();
   await expect(u.failure).toHaveCount(0);
 });
 

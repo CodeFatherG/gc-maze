@@ -3,10 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { assembleGiftBox } from '../../src/application/maker-session/index.ts';
-import { baseById, bowByLetter, PARTS_DIR } from '../../src/domain/print-kit/index.ts';
+import { baseById, bowById, PARTS_DIR } from '../../src/domain/print-kit/index.ts';
 import { partFiles } from '../../src/domain/maker-session/index.ts';
 
-const bow = bowByLetter('A')!;
+const bow = bowById('rosette')!;
 const base = baseById('window')!;
 const own = [{ name: '3_Card_drawer_seed70.stl', bytes: new Uint8Array([1]) }];
 

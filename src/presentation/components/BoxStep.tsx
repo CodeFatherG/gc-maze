@@ -2,7 +2,7 @@
 // downloads them.
 import { useState } from 'react';
 import Box from '@mui/material/Box';
-import { baseById, bowByLetter, type Base, type Bow } from '../../domain/print-kit/index.ts';
+import { baseById, bowById, type Base, type Bow } from '../../domain/print-kit/index.ts';
 import Fold from './Fold.tsx';
 import FixedParts from './FixedParts.tsx';
 import BasePicker from './BasePicker.tsx';
@@ -11,8 +11,8 @@ import PrintNotes, { notesGrid } from './PrintNotes.tsx';
 import StepHeading from './StepHeading.tsx';
 import { PHONE } from './styles.ts';
 
-export default function BoxStep({ base, onChooseBase, letter, onChooseBow }: {
-  base: Base; onChooseBase: (base: Base) => void; letter: string; onChooseBow: (bow: Bow) => void;
+export default function BoxStep({ base, onChooseBase, bowId, onChooseBow }: {
+  base: Base; onChooseBase: (base: Base) => void; bowId: string; onChooseBow: (bow: Bow) => void;
 }) {
   const [baseAnnounced, setBaseAnnounced] = useState('');
   const [bowAnnounced, setBowAnnounced] = useState('');
@@ -23,7 +23,7 @@ export default function BoxStep({ base, onChooseBase, letter, onChooseBow }: {
     setBaseAnnounced(`${next.name} chosen. ${next.shows}`);
   };
   const chooseBow = (next: string) => {
-    const bow = bowByLetter(next);
+    const bow = bowById(next);
     if (!bow) return;
     onChooseBow(bow);
     setBowAnnounced(`${bow.label} chosen. Colour: ${bow.colour}.`);
@@ -45,7 +45,7 @@ export default function BoxStep({ base, onChooseBase, letter, onChooseBow }: {
           <FixedParts base={base} />
         </Fold>
         <Fold id="bow" title="Bow" sx={{ flex: '999 1 32rem', minWidth: 0 }}>
-          <BowPicker letter={letter} announced={bowAnnounced} onChoose={chooseBow} />
+          <BowPicker id={bowId} announced={bowAnnounced} onChoose={chooseBow} />
         </Fold>
       </Box>
       <Fold id="print-notes" title="Print notes" sx={{ mt: '1.5rem', [PHONE]: { mt: '1rem' } }} bodySx={notesGrid}>

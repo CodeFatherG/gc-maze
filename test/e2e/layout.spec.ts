@@ -333,13 +333,13 @@ test('a phone can generate, download a part and pick a bow by keyboard', async (
 
   await makerPage(page).sectionToggle('Bow').click();
   const u = makerPage(page);
-  const a = u.bow(/^A rosette/);
+  const a = u.bow(/^Rosette/);
   await a.focus();
   await page.keyboard.press('ArrowRight');
-  const b = u.bow(/^B classic/);
+  const b = u.bow(/^Classic/);
   await expect(b).toBeChecked();
   await expect(b).toBeFocused();
-  await expect(makerPage(page).bowFiles.locator('a[href$="6_Bow_B_classic.stl"]')).toBeVisible();
+  await expect(makerPage(page).bowFiles.locator('a[href$="6_Bow_classic.stl"]')).toBeVisible();
 });
 
 const sectionContent: Record<string, (page: Page) => Locator> = {
@@ -452,7 +452,7 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
     await expect(makerPage(page).alert).toBeVisible();
   },
   'part not loaded': async (page) => {
-    await page.route('**/6_Bow_A_rosette.stl', (route) => route.abort());
+    await page.route('**/6_Bow_rosette.stl', (route) => route.abort());
     await generateSeed(page, 70);
     await makerPage(page).everything.click();
     await expect(step(page, 3).getByText(/didn't load/)).toBeVisible();

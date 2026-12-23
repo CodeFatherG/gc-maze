@@ -81,10 +81,10 @@ test('another bow or base shows in the present at the angle the Maker turned it 
   await u.turnPresent('Turn present left').click();
   const turned = await expectChanged(u.presentPicture, start, 'turned');
 
-  await u.bow(/pom-pom/).check();
+  await u.bow(/^Pom-pom/).check();
   await expect(u.presentPicture).toHaveAccessibleName(present(70, 'pom-pom'));
   await expectChanged(u.presentPicture, turned, 'another bow, another picture');
-  await u.bow(/rosette/).check();
+  await u.bow(/^Rosette/).check();
   await expect(u.presentPicture).toHaveAccessibleName(present(70));
   await expectSame(u.presentPicture, turned, 'the first bow again, at the same angle');
 
@@ -99,15 +99,15 @@ test('another bow or base shows in the present at the angle the Maker turned it 
 test('the present shows the bow picked last, whichever loads first', async ({ page }) => {
   const u = await viewPresent(page, 70);
   const held: Route[] = [];
-  await page.route('**/6_Bow_C_pompom.stl', (route) => void held.push(route));
-  await u.bow(/pom-pom/).check();
+  await page.route('**/6_Bow_pompom.stl', (route) => void held.push(route));
+  await u.bow(/^Pom-pom/).check();
   await expect.poll(() => held.length).toBe(1);
   await expect(u.presentPicture, 'the present on show is still the last one').toHaveAccessibleName(present(70));
-  await u.bow(/star/).check();
+  await u.bow(/^Star/).check();
   await expect(u.presentPicture).toHaveAccessibleName(present(70, 'star'));
   const star = await u.presentPicture.screenshot();
 
-  const late = page.waitForResponse('**/6_Bow_C_pompom.stl');
+  const late = page.waitForResponse('**/6_Bow_pompom.stl');
   await held[0].continue();
   await (await late).finished();
   await u.turnPresent('Turn present left').click();
@@ -125,7 +125,7 @@ test('the present shows in its print colours, in light and dark', async ({ page,
   expect(rosette.red, 'a red ribbon and bow').toBeGreaterThan(0.02);
   expect(rosette.white, 'nothing white').toBeLessThan(0.001);
 
-  await u.bow(/snowflake/).check();
+  await u.bow(/^Snowflake/).check();
   await expect(u.presentPicture).toHaveAccessibleName(present(70, 'snowflake'));
   const snowflake = await colourShares(u.presentPicture);
   expect(snowflake.white, 'a white snowflake').toBeGreaterThan(0.005);
@@ -138,7 +138,7 @@ test('the present shows in its print colours, in light and dark', async ({ page,
   const other = await context.newPage();
   await other.emulateMedia({ colorScheme: 'light' });
   const opened = await viewPresent(other, 70);
-  await opened.bow(/snowflake/).check();
+  await opened.bow(/^Snowflake/).check();
   await expect(opened.presentPicture).toHaveAccessibleName(present(70, 'snowflake'));
   await expectSame(u.presentPicture, await opened.presentPicture.screenshot(), 'the same as when opened in light');
 });
@@ -285,13 +285,13 @@ test("a bow that doesn't load never leaves another bow on show", async ({ page }
   await u.turnPresent('Turn present left').click();
   const turned = await expectChanged(u.presentPicture, start, 'turned');
 
-  const file = '**/6_Bow_B_classic.stl';
+  const file = '**/6_Bow_classic.stl';
   await page.route(file, (route) => route.abort());
-  await u.bow(/classic/).check();
+  await u.bow(/^Classic/).check();
   await expect(page.getByText(NOT_LOADED)).toBeVisible();
   await expect(u.presentPicture).toHaveCount(0);
 
-  await u.bow(/rosette/).check();
+  await u.bow(/^Rosette/).check();
   await expect(page.getByText(NOT_LOADED)).toHaveCount(0);
   await expect(u.presentPicture).toHaveAccessibleName(present(70));
   await expectSame(u.presentPicture, turned, 'the bow that did load, at the same angle');
@@ -299,7 +299,7 @@ test("a bow that doesn't load never leaves another bow on show", async ({ page }
   // This time the file is there, but it isn't a part.
   await page.unroute(file);
   await page.route(file, (route) => route.fulfill({ status: 200, contentType: 'model/stl', body: 'not a part' }));
-  await u.bow(/classic/).check();
+  await u.bow(/^Classic/).check();
   await expect(page.getByText(NOT_LOADED)).toBeVisible();
   await expect(u.presentPicture).toHaveCount(0);
   await page.unroute(file);

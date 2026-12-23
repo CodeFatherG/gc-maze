@@ -53,7 +53,7 @@ const [ROSETTE] = BOWS;
 const presents = [...BASES.map((base) => [ROSETTE, base] as const), ...BOWS.slice(1).map((bow) => [bow, HIDDEN] as const)];
 
 for (const [bow, base] of presents) {
-  test(`with the ${bow.name} bow and the ${base.name.toLowerCase()} base, every part rests in its place and none overlap`, async () => {
+  test(`with the ${bow.name.toLowerCase()} bow and the ${base.name.toLowerCase()} base, every part rests in its place and none overlap`, async () => {
     const parts = await assemble(bow, base);
     const expected = ['base', 'bow', 'drawer', 'pin', 'ribbon', 'top'];
     assert.deepEqual([...parts.keys()].sort(), bow.files.length > 1 ? [...expected, 'cap'].sort() : expected);
@@ -82,8 +82,8 @@ for (const [bow, base] of presents) {
 
 /** Every bow is red but these. */
 const BOW_COLOURS: Record<string, Record<string, string>> = {
-  snowflake: { bow: 'white' },
-  holly: { bow: 'green', cap: 'red' },
+  Snowflake: { bow: 'white' },
+  Holly: { bow: 'green', cap: 'red' },
 };
 
 test('every part of the present has the colour the print notes give it', () => {

@@ -43,7 +43,7 @@ export interface BowFile {
 }
 
 export interface Bow {
-  readonly letter: string;
+  readonly id: string;
   readonly name: string;
   readonly label: string;
   readonly colour: string;
@@ -66,7 +66,7 @@ interface BowSpec {
 }
 
 export const PARTS_DIR = 'fixed_parts/';
-export const DEFAULT_BOW = 'A';
+export const DEFAULT_BOW = 'rosette';
 export const DEFAULT_BASE: BaseId = 'hidden';
 
 function place(tipped: Place['tipped'], ...at: [x: number, y: number, z: number]): Place {
@@ -123,38 +123,38 @@ const TWIST_PIN = part('5_Twist_pin_print_lying_flat.stl', 'Twist pin', 'green',
  */
 export const boxParts = (chosen: Base): readonly FixedPart[] => [BOX_TOP, chosen.part, RIBBON, TWIST_PIN];
 
-function bow(letter: string, name: string, { colour = 'red', files, best = '' }: BowSpec): Bow {
+function bow(id: string, name: string, { colour = 'red', files, best = '' }: BowSpec): Bow {
   return Object.freeze({
-    letter,
+    id,
     name,
-    label: `${letter} ${name}${best ? ` (${best})` : ''}`,
+    label: `${name}${best ? ` (${best})` : ''}`,
     colour,
-    thumbnail: `${PARTS_DIR}thumbs/bow-${letter.toLowerCase()}.png`,
-    files: Object.freeze(files.map(({ file, colour: own = 'red', what = `${letter} ${name} bow`, pinHole: [x, y] = [0, 0], height = RIBBON_TOP }) =>
+    thumbnail: `${PARTS_DIR}thumbs/bow-${id}.png`,
+    files: Object.freeze(files.map(({ file, colour: own = 'red', what = `${name} bow`, pinHole: [x, y] = [0, 0], height = RIBBON_TOP }) =>
       Object.freeze({ file, colour: own, what, place: place(0, 0 - x, PIN_Y - y, height) }))),
   });
 }
 
 export const BOWS: readonly Bow[] = Object.freeze([
-  bow('A', 'rosette', { files: [{ file: '6_Bow_A_rosette.stl' }] }),
-  bow('B', 'classic', { files: [{ file: '6_Bow_B_classic.stl', pinHole: [0, 1] }] }),
-  bow('C', 'pom-pom', { files: [{ file: '6_Bow_C_pompom.stl' }] }),
-  bow('D', 'flat', { files: [{ file: '6_Bow_D_flat.stl', pinHole: [0, 4] }] }),
-  bow('E', 'curling ribbon', { files: [{ file: '6_Bow_E_curling_ribbon.stl', pinHole: [0.31, -0.05] }] }),
-  bow('F', 'star', { files: [{ file: '6_Bow_F_star.stl' }] }),
-  bow('G', 'big floppy', { files: [{ file: '6_Bow_G_big_floppy.stl', pinHole: [-0.02, 0] }] }),
-  bow('H', 'twisted loops', { files: [{ file: '6_Bow_H_twisted_loops.stl', pinHole: [0.72, 0.03] }] }),
-  bow('I', 'snowflake', { colour: 'white', best: 'best in white', files: [{ file: '6_Bow_I_snowflake.stl', colour: 'white' }] }),
-  bow('J', 'holly', {
+  bow('rosette', 'Rosette', { files: [{ file: '6_Bow_rosette.stl' }] }),
+  bow('classic', 'Classic', { files: [{ file: '6_Bow_classic.stl', pinHole: [0, 1] }] }),
+  bow('pompom', 'Pom-pom', { files: [{ file: '6_Bow_pompom.stl' }] }),
+  bow('flat', 'Flat', { files: [{ file: '6_Bow_flat.stl', pinHole: [0, 4] }] }),
+  bow('curling-ribbon', 'Curling ribbon', { files: [{ file: '6_Bow_curling_ribbon.stl', pinHole: [0.31, -0.05] }] }),
+  bow('star', 'Star', { files: [{ file: '6_Bow_star.stl' }] }),
+  bow('big-floppy', 'Big floppy', { files: [{ file: '6_Bow_big_floppy.stl', pinHole: [-0.02, 0] }] }),
+  bow('twisted-loops', 'Twisted loops', { files: [{ file: '6_Bow_twisted_loops.stl', pinHole: [0.72, 0.03] }] }),
+  bow('snowflake', 'Snowflake', { colour: 'white', best: 'best in white', files: [{ file: '6_Bow_snowflake.stl', colour: 'white' }] }),
+  bow('holly', 'Holly', {
     colour: 'green leaves and a red berry cap',
     files: [
-      { file: '6_Bow_J_holly_leaves.stl', colour: 'green', what: 'Holly leaves' },
-      { file: '6_Bow_J_holly_berry_cap.stl', colour: 'red', what: 'Holly berry cap', height: RIBBON_TOP + 4.5 },
+      { file: '6_Bow_holly_leaves.stl', colour: 'green', what: 'Holly leaves' },
+      { file: '6_Bow_holly_berry_cap.stl', colour: 'red', what: 'Holly berry cap', height: RIBBON_TOP + 4.5 },
     ],
   }),
 ]);
 
-/** 'A'..'J' → the bow, or undefined. */
-export function bowByLetter(letter: string): Bow | undefined {
-  return BOWS.find((b) => b.letter === letter);
+/** 'rosette', 'classic' and so on → the bow, or undefined. */
+export function bowById(id: string): Bow | undefined {
+  return BOWS.find((b) => b.id === id);
 }

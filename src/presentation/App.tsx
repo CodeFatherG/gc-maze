@@ -7,7 +7,7 @@ import CheckStep from './components/CheckStep.tsx';
 import BoxStep from './components/BoxStep.tsx';
 import DownloadStep from './components/DownloadStep.tsx';
 import { useGiftBox } from './hooks/useGiftBox.ts';
-import { DEFAULT_BASE, DEFAULT_BOW, baseById, bowByLetter, type Base, type Bow } from '../domain/print-kit/index.ts';
+import { DEFAULT_BASE, DEFAULT_BOW, baseById, bowById, type Base, type Bow } from '../domain/print-kit/index.ts';
 import { DEFAULT_LABEL_STYLE, readLink, type LabelStyle } from '../domain/maker-session/index.ts';
 import { useLinkAddress } from './hooks/useLinkAddress.ts';
 import { useMazeRun } from './hooks/useMazeRun.ts';
@@ -19,7 +19,7 @@ export default function App() {
   const [link] = useState(() => readLink(location.search)); // read once, before a maze made here changes the address
   useLinkAddress(run.result, link);
   const [labelStyle, setLabelStyle] = useState<LabelStyle>(link.kind === 'maze' ? link.labelStyle : DEFAULT_LABEL_STYLE);
-  const [bow, setBow] = useState<Bow>(() => bowByLetter(DEFAULT_BOW)!); // the default is in the catalogue
+  const [bow, setBow] = useState<Bow>(() => bowById(DEFAULT_BOW)!); // the default is in the catalogue
   const [base, setBase] = useState<Base>(() => baseById(DEFAULT_BASE)!); // so is this one
   const [giftBox, download] = useGiftBox(run.result?.released ?? false, run.result?.seedUsed ?? null, releasedFiles, bow, base);
   const checkStep = useRef<HTMLDivElement>(null);
@@ -58,7 +58,7 @@ export default function App() {
           <CheckStep ref={checkStep} run={run} labelStyle={labelStyle} onStyle={chooseStyle} onSave={save} sheetUrl={sheetUrl}
             onToggleRoute={toggleRoute} drawer={drawer} />
         </Box>
-        <BoxStep base={base} onChooseBase={setBase} letter={bow.letter} onChooseBow={setBow} />
+        <BoxStep base={base} onChooseBase={setBase} bowId={bow.id} onChooseBow={setBow} />
         <DownloadStep run={run} bow={bow} base={base} drawer={drawer} state={giftBox} onDownload={download} />
       </Box>
     </>

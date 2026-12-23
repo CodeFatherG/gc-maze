@@ -13,15 +13,15 @@ test('the present asks for each bow and box file only once a visit', async ({ pa
   await showPresent(page);
 
   const held: Route[] = [];
-  await page.route('**/6_Bow_C_pompom.stl', (route) => void held.push(route));
-  await u.bow(/pom-pom/).check();
+  await page.route('**/6_Bow_pompom.stl', (route) => void held.push(route));
+  await u.bow(/^Pom-pom/).check();
   await expect.poll(() => held.length).toBe(1);
-  await u.bow(/star/).check();
+  await u.bow(/^Star/).check();
   await expect(u.presentPicture).toHaveAccessibleName(/star bow/);
-  await u.bow(/pom-pom/).check(); // still on its way
-  await u.bow(/rosette/).check();
+  await u.bow(/^Pom-pom/).check(); // still on its way
+  await u.bow(/^Rosette/).check();
   await expect(u.presentPicture).toHaveAccessibleName(/rosette bow/);
-  await u.bow(/pom-pom/).check();
+  await u.bow(/^Pom-pom/).check();
   await held[0].continue();
   await expect(u.presentPicture).toHaveAccessibleName(/pom-pom bow/);
 

@@ -86,8 +86,8 @@ export function useSceneCode(subject: object | null, pictureShown = true): Scene
   }, []);
 
   useEffect(() => {
-    if (subject && !byHand) show();
-  }, [subject, byHand, show]);
+    if (subject && (opened || !byHand)) show();
+  }, [subject, byHand, opened, show]);
 
   useLayoutEffect(() => {
     if (code.is === 'not-supported') {
