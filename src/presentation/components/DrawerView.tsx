@@ -93,6 +93,7 @@ export default function DrawerView({ seed, drawer }: { seed: number; drawer: Arr
   const [opened, setOpened] = useState(false);
   const [code, setCode] = useState<Code>({ is: 'not-asked' });
   const loading = useRef(false);
+  const ready = useRef(false);
   /** The button on show while the picture isn't: it opens the view on a phone, or tries a failed load again. */
   const opener = useRef<HTMLButtonElement>(null);
   const group = useRef<HTMLDivElement>(null);
@@ -100,14 +101,20 @@ export default function DrawerView({ seed, drawer }: { seed: number; drawer: Arr
   const moveFocus = useRef(false);
 
   const show = useCallback(() => {
+    const onButton = () => opener.current !== null && document.activeElement === opener.current;
     setOpened(true);
     if (loading.current) return;
+    if (ready.current) {
+      moveFocus.current = onButton();
+      return;
+    }
     loading.current = true;
     setCode((last) => ({ is: 'loading', again: last.is === 'not-loaded' }));
     import('../drawer-scene.ts').then(
       ({ showDrawer }) => {
         loading.current = false;
-        moveFocus.current = opener.current !== null && document.activeElement === opener.current;
+        ready.current = true;
+        moveFocus.current = onButton();
         setCode({ is: 'ready', show: showDrawer });
       },
       () => {
@@ -120,7 +127,10 @@ export default function DrawerView({ seed, drawer }: { seed: number; drawer: Arr
     moveFocus.current = true;
     setOpened(false);
   };
-  const onUnsupported = useCallback(() => setCode({ is: 'not-supported' }), []);
+  const onUnsupported = useCallback(() => {
+    ready.current = false;
+    setCode({ is: 'not-supported' });
+  }, []);
 
   // Every new drawer is a new try, so a view that failed for the last one may still come up.
   useEffect(() => {
