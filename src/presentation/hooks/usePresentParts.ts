@@ -14,7 +14,7 @@ export interface PresentFiles {
 }
 
 export function usePresentParts(): PresentFiles {
-  const kept = useRef(new Map<string, ArrayBuffer>());
+  const kept = useRef(new Map<string, Promise<ArrayBuffer>>());
 
   const get = useCallback(async (drawer: ArrayBuffer, bow: Bow, base: Base) => {
     const { signal } = new AbortController(); // never stopped: a file asked for is worth keeping
@@ -22,11 +22,14 @@ export function usePresentParts(): PresentFiles {
       if (file === null) return { name: 'drawer', stl: drawer, colour, place };
       let stl = kept.current.get(file);
       if (!stl) {
-        const bytes = await fetchFile(PARTS_DIR + file, signal);
-        stl = new Uint8Array(bytes).buffer;
-        kept.current.set(file, stl);
+        const asked = fetchFile(PARTS_DIR + file, signal).then((bytes) => new Uint8Array(bytes).buffer);
+        kept.current.set(file, asked); // kept while it loads too, so picking another bow meanwhile doesn't ask twice
+        asked.catch(() => {
+          if (kept.current.get(file) === asked) kept.current.delete(file);
+        });
+        stl = asked;
       }
-      return { name: file, stl, colour, place };
+      return { name: file, stl: await stl, colour, place };
     }));
   }, []);
   const forget = useCallback((bow: Bow, base: Base) => {

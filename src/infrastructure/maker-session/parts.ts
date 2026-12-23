@@ -1,4 +1,4 @@
-// Fetching one of the site's own files, such as a box part, for the full download.
+// Fetching one of the site's own files, such as a box part, for the full download or the 3D view of the present.
 
 /** The file's bytes; throws when the site can't give it. */
 export async function fetchFile(url: string, signal: AbortSignal): Promise<Uint8Array> {

@@ -76,13 +76,13 @@ function Picture({ seed, drawer, bow, base, scenes, files, attempt, hidden, onPr
       const parts = await files.get(drawer, bow, base);
       if (!wanted || !scene.current) return;
       try {
-        if (!(await scene.current.setParts(parts)) || !wanted) return;
+        if (!(await scene.current.setParts(parts))) return;
       } catch (error) {
         files.forget(bow, base);
         throw error;
       }
-      setLabel(presentName(seed, bow, base));
-      onProgress('shown');
+      setLabel(presentName(seed, bow, base)); // it is drawn, even if another has been picked since
+      if (wanted) onProgress('shown');
     };
     onProgress('loading');
     put().catch(() => {
