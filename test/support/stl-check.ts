@@ -172,6 +172,75 @@ export async function stampIn(drawer: Manifold): Promise<Manifold> {
 /** What the stamp takes from a drawer (mm³). */
 export const STAMP_VOLUME = 56.0;
 
+// ---- what holds the card, drawer in the box frame (see DRAWER_MIN): measured on the drawer that fitted well in print
+/** How far each ear runs along both walls of its pocket corner. */
+const EAR_LEG = 5.5;
+/** The ears' underside. They end level with the top of the drawer. */
+export const EAR_Z = 4.4;
+const NOTCH = { r: 9, x: BODY_W / 2, y: PANEL_T + BODY_L / 2 };
+
+/** What holding the card takes from a plain drawer (mm³): the second finger notch, less the four ears. */
+export const HOLD_VOLUME = 46.64;
+
+/** The four ears as they should be: right-angled triangles, one in each corner of the card pocket. */
+export async function cardEars(): Promise<Manifold> {
+  const M = await manifold();
+  const { x0, x1, y0, y1 } = POCKET;
+  const corners = [[x0, y0, 1, 1], [x1, y0, -1, 1], [x1, y1, -1, -1], [x0, y1, 1, -1]] as const;
+  return M.Manifold.union(corners.map(([x, y, dx, dy]) => {
+    const triangle: Array<[number, number]> = [[x, y], [x + dx * EAR_LEG, y], [x, y + dy * EAR_LEG]];
+    if (dx * dy < 0) triangle.reverse(); // counter-clockwise, or it counts as a hole
+    return M.Manifold.extrude([triangle], BODY_T - EAR_Z).translate([0, 0, EAR_Z]);
+  }));
+}
+
+/** A finger notch as it should be, in the long wall on the left (-1) or right (1), from the pocket floor up. */
+async function notchAt(side: -1 | 1): Promise<Manifold> {
+  const M = await manifold();
+  return M.Manifold.cylinder(BODY_T, NOTCH.r, NOTCH.r, 48).translate([side * NOTCH.x, NOTCH.y, POCKET.floor]);
+}
+
+/** A plain drawer, with its one notch on the right and no ears, made to hold the card. */
+export async function withCardHold(plain: Manifold): Promise<Manifold> {
+  return plain.subtract(await notchAt(-1)).add(await cardEars());
+}
+
+/** Everything solid in the card pocket, above its floor. */
+export async function inPocket(drawer: Manifold): Promise<Manifold> {
+  const M = await manifold();
+  const { x0, x1, y0, y1, floor } = POCKET;
+  const bottom = floor + 1e-3; // the file rounds to 32-bit numbers, so the floor may be a hair higher
+  return drawer.intersect(M.Manifold.cube([x1 - x0, y1 - y0, BODY_T - bottom]).translate([x0, y0, bottom]));
+}
+
+/** How far (mm³) the opening in each long wall, beside the pocket, is from a finger notch; and what is missing below it. */
+export async function notchFaults(drawer: Manifold): Promise<{ left: number; right: number; missingBelow: number }> {
+  const M = await manifold();
+  const { x1, y0, y1, floor } = POCKET;
+  const wall = (side: -1 | 1, z0: number, z1: number) =>
+    M.Manifold.cube([BODY_W / 2 - x1, y1 - y0, z1 - z0]).translate([side < 0 ? -BODY_W / 2 : x1, y0, z0]);
+  const fault = async (side: -1 | 1) => {
+    const above = wall(side, floor, BODY_T);
+    return shapeDifference(above.subtract(drawer), above.intersect(await notchAt(side)));
+  };
+  const below = ([-1, 1] as const).map((side) => wall(side, GROOVE_D + 1e-3, floor).subtract(drawer).volume());
+  return { left: await fault(-1), right: await fault(1), missingBelow: below[0] + below[1] };
+}
+
+/** The area facing down at each height of the file (mm² by Z, to 0.01 mm): what a printer needs the bed or a bridge for. */
+export function facingDown({ positions, count }: Pick<StlData, 'positions' | 'count'>): Map<number, number> {
+  const areas = new Map<number, number>();
+  for (let t = 0; t < count; t++) {
+    const p = positions.subarray(t * 9, t * 9 + 9);
+    const [ux, uy, uz, vx, vy, vz] = [p[3] - p[0], p[4] - p[1], p[5] - p[2], p[6] - p[0], p[7] - p[1], p[8] - p[2]];
+    const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    if (nz > -1e-3 * Math.hypot(nx, ny, nz)) continue;
+    const z = Math.round(Math.max(p[2], p[5], p[8]) * 100) / 100;
+    areas.set(z, (areas.get(z) ?? 0) + Math.hypot(nx, ny, nz) / 2);
+  }
+  return areas;
+}
+
 // ---- seed label, drawer in the box frame (see DRAWER_MIN)
 const DOT_X = (() => {
   const xs = Array.from({ length: 16 }, (_, i) => i * 3.0 + Math.floor(i / 4) * 2.0);

@@ -8,6 +8,8 @@ import {
   stlToManifold,
   extents,
   shapeDifference,
+  inPocket,
+  notchFaults,
   readZip,
   stampIn,
   DRAWER_EXTENTS,
@@ -145,7 +147,7 @@ test.describe('released drawers', () => {
     expect((await download(page, u.sheet)).name).toBe('Solution_sheet_seed71.png');
   });
 
-  test('the seed 70 drawer download is a clean printable mesh with the stamp in its card pocket', async ({ page }) => {
+  test('the seed 70 drawer download is a clean printable mesh with the stamp and four ears in its card pocket, and both finger notches', async ({ page }) => {
     const u = await generateSeed(page, 70);
     await expectReleased(u);
     const file = await download(page, u.stl);
@@ -162,6 +164,12 @@ test.describe('released drawers', () => {
     const stamp = await stampIn(drawer);
     expect(stamp.decompose()).toHaveLength(11);
     expect(Math.abs(stamp.volume() - STAMP_VOLUME)).toBeLessThan(0.1);
+    const ears = await inPocket(drawer);
+    expect(ears.decompose()).toHaveLength(4);
+    expect(ears.volume()).toBeCloseTo(36.3, 1);
+    const { left, right } = await notchFaults(drawer);
+    expect(left, 'the left wall has a finger notch').toBeLessThan(0.01);
+    expect(right, 'the right wall has a finger notch').toBeLessThan(0.01);
   });
 });
 

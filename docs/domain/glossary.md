@@ -25,9 +25,11 @@
 | Box shell | The fixed top and base the drawer slides in | Drawer Production | | Fixed part (its download) |
 | Seed label | The seed engraved behind the front panel: binary dots, hex or decimal | Drawer Production | `0010 1110 0111 0101`, `2E75h` | Seed |
 | Stamp | The PapaG logo engraved in every drawer's card pocket, seen when the card is taken out | Drawer Production | | Seed label |
+| Ear | A small triangle over a corner of the card pocket. Four of them hold the card in when the box is turned over | Drawer Production | 5.5 mm along both walls | |
+| Finger notch | A half-round opening in each long wall of the card pocket, to grip the card and lift it out | Drawer Production | | |
 | Fit test | A check that the drawer works in the box (route clear … closed mesh) | Drawer Production | Walls block (56) | Acceptance suite |
 | Released drawer | A drawer that passed every fit test and may be downloaded | Drawer Production | | Accepted maze |
-| Solution sheet | The Maker's printable instructions: map, route, loading note, To open, To close | Solution Guide | | Map preview |
+| Solution sheet | The Maker's printable instructions: map, route, how to load the card and drawer, To open, To close | Solution Guide | | Map preview |
 | Map preview | The on-page map. The route is hidden until revealed | Solution Guide | | |
 | 3D view | The drawer's own file, shown on the page to turn around before it is printed. Only for a released drawer. It starts on the underside, so the maze is a mirror image of the map preview | Maker Session | | Map preview |
 | Present view | The finished present in 3D, beside the full download: the released drawer, closed in its box, with the base and bow picked, each part in its print colour. A slider takes it apart one part at a time, the last one on first. Only for a released drawer | Maker Session | | 3D view (the drawer alone) |

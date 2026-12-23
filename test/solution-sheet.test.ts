@@ -124,12 +124,14 @@ test('every golden maze\'s step lists are merged, inverse and complete', () => {
   }
 });
 
-test('the loading note gives the side and steps from the exit column', () => {
+test('the loading note says how to put the card in, and gives the side and steps from the exit column', () => {
   const note = (steps: string, side: string) => [
-    'To load it: put the card in the',
-    `drawer. Slide the drawer ${steps}`,
-    `${side} of centre, push its back end into`,
-    'the box, then follow "To close".',
+    "To load it: slide the card's front end",
+    'under the two front corner ears, then',
+    'press its back end down until it clicks',
+    'under the back ears. Slide the drawer',
+    `${steps} ${side} of centre, push its back`,
+    'end into the box, then follow "To close".',
   ];
   assert.deepEqual(loadingNote(4), note('2 steps', 'right'));
   assert.deepEqual(loadingNote(3), note('1 step', 'right'));

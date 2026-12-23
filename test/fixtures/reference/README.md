@@ -1,7 +1,8 @@
 # Reference parts
 
 Fixed shapes the drawer tests compare against. They were made by the reference generator, which is not part of this
-repository. The drawers have no maker's stamp.
+repository. The drawers are plain: they have no maker's stamp and no ears to hold the
+card, and only one finger notch.
 
 | File | How it was made |
 | --- | --- |
