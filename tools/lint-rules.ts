@@ -1,0 +1,50 @@
+// The project's own lint rules, for what neither the type check nor Oxlint's built-in rules can see.
+import type { RuleTester } from 'oxlint/plugins-dev';
+
+type Rule = Parameters<RuleTester['run']>[1];
+type Visitor = ReturnType<NonNullable<Rule['create']>>;
+type Property = Parameters<NonNullable<Visitor['Property']>>[0];
+type Call = Parameters<NonNullable<Visitor['CallExpression']>>[0];
+
+/** The name a property key, member access or argument gives, or null when it is worked out at run time. */
+function nameOf(key: Property['key'] | Call['arguments'][number] | undefined): string | null {
+  if (key?.type === 'Identifier') return key.name;
+  if (key?.type === 'Literal' && typeof key.value === 'string') return key.value;
+  return null;
+}
+
+const noRetries: Rule = {
+  create: (context) => ({
+    Property(node) {
+      if (nameOf(node.key) !== 'retries') return;
+      if (node.value.type === 'Literal' && node.value.value === 0) return;
+      context.report({ node, message: 'Never retry a failed browser test: a retry hides a test that fails only sometimes.' });
+    },
+  }),
+};
+
+const RAW_MESSAGING = ['postMessage', 'onmessage'];
+const USE_PROTOCOL = 'Send and hear worker messages through the typed functions in src/infrastructure/maker-session/worker/protocol.ts.';
+
+const typedWorkerMessages: Rule = {
+  create: (context) => ({
+    Identifier(node) {
+      if (RAW_MESSAGING.includes(node.name)) context.report({ node, message: USE_PROTOCOL });
+    },
+    Literal(node) {
+      if (RAW_MESSAGING.includes(String(node.value))) context.report({ node, message: USE_PROTOCOL });
+    },
+    CallExpression(node) {
+      const { callee } = node;
+      const called = nameOf(callee.type === 'MemberExpression' ? callee.property : callee);
+      if (called === 'addEventListener' && nameOf(node.arguments[0]) === 'message') {
+        context.report({ node, message: USE_PROTOCOL });
+      }
+    },
+  }),
+};
+
+export default {
+  meta: { name: 'gc-maze' },
+  rules: { 'no-retries': noRetries, 'typed-worker-messages': typedWorkerMessages },
+};
