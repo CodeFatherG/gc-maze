@@ -28,7 +28,7 @@ interface PrintCall {
 interface Window {
   __cspViolations: string[];
   __wc: ColourHelpers;
-  __statuses: Array<string | null>;
+  __heldMessages: Array<() => void>;
   __longTasks: Array<{ start: number; duration: number }>;
   __runs: unknown[];
   __doneAt: number | null;
