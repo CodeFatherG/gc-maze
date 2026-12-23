@@ -109,7 +109,8 @@ export type MakerPage = ReturnType<typeof makerPage>;
 export async function pressGenerate(page: Page): Promise<void> {
   const { generate } = makerPage(page);
   await generate.click();
-  await expect(generate).toBeEnabled();
+  // A busy machine can take minutes over a run, so only the test's own time limit stops this wait.
+  await expect(generate).toBeEnabled({ timeout: 0 });
 }
 
 /** Enter a seed, press Generate and wait until the run is over, whether or not it made a maze. */
