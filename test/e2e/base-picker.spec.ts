@@ -2,6 +2,7 @@
 // first-time solver.
 import { test, expect, type Page } from '@playwright/test';
 import { makerPage } from '../support/maker-page.ts';
+import { picturePixels, type Pixels } from '../support/pixels.ts';
 
 const BASES = [
   { name: 'Hidden floor', shows: 'Shows none of the maze.' },
@@ -15,7 +16,17 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('three bases, each with its picture and how much of the maze it shows; the hidden floor is chosen', async ({ page }) => {
+/** The share (0 to 1) of a 25 x 25 pixel corner, with its top left at x, y, that is clearly darker than the plain floor. */
+function darkShare(picture: Pixels, x: number, y: number): number {
+  const floor = picture.at(50, 100)[1]; // plain green on every base, clear of the window
+  let dark = 0;
+  for (let dy = 0; dy < 25; dy++) {
+    for (let dx = 0; dx < 25; dx++) if (picture.at(x + dx, y + dy)[1] < floor - 20) dark++;
+  }
+  return dark / (25 * 25);
+}
+
+test("three bases, each with its picture, the maker's logo in its corner and how much of the maze it shows; the hidden floor is chosen", async ({ page }) => {
   const radios = makerPage(page).bases.getByRole('radio');
   await expect(radios).toHaveCount(3);
   const pictures = new Set<string | null>();
@@ -29,6 +40,10 @@ test('three bases, each with its picture and how much of the maze it shows; the 
       .poll(() => img.evaluate((el: HTMLImageElement) => (el.complete ? el.naturalWidth : 0)), { message: `picture of ${name}` })
       .toBeGreaterThan(0);
     pictures.add(await img.getAttribute('src'));
+    // The logo is engraved in one back corner of the floor. The other back corner is plain, so a dark floor doesn't count.
+    const picture = await picturePixels(img);
+    expect(darkShare(picture, 47, 146), `the logo shows on ${name}`).toBeGreaterThan(0.15);
+    expect(darkShare(picture, 169, 146), `the other corner of ${name} is plain`).toBe(0);
   }
   expect(pictures.size, 'each base has its own picture').toBe(3);
   await expect(baseRadio(page, 'Hidden floor')).toBeChecked();
