@@ -11,6 +11,8 @@ const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const FOLDER = path.join(ROOT, 'timings');
 
 interface TestTimings {
+  /** The browser and screen size it ran in, as playwright.config.ts names them. */
+  browser: string;
   file: string;
   title: string;
   /** Playwright's result, or 'interrupted' when the run ended before the test did. */
@@ -57,8 +59,8 @@ export default class TimingsReporter implements Reporter {
 
   private add(test: TestCase, result: TestResult['status'], durationMs: number, measured: TestTimings['measured']): void {
     const file = path.relative(ROOT, test.location.file);
-    // titlePath: nothing, the browser, the file, then the test's groups and name.
-    this.tests.push({ file, title: test.titlePath().slice(3).join(' › '), result, durationMs: Math.round(durationMs), measured });
+    const [, browser, , ...title] = test.titlePath(); // nothing, the browser, the file, then the test's groups and name
+    this.tests.push({ browser, file, title: title.join(' › '), result, durationMs: Math.round(durationMs), measured });
   }
 
   private write(run: FullResult): void {
