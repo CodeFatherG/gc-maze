@@ -1,5 +1,6 @@
 // Drawer Production: the drawer and the box shell it slides in. The drawer is a line-by-line port of the reference
-// generator (its build_drawer / seed_label), so the same maze gives the same drawer, plus the maker's stamp (stamp.ts).
+// generator (its build_drawer / seed_label), so the same maze gives the same drawer,
+// plus the maker's stamp (stamp.ts).
 //
 // Frame (the reference's): x = width (+ to the viewer's right), y = depth (front face of the panel at
 // y = 0, + into the box), z = up. The drawer's bottom is at z = 0; in the box it sits at z = FLOOR.

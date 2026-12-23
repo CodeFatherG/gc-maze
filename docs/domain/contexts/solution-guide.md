@@ -26,7 +26,7 @@ Analysis (derives instructions from the route).
 |---|---|
 | Solution sheet | Printable page with the map, the route, the stats, the loading note, "To open" and "To close", and the licence line at the foot |
 | Step | 6 mm of drawer travel. Right and left as seen from the front |
-| Loading note | How far to slide the drawer sideways before inserting it, from the exit column's distance to the centre |
+| Loading note | How to put the card in (front end under the front ears, back end pressed down until it clicks), then how far to slide the drawer sideways before inserting it, from the exit column's distance to the centre |
 | To open / To close | Merged move lists. Closing is opening reversed, with each direction inverted |
 | Map preview | The on-page map, with the route hidden until revealed |
 
