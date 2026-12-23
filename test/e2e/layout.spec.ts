@@ -86,7 +86,6 @@ async function useMode(page: Page, mode: Mode) {
 async function askTooMuch(page: Page) {
   const u = makerPage(page);
   await u.moves.fill('80');
-  await u.pushes.fill('5');
   await pressGenerate(page);
 }
 
@@ -150,7 +149,6 @@ test('each step holds what works today', async ({ page }) => {
   await expect(maze.seed).toBeVisible();
   await expect(maze.difficulty).toBeVisible();
   await expect(maze.moves).toBeVisible();
-  await expect(maze.pushes).toBeVisible();
   await expect(maze.labelStyles).toHaveCount(0);
   await expect(maze.generate).toBeVisible();
 
@@ -188,8 +186,8 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
   await expect(makerPage(page).stepLinks).toHaveCount(4);
   await expect(makerPage(page).fixedParts.getByRole('link')).toHaveCount(4);
   await expect(makerPage(page).bowFiles.getByRole('link')).toHaveCount(1);
-  await expect(page.getByRole('textbox')).toHaveCount(3);
-  for (const name of ['Moves', 'Push-backs', 'Seed']) await expect(page.getByRole('textbox', { name, exact: true })).toHaveCount(1);
+  await expect(page.getByRole('textbox')).toHaveCount(2);
+  for (const name of ['Moves', 'Seed']) await expect(page.getByRole('textbox', { name, exact: true })).toHaveCount(1);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(makerPage(page).bases.getByRole('radio')).toHaveCount(3);
   await expect(makerPage(page).bows.getByRole('radio')).toHaveCount(10);
@@ -203,7 +201,7 @@ test('the only controls are the ones that work (phone)', async ({ page }) => {
   );
   await expect(page.getByRole('link')).toHaveCount(4);
   await expect(makerPage(page).stepLinks).toHaveCount(4);
-  await expect(page.getByRole('textbox')).toHaveCount(3);
+  await expect(page.getByRole('textbox')).toHaveCount(2);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(page.getByRole('radio')).toHaveCount(0);
 });

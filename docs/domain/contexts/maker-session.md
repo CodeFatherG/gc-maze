@@ -28,7 +28,7 @@ Gateway (between the Maker and the core).
 | Term | Meaning in this context |
 |---|---|
 | Maze request | A typed seed, or a difficulty (preset or Custom, close to or at least); and a label style. With neither, Generate asks for one |
-| Range | The moves and push-backs the maze will have, shown before Generate. When no maze fits, what to ask for instead |
+| Range | The moves the maze will have, shown before Generate. When no maze fits, what to ask for instead |
 | Seed used | The typed seed, or the seed a pick by difficulty settled on. The Maker notes it to make the maze again |
 | Shared link | The page address of the last maze made: its seed used and label style. Opening it restores both without generating. A good seed is always accepted (an unknown style becomes binary dots); a bad one gets a notice and the defaults. While a maze is shown, the Maker can send its link in one action: the share menu on a phone or tablet that has one, copied otherwise |
 | Full download | One zip with everything for the present: the released drawer, the solution sheet, the box parts with the chosen base, the chosen bow and the print notes for them |
@@ -68,4 +68,4 @@ Maker Session's view of each event:
 | Drawer Modelled | the `phase` message |
 | Solution Sheet Ready | `SolutionSheetReadyView`, the accepted maze's `sheet` (only with a released drawer) |
 
-A failed run is `RunFailed`; a seed that isn't valid is `InvalidSeed`; a difficulty below Easy is `InvalidDifficulty`.
+A failed run is `RunFailed`; a seed that isn't valid is `InvalidSeed`; fewer than 18 moves is `InvalidDifficulty`.

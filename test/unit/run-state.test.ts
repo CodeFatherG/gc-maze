@@ -6,7 +6,7 @@ import {
   type MazeAcceptedView, type OfferedFile, type RunAction,
 } from '../../src/domain/maker-session/index.ts';
 
-const STATS = { moves: 46, pushes: 6, turns: 28, deadEnds: 13 };
+const STATS = { moves: 31, pushes: 2, wrongTurns: 7, deadEnds: 9 };
 // No map: the result then shows none, which the reducer must cope with.
 const accepted = (seedUsed: number): MazeAcceptedView =>
   ({ kind: 'accepted', seedUsed, stats: STATS, exitCol: 1, moveSequence: '' });
@@ -43,10 +43,10 @@ test('an accepted seed shows its stats and announces the seed used', () => {
 
 test('no seed found and a failed run are problems', () => {
   const none = after({ type: 'start' }, {
-    type: 'finish', outcome: { kind: 'no-seed-fits', difficulty: { moves: 75, pushes: 5, meaning: 'at-least' }, suggestion: { moves: 74, pushes: 5 } },
+    type: 'finish', outcome: { kind: 'no-seed-fits', difficulty: { moves: 49, meaning: 'at-least' }, suggestion: 48 },
   });
   assert.deepEqual(none.alert, {
-    text: 'No maze has at least 75 moves and 5 push-backs. Try 74 moves and 5 push-backs.', tone: 'problem',
+    text: 'No maze has at least 49 moves. Try 48 moves.', tone: 'problem',
   });
   assert.equal(none.result, null);
   assert.equal(none.status, '');
@@ -158,7 +158,7 @@ test('only a released drawer can be downloaded; anything else says why not', () 
     { type: 'finish', outcome: { kind: 'error' } },
     { type: 'invalid', seedEntered: 'abc' },
     { type: 'nothing-chosen' },
-    { type: 'refused', outcome: { kind: 'no-seed-fits', difficulty: { moves: 30, pushes: 12, meaning: 'close' }, suggestion: { moves: 30, pushes: 7 } } },
+    { type: 'refused', outcome: { kind: 'no-seed-fits', difficulty: { moves: 51, meaning: 'close' }, suggestion: 48 } },
   ];
   for (const action of noDrawer) {
     assert.equal(whyNoDownload(after(start, { type: 'finish', outcome: released }, action)), NO_DRAWER, JSON.stringify(action));

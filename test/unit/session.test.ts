@@ -4,16 +4,14 @@ import {
   parseSeed,
   describeOutcome,
   outcomeTone,
-  checkNumbers,
+  checkMoves,
   presetOf,
   rangeText,
   INVALID_SEED_MESSAGE,
   NOTHING_CHOSEN,
   SEED_NOTE,
   MOVES_TOO_FEW,
-  PUSHES_TOO_FEW,
   MOVES_NOT_WHOLE,
-  PUSHES_NOT_WHOLE,
   bundleFileName,
   PRINT_NOTES_FILE,
   fitSummary,
@@ -29,7 +27,7 @@ const accepted = (fields: Pick<MazeAcceptedView, 'seedUsed'> & Partial<MazeAccep
   kind: 'accepted',
   exitCol: 1,
   moveSequence: '',
-  stats: { moves: 0, pushes: 0, turns: 0, deadEnds: 0 },
+  stats: { moves: 0, pushes: 0, wrongTurns: 0, deadEnds: 0 },
   map: { walls: [], route: [], exitCol: 1 },
   ...fields,
 });
@@ -53,16 +51,16 @@ test('describeOutcome: an accepted maze has nothing to warn about', () => {
 
 test('describeOutcome: no seed fits, a refused difficulty and invalid seeds', () => {
   assert.deepEqual(
-    describeOutcome({ kind: 'no-seed-fits', difficulty: { moves: 75, pushes: 5, meaning: 'at-least' }, suggestion: { moves: 74, pushes: 5 } }),
-    { alert: 'No maze has at least 75 moves and 5 push-backs. Try 74 moves and 5 push-backs.' },
+    describeOutcome({ kind: 'no-seed-fits', difficulty: { moves: 49, meaning: 'at-least' }, suggestion: 48 }),
+    { alert: 'No maze has at least 49 moves. Try 48 moves.' },
   );
   assert.deepEqual(
-    describeOutcome({ kind: 'no-seed-fits', difficulty: { moves: 30, pushes: 12, meaning: 'close' }, suggestion: { moves: 30, pushes: 7 } }),
-    { alert: 'No maze has close to 30 moves and 12 push-backs. Try 30 moves and 7 push-backs.' },
+    describeOutcome({ kind: 'no-seed-fits', difficulty: { moves: 51, meaning: 'close' }, suggestion: 48 }),
+    { alert: 'No maze has close to 51 moves. Try 48 moves.' },
   );
   assert.deepEqual(
-    describeOutcome({ kind: 'invalid-difficulty', difficulty: { moves: 29, pushes: 0, meaning: 'close' } }),
-    { alert: "Moves can't be below 30 and push-backs can't be below 0, Easy's lowest." },
+    describeOutcome({ kind: 'invalid-difficulty', difficulty: { moves: 17, meaning: 'close' } }),
+    { alert: "Moves can't be below 18." },
   );
   assert.deepEqual(describeOutcome({ kind: 'invalid-seed', seedEntered: -1 }), { alert: INVALID_SEED_MESSAGE });
   assert.equal(INVALID_SEED_MESSAGE, 'Seed must be a whole number from 0 to 65535.');
@@ -73,42 +71,37 @@ test('the page asks for a difficulty or a seed, and says how to make the maze ag
   assert.equal(SEED_NOTE, "To make this maze again, save this page's link or note your seed.");
 });
 
-test("numbers below Easy or not whole are refused, naming Easy's floor", () => {
-  assert.equal(MOVES_TOO_FEW, "Moves can't be below 30, Easy's lowest.");
-  assert.equal(PUSHES_TOO_FEW, "Push-backs can't be below 0, Easy's lowest.");
-  assert.equal(MOVES_NOT_WHOLE, 'Moves must be a whole number, 30 or more.');
-  assert.equal(PUSHES_NOT_WHOLE, 'Push-backs must be a whole number, 0 or more.');
-  assert.deepEqual(checkNumbers('45', '5'), { size: { moves: 45, pushes: 5 }, moves: null, pushes: null });
-  assert.deepEqual(checkNumbers(' 30 ', '0'), { size: { moves: 30, pushes: 0 }, moves: null, pushes: null });
-  assert.deepEqual(checkNumbers('1000', '99'), { size: { moves: 1000, pushes: 99 }, moves: null, pushes: null });
-  assert.deepEqual(checkNumbers('29', '5'), { size: null, moves: MOVES_TOO_FEW, pushes: null });
-  assert.deepEqual(checkNumbers('45', '-1'), { size: null, moves: null, pushes: PUSHES_TOO_FEW });
-  assert.deepEqual(checkNumbers('-5', '-1'), { size: null, moves: MOVES_TOO_FEW, pushes: PUSHES_TOO_FEW });
-  for (const bad of ['12.5', 'abc', '', '  ', '1e2', '+5']) {
-    assert.deepEqual(checkNumbers(bad, '5'), { size: null, moves: MOVES_NOT_WHOLE, pushes: null }, JSON.stringify(bad));
-    assert.deepEqual(checkNumbers('45', bad), { size: null, moves: null, pushes: PUSHES_NOT_WHOLE }, JSON.stringify(bad));
+test('moves below the fewest any maze has, or not whole, are refused', () => {
+  assert.equal(MOVES_TOO_FEW, "Moves can't be below 18.");
+  assert.equal(MOVES_NOT_WHOLE, 'Moves must be a whole number, 18 or more.');
+  assert.deepEqual(checkMoves('30'), { moves: 30, error: null });
+  assert.deepEqual(checkMoves(' 18 '), { moves: 18, error: null });
+  assert.deepEqual(checkMoves('1000'), { moves: 1000, error: null });
+  assert.deepEqual(checkMoves('17'), { moves: null, error: MOVES_TOO_FEW });
+  assert.deepEqual(checkMoves('-5'), { moves: null, error: MOVES_TOO_FEW });
+  for (const bad of ['20.5', 'abc', '', '  ', '1e2', '+20']) {
+    assert.deepEqual(checkMoves(bad), { moves: null, error: MOVES_NOT_WHOLE }, JSON.stringify(bad));
   }
 });
 
-test('a preset is chosen only while the numbers match it', () => {
-  assert.equal(presetOf('30', '0'), 'easy');
-  assert.equal(presetOf('45', '5'), 'normal');
-  assert.equal(presetOf('50', '7'), 'hard');
-  assert.equal(presetOf(' 50 ', '07'), 'hard');
-  for (const [m, p] of [['60', '5'], ['45', '6'], ['', ''], ['50', ''], ['abc', '7']]) assert.equal(presetOf(m, p), null, `${m}/${p}`);
+test('a preset is chosen only while the number matches it', () => {
+  assert.equal(presetOf('20'), 'easy');
+  assert.equal(presetOf('30'), 'normal');
+  assert.equal(presetOf('40'), 'hard');
+  assert.equal(presetOf(' 040 '), 'hard');
+  for (const moves of ['21', '48', '', 'abc']) assert.equal(presetOf(moves), null, moves);
 });
 
 test("the range is told in the Maker's words", () => {
-  assert.equal(rangeText('45', '5', 'close'), "You'll get 43 to 47 moves and 4 to 6 push-backs.");
-  assert.equal(rangeText(' 30 ', '00', 'close'), "You'll get 30 to 32 moves and 0 to 1 push-backs.");
-  assert.equal(rangeText('60', '5', 'at-least'), "You'll get 60 to 74 moves and 5 to 27 push-backs.");
-  assert.equal(rangeText('76', '5', 'close'), "You'll get 74 moves and 5 push-backs.");
-  // Mazes this long have at least 1 push-back.
-  assert.equal(rangeText('71', '0', 'close'), "You'll get 69 to 70 moves and 1 push-back.");
-  assert.equal(rangeText('30', '12', 'close'), 'No maze has close to 30 moves and 12 push-backs. Try 30 moves and 7 push-backs.');
-  assert.equal(rangeText('75', '1', 'at-least'), 'No maze has at least 75 moves and 1 push-back. Try 74 moves and 1 push-back.');
-  for (const [moves, pushes] of [['29', '5'], ['45', '-1'], ['', '5'], ['45', ''], ['abc', '5'], ['45.5', '5']]) {
-    assert.equal(rangeText(moves, pushes, 'close'), '', `${moves}/${pushes} is refused under its field instead`);
+  assert.equal(rangeText('30', 'close'), "You'll get 28 to 32 moves.");
+  assert.equal(rangeText(' 18 ', 'close'), "You'll get 18 to 20 moves.");
+  assert.equal(rangeText('40', 'at-least'), "You'll get 40 to 48 moves.");
+  assert.equal(rangeText('50', 'close'), "You'll get 48 moves.");
+  assert.equal(rangeText('48', 'at-least'), "You'll get 48 moves.");
+  assert.equal(rangeText('51', 'close'), 'No maze has close to 51 moves. Try 48 moves.');
+  assert.equal(rangeText('49', 'at-least'), 'No maze has at least 49 moves. Try 48 moves.');
+  for (const moves of ['17', '-1', '', 'abc', '30.5']) {
+    assert.equal(rangeText(moves, 'close'), '', `${moves} is refused under its field instead`);
   }
 });
 
@@ -143,12 +136,12 @@ test('describeOutcome: a drawer that failed a fit test names the test', () => {
 });
 
 test("outcomeTone: a request that can't run is a notice", () => {
-  assert.equal(outcomeTone({ kind: 'invalid-difficulty', difficulty: { moves: 29, pushes: 0, meaning: 'close' } }), 'notice');
+  assert.equal(outcomeTone({ kind: 'invalid-difficulty', difficulty: { moves: 17, meaning: 'close' } }), 'notice');
   assert.equal(outcomeTone({ kind: 'invalid-seed', seedEntered: 'abc' }), 'notice');
 });
 
 test('outcomeTone: no seed found and failed runs are problems', () => {
-  assert.equal(outcomeTone({ kind: 'no-seed-fits', difficulty: { moves: 75, pushes: 5, meaning: 'at-least' }, suggestion: { moves: 74, pushes: 5 } }), 'problem');
+  assert.equal(outcomeTone({ kind: 'no-seed-fits', difficulty: { moves: 49, meaning: 'at-least' }, suggestion: 48 }), 'problem');
   assert.equal(outcomeTone({ kind: 'error' }), 'problem');
   // @ts-expect-error an outcome kind the page doesn't know is treated as a failed run
   assert.equal(outcomeTone({ kind: 'weird' }), 'problem');

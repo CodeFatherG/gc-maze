@@ -45,7 +45,6 @@ export function makerPage(within: Page | Locator) {
     preset: (name: Preset) => difficulty.getByRole('button', { name, exact: true }),
     meaning: (name: 'Close to' | 'At least') => difficulty.getByRole('button', { name, exact: true }),
     moves: textbox('Moves'),
-    pushes: textbox('Push-backs'),
     seed: textbox('Seed'),
     generate: button(BUTTON.generate),
 

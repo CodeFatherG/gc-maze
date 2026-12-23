@@ -60,7 +60,7 @@ const px = (c: number, r: number): Point => [OX + c * CELL, OY + r * CELL];
 const centre = ([c, r]: Cell): Point => [OX + c * CELL + CELL / 2, OY + r * CELL + CELL / 2];
 
 /**
- * maze: { seed, exitCol, route, stats: { moves, pushes, deadEnds }, isOpen }; label: the label as engraved.
+ * maze: { seed, exitCol, route, stats: { moves, pushes, wrongTurns, deadEnds }, isOpen }; label: the label as engraved.
  * → { width, height, ops }, ops being text, line and ellipse calls with (x, y) the top-left of a text's line box.
  */
 export function sheetLayout(maze: MazeForSheet, label: EngravedLabel): SheetLayout {
@@ -73,7 +73,8 @@ export function sheetLayout(maze: MazeForSheet, label: EngravedLabel): SheetLayo
     text(
       60,
       195,
-      `"Right" and "left" are as you look at the front.  ${stats.moves} moves, ${stats.pushes} push-backs, ${stats.deadEnds} dead ends.`,
+      `"Right" and "left" are as you look at the front.  ${stats.moves} moves, ${stats.pushes} ${stats.pushes === 1 ? 'push-back' : 'push-backs'}, `
+        + `${stats.wrongTurns} places to go wrong, ${stats.deadEnds} dead ends.`,
       26,
     ),
     text(OX, OY - 50, 'Maze map', 30, { bold: true }),

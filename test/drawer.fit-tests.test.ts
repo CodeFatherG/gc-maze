@@ -148,7 +148,7 @@ test('stopping at the first failure names that test', () => {
 });
 
 test('the shortest, longest and most winding mazes pass every fit test', () => {
-  for (const [seed, moves, pushes] of [[0, 30, 0], [377, 74, 3], [4105, 74, 27], [54784, 71, 11]] as const) {
+  for (const [seed, moves, pushes] of [[0, 18, 0], [55, 48, 5], [3783, 48, 8]] as const) {
     const extreme = layOutMaze(seed);
     assert.deepEqual([extreme.stats.moves, extreme.stats.pushes], [moves, pushes], `seed ${seed}`);
     const made = buildDrawer(M, extreme);

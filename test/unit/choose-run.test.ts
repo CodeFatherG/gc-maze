@@ -11,7 +11,7 @@ test('a typed seed runs as that seed', () => {
 });
 
 test('a difficulty some maze fits runs from a random start', () => {
-  const difficulty = { moves: 45, pushes: 5, meaning: 'close' } as const;
+  const difficulty = { moves: 30, meaning: 'close' } as const;
   assert.deepEqual(chooseRun({ by: 'difficulty', difficulty }, () => 71), {
     kind: 'run', request: { by: 'difficulty', start: 71, difficulty },
   });
@@ -22,7 +22,7 @@ test('a request that cannot run is refused with what the page shows', () => {
   assert.deepEqual(chooseRun({ by: 'seed', seedText: '70000' }, never), {
     kind: 'refused', action: { type: 'invalid', seedEntered: '70000' },
   });
-  const refused = chooseRun({ by: 'difficulty', difficulty: { moves: 30, pushes: 12, meaning: 'close' } }, never);
+  const refused = chooseRun({ by: 'difficulty', difficulty: { moves: 51, meaning: 'close' } }, never);
   assert.equal(refused.kind === 'refused' && refused.action.type, 'refused');
-  assert.deepEqual(refused.kind === 'refused' && refused.action.type === 'refused' && refused.action.outcome.suggestion, { moves: 30, pushes: 7 });
+  assert.equal(refused.kind === 'refused' && refused.action.type === 'refused' && refused.action.outcome.suggestion, 48);
 });

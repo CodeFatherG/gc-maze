@@ -1,47 +1,47 @@
 {
- "fingerprint": "b54257ad48a60e047890f5269cef5e960c5977e89982296e9ce26acc3bcc7e04",
+ "fingerprint": "4ece287e5b0a2508d41c9512f8d979f40d64826d18dff4e347d6e5bd4aed87b1",
  "examples": [
   {
    "seed": 0,
-   "moves": 30,
+   "moves": 18,
    "pushes": 0,
-   "exitCol": 0,
-   "route": "OOOLLORROLLORROLOROOORROLOLLOL"
+   "exitCol": 3,
+   "route": "OROOOLOROOROOOLOLOROLOR"
   },
   {
    "seed": 1,
-   "moves": 49,
-   "pushes": 7,
-   "exitCol": 3,
-   "route": "ORROLOROOLILIILLOOOOORIIRORROOLILOOROROLLOLOORIRO"
+   "moves": 35,
+   "pushes": 2,
+   "exitCol": 0,
+   "route": "ORROLLOLOROROLORROLOLILOLOROROROLOLILO"
   },
   {
    "seed": 42,
-   "moves": 68,
-   "pushes": 19,
-   "exitCol": 4,
-   "route": "ORIROOOOOOOLIIIIILLIILOOOROLOOOOOOOOORORIILIIIIIIIROOOOORIIROOOLOOOR"
+   "moves": 46,
+   "pushes": 7,
+   "exitCol": 1,
+   "route": "ORIROOLOLILOLORORIROROLOOLILILOOOROLORORIROROOLILOL"
   },
   {
    "seed": 70,
-   "moves": 44,
-   "pushes": 5,
-   "exitCol": 0,
-   "route": "OLORRROOOLIILOLLOROOLOROORRIROOOOLILILLOOROL"
+   "moves": 23,
+   "pushes": 1,
+   "exitCol": 4,
+   "route": "OOROOOLOOLLOROROLOLORORORIRO"
   },
   {
    "seed": 11893,
-   "moves": 43,
-   "pushes": 4,
-   "exitCol": 3,
-   "route": "ORIROOLLLORROLLOORROROLLOROROOLILILOOOORIRO"
+   "moves": 21,
+   "pushes": 0,
+   "exitCol": 4,
+   "route": "OROROLOLOOROROLLOLOOORORRO"
   },
   {
    "seed": 65535,
-   "moves": 46,
-   "pushes": 4,
+   "moves": 29,
+   "pushes": 1,
    "exitCol": 0,
-   "route": "ORROLOLILLOORORROROOOLIILILLOOROLORROOLORROLLL"
+   "route": "OROLOLORORROLOOROLOLOLORROLOLILO"
   }
  ]
 }

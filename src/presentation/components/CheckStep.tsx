@@ -21,7 +21,7 @@ const label = { m: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'text.secon
 const STATS: ReadonlyArray<readonly [name: string, id: string, key: keyof MazeStats]> = [
   ['Moves', 'moves', 'moves'],
   ['Push-backs', 'pushes', 'pushes'],
-  ['Turns', 'turns', 'turns'],
+  ['Places to go wrong', 'wrong-turns', 'wrongTurns'],
   ['Dead ends', 'dead-ends', 'deadEnds'],
 ];
 

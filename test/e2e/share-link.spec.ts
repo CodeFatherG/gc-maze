@@ -21,7 +21,6 @@ async function expectStyle(u: MakerPage, chosen: LabelStyle): Promise<void> {
 async function expectSeedFilledIn(u: MakerPage, seed: string): Promise<void> {
   await expect(u.seed).toHaveValue(seed);
   await expect(u.moves).toHaveValue('');
-  await expect(u.pushes).toHaveValue('');
   for (const name of ['Easy', 'Normal', 'Hard'] as const) await expect(u.preset(name)).toHaveAttribute('aria-pressed', 'false');
 }
 
@@ -34,7 +33,7 @@ async function expectNothingMade(u: MakerPage): Promise<void> {
 /** What the Maker takes away from the maze shown. */
 async function takeAway(page: Page) {
   const u = makerPage(page);
-  const stats = await Promise.all(['moves', 'pushes', 'turns', 'dead-ends'].map((s) => u.stat(s).innerText()));
+  const stats = await Promise.all(['moves', 'pushes', 'wrong-turns', 'dead-ends'].map((s) => u.stat(s).innerText()));
   return { seed: await u.seedUsed.innerText(), stats, stl: (await download(page, u.stl)).bytes, sheet: (await download(page, u.sheet)).bytes };
 }
 
@@ -71,7 +70,6 @@ test('the address keeps the last maze made until another is made', async ({ page
   await expect(page).toHaveURL(seed70);
 
   await u.moves.fill('80');
-  await u.pushes.fill('5');
   await pressGenerate(page);
   await expect(u.alert).toContainText('No maze has close to 80 moves');
   await expect(page).toHaveURL(seed70);
@@ -162,8 +160,7 @@ test('a link with a bad seed says so and opens with the defaults', async ({ page
       await expect(u.alert).toHaveText(UNUSABLE);
       await expect(u.seed).toHaveValue('');
       await expect(u.preset('Normal')).toHaveAttribute('aria-pressed', 'true');
-      await expect(u.moves).toHaveValue('45');
-      await expect(u.pushes).toHaveValue('5');
+      await expect(u.moves).toHaveValue('30');
       await expectStyle(u, 'Binary dots');
       await expectNothingMade(u);
     });
@@ -184,9 +181,9 @@ test('the bad link notice is on screen on a phone, and goes once the Maker gener
   expect(text.y + text.height, 'the notice is clear of the Generate bar').toBeLessThan(button.y);
 
   // Even a press that is refused in step 1 shows the Maker has moved on from the link.
-  await u.moves.fill('29');
+  await u.moves.fill('17');
   await u.generate.click();
-  await expect(page.getByText("Moves can't be below 30")).toBeVisible();
+  await expect(page.getByText("Moves can't be below 18")).toBeVisible();
   await expect(notice).toBeHidden();
 
   await fixRandomStart(page, 71);
