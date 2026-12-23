@@ -56,7 +56,8 @@ The site is live at https://gc-maze.papag.workers.dev/, on Cloudflare's free hos
   pass. It also runs every night, and stops at once if `staging` is up to date. It never changes the live site.
 - **Release** puts the site live from `staging`. Choose `main` instead to get past `staging` when a check there fails
   only sometimes. It runs the checks once, uploads the new version and checks it at its own address, moves the
-  `production` branch forward, makes the version live, then checks the live site.
+  `production` branch forward, makes the version live, then checks the live site. After a release from `main`,
+  releasing from `staging` is refused until Staging catches up, because `production` never moves back.
 
 Both branches only ever move forward, without a pull request. Never push to them by hand: it releases nothing, and a
 commit that `main` lacks blocks the next run.
@@ -70,6 +71,9 @@ If a release fails, the run names the step:
 
 **To put the previous version back:** in the Cloudflare dashboard, open **Workers & Pages > gc-maze > Deployments**,
 choose the three dots beside the version you want, then **Rollback**.
+
+**First-time setup:** in the Cloudflare dashboard, open **Workers & Pages > gc-maze > Settings > Domains & Routes** and
+turn on **Version URLs**. Release needs them to check a version before it goes live.
 
 Release uses two GitHub Actions secrets, `CLOUDFLARE_API_TOKEN` (limited to the `gc-maze` Worker) and
 `CLOUDFLARE_ACCOUNT_ID`. When the token expires, releases fail at the upload and the live site stays up: make a new

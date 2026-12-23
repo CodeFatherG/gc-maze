@@ -119,7 +119,7 @@ jobs:
           version=$(jq -r 'select(.type == "version-upload") | .version_id // empty' "$WRANGLER_OUTPUT_FILE_PATH")
           address=$(jq -r 'select(.type == "version-upload") | .preview_url // empty' "$WRANGLER_OUTPUT_FILE_PATH")
           if [ -z "$version" ] || [ -z "$address" ]; then
-            echo "::error::Cloudflare gave no version or no address for it. Check that preview URLs are on for gc-maze."
+            echo "::error::Cloudflare gave no version or no address for it. Check that Version URLs are on for gc-maze (see README.md)."
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"

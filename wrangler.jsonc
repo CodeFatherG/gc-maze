@@ -4,6 +4,7 @@
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./site" },
   "workers_dev": true,
-  // Each version gets its own address, so a release is checked there before it goes live.
+  // Each version gets its own address, so a release is checked there before it goes live. Release only uploads
+  // versions, which doesn't apply this setting: it must also be on in the Cloudflare dashboard (see README.md).
   "preview_urls": true
 }
