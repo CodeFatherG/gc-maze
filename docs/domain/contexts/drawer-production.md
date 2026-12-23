@@ -31,24 +31,26 @@ Execution (makes the drawer) and enforcer (the fit-test gate).
 | Box shell | The fixed box top and base the drawer moves in, with the pin that follows the grooves |
 | Groove | Channel cut under the drawer for each position and opening, plus the exit channel |
 | Seed label | The seed engraved behind the front panel: binary dots (default), hex or decimal |
+| Stamp | The PapaG logo, engraved upright in the middle of the card pocket's floor: 19 mm across, 0.4 mm deep. The card covers it. The same on every drawer |
 | Fit test | One of the checks that the drawer works in the box: route clear, exit clear, walls block, no sideways escape, no second exit, no over-push, first pull clear, no lift, closed mesh |
 | Released | All fit tests passed, so the drawer may be downloaded |
 
 ## Business decisions (rules owned here)
-BR-11, BR-12, BR-13
+BR-11, BR-12, BR-13, BR-28
 
 ## Assumptions
 - The box shell used for the fit tests is the same shape as the downloadable box top and base wherever a drawer can reach. The model leaves out the box's joints and ribbon grooves, which are out of the drawer's reach (decision 0007). `test/downloaded-box.test.ts` checks this and fits drawers in the downloadable parts.
 
 ## Verification metrics
-- Drawer volume is within ±0.5% of the reference when made from the reference's own maze (seed 70 → 17106.2 mm³; seed 11893 → 17094.1 mm³).
+- Apart from the stamp, a drawer made from the reference's own maze has the reference's shape. The stamp takes 56.0 mm³ (seed 70: 17106.2 → 17050.2 mm³).
+- At least 0.6 mm of floor is left where a groove runs under the stamp.
 - Size 97.0 × 99.5 × 5.0 mm.
 - Downloaded drawers pass the acceptance suite at the chosen difficulty (a typed seed's drawer: at its own stats).
 
 ## In the code
 `src/domain/drawer-production/` (no DOM; public face `index.ts`): `drawer.ts` models the drawer and box shell as the
-reference generator does, `label.ts` says how the seed reads in each label style, `stl.ts` writes the drawer file,
-`fit-tests.ts` runs the fit tests in the reference's order, and `make-drawer.ts` releases a drawer only when all pass and
+reference generator does, `stamp.ts` cuts the maker's stamp, `label.ts` says how the seed reads in each label style,
+`stl.ts` writes the drawer file, `fit-tests.ts` runs the fit tests in the reference's order, and `make-drawer.ts` releases a drawer only when all pass and
 names its file (`drawerFileName`, BR-18). `src/application/drawer-production/` keeps the kernel and box ready between
 drawers (`warmUpDrawers`, `releaseDrawer`). `src/infrastructure/drawer-production/engine.ts` loads the geometry kernel,
 manifold-3d 4.0.0 (Apache-2.0), the reference's own kernel, served from `site/vendor/manifold/` with its licence. Only
