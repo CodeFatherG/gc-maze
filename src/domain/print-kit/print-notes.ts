@@ -35,7 +35,9 @@ export const PRINT_NOTES: PrintNotes = Object.freeze({
     'Lower the ribbon straight down over the pin and into the grooves, then press its centre until the cross sits flat.',
     'Push the bow straight down onto the pin, loops pointing left and right, until it clicks. ' +
       'For holly, then press the berry cap onto the leaves.',
-    'Put the card in the drawer, load the drawer as the solution sheet says, then follow "To close" on the sheet.',
+    "Slide the card's front end (nearest the pull tab) under the drawer's two front ears, " +
+      'then press its back end down until it clicks. ' +
+      'Load the drawer as the solution sheet says, then follow "To close" on the sheet.',
   ]),
 });
 

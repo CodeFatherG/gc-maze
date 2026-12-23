@@ -53,14 +53,16 @@ export function stepLists(route: readonly Cell[]): StepLists {
   };
 }
 
-/** The four lines telling the Maker how far to slide the drawer sideways before inserting it. */
+/** The lines telling the Maker how to put the card in, and how far to slide the drawer sideways before inserting it. */
 export function loadingNote(exitCol: number): string[] {
   const n = Math.abs(exitCol - 2);
   return [
-    'To load it: put the card in the',
-    `drawer. Slide the drawer ${steps(n)}`,
-    `${exitCol > 2 ? 'right' : 'left'} of centre, push its back end into`,
-    'the box, then follow "To close".',
+    "To load it: slide the card's front end",
+    'under the two front corner ears, then',
+    'press its back end down until it clicks',
+    'under the back ears. Slide the drawer',
+    `${steps(n)} ${exitCol > 2 ? 'right' : 'left'} of centre, push its back`,
+    'end into the box, then follow "To close".',
   ];
 }
 
