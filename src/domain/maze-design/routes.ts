@@ -1,5 +1,5 @@
-// Maze Design: counts every route a maze could have, and draws one of them at random with an exact number of moves and
-// push-backs. docs/maze-algorithm.md explains how; a change here that changes any maze must update it.
+// Maze Design: counts every route a maze could have, and draws one of them at random with an exact number of steps and
+// corners. docs/maze-algorithm.md explains how; a change here that changes any maze must update it.
 //
 // Routes are counted a row at a time. All that has to be remembered between two rows is the crossing pattern: which
 // columns the route crosses there, which way, and which crossings belong to the same piece of route. A pattern has one
@@ -10,7 +10,7 @@
 //   2k + 1  loop k goes out again here
 // Loops are numbered from 1 in the order they first appear from column 0.
 import { CELLS, COLS, EXIT_COLUMNS, ROWS, START, START_CELL, cellOf } from './grid.ts';
-import { MOST_MOVES, MOST_PUSH_BACKS } from './difficulty.ts';
+import { MOST_MOVES } from './difficulty.ts';
 
 type Pattern = readonly number[];
 const OUT_FROM_START = 1;
@@ -28,9 +28,9 @@ interface RowOption {
   order: number;
   /** Which pattern `up` is, or -1 in the last row. */
   to: number;
-  /** Moves in this row plus the crossings to the next, and how many of those crossings are push-backs. */
-  moves: number;
-  pushes: number;
+  /** Steps (from one position to the next) in this row plus the crossings to the next, and the corners in this row. */
+  steps: number;
+  corners: number;
 }
 
 type RowKind = { row: 'first' } | { row: 'middle' } | { row: 'last'; exitCol: number };
@@ -118,6 +118,17 @@ function layRun(laying: Laying, [a, b]: [number, number], kind: RowKind, newLoop
   }));
 }
 
+/** A route turns a corner where it crosses a row boundary on one side only and is joined to one side only. */
+function cornersIn(joins: number, below: Pattern, up: Pattern): number {
+  let corners = 0;
+  for (let c = 0; c < COLS; c++) {
+    const left = c > 0 ? (joins >> (c - 1)) & 1 : 0;
+    const right = (joins >> c) & 1;
+    if (left !== right && Boolean(below[c]) !== Boolean(up[c])) corners++;
+  }
+  return corners;
+}
+
 /** Every way to lay one row on the pattern below it, in the order a draw goes through them. */
 function layRow(below: Pattern, kind: RowKind, patterns: Patterns): RowOption[] {
   const options: RowOption[] = [];
@@ -141,19 +152,23 @@ function layRow(below: Pattern, kind: RowKind, patterns: Patterns): RowOption[] 
         up,
         order: up.reduce((n, label) => n * 3 + (label === 0 ? 0 : isOut(label) ? 1 : 2), 0),
         to: kind.row === 'last' ? -1 : patterns.idOf(up),
-        moves: runs.reduce((n, [a, b]) => n + b - a, 0) + crossings,
-        pushes: up.filter(isBack).length,
+        steps: runs.reduce((n, [a, b]) => n + b - a, 0) + crossings,
+        corners: cornersIn(joins, below, up),
       });
     }
   }
   return options.sort((x, y) => x.joins - y.joins || x.order - y.order);
 }
 
-/** How many ways there are to finish a route with exactly this many more moves and push-backs. */
+/** The longest route drawn, in steps, and the most corners. Longer routes are not counted, which keeps the tables small. */
+const MOST_STEPS = 54;
+const MOST_CORNERS = MOST_MOVES - 1;
+
+/** How many ways there are to finish a route with exactly this many more steps and corners. */
 type Finishes = Float64Array;
-const PUSHES = MOST_PUSH_BACKS + 1;
-const finishesWith = (table: Finishes, moves: number, pushes: number): number =>
-  moves < 0 || pushes < 0 || pushes >= PUSHES ? 0 : (table[moves * PUSHES + pushes] ?? 0);
+const CORNERS = MOST_CORNERS + 1;
+const finishesWith = (table: Finishes, steps: number, corners: number): number =>
+  steps < 0 || corners < 0 || corners >= CORNERS ? 0 : (table[steps * CORNERS + corners] ?? 0);
 
 interface RouteTables {
   first: RowOption[];
@@ -175,21 +190,21 @@ function build(): RouteTables {
   const finishes = last.map((lastRow) => {
     const rows: Finishes[][] = [];
     for (let row = ROWS - 1; row >= 1; row--) {
-      // The rows left can't hold more moves than they have positions, so no more are kept (it halves the memory).
-      const mostMoves = Math.min(MOST_MOVES, (ROWS - row) * COLS);
+      // The rows left can't hold more steps than they have positions, so no more are kept (it halves the memory).
+      const mostSteps = Math.min(MOST_STEPS, (ROWS - row) * COLS);
       rows[row] = patterns.all.map((_, below) => {
-        const table = new Float64Array((mostMoves + 1) * PUSHES);
+        const table = new Float64Array((mostSteps + 1) * CORNERS);
         if (row === ROWS - 1) {
-          for (const option of lastRow[below]) table[option.moves * PUSHES] += 1;
+          for (const option of lastRow[below]) table[option.steps * CORNERS + option.corners] += 1;
           return table;
         }
         for (const option of middle[below]) {
           const after = rows[row + 1][option.to];
           for (let at = 0; at < after.length; at++) {
             if (!after[at]) continue;
-            const pushes = (at % PUSHES) + option.pushes;
-            const moves = Math.floor(at / PUSHES) + option.moves;
-            if (moves <= mostMoves && pushes < PUSHES) table[moves * PUSHES + pushes] += after[at];
+            const corners = (at % CORNERS) + option.corners;
+            const steps = Math.floor(at / CORNERS) + option.steps;
+            if (steps <= mostSteps && corners < CORNERS) table[steps * CORNERS + corners] += after[at];
           }
         }
         return table;
@@ -207,11 +222,11 @@ export function routeTables(): RouteTables {
   return built;
 }
 
-/** How many routes have exactly these moves and push-backs, for each exit in EXIT_COLUMNS. Every count is exact. */
-export function countRoutes(moves: number, pushes: number): number[] {
+/** How many routes have exactly these steps and corners, for each exit in EXIT_COLUMNS. Every count is exact. */
+export function countRoutes(steps: number, corners: number): number[] {
   const { first, finishes } = routeTables();
   return finishes.map((rows) =>
-    first.reduce((n, option) => n + finishesWith(rows[1][option.to], moves - option.moves, pushes - option.pushes), 0));
+    first.reduce((n, option) => n + finishesWith(rows[1][option.to], steps - option.steps, corners - option.corners), 0));
 }
 
 /** Pick an index at random, weighted. Always uses one random number, even when there is one choice. */
@@ -221,32 +236,32 @@ function pick(rnd: () => number, weights: number[]): number {
     if (left < weights[i]) return i;
     left -= weights[i];
   }
-  throw new Error('no route has these moves and push-backs');
+  throw new Error('no route has these steps and corners');
 }
 
-/** Draw a route (as cells, start to exit) with exactly these moves and push-backs; each such route is equally likely. */
-export function drawRoute(rnd: () => number, moves: number, pushes: number): number[] {
+/** Draw a route (as cells, start to exit) with exactly these steps and corners; each such route is equally likely. */
+export function drawRoute(rnd: () => number, steps: number, corners: number): number[] {
   const { first, middle, last, finishes } = routeTables();
-  const exit = pick(rnd, countRoutes(moves, pushes));
+  const exit = pick(rnd, countRoutes(steps, corners));
   const joined: number[][] = Array.from({ length: CELLS }, () => []);
   const join = (a: number, b: number) => {
     joined[a].push(b);
     joined[b].push(a);
   };
 
-  let [movesLeft, pushesLeft, pattern] = [moves, pushes, -1];
+  let [stepsLeft, cornersLeft, pattern] = [steps, corners, -1];
   for (let row = 0; row < ROWS; row++) {
     const isLast = row === ROWS - 1;
     const options = row === 0 ? first : isLast ? last[exit][pattern] : middle[pattern];
     const option = options[pick(rnd, options.map((o) => (isLast
-      ? Number(o.moves === movesLeft && pushesLeft === 0)
-      : finishesWith(finishes[exit][row + 1][o.to], movesLeft - o.moves, pushesLeft - o.pushes))))];
+      ? Number(o.steps === stepsLeft && o.corners === cornersLeft)
+      : finishesWith(finishes[exit][row + 1][o.to], stepsLeft - o.steps, cornersLeft - o.corners))))];
     for (let c = 0; c < COLS; c++) {
       if ((option.joins >> c) & 1) join(cellOf(c, row), cellOf(c + 1, row));
       if (option.up[c]) join(cellOf(c, row), cellOf(c, row + 1));
     }
-    movesLeft -= option.moves;
-    pushesLeft -= option.pushes;
+    stepsLeft -= option.steps;
+    cornersLeft -= option.corners;
     pattern = option.to;
   }
 

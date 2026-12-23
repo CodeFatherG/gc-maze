@@ -1,5 +1,5 @@
 # 0005. The site has its own maze algorithm
-Date: 2026-12-22 · Status: accepted (changes BR-2, BR-8 and BR-9; replaces the reference as the source of maze rules)
+Date: 2026-12-22 · Status: accepted (changes BR-2, BR-8 and BR-9; replaces the reference as the source of maze rules); the moves, the exit rule and the limits changed by 0008
 ## Context
 The site made the reference generator's mazes, seed for seed. Many of those were too easy or didn't start with a pull, so a pick by difficulty had to make and discard mazes, sometimes for a long time, and a typed seed could give a drawer that never showed its seed number. The hardest had only 64 moves.
 ## Decision

@@ -2,22 +2,24 @@
 // The same seed must give the same maze everywhere and for good, since Makers note seeds to print a maze again.
 // docs/maze-algorithm.md explains the algorithm; a change that changes any maze must update it.
 import { CELLS, COLS, EXIT_COLUMNS, MAX_SEED, ROWS, START_CELL, cellOf, onGrid, type Cell } from './grid.ts';
-import { fits, isAllowedDifficulty, type Difficulty } from './difficulty.ts';
-import { drawRoute } from './routes.ts';
-import { SEED_COUNT, numbersFor } from './seed-numbers.ts';
-import { noSeedFits, type NoSeedFits } from './sizes.ts';
+import { DEEP, fits, isAllowedDifficulty, noSeedFits, qualityFor, type Difficulty, type NoSeedFits } from './difficulty.ts';
+import { countRoutes, drawRoute, routeTables } from './routes.ts';
+import { SEED_COUNT, movesFor } from './seed-numbers.ts';
 
 export { COLS, MAX_SEED, ROWS, START, type Cell } from './grid.ts';
 export {
-  EASY, NORMAL, HARD, PRESETS, MOST_MOVES, MOST_PUSH_BACKS, isAllowedDifficulty, type Difficulty, type Meaning, type Preset,
-  type Size,
+  FEWEST_MOVES, MOST_MOVES, PRESETS, isAllowedDifficulty, noSeedFits, rangeOf, type Difficulty, type Meaning, type NoSeedFits,
+  type Preset,
 } from './difficulty.ts';
-export { rangeOf, type NoSeedFits, type SizeRange } from './sizes.ts';
 
 export interface MazeStats {
+  /** Slides in one direction, however far each goes. */
   moves: number;
+  /** The moves that push the drawer back in. */
   pushes: number;
-  turns: number;
+  /** Positions on the route with a wrong way to go. */
+  wrongTurns: number;
+  /** Positions with one opening, not counting the start and the exit. */
   deadEnds: number;
 }
 
@@ -45,7 +47,7 @@ export interface InvalidSeed {
   kind: 'invalid-seed';
   seedEntered: number | string;
 }
-/** The difficulty is below Easy or not whole numbers. */
+/** The moves asked for are below the fewest any maze has, or not a whole number. */
 export interface InvalidDifficulty {
   kind: 'invalid-difficulty';
   difficulty: Difficulty;
@@ -95,32 +97,38 @@ function isJoined({ right, down }: Maze, a: number, b: number): boolean {
   return (Math.abs(a - b) === 1 ? right : down)[Math.min(a, b)] === 1;
 }
 
-/** Open the route, then grow false paths off it until every position can be reached. */
-function growMaze(rnd: () => number, route: readonly number[]): Maze {
+/** Open the route, then dig false paths off it until every position can be reached: first the planned ones, then the rest. */
+function growMaze(rnd: () => number, route: readonly number[], planned: number): Maze {
   const maze = { right: new Uint8Array(CELLS), down: new Uint8Array(CELLS) };
   const seen = new Uint8Array(CELLS);
   route.forEach((cell, i) => {
     seen[cell] = 1;
     if (i > 0) open(maze, route[i - 1], cell);
   });
-  // Shuffled, so false paths don't gather at the exit.
-  const growing = [...route];
-  for (let i = growing.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [growing[i], growing[j]] = [growing[j], growing[i]];
-  }
-  while (growing.length) {
-    const from = rnd() < 0.75 ? growing[growing.length - 1] : growing[Math.floor(rnd() * growing.length)];
+  /** The ends still being dug, newest last. */
+  const digging: number[] = [];
+  const dig = (from: number): boolean => {
     const free = NEIGHBOURS[from].filter((cell) => !seen[cell]);
-    if (!free.length) {
-      growing.splice(growing.indexOf(from), 1);
-      continue;
-    }
+    if (!free.length) return false;
     const cell = free[Math.floor(rnd() * free.length)];
     seen[cell] = 1;
     open(maze, from, cell);
-    growing.push(cell);
+    digging.push(cell);
+    return true;
+  };
+  // Always from the newest end, so false paths run deep instead of stopping after a step.
+  const digOn = () => { while (digging.length) if (!dig(digging[digging.length - 1])) digging.pop(); };
+
+  // Shuffled, so false paths don't gather at one end. The start and the exit come last, for pockets only they reach.
+  const places = route.slice(1, -1);
+  for (let i = places.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [places[i], places[j]] = [places[j], places[i]];
   }
+  let left = planned;
+  for (const place of places) if (left > 0 && dig(place)) left--;
+  digOn();
+  for (const place of [...places, route[route.length - 1], START_CELL]) while (dig(place)) digOn();
   return maze;
 }
 
@@ -150,30 +158,42 @@ function waysOut(maze: Maze): Int16Array {
   return before;
 }
 
-/** Moves, push-backs and turns on the way to an exit. */
-function countSteps(before: Int16Array, exitCol: number): Omit<MazeStats, 'deadEnds'> {
-  let moves = 0;
-  let pushes = 0;
-  let turns = 0;
-  let stepAfter = 0;
+/** The way to an exit: its moves, its push-backs and the longest slide, in positions. */
+function countMoves(before: Int16Array, exitCol: number): { moves: number; pushes: number; longest: number } {
+  let [moves, pushes, longest, slide, stepAfter] = [0, 0, 0, 0, 0];
   for (let cell = cellOf(exitCol, ROWS - 1); cell !== START_CELL; cell = before[cell]) {
     const step = cell - before[cell];
-    moves++;
-    if (step === -COLS) pushes++;
-    if (stepAfter && step !== stepAfter) turns++;
+    if (step !== stepAfter) {
+      moves++;
+      if (step === -COLS) pushes++;
+      slide = 0;
+    }
+    longest = Math.max(longest, ++slide);
     stepAfter = step;
   }
-  return { moves, pushes, turns };
+  return { moves, pushes, longest };
 }
 
-/** The exit with the highest score wins; a tie goes to the lowest column. */
-function bestExit(maze: Maze): number {
-  const before = waysOut(maze);
+/** The exit with the most moves and push-backs together wins; a tie goes to the lowest column. */
+function bestExit(before: Int16Array): number {
   const score = (exitCol: number) => {
-    const { moves, pushes, turns } = countSteps(before, exitCol);
-    return moves + 3 * pushes + turns;
+    const { moves, pushes } = countMoves(before, exitCol);
+    return moves + pushes;
   };
   return EXIT_COLUMNS.reduce((best, exitCol) => (score(exitCol) > score(best) ? exitCol : best));
+}
+
+/**
+ * How far a player can go wrong at each place on the route that has a wrong way: its longest false path, in positions.
+ * The exit doesn't count: the drawer is out by then, so a wrong way there never misleads anyone.
+ */
+function wrongTurnDepths(maze: Maze, route: readonly number[]): number[] {
+  const onRoute = new Set(route);
+  const ways = (cell: number, from: number) => NEIGHBOURS[cell].filter((next) => next !== from && isJoined(maze, cell, next));
+  const depth = (cell: number, from: number): number => 1 + Math.max(0, ...ways(cell, from).map((next) => depth(next, cell)));
+  return route.slice(0, -1)
+    .map((place) => Math.max(0, ...ways(place, -1).filter((next) => !onRoute.has(next)).map((next) => depth(next, place))))
+    .filter((deepest) => deepest > 0);
 }
 
 function countDeadEnds(maze: Maze, end: number): number {
@@ -185,26 +205,47 @@ function countDeadEnds(maze: Maze, end: number): number {
   return deadEnds;
 }
 
-/** Far more than any seed needs (37), so a fault in the algorithm ends in an error, not an endless run. */
-const MOST_ATTEMPTS = 1000;
+/** A maze's route is one of at least this many of its length, so hardly any two seeds share their way out. */
+const ENOUGH_ROUTES = 100_000;
+/** How many steps longer than the shortest such length a route may be. More would only make its slides longer. */
+const SPARE_STEPS = 2;
+
+/** The lengths, in steps, that a route with this many moves is drawn from. */
+function routeLengths(moves: number): number[] {
+  const routes = (steps: number) => countRoutes(steps, moves - 1).reduce((a, b) => a + b, 0);
+  let shortest = moves;
+  while (routes(shortest) < ENOUGH_ROUTES) shortest++;
+  return Array.from({ length: SPARE_STEPS + 1 }, (_, i) => shortest + i).filter((steps) => routes(steps) >= ENOUGH_ROUTES);
+}
+
+/** Far more than any seed needs (194), so a fault in the algorithm ends in an error, not an endless run. */
+const MOST_ATTEMPTS = 20000;
 
 /** The maze for a seed (assumed valid). */
 export function layOutMaze(seed: number): LaidOutMaze {
-  const { moves, pushes } = numbersFor(seed);
+  const moves = movesFor(seed);
+  const quality = qualityFor(moves);
   const rnd = mulberry32(seed); // runs on through every attempt
+  const lengths = routeLengths(moves);
+  const steps = lengths[Math.floor(rnd() * lengths.length)];
   for (let attempt = 0; attempt < MOST_ATTEMPTS; attempt++) {
-    const route = drawRoute(rnd, moves, pushes);
-    const maze = growMaze(rnd, route);
+    const route = drawRoute(rnd, steps, moves - 1);
+    const maze = growMaze(rnd, route, quality.planned);
     const end = route[route.length - 1];
     const exitCol = end % COLS;
+    const before = waysOut(maze);
     // A false path may lead to another exit that scores higher; then the route drawn isn't the one that counts.
-    if (bestExit(maze) !== exitCol) continue;
+    if (bestExit(before) !== exitCol) continue;
+    const { pushes, longest } = countMoves(before, exitCol);
+    if (longest > quality.longestSlide) continue;
+    const depths = wrongTurnDepths(maze, route);
+    if (depths.length < quality.wrongTurns || depths.filter((depth) => depth >= DEEP).length < quality.deepWrongTurns) continue;
     return {
       seed,
       exitCol,
       route: route.map((cell): Cell => [cell % COLS, Math.floor(cell / COLS)]),
       moveSequence: route.slice(1).map((cell, i) => LETTERS[cell - route[i]]).join(''),
-      stats: { ...countSteps(waysOut(maze), exitCol), deadEnds: countDeadEnds(maze, end) },
+      stats: { moves, pushes, wrongTurns: depths.length, deadEnds: countDeadEnds(maze, end) },
       isOpen: makeIsOpen(maze.right, maze.down),
     };
   }
@@ -213,7 +254,7 @@ export function layOutMaze(seed: number): LaidOutMaze {
 
 /** Build everything mazes are made from, so the first maze is quick. Slow: for the maze worker only. */
 export function prepareMazes(): void {
-  numbersFor(0);
+  routeTables();
 }
 
 export function isValidSeed(seed: number): boolean {
@@ -237,7 +278,7 @@ export function requestMaze(request: MazeRequest): MazeOutcome {
   if (none) return none;
   for (let i = 0; i < SEED_COUNT; i++) {
     const seed = (start + i) % SEED_COUNT;
-    if (fits(numbersFor(seed), difficulty)) return { kind: 'accepted', seedUsed: seed, maze: layOutMaze(seed) };
+    if (fits(movesFor(seed), difficulty)) return { kind: 'accepted', seedUsed: seed, maze: layOutMaze(seed) };
   }
-  throw new Error(`no seed has a size that fits ${JSON.stringify(difficulty)}`);
+  throw new Error(`no seed has moves that fit ${JSON.stringify(difficulty)}`);
 }

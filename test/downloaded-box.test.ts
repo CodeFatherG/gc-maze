@@ -28,7 +28,7 @@ before(async () => {
 after(() => box?.dispose());
 
 test('drawers pass every fit test in the box the Maker prints, in every label style', () => {
-  const mazes = [referenceMaze(70), referenceMaze(11893), ...[0, 377, 4105, 30000, 54784, 65535].map((seed) => layOutMaze(seed))];
+  const mazes = [referenceMaze(70), referenceMaze(11893), ...[0, 55, 3783, 4105, 30000, 65535].map((seed) => layOutMaze(seed))];
   for (const maze of mazes) {
     for (const labelStyle of ['binary', 'hex', 'decimal'] as const) {
       const result = makeDrawer(M, maze, { labelStyle, box });

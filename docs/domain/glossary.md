@@ -5,21 +5,21 @@
 | Maker | The gift-giver who uses the site and prints the box | All | | Recipient |
 | Recipient | The person who solves the box by feel. Never uses the site | All | | Maker |
 | Seed | Whole number 0–65535 that fully determines a maze | Maze Design | 11893 | Seed label (its engraving) |
-| Seed entered / Seed used | What the Maker typed vs the seed the maze was made from | Maker Session | Hard picked, 76 used | |
+| Seed entered / Seed used | What the Maker typed vs the seed the maze was made from | Maker Session | Hard picked, 71 used | |
 | Position | Drawer place: column (slid sideways 0–4) × row (pulled out 0–14) | Maze Design | (2,0) = Start | Grid cell on the sheet |
 | Start | The closed position, centre column, row 0 | Maze Design | | Exit |
 | Exit | Last-row position whose groove leads out the back. Never the centre column | Maze Design | column 3 | |
-| Route | The unique path from Start to Exit | Maze Design | 44 moves | Solution sheet |
-| Move | One step: Right, Left, Out (pull) or In (push) | Maze Design | R, L, O, I | Step (6 mm of travel on the sheet) |
+| Route | The unique path from Start to Exit | Maze Design | 23 moves | Solution sheet |
+| Move | One slide in one direction, however far: right, left, out (pull) or in (push) | Maze Design | "Pull out 3 steps" is one move | Step (one position, 6 mm of travel on the sheet) |
 | Push-back | A move that pushes the drawer back in | Maze Design | | |
+| Place to go wrong | A position on the route, before the exit, with an opening off it. Deep when a false path from it goes on for 3 positions or more | Maze Design | | Dead end |
 | Dead end | A position with one opening, other than Start and Exit | Maze Design | | |
-| Difficulty | The moves and push-backs asked for, and their meaning. Presets Easy 30/0, Normal 45/5, Hard 50/7, or the Maker's own (Custom). Never below Easy, no upper limit | Maze Design | Close to 45/5 | Size (what a maze has) |
-| Meaning | What the numbers asked for mean: *close to* (within 2 moves and 1 push-back; the default) or *at least* (those numbers or more) | Maze Design | At least 50/7 | |
-| Range | The fewest and most moves and push-backs a difficulty can give, shown before the maze is made | Maze Design, Maker Session | Close to 45/5 → 43 to 47 moves, 4 to 6 push-backs | |
-| First pull | The route starts with a one-step pull from Start. Reveals the seed label. True of every maze | Maze Design, Drawer Production | | |
-| Pick by difficulty | Start at a random seed and go through the seeds, wrapping from 65535 to 0, to the first whose size fits the difficulty | Maze Design | Close to Hard from 70 → 74 | |
-| Size | A maze's number of moves and push-backs. Each seed has one, known before its maze is made | Maze Design | 44/5 | Dimensions of the drawer |
-| No seed fits | A difficulty no maze fits. The page refuses it and suggests numbers that work | Maze Design | Close to 30/12 → try 30/7 | |
+| Difficulty | The moves asked for, and their meaning. Presets Easy 20, Normal 30, Hard 40, or the Maker's own (Custom). Never below 18, no upper limit | Maze Design | Close to 30 | |
+| Meaning | What the number asked for means: *close to* (within 2 moves; the default) or *at least* (that many or more) | Maze Design | At least 40 | |
+| Range | The fewest and most moves a difficulty can give, shown before the maze is made | Maze Design, Maker Session | Close to 30 → 28 to 32 moves | |
+| First pull | The route's first move is a pull from Start. Its first step reveals the seed label. True of every maze | Maze Design, Drawer Production | | |
+| Pick by difficulty | Start at a random seed and go through the seeds, wrapping from 65535 to 0, to the first whose number of moves fits the difficulty | Maze Design | Close to Hard from 70 → 71 | |
+| No seed fits | A difficulty no maze fits. The page refuses it and suggests a number that works | Maze Design | Close to 51 → try 48 | |
 | Accepted maze | A typed seed's maze, or a picked maze that fits the difficulty | Maze Design | | Released drawer |
 | Drawer | The only printed part that changes between mazes | Drawer Production | | Box shell |
 | Box shell | The fixed top and base the drawer slides in | Drawer Production | | Fixed part (its download) |
