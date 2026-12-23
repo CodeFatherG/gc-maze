@@ -12,6 +12,7 @@ import { DRAWER_MIN, decodeSeedLabel, stlToManifold } from '../support/stl-check
 
 const UNUSABLE = "This link doesn't hold a maze we can rebuild. Check the link, or enter the seed.";
 const FAILED = 'Something went wrong while building the maze. Please try again.';
+
 async function expectStyle(u: MakerPage, chosen: LabelStyle): Promise<void> {
   for (const name of LABEL_STYLES) await expect(u.style(name)).toHaveAttribute('aria-pressed', String(name === chosen));
 }
