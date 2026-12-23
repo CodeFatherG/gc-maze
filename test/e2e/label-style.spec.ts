@@ -81,16 +81,16 @@ for (const [name, style, text] of [['Hex', 'hex', '2E75h'], ['Decimal', 'decimal
 test('a maze picked by difficulty is engraved in the chosen style', async ({ page }) => {
   await page.goto('/');
   const u = makerPage(page);
-  await fixRandomStart(page, 70); // from 70, Hard takes seed 74
+  await fixRandomStart(page, 70); // from 70, Hard takes seed 71
   await u.style('Hex').click();
   await u.preset('Hard').click();
-  for (const [name, style, text] of [['Hex', 'hex', '004Ah'], ['Decimal', 'decimal', '74']] as const) {
+  for (const [name, style, text] of [['Hex', 'hex', '0047h'], ['Decimal', 'decimal', '71']] as const) {
     await u.style(name).click();
     await pressGenerate(page);
-    await expect(u.seedUsed).toHaveText('74');
+    await expect(u.seedUsed).toHaveText('71');
     await expect(u.label).toHaveText(text);
     const { bytes } = await download(page, u.stl);
-    expect(await engravedIn(bytes)).toEqual({ style, text, seed: 74 });
+    expect(await engravedIn(bytes)).toEqual({ style, text, seed: 71 });
   }
 });
 
@@ -110,32 +110,32 @@ test('choosing another style re-engraves the maze shown, and the style stays cho
   await serveBundle(page, `export { sheetPng } from './src/infrastructure/solution-guide/paint.ts';`);
   await page.goto('/');
   const u = makerPage(page);
-  await fixRandomStart(page, 70); // from 70, Hard takes seed 74
+  await fixRandomStart(page, 70); // from 70, Hard takes seed 71
   await u.preset('Hard').click();
   await pressGenerate(page);
-  await expect(u.label).toHaveText('0000 0000 0100 1010');
+  await expect(u.label).toHaveText('0000 0000 0100 0111');
   await u.showSolution.click();
   await expect(u.route).toBeVisible();
   const maze = await mazeShown(u);
 
-  // A pick by difficulty would now settle on another seed, so only the maze shown can give 74 again.
-  await fixRandomStart(page, 71);
+  // A pick by difficulty would now settle on another seed, so only the maze shown can give 71 again.
+  await fixRandomStart(page, 72);
   await u.style('Hex').click();
   await expect(u.generate).toBeEnabled();
   await expectChosen(u, 'Hex');
-  await expect(u.label).toHaveText('004Ah');
+  await expect(u.label).toHaveText('0047h');
   await expect(u.result).not.toContainText('big dot');
-  await expect(u.status).toHaveText('Done. Using seed 74.');
-  await expect(page).toHaveURL('/?seed=74&label=hex');
+  await expect(u.status).toHaveText('Done. Using seed 71.');
+  await expect(page).toHaveURL('/?seed=71&label=hex');
   await expect(u.route, 'the solution stays shown').toBeVisible();
   expect(await mazeShown(u)).toEqual(maze);
 
   const stl = await download(page, u.stl);
-  expect(await engravedIn(stl.bytes)).toEqual({ style: 'hex', text: '004Ah', seed: 74 });
+  expect(await engravedIn(stl.bytes)).toEqual({ style: 'hex', text: '0047h', seed: 71 });
   const sheet = await download(page, u.sheet);
   const painted = await page.evaluate(
     async ([url, layout]) => Array.from<number>(await (await import(url)).sheetPng(layout)),
-    [BUNDLE_URL, sheetLayout(layOutMaze(74), { text: '004Ah', dots: labelHasDots('hex') })] as const,
+    [BUNDLE_URL, sheetLayout(layOutMaze(71), { text: '0047h', dots: labelHasDots('hex') })] as const,
   );
   expect(sheet.bytes.equals(Buffer.from(painted)), 'the sheet shows the new label').toBe(true);
   const { entries } = readZip((await download(page, u.everything)).path);
