@@ -5,8 +5,6 @@ test('when the next drawer cannot be shown in 3D, the page says so and leaves th
   await page.goto('/');
   await page.getByLabel('Seed', { exact: true }).fill('70');
   await page.getByRole('button', { name: 'Generate maze' }).click();
-  const open = page.getByRole('button', { name: 'View drawer in 3D' });
-  await open.click();
   const picture = page.getByRole('img', { name: /^3D view of the drawer/ });
   await expect(picture).toBeVisible();
 
@@ -19,6 +17,5 @@ test('when the next drawer cannot be shown in 3D, the page says so and leaves th
 
   await expect(page.getByText("Your browser can't show the drawer in 3D.")).toBeVisible();
   await expect(picture).toHaveCount(0);
-  await expect(open).toBeEnabled();
   await expect(hex).toBeFocused();
 });

@@ -1,5 +1,5 @@
 // The 3D picture of the drawer, and the only code that uses three.js. It is far bigger than the rest of the page, so the
-// page loads it only when the Maker opens the view (components/DrawerView.tsx): never import it outright.
+// page loads it only when there is a drawer to show (components/DrawerView.tsx): never import it outright.
 import {
   Color, DirectionalLight, EdgesGeometry, HemisphereLight, LineBasicMaterial, LineSegments, MathUtils, Mesh,
   MeshStandardMaterial, PerspectiveCamera, Scene, WebGLRenderer,
@@ -87,7 +87,15 @@ export function showDrawer(canvas: HTMLCanvasElement, stl: ArrayBuffer, colour: 
   canvas.addEventListener('webglcontextrestored', draw);
   const resized = new ResizeObserver(fit);
   resized.observe(canvas);
-  fit();
+  // A window moved to a sharper screen keeps its size, so watch the density too. Each query only knows one density.
+  let density: MediaQueryList;
+  const refit = () => {
+    density?.removeEventListener('change', refit);
+    density = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    density.addEventListener('change', refit);
+    fit();
+  };
+  refit();
   recolour(colour);
 
   return {
@@ -100,6 +108,7 @@ export function showDrawer(canvas: HTMLCanvasElement, stl: ArrayBuffer, colour: 
     recolour,
     dispose() {
       resized.disconnect();
+      density.removeEventListener('change', refit);
       canvas.removeEventListener('webglcontextrestored', draw);
       controls.dispose();
       for (const part of [shape, edges, plastic, ink]) part.dispose();

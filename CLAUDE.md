@@ -8,8 +8,8 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
   files; `npm run lint` fails if you do.
 - `site/` is the published folder: static files only. `npm run build` writes `site/build/app.js`,
   `site/build/drawer-scene.js` and `site/maze-worker.js` (all git-ignored).
-- three.js is big, so only `src/presentation/drawer-scene.ts` uses it, and the page loads that file only when the Maker
-  opens the 3D view.
+- three.js is big, so only `src/presentation/drawer-scene.ts` uses it, and the page loads that file only once
+  there is a drawer to show.
 - Leave `site/vendor/` (third-party) and `test/fixtures/` (recorded data) as they are.
 - A seed must always make the same maze. If you change `src/domain/maze-design/` or a preset so that any maze changes,
   get the user's approval, and update `docs/maze-algorithm.md`, its fingerprint and `test/fixtures/seed-mazes.json`;

@@ -11,7 +11,7 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 
 | Path | What it is |
 | --- | --- |
-| `site/` | The published site: plain static files. `npm run build` adds `site/build/app.js`, `site/build/drawer-scene.js` (the 3D view, loaded only when opened) and `site/maze-worker.js` (all git-ignored) |
+| `site/` | The published site: plain static files. `npm run build` adds `site/build/app.js`, `site/build/drawer-scene.js` (the 3D view, loaded only once there is a drawer to show) and `site/maze-worker.js` (all git-ignored) |
 | `site/index.html` | Page shell: loads the bundle; says the site needs JavaScript when it is off |
 | `src/` | All of the site's own code, in TypeScript, bundled by `tools/build.ts` (esbuild). Laid out by layer, then by domain context. `package.json` marks it free of side effects, so the page bundle drops whatever it doesn't use: no module may do work when it is imported, except the two entries (`presentation/main.tsx` and the maze worker) |
 | `src/domain/<context>/` | Each domain context's rules, with its public face in `index.ts`: `maze-design` (the algorithm that turns every seed into a maze, `docs/maze-algorithm.md`; the presets, the range a difficulty gives, the pick by difficulty), `drawer-production` (the drawer and box shell, the drawer file and its name, the fit tests), `solution-guide` (the step lists, the map, the solution sheet and its name), `print-kit` (the box parts, the base and bow catalogues, the print notes), `maker-session` (reading the seed, plain-language messages, the shared link, what a run shows, what the full download holds) |

@@ -1,20 +1,25 @@
-// Step 2: the drawer in 3D, beside the map, once the Maker asks for it. It stays open for the drawers that follow, until
-// the Maker closes it, and shows only a drawer that can be downloaded.
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+// Step 2: the drawer in 3D, beside the map, as soon as it can be downloaded. On a phone the Maker opens it, and it then
+// stays open for the drawers that follow until closed: a finger on it turns the drawer instead of scrolling the page.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { PHONE, TONES, c, hint, message, outlined } from './styles.ts';
+import { PHONE_QUERY, TONES, c, hint, message, outlined } from './styles.ts';
 import { ring } from '../theme/theme.ts';
 import { TOKENS } from '../theme/tokens.ts';
-import { VIEW_LOADING, VIEW_MIRRORED, VIEW_NOT_LOADED, VIEW_NOT_SUPPORTED } from '../../domain/maker-session/index.ts';
+import { VIEW_LOADING, VIEW_MIRRORED, VIEW_NOT_LOADED, VIEW_NOT_SUPPORTED, VIEW_WAITING } from '../../domain/maker-session/index.ts';
 import type { DrawerScene } from '../drawer-scene.ts';
 
 type ShowDrawer = typeof import('../drawer-scene.ts').showDrawer;
 
-type View =
-  | { is: 'closed' | 'loading' | 'not-loaded' | 'not-supported' }
-  | { is: 'open'; show: ShowDrawer };
+/** The 3D code: asked for only when there is a drawer to show, since it is bigger than the page. */
+type Code =
+  | { is: 'not-asked' | 'not-loaded' | 'not-supported' }
+  | { is: 'loading'; again: boolean }
+  | { is: 'ready'; show: ShowDrawer };
+
+/** A phone, upright or on its side, where the picture would fill the screen and catch every swipe. */
+const OPENED_BY_HAND = `${PHONE_QUERY}, (pointer: coarse) and (max-height: 40rem)`;
 
 const STEP = Math.PI / 12;
 const CLOSER = 1.25;
@@ -37,7 +42,7 @@ const button = {
 /** One drawer's picture and its buttons. A canvas can be drawn on by one scene only, so mount a new one for each drawer. */
 function Picture({ seed, drawer, show, group, onUnsupported, onClose }: {
   seed: number; drawer: ArrayBuffer; show: ShowDrawer; group: RefObject<HTMLDivElement | null>;
-  onUnsupported: () => void; onClose: () => void;
+  onUnsupported: () => void; onClose: (() => void) | null;
 }) {
   const dark = useMediaQuery('(prefers-color-scheme: dark)', { noSsr: true });
   const colour = TOKENS[dark ? 'dark' : 'light'].primary;
@@ -75,7 +80,7 @@ function Picture({ seed, drawer, show, group, onUnsupported, onClose }: {
       </Box>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem', mt: '0.25rem', '& > button': { flex: '1 1 auto', px: '0.75rem' } }}>
         <Button variant="outlined" onClick={() => scene.current?.reset()} sx={button}>Reset view</Button>
-        <Button variant="outlined" onClick={onClose} sx={button}>Close 3D view</Button>
+        {onClose && <Button variant="outlined" onClick={onClose} sx={button}>Close 3D view</Button>}
       </Box>
       <Box component="p" sx={hint}>{VIEW_MIRRORED}</Box>
     </Box>
@@ -84,52 +89,71 @@ function Picture({ seed, drawer, show, group, onUnsupported, onClose }: {
 
 /** drawer: the released drawer's file, or null while there is none to show. */
 export default function DrawerView({ seed, drawer }: { seed: number; drawer: ArrayBuffer | null }) {
-  const [view, setView] = useState<View>({ is: 'closed' });
+  const byHand = useMediaQuery(OPENED_BY_HAND, { noSsr: true });
+  const [opened, setOpened] = useState(false);
+  const [code, setCode] = useState<Code>({ is: 'not-asked' });
+  const loading = useRef(false);
+  /** The button on show while the picture isn't: it opens the view on a phone, or tries a failed load again. */
   const opener = useRef<HTMLButtonElement>(null);
   const group = useRef<HTMLDivElement>(null);
-  /** Opening and closing swap the button for the picture, so focus moves along, unless the Maker has gone elsewhere. */
+  /** The button and the picture replace each other, so focus moves along, unless the Maker has gone elsewhere. */
   const moveFocus = useRef(false);
 
-  const open = () => {
-    if (view.is === 'loading') return;
-    setView({ is: 'loading' });
+  const show = useCallback(() => {
+    setOpened(true);
+    if (loading.current) return;
+    loading.current = true;
+    setCode((last) => ({ is: 'loading', again: last.is === 'not-loaded' }));
     import('../drawer-scene.ts').then(
       ({ showDrawer }) => {
-        moveFocus.current = document.activeElement === opener.current;
-        setView({ is: 'open', show: showDrawer });
+        loading.current = false;
+        moveFocus.current = opener.current !== null && document.activeElement === opener.current;
+        setCode({ is: 'ready', show: showDrawer });
       },
-      () => setView({ is: 'not-loaded' }),
+      () => {
+        loading.current = false;
+        setCode({ is: 'not-loaded' });
+      },
     );
-  };
+  }, []);
   const close = () => {
     moveFocus.current = true;
-    setView({ is: 'closed' });
+    setOpened(false);
   };
-  const onUnsupported = useCallback(() => setView({ is: 'not-supported' }), []);
+  const onUnsupported = useCallback(() => setCode({ is: 'not-supported' }), []);
+
+  // Every new drawer is a new try, so a view that failed for the last one may still come up.
+  useEffect(() => {
+    if (drawer && !byHand) show();
+  }, [drawer, byHand, show]);
 
   useLayoutEffect(() => {
-    if (view.is === 'not-supported') {
+    if (code.is === 'not-supported') {
       // The picture has just gone. If it took the focus with it, the button that is back takes it.
       if (document.activeElement === document.body) opener.current?.focus();
     } else if (moveFocus.current) {
-      (view.is === 'open' ? group : opener).current?.focus();
+      (group.current ?? opener.current)?.focus();
     }
     moveFocus.current = false;
-  }, [view]);
+  }, [code, opened]);
 
+  const retry = !byHand && (code.is === 'not-loaded' || (code.is === 'loading' && code.again));
   let told: ReactNode = null;
-  if (view.is === 'loading') told = <Box component="p" sx={hint}>{VIEW_LOADING}</Box>;
-  if (view.is === 'not-loaded') told = <Box component="p" sx={{ ...message, ...TONES.problem }}>{VIEW_NOT_LOADED}</Box>;
-  if (view.is === 'not-supported') told = <Box component="p" sx={{ ...message, ...TONES.notice }}>{VIEW_NOT_SUPPORTED}</Box>;
+  if (code.is === 'loading') told = <Box component="p" sx={hint}>{VIEW_LOADING}</Box>;
+  else if (code.is === 'not-loaded') told = <Box component="p" sx={{ ...message, ...TONES.problem }}>{VIEW_NOT_LOADED}</Box>;
+  else if (code.is === 'not-supported') told = <Box component="p" sx={{ ...message, ...TONES.notice }}>{VIEW_NOT_SUPPORTED}</Box>;
+  else if (!drawer && !byHand) told = <Box component="p" sx={hint}>{VIEW_WAITING}</Box>;
 
   return (
     <Box sx={{ flex: '999 1 18rem', minWidth: 0, minHeight: '27rem', boxSizing: 'border-box', p: '0.75rem', display: 'flex',
       flexDirection: 'column', alignItems: 'center', justifyContent: 'center', border: '1px solid',
-      borderColor: c('pine.border'), borderRadius: '16px', bgcolor: c('pine.sunken'), [PHONE]: { minHeight: 0 } }}>
-      {view.is === 'open' && drawer ? (
-        <Picture seed={seed} drawer={drawer} show={view.show} group={group} onUnsupported={onUnsupported} onClose={close} />
-      ) : (
-        <Button ref={opener} variant="outlined" disabled={!drawer} onClick={open} sx={button}>View drawer in 3D</Button>
+      borderColor: c('pine.border'), borderRadius: '16px', bgcolor: c('pine.sunken'), [`@media ${OPENED_BY_HAND}`]: { minHeight: 0 } }}>
+      {opened && drawer && code.is === 'ready' ? (
+        <Picture seed={seed} drawer={drawer} show={code.show} group={group} onUnsupported={onUnsupported} onClose={byHand ? close : null} />
+      ) : (byHand || retry) && (
+        <Button key={byHand ? 'open' : 'retry'} ref={opener} variant="outlined" disabled={!drawer} onClick={show} sx={button}>
+          {byHand ? 'View drawer in 3D' : 'Try again'}
+        </Button>
       )}
       <Box aria-live="polite" sx={{ '& > p': { mt: '0.75rem' } }}>{told}</Box>
     </Box>

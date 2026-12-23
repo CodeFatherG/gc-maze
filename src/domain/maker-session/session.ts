@@ -103,6 +103,7 @@ export const PARTS_NOT_LOADED =
   "Some of the box or bow files didn't load, so nothing was downloaded. Check your connection and try again.";
 
 // Step 2: the 3D view of the drawer.
+export const VIEW_WAITING = 'Your drawer shows here in 3D once it passes its fit tests.';
 export const VIEW_LOADING = 'Loading the 3D view…';
 export const VIEW_MIRRORED = "This is the drawer's underside, where the maze is, so it looks like a mirror image of the map.";
 export const VIEW_NOT_SUPPORTED = "Your browser can't show the drawer in 3D. Everything else works as usual.";

@@ -33,7 +33,7 @@ test('only the worker carries the code that counts routes', async () => {
 });
 
 test('the script every Maker loads has no 3D code', async () => {
-  // The 3D view is bigger than the rest of the page, and most Makers may never open it.
+  // The 3D view is bigger than the rest of the page, so opening the page must not wait for it.
   const build = async (options: esbuild.BuildOptions) => {
     const { metafile } = await esbuild.build({ ...options, write: false, metafile: true, logLevel: 'silent' });
     const outputs = Object.values(metafile!.outputs);

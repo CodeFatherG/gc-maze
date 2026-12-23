@@ -33,7 +33,6 @@ test('the page only requests its own origin', async ({ page, context, baseURL })
   await expect(generate).toBeEnabled();
   await expect(page.getByTestId('seed-used')).toHaveText('72');
   // The 3D view loads code of its own, and draws with it.
-  await page.getByRole('button', { name: 'View drawer in 3D' }).click();
   await expect(page.getByRole('img', { name: '3D view of the drawer for seed 72' })).toBeVisible();
   await page.getByRole('button', { name: 'Turn left' }).click();
   const [zip] = await Promise.all([

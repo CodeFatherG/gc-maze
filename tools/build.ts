@@ -1,5 +1,5 @@
 // Bundles the page (src/presentation/main.tsx) into site/build/app.js, the one script site/index.html loads; the 3D view's
-// code into site/build/drawer-scene.js, which the page loads only when the Maker opens the view; and the maze
+// code into site/build/drawer-scene.js, which the page loads only once there is a drawer to show; and the maze
 // worker into site/maze-worker.js beside index.html, where the page starts it.
 // A release publishes the site/ that CI built and tested. `--watch` rebuilds all three on change.
 import * as esbuild from 'esbuild';
