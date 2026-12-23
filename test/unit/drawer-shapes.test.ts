@@ -14,11 +14,12 @@ before(async () => {
 const near = (actual: number, expected: number, tol: number, what: string) =>
   assert.ok(Math.abs(actual - expected) <= tol, `${what}: ${actual} vs ${expected}`);
 
-test('the box shell has the reference volumes', () => {
+test('the box model is two plain halves', () => {
+  // Only the slot, the pin and the rim matter to a drawer, so the model has nothing else cut from it or added to it.
   const { lower, upper, shell } = buildShell(M);
-  near(lower.volume(), 30678.9, 0.1, 'lower');
-  near(upper.volume(), 273422.7, 0.1, 'upper');
-  near(shell.volume(), 30678.9 + 273422.7, 0.2, 'shell');
+  near(lower.volume(), 30898.8, 0.1, 'lower');
+  near(upper.volume(), 277720.3, 0.1, 'upper');
+  near(shell.volume(), 30898.8 + 277720.3, 0.2, 'shell');
 });
 
 test('a box without its pin is missing only the pin', () => {
