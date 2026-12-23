@@ -4,10 +4,9 @@ import Link from '@mui/material/Link';
 import FormControl from '@mui/material/FormControl';
 import FormLabel from '@mui/material/FormLabel';
 import RadioGroup from '@mui/material/RadioGroup';
-import Radio from '@mui/material/Radio';
 import { BOWS, PARTS_DIR, bowByLetter } from '../../domain/print-kit/index.ts';
-import { ring } from '../theme/theme.ts';
 import { PHONE, c, visuallyHidden } from './styles.ts';
+import PictureCard, { pickerLegend } from './PictureCard.tsx';
 import { partLink, small } from './FixedParts.tsx';
 
 export default function BowPicker({
@@ -18,31 +17,14 @@ export default function BowPicker({
   return (
     <>
       <FormControl component="fieldset" sx={{ border: 0, p: 0, m: 0, minWidth: 0, display: 'block' }}>
-        <FormLabel component="legend" id="bow-legend"
-          sx={{ fontWeight: 600, mb: '0.75rem', p: 0, color: 'text.primary', fontSize: '1rem', lineHeight: 1.45,
-            '&.Mui-focused': { color: 'text.primary' } }}>
+        <FormLabel component="legend" id="bow-legend" sx={pickerLegend}>
           Choose a bow
         </FormLabel>
         <RadioGroup name="bow" aria-labelledby="bow-legend" value={letter} onChange={(e) => onChoose(e.target.value)}
           sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '0.625rem',
             [PHONE]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' } }}>
           {BOWS.map((b) => (
-            <Box component="label" key={b.letter}
-              sx={(theme) => ({
-                display: 'flex', flexDirection: 'column', gap: '0.375rem', p: '0.5rem', border: '2px solid',
-                borderColor: theme.vars.palette.pine.border, borderRadius: '12px', bgcolor: 'background.paper',
-                cursor: 'pointer', fontSize: '0.8125rem', fontWeight: 600,
-                '&:has(input:checked)': { borderColor: theme.vars.palette.pine.chosenBow },
-                '&:has(input:focus-visible)': { ...ring(theme), outlineColor: theme.vars.palette.pine.bowFocusRing },
-              })}>
-              <Box component="img" src={b.thumbnail} alt="" width={240} height={184} decoding="async"
-                sx={{ width: '100%', height: 'auto', borderRadius: '8px', bgcolor: c('pine.sunken') }} />
-              <Box component="span" sx={{ display: 'flex', gap: '0.25rem', alignItems: 'center', lineHeight: 1.2 }}>
-                <Radio value={b.letter} size="small"
-                  sx={{ p: '2px', color: c('pine.fieldBorder'), '&.Mui-checked': { color: 'primary.main' } }} />
-                {` ${b.label}`}
-              </Box>
-            </Box>
+            <PictureCard key={b.letter} value={b.letter} picture={b.thumbnail}>{b.label}</PictureCard>
           ))}
         </RadioGroup>
       </FormControl>

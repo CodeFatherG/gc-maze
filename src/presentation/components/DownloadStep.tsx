@@ -8,7 +8,7 @@ import {
   bundleFileName, GETTING_FILES, giftBoxContents, PARTS_NOT_LOADED, whyNoDownload, type RunState,
 } from '../../domain/maker-session/index.ts';
 import type { GiftBoxState } from '../hooks/useGiftBox.ts';
-import type { Bow } from '../../domain/print-kit/index.ts';
+import type { Base, Bow } from '../../domain/print-kit/index.ts';
 
 const button = {
   minHeight: 56, px: '1.5rem', border: '2px solid', borderColor: 'primary.main', borderRadius: '12px',
@@ -21,8 +21,8 @@ const off = { bgcolor: c('pine.sunken'), color: c('pine.text2'), border: '2px da
 const REASON = 'download-reason';
 
 export default function DownloadStep({
-  run, bow, state, onDownload,
-}: { run: RunState; bow: Bow; state: GiftBoxState; onDownload: () => void }) {
+  run, bow, base, state, onDownload,
+}: { run: RunState; bow: Bow; base: Base; state: GiftBoxState; onDownload: () => void }) {
   const reason = whyNoDownload(run);
   const { result } = run;
   return (
@@ -37,7 +37,7 @@ export default function DownloadStep({
           <Box component="ul" aria-label="In this download"
             sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
               gap: '0.625rem 1.5rem', fontSize: '0.9375rem', [PHONE]: { gridTemplateColumns: '1fr' } }}>
-            {giftBoxContents(result.seedUsed, result.labelStyle, bow).map(({ name, detail }) => (
+            {giftBoxContents(result.seedUsed, result.labelStyle, bow, base).map(({ name, detail }) => (
               <Box component="li" key={name} sx={{ display: 'flex', gap: '0.5rem' }}>
                 <Box component="span" aria-hidden="true" sx={{ color: 'primary.main', fontWeight: 700 }}>✓</Box>
                 <span><strong>{name}</strong>{` · ${detail}`}</span>

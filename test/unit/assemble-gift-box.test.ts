@@ -3,10 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { assembleGiftBox } from '../../src/application/maker-session/index.ts';
-import { bowByLetter, PARTS_DIR } from '../../src/domain/print-kit/index.ts';
+import { baseById, bowByLetter, PARTS_DIR } from '../../src/domain/print-kit/index.ts';
 import { partFiles } from '../../src/domain/maker-session/index.ts';
 
 const bow = bowByLetter('A')!;
+const base = baseById('window')!;
 const own = [{ name: '3_Card_drawer_seed70.stl', bytes: new Uint8Array([1]) }];
 
 /** The names of the files in a zip, read from its central directory. */
@@ -27,16 +28,17 @@ test("the zip is named for the seed and holds the run's files, every part and th
     asked.push(url);
     return new Uint8Array([2]);
   };
-  const box = await assembleGiftBox({ seed: 70, bow, own, fetchFile, signal: new AbortController().signal });
+  const box = await assembleGiftBox({ seed: 70, bow, base, own, fetchFile, signal: new AbortController().signal });
   assert.equal(box.name, 'Gift_Card_Slide_and_Seek_seed70.zip');
-  assert.deepEqual(asked, partFiles(bow).map((name) => PARTS_DIR + name), "every part comes from the site's own folder");
-  assert.deepEqual(zipNames(box.bytes), ['3_Card_drawer_seed70.stl', ...partFiles(bow), 'Print_notes.txt']);
+  assert.deepEqual(asked, partFiles(bow, base).map((name) => PARTS_DIR + name), "every part comes from the site's own folder");
+  assert.deepEqual(zipNames(box.bytes), ['3_Card_drawer_seed70.stl', ...partFiles(bow, base), 'Print_notes.txt']);
+  assert.deepEqual(asked.filter((url) => url.includes('Box_base')), [`${PARTS_DIR}2_Box_base_cutout_peek.stl`], 'only the chosen base');
 });
 
 test('a part that does not load means no zip at all', async () => {
   const fetchFile = async (url: string) => {
-    if (url.endsWith('2_Box_base.stl')) throw new Error('not loaded');
+    if (url.endsWith('2_Box_base_cutout_peek.stl')) throw new Error('not loaded');
     return new Uint8Array([2]);
   };
-  await assert.rejects(assembleGiftBox({ seed: 70, bow, own, fetchFile, signal: new AbortController().signal }));
+  await assert.rejects(assembleGiftBox({ seed: 70, bow, base, own, fetchFile, signal: new AbortController().signal }));
 });

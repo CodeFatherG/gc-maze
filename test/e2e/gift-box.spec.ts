@@ -1,5 +1,5 @@
 // The Maker downloads the whole gift box in one place at the end: step 4 lists what the download holds, follows the
-// chosen bow, says why when there is nothing to download, and never saves a gift box with a part missing. The download
+// chosen base and bow, says why when there is nothing to download, and never saves a gift box with a part missing. The download
 // carries the print notes, so the Maker can print and build the box later without the page.
 import { test, expect, type Download, type Page, type Route } from '@playwright/test';
 import crypto from 'node:crypto';
@@ -30,6 +30,7 @@ const ui = (page: Page) => {
     seedUsed: page.getByTestId('seed-used'),
     check: page.getByRole('region', { name: '2 Check your maze' }),
     bow: (name: RegExp) => page.getByRole('group', { name: 'Choose a bow' }).getByRole('radio', { name }),
+    base: (name: RegExp) => page.getByRole('group', { name: 'Choose a base' }).getByRole('radio', { name }),
     boxTop: page.getByRole('link', { name: 'Box top', exact: true }),
   };
 };
@@ -43,6 +44,7 @@ async function make(u: Ui, seed: number): Promise<void> {
 }
 
 const bowsIn = (names: string[]) => names.filter((name) => name.startsWith('6_Bow_')).sort();
+const basesIn = (names: string[]) => names.filter((name) => name.startsWith('2_Box_base')).sort();
 const contentsOf = async (download: Download) => readZip(await download.path());
 
 const NOTES = 'Print_notes.txt';
@@ -99,7 +101,7 @@ async function holdAPart(page: Page): Promise<{ asked: () => number; letGo: () =
   };
 }
 
-test('the list says what the download holds and follows the bow', async ({ page }) => {
+test('the list says what the download holds and follows the base and the bow', async ({ page }) => {
   await page.goto('/');
   const u = ui(page);
   await page.getByRole('group', { name: 'Seed label' }).getByRole('button', { name: 'Hex', exact: true }).click();
@@ -109,7 +111,7 @@ test('the list says what the download holds and follows the bow', async ({ page 
   await expect(u.contents.nth(0)).toContainText('seed 11893, hex');
   await expect(u.contents.nth(1)).toContainText('Solution sheet');
   await expect(u.contents.nth(2)).toContainText('Box parts');
-  for (const part of ['box top', 'box base', 'ribbon', 'twist pin']) {
+  for (const part of ['box top', 'box base (hidden floor)', 'ribbon', 'twist pin']) {
     await expect(u.contents.nth(2)).toContainText(part);
   }
   await expect(u.contents.nth(3)).toContainText('A rosette');
@@ -120,6 +122,10 @@ test('the list says what the download holds and follows the bow', async ({ page 
   await u.bow(/^J holly/).check();
   await expect(u.contents.nth(3)).toContainText('J holly');
   await expect(u.step).not.toContainText('A rosette');
+
+  await u.base(/^Small window/).check();
+  await expect(u.contents.nth(2)).toContainText('box base (small window)');
+  await expect(u.step).not.toContainText('hidden floor');
 });
 
 test('picking another bow changes the next download, without making the maze again', async ({ page }) => {
@@ -137,6 +143,26 @@ test('picking another bow changes the next download, without making the maze aga
     expect(names).toContain(NOTES);
     expect(bowsIn(names)).toEqual(files);
     for (const file of files) expect(sha256(entries[file]), `${file} is the supplied part`).toBe(SUPPLIED[file]);
+  }
+  expect(await runs(), 'mazes made').toBe(1);
+});
+
+test('picking another base changes the next download, without making the maze again', async ({ page }) => {
+  const runs = await countRuns(page);
+  await page.goto('/');
+  const u = ui(page);
+  await make(u, 70);
+  for (const [base, file] of [
+    [/^Open floor/, '2_Box_base_cutout_open.stl'],
+    [/^Small window/, '2_Box_base_cutout_peek.stl'],
+    [/^Hidden floor/, '2_Box_base.stl'],
+  ] as const) {
+    await u.base(base).check();
+    const contents = await contentsOf(await downloadEverything(page, u));
+    expect(contents.names).toHaveLength(8); // drawer, sheet, four box parts, the bow and the print notes
+    expect(basesIn(contents.names)).toEqual([file]);
+    expect(sha256(contents.entries[file]), `${file} is the supplied part`).toBe(SUPPLIED[file]);
+    expect(notesIn(contents).match(/2_Box_base\w*\.stl/g), 'the notes list only the chosen base').toEqual([file]);
   }
   expect(await runs(), 'mazes made').toBe(1);
 });
@@ -248,7 +274,7 @@ test('starting another run drops a download still being put together', async ({ 
   expect(saved).toEqual(['1_Box_top.stl', 'Gift_Card_Slide_and_Seek_seed72.zip']);
 });
 
-test('the zip keeps the bow chosen when the button was pressed', async ({ page }) => {
+test('the zip keeps the base and bow chosen when the button was pressed', async ({ page }) => {
   await page.goto('/');
   const u = ui(page);
   await make(u, 70);
@@ -257,13 +283,17 @@ test('the zip keeps the bow chosen when the button was pressed', async ({ page }
   await u.everything.click();
   await expect.poll(part.asked).toBe(1);
   await u.bow(/^B classic/).check();
+  await u.base(/^Open floor/).check();
   await expect(u.contents.nth(3)).toContainText('B classic');
+  await expect(u.contents.nth(2)).toContainText('open floor');
   await part.letGo();
   const contents = await contentsOf(await saving);
   expect(bowsIn(contents.names)).toEqual(['6_Bow_A_rosette.stl']);
+  expect(basesIn(contents.names)).toEqual(['2_Box_base.stl']);
   const notes = flat(notesIn(contents));
   expect(notes, 'the notes describe the bow chosen when the button was pressed').toContain('6_Bow_A_rosette.stl');
   expect(notes).not.toContain('6_Bow_B_classic.stl');
+  expect(notes).not.toContain('2_Box_base_cutout_open.stl');
 });
 
 test('pressing again while the files load saves one zip', async ({ page }) => {

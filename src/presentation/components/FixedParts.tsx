@@ -1,20 +1,20 @@
-// The four box parts, the same for every maze.
+// The four box parts, with the chosen base; the same for every maze.
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
-import { FIXED_PARTS, PARTS_DIR } from '../../domain/print-kit/index.ts';
+import { PARTS_DIR, boxParts, type Base } from '../../domain/print-kit/index.ts';
 import { c, hint } from './styles.ts';
 
 export const partLink = { display: 'inline-flex', alignItems: 'center', minHeight: 44, fontWeight: 700, fontSize: '0.9375rem' };
 export const small = { display: 'block', fontSize: '0.8125rem', color: 'text.secondary' };
 
-export default function FixedParts() {
+export default function FixedParts({ base }: { base: Base }) {
   return (
     <>
       <Box component="p" sx={{ ...hint, mt: 0 }}>
         These are the same for every maze. Print them once; a new maze needs only a new drawer.
       </Box>
       <Box component="ul" sx={{ listStyle: 'none', m: '0.75rem 0 0', p: 0 }}>
-        {FIXED_PARTS.map((part) => (
+        {boxParts(base).map((part) => (
           <Box component="li" key={part.file}
             sx={{ display: 'flex', alignItems: 'center', gap: '0.875rem', py: '0.5rem', borderTop: '1px solid', borderColor: c('pine.border') }}>
             <Box component="span" aria-hidden="true"

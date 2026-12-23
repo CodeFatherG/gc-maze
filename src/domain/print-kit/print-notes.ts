@@ -1,6 +1,6 @@
 // Print Kit: the print notes. The page shows them, and the full download carries them as a plain text file, so the
 // Maker can print and build the box later without the page. Both read the same text, so they always match.
-import { FIXED_PARTS, type Bow } from './print-kit.ts';
+import { boxParts, type Base, type Bow } from './print-kit.ts';
 
 export interface PrintNotes {
   readonly setup: readonly string[];
@@ -18,11 +18,13 @@ export const PRINT_NOTES: PrintNotes = Object.freeze({
       'Give the drawer no brim: a leftover edge can catch in the slot.',
     'Print every part at 100% size, in the orientation it loads in. ' +
       'The drawer prints with its maze grooves down, and every bow with its hub on the bed.',
+    'The three bases differ only in the window in the floor. Print one; each fits the same box.',
     'For a new maze in the same box, make one from another seed and print only its drawer.',
   ]),
   colours: Object.freeze([
     'Colours: green for the box top, box base and drawer; red for the ribbon and the bow ' +
       '(white for the snowflake; holly is green leaves and a red berry cap). The twist pin can be any colour.',
+    'A drawer in a contrasting colour makes the grooves easier to read from below.',
     'Every bow pushes onto the same pin, so any bow fits. To swap it, pull it straight up and push on another.',
   ]),
   assembly: Object.freeze([
@@ -68,8 +70,8 @@ function bowLines(bow: Bow): string[] {
   return [...item(`${bow.label} bow, ${parts.length} files:`), ...parts.flatMap((part) => wrap(part, '  - ', '    '))];
 }
 
-/** The print notes for a gift box with this bow, as UTF-8-ready text with CRLF line endings. */
-export function printNotesText(bow: Bow): string {
+/** The print notes for a gift box with this base and bow, as UTF-8-ready text with CRLF line endings. */
+export function printNotesText(bow: Bow, base: Base): string {
   const { setup, colours, assembly } = PRINT_NOTES;
   const lines = [
     'GIFT CARD SLIDE & SEEK: PRINT NOTES',
@@ -82,7 +84,7 @@ export function printNotesText(bow: Bow): string {
     '',
     'PARTS TO PRINT',
     ...item('Card drawer: print 1. Green.'),
-    ...FIXED_PARTS.flatMap((part) => item(`${part.name}: ${part.file}, print 1. ${part.what}`)),
+    ...boxParts(base).flatMap((part) => item(`${part.name}: ${part.file}, print 1. ${part.what}`)),
     ...bowLines(bow),
     '',
     'ASSEMBLY ORDER',

@@ -105,7 +105,7 @@ export const PARTS_NOT_LOADED =
 /** Downloaded files are named after the seed actually used (BR-18). The drawer and the sheet are named by the
  * contexts that make them; Maker Session names what it puts together. */
 export const bundleFileName = (seed: number): string => `Gift_Card_Slide_and_Seek_seed${seed}.zip`;
-/** The same for every seed: the notes depend only on the bow. */
+/** The same for every seed: the notes depend only on the base and the bow. */
 export const PRINT_NOTES_FILE = 'Print_notes.txt';
 
 /** The fit tests a released drawer passed, in the Maker's words. */
