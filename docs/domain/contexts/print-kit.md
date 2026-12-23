@@ -20,7 +20,7 @@ Gateway (catalogue of fixed parts).
 | Term | Meaning in this context |
 |---|---|
 | Fixed part | Box top, box base, ribbon, twist pin: one of each. They push together without glue (decision 0007) |
-| Base option | One of three bases: hidden floor (shows none of the maze), small window (the pin and about a quarter), open floor (all of it). They differ only in the floor window. Print only one |
+| Base option | One of three bases: hidden floor (shows none of the maze), small window (the pin and about a quarter), open floor (all of it). They differ only in the floor window, and all have the PapaG logo engraved underneath. Print only one |
 | Bow option | One of ten bows (Rosette … Holly), known by name. Print only one; every bow pushes onto the twist pin, so bows can be swapped |
 | Print notes | Printer, tested print settings, material, colours, how each part lies on the bed, the assembly order |
 
