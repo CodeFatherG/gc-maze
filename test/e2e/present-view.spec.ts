@@ -319,8 +319,8 @@ test('the present sits right of the list and the download button, and below them
   expect(desktop.picture.x, 'right of the button').toBeGreaterThan(desktop.button.x + desktop.button.width);
   expect(desktop.contents.y, 'the list is level with the picture').toBeLessThan(desktop.picture.y + desktop.picture.height);
 
-  await page.setViewportSize(PHONE);
-  await openPresentView(page);
+  await page.setViewportSize(PHONE); // a view on show stays open
+  await expect(u.closePresentView).toBeVisible();
   const phone = await boxes();
   expect(phone.button.y).toBeGreaterThan(phone.contents.y);
   expect(phone.picture.y, 'below the button').toBeGreaterThan(phone.button.y + phone.button.height);
