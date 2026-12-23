@@ -1,5 +1,5 @@
-// Drawer Production: the drawer and the box shell it slides in. A line-by-line port of the reference
-// generator (its build_lower / build_upper / build_drawer / seed_label), so the same seed gives the same drawer.
+// Drawer Production: the drawer and the box shell it slides in. The drawer is a line-by-line port of the reference
+// generator (its build_drawer / seed_label), so the same seed gives the same drawer.
 //
 // Frame (the reference's): x = width (+ to the viewer's right), y = depth (front face of the panel at
 // y = 0, + into the box), z = up. The drawer's bottom is at z = 0; in the box it sits at z = FLOOR.
@@ -45,7 +45,6 @@ const D = PANEL_T + BODY_L + 0.5 + BACK_WALL;
 const H = 36.0;
 const LID_Z = 26.0;
 const RIM = 1.0;
-const RIB_G = 12.4;
 const SIDE_RECESS = PANEL_T + 0.3;
 
 export const DIMENSIONS = Object.freeze({
@@ -62,39 +61,19 @@ function shapes(M: ManifoldToplevel, s: Scope) {
   const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): Manifold =>
     s.keep(s.keep(Manifold.cube([x1 - x0, y1 - y0, z1 - z0])).translate([x0, y0, z0]));
   const cyl = (h: number, r: number, segments = 48): Manifold => s.keep(Manifold.cylinder(h, r, r, segments));
-  const cone = (h: number, r0: number, r1: number, segments: number): Manifold => s.keep(Manifold.cylinder(h, r0, r1, segments));
   const at = (m: Manifold, v: Vec3): Manifold => s.keep(m.translate(v));
   const add = (a: Manifold, b: Manifold): Manifold => s.keep(a.add(b));
   const sub = (a: Manifold, b: Manifold): Manifold => s.keep(a.subtract(b));
   const union = (list: Manifold[]): Manifold => s.keep(Manifold.union(list));
   const hull = (m: Manifold): Manifold => s.keep(Manifold.hull([m]));
-  return { box, cyl, cone, at, add, sub, union, hull };
+  return { box, cyl, at, add, sub, union, hull };
 }
 
 type Shapes = ReturnType<typeof shapes>;
 
-function ribbonCuts(g: Shapes): Manifold[] {
-  const cy = D / 2;
-  const h = RIB_G / 2;
-  return [
-    g.box(-h, -5, H - 1, h, D + 5, H + 5),
-    g.box(-W / 2 - 5, cy - h, H - 1, W / 2 + 5, cy + h, H + 5),
-    g.box(-W / 2 - 5, cy - h, -1, -W / 2 + 1, cy + h, H + 5),
-    g.box(W / 2 - 1, cy - h, -1, W / 2 + 5, cy + h, H + 5),
-    g.box(-h, D - 1, -1, h, D + 5, H + 5),
-  ];
-}
-
-const PEGS: ReadonlyArray<readonly [x: number, y: number]> = [
-  [-(INNER_W / 2 + 2.75), 20],
-  [INNER_W / 2 + 2.75, 20],
-  [-(INNER_W / 2 + 2.75), D - 20],
-  [INNER_W / 2 + 2.75, D - 20],
-  [0, D - 2],
-];
-
 /**
- * The fixed box the drawer moves in: { lower, upper, shell = lower + upper }.
+ * The fixed box the drawer moves in: { lower, upper, shell = lower + upper }. Two plain halves: the joints and ribbon
+ * grooves of the printed box are out of the drawer's reach, so they are left out.
  * `pin: false` leaves out the pin that follows the grooves (only used to prove the fit tests notice).
  */
 export function buildShell(M: ManifoldToplevel, { pin = true }: { pin?: boolean } = {}): ShellParts {
@@ -104,17 +83,12 @@ export function buildShell(M: ManifoldToplevel, { pin = true }: { pin?: boolean 
     lower = g.sub(lower, g.box(-INNER_W / 2, SIDE_RECESS, FLOOR, INNER_W / 2, D - BACK_WALL, SLOT_TOP + 1));
     lower = g.sub(lower, g.box(-W / 2 - 1, -1, FLOOR, W / 2 + 1, SIDE_RECESS, SLOT_TOP + 1));
     if (pin) lower = g.add(lower, g.at(g.cyl(PIN_H, PIN_D / 2), [0, PIN_Y, FLOOR]));
-    for (const [px, py] of PEGS) lower = g.add(lower, g.at(g.cone(2.5, 1.5, 1.2, 32), [px, py, SLOT_TOP]));
-    for (const cut of ribbonCuts(g)) lower = g.sub(lower, cut);
 
     let upper = g.add(g.box(-W / 2, 0, SLOT_TOP, W / 2, D, LID_Z), g.box(-W / 2 - RIM, -RIM, LID_Z, W / 2 + RIM, D + RIM, H));
     upper = g.add(
       upper,
       g.hull(g.add(g.box(-W / 2, 0, LID_Z - RIM, W / 2, D, LID_Z - RIM + 0.01), g.box(-W / 2 - RIM, -RIM, LID_Z - 0.01, W / 2 + RIM, D + RIM, LID_Z))),
     );
-    for (const [px, py] of PEGS) upper = g.sub(upper, g.at(g.cyl(3.0, 1.75, 32), [px, py, SLOT_TOP - 0.01]));
-    for (const cut of ribbonCuts(g)) upper = g.sub(upper, cut);
-    upper = g.sub(upper, g.box(-RIB_G / 2, -5, SLOT_TOP - 0.1, RIB_G / 2, 1, H + 5));
 
     return { lower, upper, shell: g.add(lower, upper) };
   });
