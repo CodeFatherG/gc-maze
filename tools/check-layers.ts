@@ -45,6 +45,7 @@ const RULES = {
   face: "another context's code is reached only through its public face, its index.ts",
   ui: 'only the page (presentation) uses React and Material UI',
   kernel: 'only Drawer Production (domain and infrastructure) uses the geometry kernel, manifold-3d',
+  unreadable: 'a dynamic import names its module as one plain string, so the check can read it',
 } as const;
 
 interface Place {
@@ -64,6 +65,12 @@ function placeOf(file: string): Place | null {
 
 /** Text that leads into a module name: `from`, `import` or `import(`. */
 const LEADS_TO_MODULE = /(?:\bfrom|\bimport|\bimport\s*\()\s*$/;
+/**
+ * After one of these, a quote starts a string. Elsewhere, as in page text (`Don't`), it is just a character: JavaScript
+ * never puts a string straight after a word or a closing bracket (in page text, a `}` closes an expression: `{seed}'s`).
+ */
+const BEFORE_STRING =
+  /(?:^|=>|[(,=:[!&|?{;+\-*%~^<]|\b(?:return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await|from|import|export|as|satisfies|extends|keyof|default))\s*$/;
 /** After one of these, a `/` starts a pattern (a regular expression), not a division. */
 const BEFORE_PATTERN = /(?:^|=>|[(,=:[!&|?{};+\-*%~^]|\b(?:return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await))\s*$/;
 
@@ -95,7 +102,7 @@ function lex(source: string, i: number, inTemplate: boolean): { out: string; end
       i = close === -1 ? source.length : close + 2;
       continue;
     }
-    if (ch === "'" || ch === '"') {
+    if ((ch === "'" || ch === '"') && BEFORE_STRING.test(out)) {
       const { text, end } = quoted(source, i);
       out += LEADS_TO_MODULE.test(out) ? text : blank(text);
       i = end;
@@ -183,14 +190,25 @@ const FROM = /\b(?:import|export)\b[^'"`;]*?\bfrom\s*(['"])([^'"]+)\1/g;
 const BARE = /\bimport\s*(['"])([^'"]+)\1/g;
 const DYNAMIC = /\bimport\s*\(\s*(['"`])([^'"`]+)\1\s*[,)]/g;
 
-/** Every module a source file imports, type-only, re-exports and dynamic imports included, in order. */
-function importsOf(source: string): string[] {
+const DYNAMIC_CALL = /\bimport\s*\(/g;
+const PLAIN_ARGUMENT = /^\s*(?:'[^']+'|"[^"]+"|`[^`$]+`)\s*[,)]/;
+
+/**
+ * Every module a source file imports, type-only, re-exports and dynamic imports included, in order; and every dynamic
+ * import whose module is not one plain string, which the check cannot read.
+ */
+function importsOf(source: string): { modules: string[]; unreadable: string[] } {
   const code = codeOnly(source);
   const found: Array<[number, string]> = [];
   for (const pattern of [FROM, BARE, DYNAMIC]) {
     for (const match of code.matchAll(pattern)) found.push([match.index ?? 0, match[2]]);
   }
-  return found.sort((a, b) => a[0] - b[0]).map(([, specifier]) => specifier);
+  const unreadable: string[] = [];
+  for (const match of code.matchAll(DYNAMIC_CALL)) {
+    const rest = code.slice((match.index ?? 0) + match[0].length);
+    if (!PLAIN_ARGUMENT.test(rest)) unreadable.push(`import(${rest.slice(0, 40).replace(/\s+/g, ' ').trim()}`);
+  }
+  return { modules: found.sort((a, b) => a[0] - b[0]).map(([, specifier]) => specifier), unreadable };
 }
 
 const UI = /^(react|react-dom|@mui|@emotion)(\/|$)/;
@@ -250,10 +268,12 @@ export function checkLayers(files: Record<string, string>): LayerViolation[] {
       found.push({ file, imports: '', rule: RULES.outside });
       continue;
     }
-    for (const specifier of importsOf(source)) {
+    const { modules, unreadable } = importsOf(source);
+    for (const specifier of modules) {
       const rule = ruleFor(file, from, specifier);
       if (rule) found.push({ file, imports: specifier, rule });
     }
+    for (const call of unreadable) found.push({ file, imports: call, rule: RULES.unreadable });
   }
   return found;
 }

@@ -83,3 +83,21 @@ test('a pattern that is the body of an arrow function opens no comment', () => {
   const source = "const trim = (p: string) => /\\/*$/.test(p);\nimport { COLS } from '../maze-design/grid.ts';\n";
   assert.deepEqual(refusedImports('domain/solution-guide/probe.ts', source), ['../maze-design/grid.ts']);
 });
+
+test('an apostrophe in page text hides no import later on the same line', () => {
+  const source = "export const Note = () => <p>Don't <button onClick={() => import('../domain/drawer-production/index.ts')}>Load</button></p>;\n";
+  assert.deepEqual(refusedImports('presentation/Note.tsx', source), ['../domain/drawer-production/index.ts']);  const after = "export const Seed = () => <p>{seed}'s maze <button onClick={() => import('../domain/drawer-production/index.ts')} /></p>;\n";
+  assert.deepEqual(refusedImports('presentation/Seed.tsx', after), ['../domain/drawer-production/index.ts']);
+});
+
+test("a dynamic import whose module the check can't read is refused", () => {
+  for (const call of [
+    "import('../maze-design/' + 'grid.ts')", "import(('../maze-design/grid.ts'))", "import('../maze-design/grid.ts' as const)",
+    'import(where)', 'import(`../maze-design/${where}.ts`)',
+  ]) {
+    const found = checkLayers({ 'domain/solution-guide/probe.ts': `export const load = (where: string) => ${call};\n` });
+    assert.equal(found.length, 1, `${call}: ${JSON.stringify(found)}`);
+    assert.match(found[0].rule, /plain string|read/i, call);
+  }
+  assert.deepEqual(refusedImports('infrastructure/drawer-production/engine.ts', "export const load = () => import('manifold-3d');"), []);
+});
