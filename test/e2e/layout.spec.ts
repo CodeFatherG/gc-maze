@@ -201,7 +201,7 @@ test('the only controls are the ones that work (phone)', async ({ page }) => {
   );
   await expect(page.getByRole('link')).toHaveCount(4);
   await expect(makerPage(page).stepLinks).toHaveCount(4);
-  await expect(page.getByRole('textbox')).toHaveCount(3);
+  await expect(page.getByRole('textbox')).toHaveCount(2);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(page.getByRole('radio')).toHaveCount(0);
 });

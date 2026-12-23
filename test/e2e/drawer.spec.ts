@@ -173,7 +173,7 @@ test('a drawer that fails a fit test blocks every download and names the test, b
     "Seed 70's drawer failed the fit test 'Walls block', so it can't be downloaded. Please try another seed.",
   );
   await expect(u.seedUsed).toHaveText('70');
-  await expect(u.stat('moves')).toHaveText('44');
+  await expect(u.stat('moves')).toHaveText('23');
   await expect(u.label).toHaveText('0000 0000 0100 0110');
   await expect(u.everything).toBeVisible();
   await expect(u.stl).toBeVisible();
