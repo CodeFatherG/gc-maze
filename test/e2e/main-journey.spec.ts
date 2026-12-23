@@ -18,7 +18,8 @@ test('a Maker makes a maze, saves the drawer, the sheet and the gift box, and pr
 
   await page.getByLabel('Seed', { exact: true }).fill('70');
   await page.getByRole('button', { name: 'Generate maze' }).click();
-  await expect(page.getByTestId('seed-used')).toHaveText('70');
+  // This checks that the journey works, not how fast it is, and some browsers start slowly on a busy test machine.
+  await expect(page.getByTestId('seed-used')).toHaveText('70', { timeout: 15_000 });
 
   const save = async (button: Locator) => {
     const [download] = await Promise.all([page.waitForEvent('download'), button.click()]);
