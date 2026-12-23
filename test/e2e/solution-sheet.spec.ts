@@ -331,23 +331,44 @@ test('Print shows only the sheet and fits it on one page', async ({ page }) => {
 
 test('a new maze cancels a sheet still loading for print', async ({ page }) => {
   await watchPrints(page);
+  // Sheets are loaded from memory, too fast to interrupt, so here each comes from an address of its own, and the first
+  // is held until the next maze is made.
+  await page.addInitScript(() => {
+    let made = 0;
+    const real = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (of) => (of instanceof Blob && of.type === 'image/png' ? `/test-sheet-${++made}.png` : real(of));
+  });
+  let letGo = () => {};
+  const held = new Promise<void>((resolve) => { letGo = resolve; });
+  // Any picture of another size will do for the first sheet: it must be told apart from the second.
+  const firstSheet = fs.readFileSync(new URL('../../site/fixed_parts/thumbs/base-hidden.png', import.meta.url));
+  await page.route('**/test-sheet-*.png', async (route) => {
+    const first = route.request().url().endsWith('/test-sheet-1.png');
+    if (first) await held;
+    // A request the page has given up on can no longer be answered.
+    await route.fulfill({ contentType: 'image/png', body: first ? firstSheet : referencePng }).catch(() => {});
+  });
   await page.goto('/');
   const u = ui(page);
   await generate(page, 54784);
   await expect(u.print).toBeEnabled();
-  await u.seed.fill('70');
-  // Pressed in one go, so the sheet can't finish loading in between.
-  await page.evaluate(() => {
-    const button = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === name)!;
-    button('Print solution sheet').click();
-    button('Generate maze').click();
-  });
+  await Promise.all([page.waitForRequest('**/test-sheet-1.png'), u.print.click()]);
+
+  await generate(page, 70);
   await expect(u.map).toHaveAccessibleName(/^Maze map for seed 70\b/);
   await expect(u.print).toBeEnabled();
+  letGo();
+  // Load the first sheet again after it: once this copy is shown, the held one would have loaded and printed too.
+  await page.evaluate(async () => {
+    const copy = new Image();
+    copy.src = '/test-sheet-1.png';
+    await copy.decode();
+    for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+  });
   expect(await printCalls(page), 'the last maze is not printed').toEqual([]);
 
   await u.print.click();
-  await expect.poll(() => printCalls(page)).toMatchObject([{ marker: true, natural: [1800, 2200] }]);
+  await expect.poll(() => printCalls(page), 'the new maze prints once').toMatchObject([{ marker: true, natural: [1800, 2200] }]);
 });
 
 test("a sheet that can't load prints nothing, and Print works again once it can", async ({ page }) => {
