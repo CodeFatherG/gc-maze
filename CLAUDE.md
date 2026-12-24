@@ -34,11 +34,16 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
 | `npm run lint` | Oxlint (`.oxlintrc.json`, with our own rules in `tools/lint-rules.ts`): no retries in browser tests, worker messages only through the typed functions, React hook rules. Then `tools/check-file-types.ts`: no JavaScript in the site's own code |
 | `npm run check:layers` | the layer check (`tools/check-layers.ts`): every import keeps to its DDD layer and domain context (see `README.md`) |
 | `npm run test:unit` | Node tests (`test/**/*.test.ts`) |
-| `npm run test:e2e` | build, then Playwright browser tests (`test/e2e/*.spec.ts`) |
-| `npm test` | typecheck, lint, check:layers, test:unit, test:e2e, in that order (what CI runs) |
+| `npm run test:e2e` | build, then Playwright browser tests (`test/e2e/*.spec.ts`) in Chromium, without the 50 mazes in one visit. Add `-- <file>` for one file |
+| `npm test` | typecheck, lint, check:layers, test:unit, test:e2e, in that order (what CI runs on pull requests and `main`) |
+| `npm run test:everything` | `npm test` with every browser test, in Firefox and WebKit too (what Staging and Release run) |
 
 ## Testing
-- Run `npm test` before calling an implementation done, and report the results with the other test evidence.
+- While working, run only what covers the change: the Node tests, and the browser tests for that area with
+  `npm run test:e2e -- <file>`. It builds first; `npx playwright test` alone would test the last build.
+- The 50 mazes in one visit, Firefox and WebKit run only with `EVERYTHING=1`, such as
+  `EVERYTHING=1 npm run test:e2e -- endurance.spec.ts`. Use it when a change may affect them.
+- Run `npm test` once, before calling an implementation done, and report the results with the other test evidence.
 - Tests check the product: what the site does and the files it makes for the Maker. Don't add tests for docs, agent
   rules, repo layout, ignore files or moved folders. Check those by hand (`git grep`, `ls`) and say in the PR that
   they are untested by choice. When such a change alters something the product shows (a name on the solution sheet),

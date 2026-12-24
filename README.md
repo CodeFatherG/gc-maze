@@ -51,12 +51,12 @@ npm run build -- --watch   # rebuild on change while serving
 The site is live at https://gc-maze.papag.workers.dev/, on Cloudflare's free hosting (`wrangler.jsonc`). Merging to
 `main` doesn't change it. Two workflows on GitHub's Actions page do the work, and only the repo's owner can start them:
 
-- **Staging** runs every check ten times on the latest `main`, and moves the `staging` branch there only if all ten
-  pass. It also runs every night, and stops at once if `staging` is up to date. It never changes the live site.
-  If one run fails, start it again: GitHub's "Re-run failed jobs" is refused, because all ten must pass together.
+- **Staging** runs every check on the latest `main`, with the main journey in every browser, and moves the `staging`
+  branch there only if they pass. It also runs every night, and stops at once if `staging` is up to date. It never
+  changes the live site. If it fails, read why first. Then start it again, or use GitHub's "Re-run failed jobs".
 - **Release** puts the site live from `staging`. Choose `main` instead to get past `staging` when a check there fails
-  only sometimes. It runs the checks once, uploads the new version and checks it at its own address, moves the
-  `production` branch forward, makes the version live, then checks the live site. After a release from `main`,
+  only sometimes. It runs all of those checks again, uploads the new version and checks it at its own address, moves
+  the `production` branch forward, makes the version live, then checks the live site. After a release from `main`,
   releasing from `staging` is refused until Staging catches up, because `production` never moves back.
 
 Both branches only ever move forward, without a pull request. Never push to them by hand: it releases nothing, and a
@@ -84,18 +84,29 @@ token and replace the secret. Don't connect this repo to Cloudflare's own builds
 ```
 npx playwright install chromium firefox webkit   # once
 npm test                          # type check, lint, layer check, unit tests, then build and browser tests
+npm run test:everything           # the same, with every browser test, and the main journey in every browser
 npm run typecheck
 npm run lint
 npm run check:layers
 npm run test:unit
 npm run test:e2e
+npm run test:e2e -- drawer.spec.ts                      # build, then the browser tests in one file
+EVERYTHING=1 npm run test:e2e -- endurance.spec.ts      # the same, for a test or browser left to Staging
 ```
 
-Every browser test runs in Chromium. The main journey (`test/e2e/main-journey.spec.ts`) also runs in Firefox and in WebKit,
-Safari's engine, at desktop and phone size. The browsers need system libraries, which the sandbox image
+What runs where:
+
+| When | Browser tests |
+| --- | --- |
+| `npm test`, a pull request, `main` after a merge | Every one in Chromium, apart from the 50 mazes in one visit (`endurance.spec.ts`). The main journey also at phone size |
+| `npm run test:everything`, Staging, Release | All of them. The main journey (`main-journey.spec.ts`) also in Firefox and in WebKit, Safari's engine, at desktop and phone size |
+
+So a fault in Firefox or WebKit alone shows at Staging, after the merge. If a change may affect them, run
+`npm run test:everything` first. The browsers need system libraries, which the sandbox image
 (`sandbox/Dockerfile`) installs: rebuild it with `docker compose build` if a browser won't start.
-On another machine, use `npx playwright install --with-deps chromium firefox webkit`. CI runs everything in GitHub
-Actions (`.github/workflows/ci.yml`).
+On another machine, use `npx playwright install --with-deps chromium firefox webkit`. CI runs in GitHub
+Actions (`.github/workflows/ci.yml`), once for each commit in a pull request; a newer push stops the older run. A branch has
+no CI until it has a pull request, nor while the pull request has merge conflicts.
 
 A failed browser test keeps a recording of the run in `test-results/` (CI uploads it with the failed run's
 results). Open it with `npx playwright show-trace test-results/<test>/trace.zip`.
