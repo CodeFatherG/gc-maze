@@ -3,7 +3,7 @@ import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
 import FormLabel from '@mui/material/FormLabel';
 import RadioGroup from '@mui/material/RadioGroup';
-import { BASES, type Base } from '../../domain/print-kit/index.ts';
+import { basesFor, type Base } from '../../domain/print-kit/index.ts';
 import PictureCard, { pickerLegend } from './PictureCard.tsx';
 import { PHONE, hint, visuallyHidden } from './styles.ts';
 
@@ -17,7 +17,7 @@ export default function BasePicker({ chosen, announced, onChoose }: {
         <RadioGroup name="base" aria-labelledby="base-legend" value={chosen.id} onChange={(e) => onChoose(e.target.value)}
           sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.625rem', maxWidth: '48rem',
             [PHONE]: { gridTemplateColumns: '1fr', maxWidth: '15rem' } }}>
-          {BASES.map((b) => (
+          {basesFor(chosen.boxKind).map((b) => (
             <PictureCard key={b.id} value={b.id} picture={b.picture} detail={b.shows}>{b.name}</PictureCard>
           ))}
         </RadioGroup>

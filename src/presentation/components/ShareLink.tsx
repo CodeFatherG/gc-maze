@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import { TONES, hint, message, outlined } from './styles.ts';
-import { LINK_COPIED, LINK_NOT_COPIED, linkQuery, type LabelStyle } from '../../domain/maker-session/index.ts';
+import { LINK_COPIED, LINK_NOT_COPIED, linkQuery, type LabelStyle, type MazeKind } from '../../domain/maker-session/index.ts';
 
 /** Some computers have a share menu too, but copying is quicker there. */
 const opensShareMenu = (): boolean =>
@@ -14,10 +14,10 @@ const isNotAFailure = (error: unknown): boolean =>
   error instanceof DOMException && (error.name === 'AbortError' || error.name === 'InvalidStateError');
 
 /** Shown only with a maze. What happened is kept with the link it happened to, so an earlier link's "Link copied." never stays. */
-export default function ShareLink({ seed, labelStyle }: { seed: number; labelStyle: LabelStyle }) {
+export default function ShareLink({ seed, labelStyle, mazeKind }: { seed: number; labelStyle: LabelStyle; mazeKind: MazeKind }) {
   const [last, setLast] = useState<{ link: string; outcome: 'copied' | 'not-copied' } | null>(null);
   // Built from the maze, not read from the address: that may hold a step, or the browser may have refused to change it.
-  const link = new URL(linkQuery(seed, labelStyle), location.href).href;
+  const link = new URL(linkQuery(seed, labelStyle, mazeKind), location.href).href;
   // Forgotten, not just hidden: coming back to this link later must not say it was copied then.
   if (last && last.link !== link) setLast(null);
   const outcome = last?.outcome ?? null;

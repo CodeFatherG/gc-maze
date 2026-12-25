@@ -1,7 +1,7 @@
 // Maker Session's view of each event from the core: plain data only, so a run's outcome can cross from the worker to
 // the page. Maze Accepted carries the drawer's outcome and, for a released drawer only, Solution Sheet Ready.
 import type {
-  Cell, InvalidDifficulty, InvalidSeed, MazeAccepted, MazeRequest, MazeStats, NoSeedFits,
+  Cell, InvalidDifficulty, InvalidSeed, MazeAccepted, MazeKind, MazeRequest, MazeStats, NoSeedFits,
 } from '../maze-design/index.ts';
 import type { Fault, FitTestName, LabelStyle } from '../drawer-production/index.ts';
 import type { MapWalls } from '../solution-guide/index.ts';
@@ -36,15 +36,18 @@ export interface SolutionSheetReadyView {
   file: OfferedFile;
 }
 
-/** The map preview: closed edges, the route, and the exit. */
+/** The map preview: closed edges, the route, the exit, and the maze's size in positions. */
 export interface MazeMap {
   walls: MapWalls;
   route: Cell[];
   exitCol: number;
+  cols: number;
+  rows: number;
 }
 
 /** Maze Accepted, as the page sees it: plain data only (no maze functions), plus the drawer's outcome. */
 export type MazeAcceptedView = Omit<MazeAccepted, 'maze'> & {
+  mazeKind: MazeKind;
   exitCol: number;
   moveSequence: string;
   stats: MazeStats;

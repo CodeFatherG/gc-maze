@@ -13,8 +13,8 @@ function replaceAddress(url: string): void {
 
 /** Keep the address on the maze last made here or, until one is made, the one the page was opened with. */
 export function useLinkAddress(result: RunResult | null, opened: OpenedLink): void {
-  const query = useRef(opened.kind === 'maze' ? linkQuery(opened.seed, opened.labelStyle) : null);
-  const made = result ? linkQuery(result.seedUsed, result.labelStyle) : null;
+  const query = useRef(opened.kind === 'maze' ? linkQuery(opened.seed, opened.labelStyle, opened.mazeKind) : null);
+  const made = result ? linkQuery(result.seedUsed, result.labelStyle, result.mazeKind) : null;
 
   // Keyed on the link, not the result, so showing the solution doesn't touch the address.
   useLayoutEffect(() => {

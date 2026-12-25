@@ -28,8 +28,14 @@ test('every kernel object made for a drawer is freed', async () => {
   const ownBoxBefore = liveObjects();
   makeDrawer(M, layOutMaze(70), { box, fault: 'no-pin' });
   assert.equal(liveObjects(), ownBoxBefore, 'after a failed drawer (in a box of its own)');
+  const denseBox = prepareBox(M, { mazeKind: 'dense' });
+  makeDrawer(M, layOutMaze(70, 'dense'), { box: denseBox });
+  const denseBefore = liveObjects();
+  makeDrawer(M, layOutMaze(70, 'dense'), { box: denseBox });
+  assert.equal(liveObjects(), denseBefore, 'after a dense drawer');
+  denseBox.dispose();
   box.dispose();
-  assert.equal(liveObjects(), start, 'the box and its tiles are freed too');
+  assert.equal(liveObjects(), start, 'the boxes and their tiles are freed too');
 });
 
 test('memory stays flat over 30 drawers', async () => {

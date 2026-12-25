@@ -20,7 +20,8 @@ export const PRINT_NOTES: PrintNotes = Object.freeze({
     'Print every part at 100% size, in the orientation it loads in. ' +
       'The drawer prints with its maze grooves down, and every bow with its hub on the bed.',
     'The three bases differ only in the window in the floor. Print one; each fits the same box.',
-    'For a new maze in the same box, make one from another seed and print only its drawer.',
+    "Sparse and dense drawers and bases can't be mixed: print the base that came with the drawer.",
+    'For a new maze in the same box, make one of the same kind (sparse or dense) from another seed and print only its drawer.',
   ]),
   colours: Object.freeze([
     'Colours: green for the box top, box base and drawer; red for the ribbon and the bow ' +
@@ -86,7 +87,7 @@ export function printNotesText(bow: Bow, base: Base): string {
     ...colours.flatMap(item),
     '',
     'PARTS TO PRINT',
-    ...item('Card drawer: print 1. Green.'),
+    ...item(`Card drawer: print 1. Green. It holds a ${base.boxKind} maze.`),
     ...boxParts(base).flatMap((part) => item(`${part.name}: ${part.file}, print 1. ${part.what}`)),
     ...bowLines(bow),
     '',

@@ -2,7 +2,7 @@
 // downloads them.
 import { useState } from 'react';
 import Box from '@mui/material/Box';
-import { baseById, bowById, type Base, type Bow } from '../../domain/print-kit/index.ts';
+import { baseById, bowById, type Base, type BaseId, type Bow } from '../../domain/print-kit/index.ts';
 import Fold from './Fold.tsx';
 import FixedParts from './FixedParts.tsx';
 import BasePicker from './BasePicker.tsx';
@@ -10,16 +10,17 @@ import BowPicker from './BowPicker.tsx';
 import PrintNotes, { notesGrid } from './PrintNotes.tsx';
 import StepHeading from './StepHeading.tsx';
 import { PHONE } from './styles.ts';
+import { MAZE_KIND_NAMES, NO_MIXING } from '../../domain/maker-session/index.ts';
 
 export default function BoxStep({ base, onChooseBase, bowId, onChooseBow }: {
-  base: Base; onChooseBase: (base: Base) => void; bowId: string; onChooseBow: (bow: Bow) => void;
+  base: Base; onChooseBase: (id: BaseId) => void; bowId: string; onChooseBow: (bow: Bow) => void;
 }) {
   const [baseAnnounced, setBaseAnnounced] = useState('');
   const [bowAnnounced, setBowAnnounced] = useState('');
   const chooseBase = (id: string) => {
-    const next = baseById(id);
+    const next = baseById(id, base.boxKind);
     if (!next) return;
-    onChooseBase(next);
+    onChooseBase(next.id);
     setBaseAnnounced(`${next.name} chosen. ${next.shows}`);
   };
   const chooseBow = (next: string) => {
@@ -35,7 +36,8 @@ export default function BoxStep({ base, onChooseBase, bowId, onChooseBow }: {
         Box &amp; bow
       </StepHeading>
       <Box component="p" sx={{ m: '0 0 1.25rem', color: 'text.secondary' }}>
-        The box parts are the same for every maze. Pick the base and the bow you want.
+        The box parts are the same for every maze of the same kind. Pick the base and the bow you want.{' '}
+        <strong>These are the {MAZE_KIND_NAMES[base.boxKind].toLowerCase()} bases.</strong> {NO_MIXING}
       </Box>
       <Fold id="base" title="Base" sx={{ mb: '1.5rem', [PHONE]: { mb: '1rem' } }}>
         <BasePicker chosen={base} announced={baseAnnounced} onChoose={chooseBase} />

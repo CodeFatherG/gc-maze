@@ -1,6 +1,6 @@
 // What steps 2 and 4 show during and after a maze run. Pure: the worker and React live in useMazeRun.ts.
 import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../drawer-production/index.ts';
-import type { MazeStats, NoSeedFits } from '../maze-design/index.ts';
+import type { MazeKind, MazeStats, NoSeedFits } from '../maze-design/index.ts';
 import type { MazeMap, RunOutcome, RunPhase } from './views.ts';
 import {
   describeOutcome, outcomeTone, fitSummary, MAZE_IN_PROGRESS, NO_DRAWER, NO_MAZE_YET, NOTHING_CHOSEN, type OutcomeTone,
@@ -13,6 +13,7 @@ export interface RunAlert {
 /** What step 2 shows for an accepted maze. */
 export interface RunResult {
   seedUsed: number;
+  mazeKind: MazeKind;
   stats: MazeStats;
   label: string;
   /** The style of the last drawer made for this maze. The one chosen differs while another is made, or when that broke. */
@@ -88,6 +89,7 @@ export function runReducer(state: RunState, action: RunAction): RunState {
           status: `Done. Using seed ${outcome.seedUsed}.`,
           result: {
             seedUsed: outcome.seedUsed,
+            mazeKind: outcome.mazeKind,
             stats: outcome.stats,
             label: outcome.label ?? '',
             labelStyle: outcome.labelStyle ?? DEFAULT_LABEL_STYLE,

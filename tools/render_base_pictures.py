@@ -4,7 +4,7 @@
     python3 tools/render_base_pictures.py
 
 Reads site/fixed_parts/2_Box_base*.stl and writes site/fixed_parts/thumbs/base-hidden.png, base-window.png and
-base-open.png (240 x 184 px): each base seen straight from below, with a sample drawer closed in it, so the picture
+base-open.png, and the same with -dense for the bases of dense mazes (240 x 184 px): each base seen straight from below, with a sample drawer of its own kind closed in it, so the picture
 shows how much of the maze the solver sees. The maker's logo, engraved in the floor, is drawn darker: it is too shallow
 to show in one colour. Needs numpy and Pillow (both in sandbox/requirements.txt).
 Rerun it whenever a base STL changes, then commit the PNGs: CI has no Python.
@@ -21,22 +21,27 @@ GREEN = (0.12, 0.42, 0.27)
 ENGRAVED = (0.05, 0.19, 0.12)
 YELLOW = (0.95, 0.78, 0.35)  # a contrasting drawer, as the print notes advise
 LOGO_DEPTH = 0.4  # mm
-SAMPLE_DRAWER = ROOT / "test" / "fixtures" / "reference" / "3_Card_drawer_seed70.stl"
+SPARSE_DRAWER = ROOT / "test" / "fixtures" / "reference" / "3_Card_drawer_seed70.stl"
+# The drawer the site makes for dense seed 70. Any dense drawer would do: the pictures only show how much of a maze is seen.
+DENSE_DRAWER = ROOT / "tools" / "samples" / "dense-drawer-seed70.stl"
 # Both files are exported with their lowest corner at the origin. In the box, the closed drawer lies on the 2.4 mm floor;
 # front to back, its panel's grip reaches 4 mm out of the box.
 DRAWER_IN_BASE = (0, -4.0, 2.4)
 
 BASES = {
-    "hidden": "2_Box_base.stl",
-    "window": "2_Box_base_cutout_peek.stl",
-    "open": "2_Box_base_cutout_open.stl",
+    "hidden": ("2_Box_base.stl", SPARSE_DRAWER),
+    "window": ("2_Box_base_cutout_peek.stl", SPARSE_DRAWER),
+    "open": ("2_Box_base_cutout_open.stl", SPARSE_DRAWER),
+    "hidden-dense": ("2_Box_base_dense.stl", DENSE_DRAWER),
+    "window-dense": ("2_Box_base_cutout_peek_dense.stl", DENSE_DRAWER),
+    "open-dense": ("2_Box_base_cutout_open_dense.stl", DENSE_DRAWER),
 }
 
 
 def main():
     big = (SIZE[0] * SUPERSAMPLE, SIZE[1] * SUPERSAMPLE)
-    drawer = read_stl(SAMPLE_DRAWER) + np.array(DRAWER_IN_BASE)
-    for name, file in BASES.items():
+    for name, (file, sample) in BASES.items():
+        drawer = read_stl(sample) + np.array(DRAWER_IN_BASE)
         base = read_stl(PARTS / file)
         # Nothing but the bottom of the engraving lies flat at its depth.
         logo = np.isclose(base[..., 2], LOGO_DEPTH, atol=1e-3).all(axis=1)
