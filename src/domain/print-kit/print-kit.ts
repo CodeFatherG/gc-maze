@@ -25,7 +25,7 @@ export interface WayOff {
   readonly turned: 0 | 90;
 }
 
-/** A box part, the same for every maze. */
+/** A box part, the same for every maze of a kind. */
 export interface FixedPart {
   readonly file: string;
   readonly name: string;

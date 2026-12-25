@@ -46,7 +46,7 @@ export default function MazeStep({
   const [meaning, setMeaning] = useState<Meaning>('close');
   const [badLink, setBadLink] = useState(link.kind === 'unusable');
   const [movesError, setMovesError] = useState<string | null>(null);
-  const [cleared, setCleared] = useState('');
+  const [announced, setAnnounced] = useState('');
   const movesRef = useRef<HTMLInputElement>(null);
 
   const preset = presetOf(moves, mazeKind);
@@ -57,12 +57,12 @@ export default function MazeStep({
   const echo = [mazeKind === DEFAULT_KIND ? '' : MAZE_KIND_NAMES[mazeKind], asked].filter(Boolean).join(' · ');
 
   /**
-   * Say politely that a side was cleared. The text is emptied first and set a moment later, so the same message
-   * is announced again the next time it happens.
+   * Say politely what a choice changed elsewhere in the step. The text is emptied first and set a moment later,
+   * so the same message is announced again the next time it happens.
    */
   const announce = (text: string) => {
-    setCleared('');
-    setTimeout(() => setCleared(text), 100);
+    setAnnounced('');
+    setTimeout(() => setAnnounced(text), 100);
   };
   /** Using the difficulty side empties the seed (announced only if it held something). */
   const leaveSeed = () => {
@@ -84,7 +84,9 @@ export default function MazeStep({
       setMovesError(null);
     } else if (difficultySet) {
       const { error } = checkMoves(moves, next);
-      setMovesError(movesError || error === movesTooFew(next) ? error : null);
+      const shown = movesError || error === movesTooFew(next) ? error : null;
+      setMovesError(shown);
+      announce(shown ?? ''); // the focus is on the kind, not on the field with the error
     }
   };
   const typeSeed = (value: string) => {
@@ -199,7 +201,7 @@ export default function MazeStep({
           </Box>
         </div>
 
-        <Box component="p" aria-live="polite" sx={{ ...visuallyHidden, m: 0 }}>{cleared}</Box>
+        <Box component="p" aria-live="polite" sx={{ ...visuallyHidden, m: 0 }}>{announced}</Box>
 
         <Box
           className="generate-bar"

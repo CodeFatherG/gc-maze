@@ -283,3 +283,14 @@ test("a typed seed's drawer reads back as a sound maze that starts with a pull",
   expect(isOpenIn(open, [2, 0], [2, 1]), 'the first move is a pull').toBe(true);
   expect(routeStats(open, exits[0])).toEqual({ moves: 22, pushes: 0 });
 });
+
+test('switching to a kind that needs more moves announces the problem, and switching back withdraws it', async ({ page }) => {
+  await page.goto('/');
+  const u = makerPage(page);
+  const announced = page.locator('#step-maze [aria-live="polite"]').filter({ hasText: "Moves can't be below 40." });
+  await u.moves.fill('25');
+  await u.kind('Dense').click();
+  await expect(announced).toBeAttached();
+  await u.kind('Sparse').click();
+  await expect(announced).toHaveCount(0);
+});
