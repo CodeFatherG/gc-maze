@@ -1,7 +1,10 @@
 # How a seed becomes a maze
 
-Every seed from 0 to 65535 makes one maze, and always the same one. Every maze can be solved, starts with a pull and has 18 to
-48 moves, so no seed is ever refused.
+A maze is *sparse* or *dense*. Every seed from 0 to 65535 makes one maze of each kind, and always the same one. Every maze can be
+solved and starts with a pull. Sparse mazes have 18 to 48 moves and dense ones 40 to 100, so no seed is ever refused.
+
+This page describes sparse mazes. [Dense mazes](#dense-mazes) are made in the same four steps, with other numbers and another way to
+draw the way out.
 
 A *move* is one slide in one direction, however far. A long straight slide is no harder than a short one, because the player has
 nothing to decide on the way. So a maze with more moves is one with more corners.
@@ -24,14 +27,16 @@ The code is in `src/domain/maze-design/`:
 | File | What it does |
 | --- | --- |
 | `seed-numbers.ts` | Step 1: shares the seeds between the numbers of moves |
-| `routes.ts` | Step 2: counts every possible way out, and draws one |
+| `row-patterns.ts` | Step 2: every way a way out can pass through one row, for either grid |
+| `routes.ts` | Step 2, sparse: counts every possible way out, and draws one |
+| `dense-routes.ts` | Step 2, dense: draws a way out without counting them |
 | `maze.ts` | Steps 3 and 4, and the pick by difficulty |
 | `difficulty.ts` | The presets, the limits, what fits a difficulty, and how hard a maze must be for its moves |
-| `grid.ts` | The grid |
+| `grid.ts` | The two grids |
 
 ## The grid
 
-A maze is 5 columns by 15 rows: 75 positions. Row 0 is the drawer closed, row 14 is the last row before it comes out. The start
+A sparse maze is 5 columns by 15 rows: 75 positions. Row 0 is the drawer closed, row 14 is the last row before it comes out. The start
 is the middle column of row 0. The exit is in row 14, in column 0, 1, 3 or 4, never straight ahead.
 
 A *step* goes one position: out (`O`, a pull), in (`I`, a push), right (`R`) or left (`L`). Steps in the same direction, one after
@@ -173,17 +178,60 @@ o---o   .---.---.
 `S` is the start, `E` the exit, `o` the way out and `.` a position only on a false path. Lines are open edges. The way out is
 `OOROOOLOOLLOROROLOLORORORIRO`: 28 steps in 23 moves, 1 of them a push-back. The maze has 4 places to go wrong and 10 dead ends.
 
+## Dense mazes
+
+A dense maze is 7 columns by 22 rows: 154 positions, about twice as many. The start is column 3 of row 0, and the exit is in row
+21, in any column but 3. It uses the same random numbers, from the same seed. What is different:
+
+**The first pull is at least two steps.** A step in a dense drawer is 4 mm, not 6 mm, and one step leaves part of the seed number
+under the box.
+
+**Step 1: the number of moves.** Dense mazes have 40 to 100 moves. Each of those 61 numbers gets 500 seeds. The other 35,036 are
+shared between the 15 numbers within 2 of Easy (50), Normal (70) or Hard (90), which get 2,335 more each, and the first 11 of them
+one more. The slots work the same way.
+
+**Step 2: the way out.** There are 679 crossing patterns, against 65 for a sparse maze, and a table like the one above would take
+about 5 GB. So the site doesn't count. It gives every step and every corner a weight, and a way out weighs all of its steps' and
+corners' weights multiplied together:
+
+1. From the last row back to row 1, add up for each pattern the weight of every way to finish from there. This is one number for
+   each row and pattern, so it is small and quick.
+2. Walk from row 0 to row 21. In each row, pick how the way out passes through it, weighted by the weight of the ways to finish.
+3. Keep the way out if it has exactly the corners wanted and a length within 1 step of the one wanted: the moves plus 6 below 50
+   moves, and the moves plus 4 from there up. If not, draw another. That takes 42 draws on average, and never more than 660.
+
+Ways out with the same steps and corners weigh the same, so each of them is equally likely. The weights only decide how often a
+draw is kept. There is one pair for each number of moves, written out in the code. They are never worked out in the browser, because
+browsers may round a logarithm differently, and one different digit could change a maze. Everything else is adding and multiplying,
+which every browser does the same way.
+
+**Step 3: the false paths.** The same, with 4 planned.
+
+**Step 4: is it good enough?** The best exit is found the same way, and the maze must have:
+
+| Moves | Longest slide | Places to go wrong | Of those, deep |
+| --- | --- | --- | --- |
+| 40 to 44 | 6 positions at most | at least the moves divided by 8, rounded up | at least the moves divided by 16, rounded down |
+| 45 to 100 | 5 at most | the same | the same |
+
+If not, it goes back to step 2 for another way out. A seed needs 4 tries on average, and never more than 53. No two seeds share a
+way out.
+
+The presets come from simulated players who solve mazes by feel and keep a map. They needed about 240 moves for a dense maze with
+50, 280 with 70 and 365 with 90. They needed about 100 for a sparse maze with 40, so dense Easy is much harder than sparse Hard.
+
 ## Changing the algorithm
 
 People note their seed to print the same present again, so a change that gives any seed another maze breaks that promise. This
 includes changing a preset's numbers, because step 1 uses them.
 
-The browser tests make all 65,536 mazes and compare one fingerprint of the lot:
+The browser tests make all 65,536 mazes of each kind and compare one fingerprint of the lot:
 
-`4ece287e5b0a2508d41c9512f8d979f40d64826d18dff4e347d6e5bd4aed87b1`
+- Sparse: `4ece287e5b0a2508d41c9512f8d979f40d64826d18dff4e347d6e5bd4aed87b1`
+- Dense: `cde64ba934bdec7a1340e03e217d8ad7da5a101321c7ac9c4aa83ab04ae29f5a`
 
-It is the SHA-256 of one line for each seed, in order: `seed,moves,pushes,exitCol,right,down` and a newline. `right` and `down`
+Each is the SHA-256 of one line for each seed, in order: `seed,moves,pushes,exitCol,right,down` and a newline. `right` and `down`
 have a digit for each position, row by row: 1 if it is open to its right, or to the next row out. The tests also check every maze
 on its own, with a checker that shares no code with the algorithm.
 
-If you do mean to change the mazes, change this page, its fingerprint and `test/fixtures/seed-mazes.json` with the code.
+If you do mean to change the mazes, change this page, its fingerprints and `test/fixtures/seed-mazes.json` with the code.
