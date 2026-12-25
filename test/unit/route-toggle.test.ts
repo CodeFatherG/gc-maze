@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { initialRun, runReducer, type RunAction } from '../../src/domain/maker-session/run-state.ts';
 import type { MazeAcceptedView, MazeMap } from '../../src/domain/maker-session/index.ts';
 
-const MAP: MazeMap = { walls: [[0, 0, 1, 0]], route: [[2, 0], [2, 1]], exitCol: 4 };
+const MAP: MazeMap = { walls: [[0, 0, 1, 0]], route: [[2, 0], [2, 1]], exitCol: 4, cols: 5, rows: 15 };
 const accepted: MazeAcceptedView = {
-  kind: 'accepted', seedUsed: 70, stats: { moves: 1, pushes: 0, wrongTurns: 0, deadEnds: 0 }, map: MAP,
+  kind: 'accepted', seedUsed: 70, mazeKind: 'sparse', stats: { moves: 1, pushes: 0, wrongTurns: 0, deadEnds: 0 }, map: MAP,
   exitCol: 4, moveSequence: 'O',
 };
 const after = (...actions: RunAction[]) => actions.reduce(runReducer, initialRun);

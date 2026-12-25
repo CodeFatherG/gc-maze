@@ -21,18 +21,18 @@ test('a Maker makes a maze, saves the drawer, the sheet and the gift box, and pr
   const u = await makeMaze(page, 70);
 
   const drawer = await download(page, u.stl);
-  expect(drawer.name).toBe('3_Card_drawer_seed70.stl');
+  expect(drawer.name).toBe('3_Card_drawer_sparse_seed70.stl');
   const made = makeDrawer(await loadEngine(), layOutMaze(70));
   if (!made.released) throw new Error(`the drawer made outside the browser failed ${made.failedTest}`);
   expect(drawer.bytes.equals(Buffer.from(made.stl)), 'every browser makes the same drawer').toBe(true);
 
   const sheet = await download(page, u.sheet);
-  expect(sheet.name).toBe('Solution_sheet_seed70.png');
+  expect(sheet.name).toBe('Solution_sheet_sparse_seed70.png');
   expect(sheet.bytes.toString('latin1', 1, 4)).toBe('PNG');
   expect([sheet.bytes.readUInt32BE(16), sheet.bytes.readUInt32BE(20)], 'the sheet at full size').toEqual([1800, 2200]);
 
   const box = await download(page, u.everything);
-  expect(box.name).toBe('Gift_Card_Slide_and_Seek_seed70.zip');
+  expect(box.name).toBe('Gift_Card_Slide_and_Seek_sparse_seed70.zip');
   const zip = readZip(box.path);
   expect(zip.ok).toBe(true);
   expect(zip.entries[drawer.name]?.equals(drawer.bytes), 'the gift box holds the drawer').toBe(true);

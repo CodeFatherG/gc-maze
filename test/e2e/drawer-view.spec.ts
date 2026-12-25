@@ -230,7 +230,7 @@ test('a browser without 3D says so and everything else works', async ({ page }) 
   await expect(u.drawerPicture).toHaveCount(0);
 
   const file = await download(page, u.stl);
-  expect(file.name).toBe('3_Card_drawer_seed70.stl');
+  expect(file.name).toBe('3_Card_drawer_sparse_seed70.stl');
   await makeMaze(page, 11893);
 });
 

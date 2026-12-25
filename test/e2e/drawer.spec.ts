@@ -99,7 +99,7 @@ test.describe('released drawers', () => {
     const u = await generateSeed(page, 11893);
     await expectReleased(u);
     const file = await download(page, u.stl);
-    expect(file.name).toBe('3_Card_drawer_seed11893.stl');
+    expect(file.name).toBe('3_Card_drawer_sparse_seed11893.stl');
     readBinaryStl(file.bytes); // binary STL, size matches its triangle count
     const ours = await stlToManifold(file.bytes);
     const { min, size } = extents(ours);
@@ -116,7 +116,7 @@ test.describe('released drawers', () => {
     const zip = await download(page, u.everything);
     const stl = await download(page, u.stl);
     const sheet = await download(page, u.sheet);
-    expect(zip.name).toBe('Gift_Card_Slide_and_Seek_seed11893.zip');
+    expect(zip.name).toBe('Gift_Card_Slide_and_Seek_sparse_seed11893.zip');
     const contents = readZip(zip.path);
     expect(contents.ok).toBe(true);
     const parts = [
@@ -127,11 +127,11 @@ test.describe('released drawers', () => {
       '6_Bow_rosette.stl', // the bow chosen until the Maker picks another
     ];
     expect([...contents.names].sort()).toEqual(
-      [...parts, '3_Card_drawer_seed11893.stl', 'Solution_sheet_seed11893.png', 'Print_notes.txt', 'LICENSE.txt'].sort(),
+      [...parts, '3_Card_drawer_sparse_seed11893.stl', 'Solution_sheet_sparse_seed11893.png', 'Print_notes.txt', 'LICENSE.txt'].sort(),
     );
     for (const part of parts) expect(sha256(contents.entries[part]), `${part} is the supplied part`).toBe(SUPPLIED[part]);
-    expect(Buffer.compare(contents.entries['3_Card_drawer_seed11893.stl'], stl.bytes)).toBe(0);
-    expect(Buffer.compare(contents.entries['Solution_sheet_seed11893.png'], sheet.bytes)).toBe(0);
+    expect(Buffer.compare(contents.entries['3_Card_drawer_sparse_seed11893.stl'], stl.bytes)).toBe(0);
+    expect(Buffer.compare(contents.entries['Solution_sheet_sparse_seed11893.png'], sheet.bytes)).toBe(0);
   });
 
   test('a Hard pick names every file after the seed used', async ({ page }) => {
@@ -142,9 +142,9 @@ test.describe('released drawers', () => {
     await pressGenerate(page);
     await expect(u.seedUsed).toHaveText('71');
     await expectReleased(u);
-    expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed71.stl');
-    expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_seed71.zip');
-    expect((await download(page, u.sheet)).name).toBe('Solution_sheet_seed71.png');
+    expect((await download(page, u.stl)).name).toBe('3_Card_drawer_sparse_seed71.stl');
+    expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_sparse_seed71.zip');
+    expect((await download(page, u.sheet)).name).toBe('Solution_sheet_sparse_seed71.png');
   });
 
   test('the seed 70 drawer download is a clean printable mesh with the stamp and four ears in its card pocket, and both finger notches', async ({ page }) => {
@@ -246,8 +246,8 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   await expect(u.generate).toBeEnabled();
   await expect(u.seedUsed).toHaveText('72');
   await expectReleased(u);
-  expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed72.stl');
-  expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_seed72.zip');
+  expect((await download(page, u.stl)).name).toBe('3_Card_drawer_sparse_seed72.stl');
+  expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_sparse_seed72.zip');
 
   // (d) a run that crashes
   await release11893();

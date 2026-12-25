@@ -33,7 +33,7 @@ test('only the binary label is made of dots, which the solution sheet then expla
   assert.equal(labelHasDots('decimal'), false);
 });
 
-test('the drawer file is named after the seed used', () => {
-  assert.equal(drawerFileName(70), '3_Card_drawer_seed70.stl');
-  assert.equal(drawerFileName(11893), '3_Card_drawer_seed11893.stl');
+test('the drawer file is named after its kind of maze and the seed used', () => {
+  assert.equal(drawerFileName(70, 'sparse'), '3_Card_drawer_sparse_seed70.stl');
+  assert.equal(drawerFileName(11893, 'dense'), '3_Card_drawer_dense_seed11893.stl');
 });

@@ -116,7 +116,7 @@ test('opening a link fills in its seed and style, and waits for Generate', async
   // The first thing the worker is ever asked for is the Maker's own press of Generate.
   await pressGenerate(page);
   await expect(u.seedUsed).toHaveText('72');
-  await expect.poll(() => runs(page)).toEqual([{ by: 'seed', seed: 72, labelStyle: 'hex' }]);
+  await expect.poll(() => runs(page)).toEqual([{ by: 'seed', seed: 72, mazeKind: 'sparse', labelStyle: 'hex' }]);
 });
 
 test('the same link gives the same maze, drawer and solution sheet every time', async ({ page, browser, baseURL }) => {

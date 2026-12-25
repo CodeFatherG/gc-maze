@@ -1,10 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  layOutMaze, requestMaze, rangeOf, isAllowedDifficulty, COLS, ROWS, START, PRESETS, MAX_SEED,
-  FEWEST_MOVES, MOST_MOVES, type Cell, type Difficulty, type MazeOutcome,
+  layOutMaze, requestMaze, rangeOf, isAllowedDifficulty, noSeedFits, DEFAULT_KIND, DIFFICULTIES, GRIDS, MAX_SEED, MAZE_KINDS,
+  type Cell, type Difficulty, type MazeOutcome,
 } from '../../src/domain/maze-design/maze.ts';
 import { movesFor } from '../../src/domain/maze-design/seed-numbers.ts';
+
+const { cols: COLS, rows: ROWS, start: START } = GRIDS.sparse;
+const { presets: PRESETS } = DIFFICULTIES.sparse;
 
 /** The outcome when it is Maze Accepted, else undefined (so a wrong kind fails the assertion that reads it). */
 const ifAccepted = (o: MazeOutcome) => (o.kind === 'accepted' ? o : undefined);
@@ -12,12 +15,15 @@ const ifAccepted = (o: MazeOutcome) => (o.kind === 'accepted' ? o : undefined);
 const neighbours = ([c, r]: Cell): Cell[] => [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]];
 const onGrid = ([c, r]: Cell) => c >= 0 && c < COLS && r >= 0 && r < ROWS;
 
-test('the presets are Easy 20, Normal 30 and Hard 40 moves', () => {
-  assert.equal(COLS, 5);
-  assert.equal(ROWS, 15);
-  assert.deepEqual([...START], [2, 0]);
-  assert.deepEqual({ ...PRESETS }, { easy: 20, normal: 30, hard: 40 });
-  assert.deepEqual([FEWEST_MOVES, MOST_MOVES], [18, 48]);
+test('a maze is sparse or dense, each with its own grid, range of moves and presets, and sparse unless asked', () => {
+  assert.deepEqual([...MAZE_KINDS], ['sparse', 'dense']);
+  assert.equal(DEFAULT_KIND, 'sparse');
+  assert.deepEqual([GRIDS.sparse.cols, GRIDS.sparse.rows, [...GRIDS.sparse.start]], [5, 15, [2, 0]]);
+  assert.deepEqual([GRIDS.dense.cols, GRIDS.dense.rows, [...GRIDS.dense.start]], [7, 22, [3, 0]]);
+  assert.deepEqual({ ...DIFFICULTIES.sparse.presets }, { easy: 20, normal: 30, hard: 40 });
+  assert.deepEqual({ ...DIFFICULTIES.dense.presets }, { easy: 50, normal: 70, hard: 90 });
+  assert.deepEqual([DIFFICULTIES.sparse.fewest, DIFFICULTIES.sparse.most], [18, 48]);
+  assert.deepEqual([DIFFICULTIES.dense.fewest, DIFFICULTIES.dense.most], [40, 100]);
   assert.equal(MAX_SEED, 65535);
 });
 
@@ -137,7 +143,7 @@ test('a request finds a maze whenever any seed has one, and is refused with a nu
         continue;
       }
       assert.equal(rangeOf(asked), null, name);
-      assert.deepEqual(outcome, { kind: 'no-seed-fits', difficulty: asked, suggestion: 48 }, name);
+      assert.deepEqual(outcome, { kind: 'no-seed-fits', difficulty: asked, suggestion: 48, mazeKind: 'sparse' }, name);
       assert.equal(requestMaze(pick(0, { moves: 48, meaning })).kind, 'accepted', `${name}: the suggestion works`);
     }
   }
@@ -145,4 +151,42 @@ test('a request finds a maze whenever any seed has one, and is refused with a nu
   assert.equal(rangeOf({ moves: 51, meaning: 'close' }), null);
   assert.ok(rangeOf({ moves: 48, meaning: 'at-least' }));
   assert.equal(rangeOf({ moves: 49, meaning: 'at-least' }), null);
+});
+
+test('a seed makes one sparse maze, the same whether or not sparse is asked for, and a dense maze of its own', () => {
+  const [plain, sparse, dense] = [layOutMaze(70), layOutMaze(70, 'sparse'), layOutMaze(70, 'dense')];
+  assert.deepEqual([plain.mazeKind, sparse.mazeKind, dense.mazeKind], ['sparse', 'sparse', 'dense']);
+  assert.equal(sparse.moveSequence, plain.moveSequence);
+  assert.notEqual(dense.moveSequence, sparse.moveSequence);
+  const o = requestMaze({ by: 'seed', seed: 70, mazeKind: 'dense' });
+  assert.equal(ifAccepted(o)?.maze.mazeKind, 'dense');
+  assert.equal(ifAccepted(o)?.maze.moveSequence, dense.moveSequence);
+});
+
+test('a dense pick takes the first fitting dense seed from the start, wrapping past 65535 to 0', () => {
+  for (const moves of Object.values(DIFFICULTIES.dense.presets)) {
+    for (const start of [0, 70, 65535]) {
+      let seed = start;
+      while (Math.abs(movesFor(seed, 'dense') - moves) > 2) seed = (seed + 1) % 65536;
+      const made = ifAccepted(requestMaze({ ...pick(start, { moves, meaning: 'close' }), mazeKind: 'dense' }));
+      assert.equal(made?.seedUsed, seed, `${moves} moves from ${start}`);
+      assert.equal(made?.maze.stats.moves, movesFor(seed, 'dense'), `${moves} moves from ${start}`);
+    }
+  }
+});
+
+test('dense mazes have 40 to 100 moves, and a request outside that is refused with a number that works', () => {
+  assert.equal(isAllowedDifficulty({ moves: 39, meaning: 'close' }, 'dense'), false);
+  assert.equal(isAllowedDifficulty({ moves: 40, meaning: 'close' }, 'dense'), true);
+  const tooFew: Difficulty = { moves: 39, meaning: 'close' };
+  assert.deepEqual(requestMaze({ ...pick(0, tooFew), mazeKind: 'dense' }), { kind: 'invalid-difficulty', difficulty: tooFew, mazeKind: 'dense' });
+  assert.deepEqual(rangeOf({ moves: 40, meaning: 'close' }, 'dense'), { fewest: 40, most: 42 });
+  assert.deepEqual(rangeOf({ moves: 102, meaning: 'close' }, 'dense'), { fewest: 100, most: 100 });
+  assert.deepEqual(rangeOf({ moves: 90, meaning: 'at-least' }, 'dense'), { fewest: 90, most: 100 });
+  for (const difficulty of [{ moves: 103, meaning: 'close' }, { moves: 101, meaning: 'at-least' }] as const) {
+    const refused = { kind: 'no-seed-fits', difficulty, suggestion: 100, mazeKind: 'dense' };
+    assert.equal(rangeOf(difficulty, 'dense'), null);
+    assert.deepEqual(noSeedFits(difficulty, 'dense'), refused);
+    assert.deepEqual(requestMaze({ ...pick(0, difficulty), mazeKind: 'dense' }), refused);
+  }
 });

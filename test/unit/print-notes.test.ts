@@ -2,13 +2,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PRINT_NOTES, printNotesText } from '../../src/domain/print-kit/print-notes.ts';
-import { BASES, BOWS, bowById, type Bow } from '../../src/domain/print-kit/print-kit.ts';
+import { basesFor, BOWS, bowById, type Bow } from '../../src/domain/print-kit/print-kit.ts';
 
 const bow = (id: string): Bow => {
   const found = bowById(id);
   assert.ok(found);
   return found;
 };
+const BASES = [...basesFor('sparse'), ...basesFor('dense')];
 const [HIDDEN] = BASES;
 const linesOf = (text: string): string[] => text.slice(0, -2).split('\r\n');
 const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
@@ -49,7 +50,7 @@ test('the parts to print hold only the chosen base, once, and say which it is', 
     const text = flat(printNotesText(bow('rosette'), base));
     assert.deepEqual(text.match(/2_Box_base\w*\.stl/g), [base.part.file], base.name);
     assert.ok(text.includes(`- Box base: ${base.part.file}, print 1. Green.`), base.name);
-    const other = BASES.filter((b) => b !== base).find((b) => text.includes(b.name));
+    const other = basesFor(base.boxKind).filter((b) => b !== base).find((b) => text.includes(b.name));
     assert.equal(other, undefined, `${base.name}: no other base is named`);
     assert.ok(text.includes(base.name), base.name);
   }
@@ -70,8 +71,26 @@ test('a long item wraps between words, under its own indent', () => {
   assert.deepEqual(assembly.filter((l) => /^\d\. /.test(l)).map((l) => l[0]), ['1', '2', '3', '4', '5']);
 });
 
-test('a new maze comes from another seed, not from reprinting the same drawer', () => {
-  assert.ok(PRINT_NOTES.setup.includes('For a new maze in the same box, make one from another seed and print only its drawer.'));
+test('the parts to print say whether the drawer and the base are sparse or dense', () => {
+  for (const base of BASES) {
+    const lines = linesOf(printNotesText(bow('rosette'), base));
+    const parts = flat(lines.slice(lines.indexOf('PARTS TO PRINT'), lines.indexOf('ASSEMBLY ORDER')).join(' '));
+    const [said, unsaid] = base.boxKind === 'dense' ? [/dense/i, /sparse/i] : [/sparse/i, /dense/i];
+    // The file names of dense bases hold the word too, so they don't count.
+    const words = parts.replaceAll(base.part.file, '');
+    const at = words.indexOf('- Box base');
+    assert.match(words.slice(words.indexOf('- Card drawer'), words.indexOf('- Box top')), said, `${base.part.file}: the drawer`);
+    assert.match(words.slice(at, words.indexOf('- Ribbon')), said, `${base.part.file}: the base`);
+    assert.doesNotMatch(words, unsaid, `${base.part.file}: only its own kind`);
+  }
+});
+
+test('the notes warn that sparse and dense parts cannot be mixed', () => {
+  assert.ok(PRINT_NOTES.setup.includes("Sparse and dense drawers and bases can't be mixed: print the base that came with the drawer."));
+});
+
+test('a new maze comes from another seed of the same kind, not from reprinting the same drawer', () => {
+  assert.ok(PRINT_NOTES.setup.includes('For a new maze in the same box, make one of the same kind (sparse or dense) from another seed and print only its drawer.'));
   assert.doesNotMatch(PRINT_NOTES.setup.join(' '), /reprinting only the drawer/i);
 });
 

@@ -56,7 +56,7 @@ for (const [name, style, text] of [['Hex', 'hex', '2E75h'], ['Decimal', 'decimal
     await expect(u.result).not.toContainText('big dot');
 
     const stl = await download(page, u.stl);
-    expect(stl.name).toBe('3_Card_drawer_seed11893.stl');
+    expect(stl.name).toBe('3_Card_drawer_sparse_seed11893.stl');
     expect(await engravedIn(stl.bytes)).toEqual({ style, text, seed: 11893 });
     const { nan, degenerate, edgesNotSharedByTwo, directedEdgesRepeated, bodies } = meshReport(readBinaryStl(stl.bytes));
     expect({ nan, degenerate, edgesNotSharedByTwo, directedEdgesRepeated, bodies }).toEqual(
@@ -64,7 +64,7 @@ for (const [name, style, text] of [['Hex', 'hex', '2E75h'], ['Decimal', 'decimal
     );
 
     const sheet = await download(page, u.sheet);
-    expect(sheet.name).toBe('Solution_sheet_seed11893.png');
+    expect(sheet.name).toBe('Solution_sheet_sparse_seed11893.png');
     const painted = await page.evaluate(
       async ([url, layout]) => Array.from<number>(await (await import(url)).sheetPng(layout)),
       [BUNDLE_URL, sheetLayout(layOutMaze(11893), { text, dots: labelHasDots(style) }, SHEET_LICENCE)] as const,
@@ -72,7 +72,7 @@ for (const [name, style, text] of [['Hex', 'hex', '2E75h'], ['Decimal', 'decimal
     expect(sheet.bytes.equals(Buffer.from(painted)), 'the same picture as the sheet laid out outside the browser').toBe(true);
 
     const zip = await download(page, u.everything);
-    expect(zip.name).toBe('Gift_Card_Slide_and_Seek_seed11893.zip');
+    expect(zip.name).toBe('Gift_Card_Slide_and_Seek_sparse_seed11893.zip');
     const { entries } = readZip(zip.path);
     expect(entries[stl.name].equals(stl.bytes), 'the zip holds the same drawer').toBe(true);
     expect(entries[sheet.name].equals(sheet.bytes), 'the zip holds the same sheet').toBe(true);

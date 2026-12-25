@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import type { Cell } from '../src/domain/maze-design/index.ts';
+import { layOutMaze, type Cell } from '../src/domain/maze-design/index.ts';
 import { labelText } from '../src/domain/drawer-production/index.ts';
 import {
   stepLists, loadingNote, sheetLayout, type EngravedLabel, type MazeForSheet, type SheetLayout, type SheetOp,
@@ -31,9 +31,13 @@ const lineKeys = (ops: SheetOp[]) =>
 const dotsLabel = (seed: number): EngravedLabel => ({ text: labelText(seed), dots: true });
 const dots = (ops: SheetOp[]) => ops.filter((o): o is EllipseOp => o.op === 'ellipse').map(({ box, fill }) => ({ box, fill }));
 
+const TITLE_Y = 40;
 const STATS_LINE_Y = 195;
 
-/** The sheet is the reference's, apart from the licence line and its line of stats: the site counts a slide as one move, however far. */
+/**
+ * The sheet is the reference's, apart from the licence line, its title, which also says the kind of maze, and its line of stats:
+ * the site counts a slide as one move, however far.
+ */
 function expectSameDrawing(seed: number, stats: string): void {
   const reference = fixture(`solution/sheet-seed${seed}.json`);
   const layout = sheetLayout(referenceMaze(seed), dotsLabel(seed), SHEET_LICENCE);
@@ -41,6 +45,9 @@ function expectSameDrawing(seed: number, stats: string): void {
   assert.equal(layout.height, reference.height);
   const licence = { x: 60, y: reference.height - 40, text: SHEET_LICENCE, size: 20, bold: false, fill: [0, 0, 0] };
   const texts = textOps(reference.ops);
+  const title = texts.find((t) => t.y === TITLE_Y);
+  assert.ok(title, 'the reference has a title');
+  title.text = `Gift Card Slide & Seek: solution (sparse maze, seed ${seed})`;
   const statsLine = texts.find((t) => t.y === STATS_LINE_Y);
   assert.ok(statsLine, 'the reference has a line of stats');
   statsLine.text = `"Right" and "left" are as you look at the front.  ${stats}`;
@@ -77,7 +84,7 @@ test('the sheet shows the label as engraved and explains dots only when there ar
 });
 
 // Solution Guide makes and names the sheet, and tells Maker Session it is ready; the page offers what it publishes.
-test('a finished sheet is published ready, named after the seed, as painted', async () => {
+test('a finished sheet is published ready, named after its kind of maze and the seed, as painted', async () => {
   const maze = referenceMaze(70);
   const painted: SheetLayout[] = [];
   const png = new Uint8Array([137, 80, 78, 71]);
@@ -87,7 +94,7 @@ test('a finished sheet is published ready, named after the seed, as painted', as
   };
   const ready = await makeSolutionSheet(maze, dotsLabel(70), SHEET_LICENCE, paint);
   assert.equal(ready.seed, 70);
-  assert.equal(ready.fileName, 'Solution_sheet_seed70.png');
+  assert.equal(ready.fileName, 'Solution_sheet_sparse_seed70.png');
   assert.equal(ready.png, png);
   assert.deepEqual(painted, [sheetLayout(maze, dotsLabel(70), SHEET_LICENCE)]);
 });
@@ -139,23 +146,59 @@ test('the loading note says how to put the card in, and gives the side and steps
   assert.deepEqual(loadingNote(0), note('2 steps', 'left'));
 });
 
+test('the loading note counts from the middle column of a dense maze', () => {
+  for (const [exitCol, where] of [[0, '3 steps left'], [2, '1 step left'], [4, '1 step right'], [6, '3 steps right']] as const) {
+    assert.ok(loadingNote(exitCol, 'dense').includes(`${where} of centre, push its back`), `exit ${exitCol}`);
+  }
+});
+
+test('a dense sheet says so, gives the shorter steps and when the seed shows, and keeps its map and notes in their place', () => {
+  const maze = layOutMaze(70, 'dense');
+  const { ops } = sheetLayout(maze, dotsLabel(70), SHEET_LICENCE);
+  const texts = textOps(ops);
+  assert.equal(texts[0].text, 'Gift Card Slide & Seek: solution (dense maze, seed 70)');
+  assert.ok(texts.some((t) => t.text.includes('1 step = 4 mm')));
+  assert.ok(!texts.some((t) => t.text.includes('6 mm')));
+  assert.ok(texts.some((t) => /shows when the drawer is .*2 steps/.test(t.text)));
+  // The map: every wall and the route, left of the step lists and above the notes.
+  const lines = ops.filter((o): o is LineOp => o.op === 'line');
+  assert.equal(lines.length, 126 + 7 + 22 - 1 + 2 + 1, 'walls inside, right and bottom borders open at the exit, two long borders, the route');
+  const points = lines.flatMap((o) => o.points);
+  const [right, bottom] = [Math.max(...points.map(([x]) => x)), Math.max(...points.map(([, y]) => y))];
+  assert.ok(right < 640, `the map ends at x ${right}`);
+  const notes = texts.filter((t) => t.size === 22);
+  assert.ok(notes[0].y > bottom, `the notes start at y ${notes[0].y}, below the map, which ends at y ${bottom}`);
+  const licence = texts.find((t) => t.text === SHEET_LICENCE);
+  assert.ok(licence && notes[notes.length - 1].y + 1.25 * 22 <= licence.y, 'the notes end above the licence line');
+});
+
 test('a long route makes the sheet taller, with the licence line still clear below the last step', () => {
-  // 60 alternating slides never merge, so "To open" has 60 lines plus the last one.
-  const route: Cell[] = [[2, 0]];
-  for (let i = 0; i < 60; i++) route.push([i % 2 === 0 ? 3 : 2, 0]);
+  // 100 alternating slides never merge, so "To open" has 100 lines plus the last one: two columns of 50, the last line below.
+  const route: Cell[] = [[3, 0]];
+  for (let i = 0; i < 100; i++) route.push([i % 2 === 0 ? 4 : 3, 0]);
   const maze: MazeForSheet = {
     seed: 1,
-    exitCol: 3,
+    mazeKind: 'dense',
+    exitCol: 4,
     route,
-    stats: { moves: 60, pushes: 0, wrongTurns: 0, deadEnds: 0 },
+    stats: { moves: 100, pushes: 0, wrongTurns: 0, deadEnds: 0 },
     isOpen: () => true,
   };
   const layout = sheetLayout(maze, dotsLabel(1), SHEET_LICENCE);
-  assert.equal(layout.height, 340 + 40 * 61);
-  const last = layout.ops.find((o): o is TextOp => o.op === 'text' && o.text === '61. Pull the drawer all the way out');
+  assert.equal(layout.height, 340 + 40 * 51);
+  const last = layout.ops.find((o): o is TextOp => o.op === 'text' && o.text === '101. Pull the drawer all the way out');
   assert.ok(last, 'the last "To open" line is drawn');
   assert.equal(last.x, 640);
-  assert.equal(last.y, 300 + 60 * 40);
+  assert.equal(last.y, 300 + 50 * 40);
+  const at = (n: number, x: number) => {
+    const line = textOps(layout.ops).find((t) => t.x === x && t.text.trimStart().startsWith(`${n}. `));
+    return line && line.y;
+  };
+  // Read down the first column, then down the second.
+  for (const [first, second] of [[640, 925], [1215, 1500]]) {
+    assert.deepEqual([at(1, first), at(50, first), at(51, second), at(100, second)], [300, 300 + 49 * 40, 300, 300 + 49 * 40]);
+  }
+  assert.equal(at(101, 1215), 300 + 50 * 40, 'the last line of the closing list, below both columns');
   const licence = layout.ops.find((o): o is TextOp => o.op === 'text' && o.text === SHEET_LICENCE);
   assert.ok(licence, 'the licence line is drawn');
   // A line of text is under 1.25 times its size tall.

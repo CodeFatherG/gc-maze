@@ -374,7 +374,7 @@ test('a browser without 3D says so and the full download still works', async ({ 
   await u.everything.scrollIntoViewIfNeeded();
   await expect(page.getByText(NOT_SUPPORTED)).toBeVisible();
   await expect(u.presentPicture).toHaveCount(0);
-  expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_seed70.zip');
+  expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_sparse_seed70.zip');
 });
 
 test("a present whose 3D code doesn't load says so, can be tried again, and never stops the full download", async ({ page }) => {
@@ -384,7 +384,7 @@ test("a present whose 3D code doesn't load says so, can be tried again, and neve
   await makeMaze(page, 70);
   await u.everything.scrollIntoViewIfNeeded();
   await expect(page.getByText(NOT_LOADED)).toBeVisible();
-  expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_seed70.zip');
+  expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_sparse_seed70.zip');
 
   await u.retryPresentView.focus();
   await page.keyboard.press('Enter');

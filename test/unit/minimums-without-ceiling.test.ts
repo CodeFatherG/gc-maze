@@ -1,5 +1,5 @@
-// The moves a Maker asks for have a floor (18, the fewest any maze has) but no ceiling: a whole number of any size is a
-// request, never a typing error. One beyond the longest maze (48 moves) is refused at once, with the number that works.
+// The moves a Maker asks for have a floor (18, the fewest any sparse maze has) but no ceiling: a whole number of any size is a
+// request, never a typing error. One beyond the longest sparse maze (48 moves) is refused at once, with the number that works.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkMoves } from '../../src/domain/maker-session/session.ts';
@@ -12,7 +12,7 @@ test('a whole number of any size is accepted, and no seed fits it', () => {
     assert.ok(moves, `${text} is a request`);
     for (const meaning of ['close', 'at-least'] as const) {
       const difficulty: Difficulty = { moves, meaning };
-      assert.deepEqual(requestMaze({ by: 'difficulty', start: 0, difficulty }), { kind: 'no-seed-fits', difficulty, suggestion: 48 });
+      assert.deepEqual(requestMaze({ by: 'difficulty', start: 0, difficulty }), { kind: 'no-seed-fits', difficulty, suggestion: 48, mazeKind: 'sparse' });
     }
   }
 });
