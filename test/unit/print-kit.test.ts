@@ -101,6 +101,7 @@ test('bowById finds a bow or gives undefined; the default is a real bow', () => 
 
 test('the catalogue cannot be changed by the page', () => {
   assert.ok(Object.isFrozen(BOWS));
+  assert.ok(Object.isFrozen(SPARSE) && Object.isFrozen(DENSE));
   assert.ok(ALL_BASES.every((b) => Object.isFrozen(b)));
   assert.ok(boxParts(SPARSE[0]).every((p) => Object.isFrozen(p)));
   for (const bow of BOWS) {
