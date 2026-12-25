@@ -221,6 +221,10 @@ test('the longest dense sheets keep every line apart and print on one page', asy
 
   await u.print.click();
   await expect.poll(() => printCalls(page)).toMatchObject([{ marker: true, natural: [1800, 2380] }]);
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+
+  // One page: print with the sheet marker the Print button sets.
+  await page.evaluate(() => document.documentElement.setAttribute('data-print-sheet', ''));
   for (const format of ['A4', 'Letter']) {
     const pdf = (await page.pdf({ format })).toString('latin1');
     expect(pdf.match(/\/Type\s*\/Page(?!s)/g) ?? [], `${format} pages`).toHaveLength(1);

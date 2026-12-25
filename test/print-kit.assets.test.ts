@@ -78,6 +78,9 @@ test('a picture of each sparse and dense base and ten bow thumbnails exist as PN
     digests.add(pictureDigest(buf));
     total += buf.length;
   }
-  assert.equal(digests.size, bases.length + BOWS.length, 'every picture is different');
+  // From below, a hidden floor looks the same whichever maze is in it.
+  assert.equal(digests.size, bases.length + BOWS.length - 1, 'every picture is different, apart from the two hidden floors');
+  const [sparse, dense] = [basesFor('sparse'), basesFor('dense')].map((of) => pictureDigest(fs.readFileSync(new URL(`../site/${of[0].picture}`, import.meta.url))));
+  assert.equal(sparse, dense, 'the two hidden floors look the same');
   assert.ok(total < 300 * 1024, `thumbnails total ${total} bytes`);
 });

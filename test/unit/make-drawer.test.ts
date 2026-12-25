@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { loadEngine } from '../../src/infrastructure/drawer-production/index.ts';
 import { makeDrawer, prepareBox, type DrawerReleased, type FitTestFailed } from '../../src/domain/drawer-production/index.ts';
 import { layOutMaze } from '../../src/domain/maze-design/index.ts';
-import { DENSE, DRAWER_MIN, colX, extents, readMaze, routeStats, stlToManifold } from '../support/stl-check.ts';
+import { DENSE, DRAWER_MIN, colX, extents, manifold, readMaze, routeStats, stlToManifold } from '../support/stl-check.ts';
 
 let M: ManifoldToplevel;
 
@@ -55,7 +55,7 @@ test('a dense drawer is the same size as a sparse one, and reads back from its f
 
   // The groove, measured across the channel that leads out of the back.
   const x = colX(maze.exitCol, DENSE);
-  const across = M.Manifold.cube([4, 0.2, 3]).translate([x - 2, 94, 0]).subtract(drawer);
+  const across = (await manifold()).Manifold.cube([4, 0.2, 3]).translate([x - 2, 94, 0]).subtract(drawer);
   const groove = extents(across).size;
   assert.ok(Math.abs(groove[0] - 2.45) < 1e-4, `the groove is ${groove[0]} mm wide`);
   assert.ok(Math.abs(groove[2] - 1.6) < 1e-4, `the groove is ${groove[2]} mm deep`);
