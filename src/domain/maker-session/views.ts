@@ -1,13 +1,13 @@
 // Maker Session's view of each event from the core: plain data only, so a run's outcome can cross from the worker to
 // the page. Maze Accepted carries the drawer's outcome and, for a released drawer only, Solution Sheet Ready.
 import type {
-  Cell, InvalidDifficulty, InvalidSeed, MazeAccepted, MazeKind, MazeRequest, MazeStats, NoSeedFits,
+  Cell, Difficulty, InvalidSeed, MazeAccepted, MazeKind, MazeRequest, MazeStats,
 } from '../maze-design/index.ts';
 import type { Fault, FitTestName, LabelStyle } from '../drawer-production/index.ts';
 import type { MapWalls } from '../solution-guide/index.ts';
 
 /**
- * One maze run, as the page asks for it: a typed seed or a pick by difficulty, and how to engrave the seed (binary dots
+ * One maze run, as the page asks for it: a typed seed or a pick by level, and how to engrave the seed (binary dots
  * when left out). `fault` is test-only; the page never sends it.
  */
 export type RunRequest = MazeRequest & { labelStyle?: LabelStyle; fault?: Fault };
@@ -50,6 +50,7 @@ export type MazeAcceptedView = Omit<MazeAccepted, 'maze'> & {
   mazeKind: MazeKind;
   exitCol: number;
   moveSequence: string;
+  difficulty: Difficulty;
   stats: MazeStats;
   /** Always sent by the worker; the page still copes without it and simply shows no map. */
   map?: MazeMap;
@@ -66,6 +67,6 @@ export interface RunFailed {
   kind: 'error';
 }
 
-export type RunOutcome = MazeAcceptedView | InvalidSeed | InvalidDifficulty | NoSeedFits | RunFailed;
+export type RunOutcome = MazeAcceptedView | InvalidSeed | RunFailed;
 
 export type RunPhase = 'modelling' | 'testing';

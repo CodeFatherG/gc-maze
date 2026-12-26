@@ -13,16 +13,23 @@ import DrawerView from './DrawerView.tsx';
 import ShareLink from './ShareLink.tsx';
 import { PHONE, TONES, c, card, hint, message, outlined, visuallyHidden } from './styles.ts';
 import {
-  DEFAULT_KIND, MAZE_KIND_NAMES, SEED_NOTE, seedInWords, stepLists, type Cell, type FileKind, type LabelStyle, type MazeStats, type RunState,
+  DEFAULT_KIND, MAZE_KIND_NAMES, SEED_NOTE, difficultyName, seedInWords, stepLists, type Cell, type FileKind, type LabelStyle,
+  type RunResult, type RunState,
 } from '../../domain/maker-session/index.ts';
 
 const label = { m: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'text.secondary', lineHeight: 1.45 };
 
-const STATS: ReadonlyArray<readonly [name: string, id: string, key: keyof MazeStats]> = [
-  ['Moves', 'moves', 'moves'],
-  ['Push-backs', 'pushes', 'pushes'],
-  ['Places to go wrong', 'wrong-turns', 'wrongTurns'],
-  ['Dead ends', 'dead-ends', 'deadEnds'],
+const statsOf = ({ difficulty, stats }: RunResult): Record<string, string> => ({
+  difficulty: difficultyName(difficulty),
+  moves: String(stats.moves),
+  pushes: String(stats.pushes),
+  'wrong-slides': String(stats.wrongSlides),
+});
+const STATS: ReadonlyArray<readonly [name: string, id: string]> = [
+  ['Difficulty', 'difficulty'],
+  ['Moves', 'moves'],
+  ['Push-backs', 'pushes'],
+  ['Wrong slides past a turn', 'wrong-slides'],
 ];
 
 /**
@@ -121,12 +128,12 @@ export default function CheckStep({
         </Box>
         {result && <ShareLink seed={result.seedUsed} labelStyle={result.labelStyle} mazeKind={result.mazeKind} />}
         <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.625rem', m: 0 }}>
-          {STATS.map(([name, id, key]) => (
+          {STATS.map(([name, id]) => (
             <Box key={id} sx={{ bgcolor: c('pine.sunken'), borderRadius: '10px', p: '0.75rem' }}>
               <Box component="dt" sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>{name}</Box>
               <Box component="dd" data-testid={`stat-${id}`}
                 sx={{ m: '0.125rem 0 0', fontSize: '1.5rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                {result ? String(result.stats[key]) : ''}
+                {result ? statsOf(result)[id] : ''}
               </Box>
             </Box>
           ))}

@@ -1,2 +1,2 @@
-// Maze Design's public face: what other contexts may use. It publishes Maze Accepted and No Seed Fits.
+// Maze Design's public face: what other contexts may use. It publishes Maze Accepted.
 export * from './maze.ts';

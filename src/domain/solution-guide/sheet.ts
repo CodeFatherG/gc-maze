@@ -1,10 +1,10 @@
 // Solution Guide: the solution sheet as a list of drawing calls, in the reference generator's order and at
 // its positions, sizes and colours (its solution_sheet()). Infrastructure paints it into a PNG.
-import { GRIDS, type AcceptedMaze, type Cell, type MazeKind } from '../maze-design/index.ts';
+import { GRIDS, difficultyName, type AcceptedMaze, type Cell, type MazeKind } from '../maze-design/index.ts';
 import { stepLists, loadingNote, mapWalls, type StepLists, type Wall } from './solution.ts';
 
 /** What the solution sheet reads from an accepted maze. */
-export type MazeForSheet = Pick<AcceptedMaze, 'seed' | 'mazeKind' | 'exitCol' | 'route' | 'stats' | 'isOpen'>;
+export type MazeForSheet = Pick<AcceptedMaze, 'seed' | 'mazeKind' | 'exitCol' | 'route' | 'difficulty' | 'stats' | 'isOpen'>;
 
 /** The seed label as the drawer engraves it: its text, and whether it is dots the sheet must explain. */
 export interface EngravedLabel {
@@ -74,12 +74,12 @@ const text = (
 ): SheetOp => ({ op: 'text', x, y, text: value, size, bold, fill });
 
 /**
- * maze: { seed, mazeKind, exitCol, route, stats: { moves, pushes, wrongTurns, deadEnds }, isOpen }; label: the label as engraved;
+ * maze: { seed, mazeKind, exitCol, route, difficulty, stats: { moves, pushes, wrongSlides }, isOpen }; label: the label as engraved;
  * licence: the line at the foot saying who to credit, as the sheet may be passed on alone.
  * → { width, height, ops }, ops being text, line and ellipse calls with (x, y) the top-left of a text's line box.
  */
 export function sheetLayout(maze: MazeForSheet, label: EngravedLabel, licence: string): SheetLayout {
-  const { seed, mazeKind, exitCol, route, stats, isOpen } = maze;
+  const { seed, mazeKind, exitCol, route, difficulty, stats, isOpen } = maze;
   const { cols, rows } = GRIDS[mazeKind];
   const cell = Math.min(MOST_CELL, MAP_HEIGHT / rows);
   const px = (c: number, r: number): Point => [OX + c * cell, OY + r * cell];
@@ -88,12 +88,13 @@ export function sheetLayout(maze: MazeForSheet, label: EngravedLabel, licence: s
   const ops: SheetOp[] = [
     text(60, 40, `Gift Card Slide & Seek: solution (${mazeKind} maze, seed ${seed})`, 46, { bold: true }),
     text(60, 110, "Keep this away from the person you're giving it to!", 28, { fill: WARNING }),
+    text(1000, 112, `Difficulty: ${difficultyName(difficulty)}`, 26),
     text(60, 160, `Hold the box with the pull tab facing you. ${STEP_SIZE[mazeKind]}`, 26),
     text(
       60,
       195,
       `"Right" and "left" are as you look at the front.  ${stats.moves} moves, ${stats.pushes} ${stats.pushes === 1 ? 'push-back' : 'push-backs'}, `
-        + `${stats.wrongTurns} places to go wrong, ${stats.deadEnds} dead ends.`,
+        + `${stats.wrongSlides} ${stats.wrongSlides === 1 ? 'wrong slide' : 'wrong slides'} past a turn.`,
       26,
     ),
     text(OX, OY - 50, 'Maze map', 30, { bold: true }),

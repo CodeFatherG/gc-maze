@@ -1,5 +1,5 @@
 // Maze Design: the two kinds of maze, the grid each is made on, and the seeds. The page takes these from here, not from
-// maze.ts, which would bring in the route tables.
+// maze.ts, which would bring in the code that makes mazes.
 
 /** The highest seed: 16 bits, so it fits the engraved label. */
 export const MAX_SEED = 65535;

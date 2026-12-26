@@ -1,9 +1,9 @@
-// Step 1: the maze request. The Maker picks a sparse or dense maze, and then there are two ways to ask, and using one clears the other: by difficulty (Easy, Normal or Hard fill in
-// the moves, which the Maker may change, never below the fewest any maze has), which picks a random seed that fits; or by a
-// typed seed, used as it is. Whether the maze is close to that number or has at least that many is a setting of its own.
+// Step 1: the maze request. The Maker picks a sparse or dense maze, and then there are two ways to ask, and using one clears
+// the other: by level (Easy, Normal or Hard, and Expert for a dense maze), which picks a random seed of that level; or by a
+// typed seed, used as it is, with its difficulty shown as soon as it is typed.
 // Opened from a link, the step starts with that maze's seed. How the seed is engraved is chosen in step 2.
 // On a phone, the Generate bar stays fixed at the bottom and repeats what Generate will use.
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -14,13 +14,10 @@ import Choice from './Choice.tsx';
 import StepHeading from './StepHeading.tsx';
 import { PHONE, BAR_HEIGHT, TONES, c, card, hint, label, message, visuallyHidden } from './styles.ts';
 import {
-  checkMoves, DEFAULT_KIND, DIFFICULTIES, MAZE_KIND_NAMES, MAZE_KINDS, movesTooFew, presetOf, rangeText, UNUSABLE_LINK,
-  type MazeKind, type Meaning, type OpenedLink, type Preset,
+  DEFAULT_KIND, EXPERT_GONE, LEVELS, MAZE_KIND_NAMES, MAZE_KINDS, UNUSABLE_LINK, levelName, seedDifficulty,
+  type Level, type MazeKind, type OpenedLink,
 } from '../../domain/maker-session/index.ts';
 import type { MazeChoice } from '../../application/maker-session/index.ts';
-
-const PRESET_NAMES: Record<Preset, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
-const MEANING_NAMES: Record<Meaning, string> = { close: 'Close to', 'at-least': 'At least' };
 
 const field = {
   fontSize: '1.25rem', fontWeight: 600, borderRadius: '8px', bgcolor: 'background.paper',
@@ -28,10 +25,7 @@ const field = {
   '& .MuiOutlinedInput-input': { height: 48, p: '0 0.875rem', boxSizing: 'border-box' },
   '& .MuiOutlinedInput-notchedOutline, &:hover .MuiOutlinedInput-notchedOutline, &.Mui-focused .MuiOutlinedInput-notchedOutline':
     { borderColor: c('pine.fieldBorder'), borderWidth: '1px' },
-  '&.Mui-error .MuiOutlinedInput-notchedOutline': { borderColor: c('problem.text'), borderWidth: '2px' },
 };
-
-const fieldError = { m: '0.375rem 0 0', fontSize: '0.8125rem', lineHeight: 1.45, fontWeight: 600, color: c('problem.text') };
 
 export default function MazeStep({
   link, mazeKind, onChooseKind, running, onRequest,
@@ -39,20 +33,13 @@ export default function MazeStep({
   link: OpenedLink; mazeKind: MazeKind; onChooseKind: (mazeKind: MazeKind) => void; running: boolean;
   onRequest: (choice: MazeChoice) => void;
 }) {
-  const { fewest, most, presets } = DIFFICULTIES[mazeKind];
   const linked = link.kind === 'maze' ? link : null;
   const [seed, setSeed] = useState(linked ? String(linked.seed) : '');
-  const [moves, setMoves] = useState(linked ? '' : String(presets.normal));
-  const [meaning, setMeaning] = useState<Meaning>('close');
+  const [level, setLevel] = useState<Level | null>(linked ? null : 'normal');
   const [badLink, setBadLink] = useState(link.kind === 'unusable');
-  const [movesError, setMovesError] = useState<string | null>(null);
   const [announced, setAnnounced] = useState('');
-  const movesRef = useRef<HTMLInputElement>(null);
 
-  const preset = presetOf(moves, mazeKind);
-  const difficultySet = Boolean(moves.trim());
-  const difficultyEcho = `${preset ? PRESET_NAMES[preset] : 'Custom'}${meaning === 'at-least' ? ', at least' : ''}`;
-  const asked = seed.trim() ? `Seed ${seed.trim()}` : difficultySet ? difficultyEcho : '';
+  const asked = seed.trim() ? `Seed ${seed.trim()}` : level ? levelName(level) : '';
   // Only a dense maze is named: sparse is what Generate makes unless the Maker chose otherwise.
   const echo = [mazeKind === DEFAULT_KIND ? '' : MAZE_KIND_NAMES[mazeKind], asked].filter(Boolean).join(' · ');
 
@@ -64,36 +51,23 @@ export default function MazeStep({
     setAnnounced('');
     setTimeout(() => setAnnounced(text), 100);
   };
-  /** Using the difficulty side empties the seed (announced only if it held something). */
-  const leaveSeed = () => {
-    if (!seed) return;
-    setSeed('');
+  const chooseLevel = (next: Level) => {
+    setLevel(next);
     if (seed.trim()) announce('Seed cleared.');
+    setSeed('');
   };
-  const choosePreset = (name: Preset) => {
-    leaveSeed();
-    setMoves(String(presets[name]));
-    setMovesError(null);
-  };
-  /** Easy stays Easy, with the other kind's number. A typed number stays as it is, unless it is now too low: then say so. */
+  /** The level stays, unless the other kind doesn't have it: then it is the hardest one there, and the Maker is told. */
   const chooseKind = (next: MazeKind) => {
     if (next === mazeKind) return;
     onChooseKind(next);
-    if (preset) {
-      setMoves(String(DIFFICULTIES[next].presets[preset]));
-      setMovesError(null);
-    } else if (difficultySet) {
-      const { error } = checkMoves(moves, next);
-      const shown = movesError || error === movesTooFew(next) ? error : null;
-      setMovesError(shown);
-      announce(shown ?? ''); // the focus is on the kind, not on the field with the error
-    }
+    const gone = level !== null && !LEVELS[next].includes(level);
+    if (gone) setLevel('hard');
+    announce(gone ? EXPERT_GONE : '');
   };
   const typeSeed = (value: string) => {
     setSeed(value);
-    if (value.trim() && difficultySet) {
-      setMoves('');
-      setMovesError(null);
+    if (value.trim() && level) {
+      setLevel(null);
       announce('Difficulty cleared.');
     }
   };
@@ -102,11 +76,8 @@ export default function MazeStep({
     event.preventDefault();
     setBadLink(false); // the Maker has moved on from the link, even if this press is refused
     if (seed.trim()) return onRequest({ by: 'seed', seedText: seed, mazeKind });
-    if (!difficultySet) return onRequest({ by: 'nothing' });
-    const check = checkMoves(moves, mazeKind);
-    setMovesError(check.error);
-    if (check.moves === null) return movesRef.current?.focus();
-    onRequest({ by: 'difficulty', difficulty: { moves: check.moves, meaning }, mazeKind });
+    if (!level) return onRequest({ by: 'nothing' });
+    onRequest({ by: 'level', level, mazeKind });
   };
 
   return (
@@ -132,52 +103,20 @@ export default function MazeStep({
             ))}
           </Box>
           <Box component="p" id="maze-kind-hint" sx={hint}>
-            Dense has twice the positions and is much harder. Its drawer and base only work with each other.
+            Dense has twice the positions and adds an Expert level. Its drawer and base only work with each other.
           </Box>
         </div>
-        <Box role="group" aria-labelledby="difficulty-label" sx={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <Box>
-            <Box component="span" id="difficulty-label" sx={{ ...label, mb: '0.5rem' }}>Difficulty</Box>
-            <Box sx={{ display: 'flex', gap: '0.5rem' }}>
-              {(Object.keys(presets) as Preset[]).map((name) => (
-                <Choice key={name} value={name} chosen={preset === name} onChoose={() => choosePreset(name)}>
-                  {PRESET_NAMES[name]}
-                </Choice>
-              ))}
-            </Box>
-          </Box>
-          <Box role="group" aria-label="What the number means" sx={{ display: 'flex', gap: '0.5rem' }}>
-            {(Object.keys(MEANING_NAMES) as Meaning[]).map((name) => (
-              <Choice key={name} value={name} chosen={meaning === name} onChoose={() => setMeaning(name)}>
-                {MEANING_NAMES[name]}
+        <div role="group" aria-labelledby="difficulty-label" aria-describedby="difficulty-hint">
+          <Box component="span" id="difficulty-label" sx={{ ...label, mb: '0.5rem' }}>Difficulty</Box>
+          <Box sx={{ display: 'flex', gap: '0.5rem' }}>
+            {LEVELS[mazeKind].map((name) => (
+              <Choice key={name} value={name} chosen={level === name} onChoose={() => chooseLevel(name)}>
+                {levelName(name)}
               </Choice>
             ))}
           </Box>
-          <div>
-            <FormLabel htmlFor="moves" sx={label}>Moves</FormLabel>
-            <OutlinedInput
-              id="moves"
-              name="moves"
-              fullWidth
-              value={moves}
-              error={Boolean(movesError)}
-              inputRef={movesRef}
-              onChange={(e) => { leaveSeed(); setMoves(e.target.value); setMovesError(null); }}
-              slotProps={{ input: { inputMode: 'numeric', autoComplete: 'off',
-                'aria-describedby': `difficulty-range difficulty-hint${movesError ? ' moves-error' : ''}`,
-                'aria-invalid': movesError ? 'true' : undefined } }}
-              sx={field}
-            />
-            {movesError && <Box component="p" id="moves-error" sx={fieldError}>{movesError}</Box>}
-          </div>
-          <Box component="p" id="difficulty-range" data-testid="difficulty-range" aria-live="polite"
-            sx={{ m: 0, fontSize: '0.9375rem', lineHeight: 1.45, fontWeight: 600 }}>
-            {seed.trim() ? '' : rangeText(moves, meaning, mazeKind)}
-          </Box>
-          <Box component="p" id="difficulty-hint" sx={{ ...hint, m: 0 }}>
-            A move is one slide, however far. {mazeKind === 'dense' ? 'Dense mazes' : 'Mazes'} have {fewest} to {most} moves. Generate picks a random seed that fits.
-          </Box>
-        </Box>
+          <Box component="p" id="difficulty-hint" sx={hint}>Generate picks a random seed of that level.</Box>
+        </div>
 
         <Box aria-hidden="true" sx={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'text.secondary',
           fontSize: '0.875rem', fontWeight: 600, '&::before, &::after': { content: '""', flex: 1, borderTop: '1px solid',
@@ -193,11 +132,15 @@ export default function MazeStep({
             fullWidth
             value={seed}
             onChange={(e) => typeSeed(e.target.value)}
-            slotProps={{ input: { inputMode: 'numeric', autoComplete: 'off', 'aria-describedby': 'seed-hint' } }}
+            slotProps={{ input: { inputMode: 'numeric', autoComplete: 'off', 'aria-describedby': 'seed-difficulty seed-hint' } }}
             sx={field}
           />
+          <Box component="p" id="seed-difficulty" data-testid="seed-difficulty" aria-live="polite"
+            sx={{ m: '0.375rem 0 0', minHeight: '1.45em', fontSize: '0.9375rem', lineHeight: 1.45, fontWeight: 600 }}>
+            {seedDifficulty(seed, mazeKind)}
+          </Box>
           <Box component="p" id="seed-hint" sx={hint}>
-            Any whole number from 0 to 65535. The same seed always gives the same sparse maze and the same dense maze, with no difficulty check.
+            Any whole number from 0 to 65535. The same seed always gives the same sparse maze and the same dense maze.
           </Box>
         </div>
 

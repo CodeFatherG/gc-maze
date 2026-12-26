@@ -1,8 +1,8 @@
 // Maker Session: one run, from a maze request to the outcome the page shows. Maze Design gives the maze, Drawer
 // Production the drawer and Solution Guide the sheet, in that order. The sheet is made only for a released drawer, so
 // nothing that might fail in the hand can be printed. The maze worker runs this off the page's main thread.
-// Not exported from this context's index: the page must never load the geometry kernel or the route tables.
-import { GRIDS, prepareMazes, requestMaze, type MazeAccepted, type MazeOutcome } from '../../domain/maze-design/index.ts';
+// Not exported from this context's index: the page must never load the geometry kernel or the code that makes mazes.
+import { GRIDS, requestMaze, type MazeAccepted, type MazeOutcome } from '../../domain/maze-design/index.ts';
 import { DEFAULT_LABEL_STYLE, labelHasDots } from '../../domain/drawer-production/index.ts';
 import { licenceLine } from '../../domain/print-kit/index.ts';
 import { mapWalls } from '../../domain/solution-guide/index.ts';
@@ -18,16 +18,11 @@ export interface RunOptions {
 }
 
 /**
- * Get ready for the first run: start loading the drawer kernel and box, and while the kernel downloads, build what mazes
- * are made from. A failure here is silent; the run that needs them tries again and reports it then.
+ * Get ready for the first run: start loading the drawer kernel and box. A failure here is silent; the run that needs them
+ * tries again and reports it then.
  */
 export function prepareRuns(): void {
   warmUpDrawers().catch(() => {});
-  try {
-    prepareMazes();
-  } catch {
-    // The next run builds them again.
-  }
 }
 
 /** Carry one request through the maze, the drawer and the sheet. Any failure is a failed run, never a throw. */
@@ -69,6 +64,7 @@ function acceptedView(outcome: MazeAccepted): MazeAcceptedView {
     mazeKind: maze.mazeKind,
     exitCol: maze.exitCol,
     moveSequence: maze.moveSequence,
+    difficulty: maze.difficulty,
     stats: { ...maze.stats },
     map: {
       walls: mapWalls(maze.isOpen, maze.exitCol, maze.mazeKind), route: maze.route.map(([c, r]) => [c, r]), exitCol: maze.exitCol, cols, rows,

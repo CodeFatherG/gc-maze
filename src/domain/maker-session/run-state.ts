@@ -1,6 +1,6 @@
 // What steps 2 and 4 show during and after a maze run. Pure: the worker and React live in useMazeRun.ts.
 import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../drawer-production/index.ts';
-import type { MazeKind, MazeStats, NoSeedFits } from '../maze-design/index.ts';
+import type { Difficulty, MazeKind, MazeStats } from '../maze-design/index.ts';
 import type { MazeMap, RunOutcome, RunPhase } from './views.ts';
 import {
   describeOutcome, outcomeTone, fitSummary, MAZE_IN_PROGRESS, NO_DRAWER, NO_MAZE_YET, NOTHING_CHOSEN, type OutcomeTone,
@@ -14,6 +14,7 @@ export interface RunAlert {
 export interface RunResult {
   seedUsed: number;
   mazeKind: MazeKind;
+  difficulty: Difficulty;
   stats: MazeStats;
   label: string;
   /** The style of the last drawer made for this maze. The one chosen differs while another is made, or when that broke. */
@@ -37,10 +38,8 @@ export type RunAction =
   | { type: 'phase'; phase: RunPhase }
   /** The page's own seed check failed: the text the Maker typed. */
   | { type: 'invalid'; seedEntered: string }
-  /** Neither a difficulty nor a seed was chosen. */
+  /** Neither a level nor a seed was chosen. */
   | { type: 'nothing-chosen' }
-  /** No maze fits the difficulty, so there is nothing to run. */
-  | { type: 'refused'; outcome: NoSeedFits }
   | { type: 'finish'; outcome: RunOutcome }
   | { type: 'toggle-route' };
 
@@ -74,8 +73,6 @@ export function runReducer(state: RunState, action: RunAction): RunState {
       return { ...state, ...cleared, running: false, alert: alertFor({ kind: 'invalid-seed', seedEntered: action.seedEntered }) };
     case 'nothing-chosen':
       return { ...state, ...cleared, running: false, alert: { text: NOTHING_CHOSEN, tone: 'notice' } };
-    case 'refused':
-      return { ...state, ...cleared, running: false, alert: alertFor(action.outcome) };
     case 'finish': {
       const { outcome } = action;
       if (outcome.kind === 'accepted') {
@@ -90,6 +87,7 @@ export function runReducer(state: RunState, action: RunAction): RunState {
           result: {
             seedUsed: outcome.seedUsed,
             mazeKind: outcome.mazeKind,
+            difficulty: outcome.difficulty,
             stats: outcome.stats,
             label: outcome.label ?? '',
             labelStyle: outcome.labelStyle ?? DEFAULT_LABEL_STYLE,
