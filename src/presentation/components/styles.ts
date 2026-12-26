@@ -10,6 +10,8 @@ export type PalettePath = `pine.${PineKey}` | `${'notice' | 'problem'}.${keyof S
 /** The phone breakpoint: one definition, as a media query and as an sx key. */
 export const PHONE_QUERY = '(max-width: 40rem)';
 export const PHONE = `@media ${PHONE_QUERY}`;
+/** A phone too narrow for its text: narrower than 320 px is at normal text, so from 320 px only larger text gets here. */
+export const LARGER_TEXT_PHONE = '@media (max-width: 19.99rem)';
 export const BAR_HEIGHT = '5.5rem';
 
 /** A palette colour by path, e.g. c('pine.text2'), as a CSS variable. */

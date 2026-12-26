@@ -185,7 +185,8 @@ export default function MazeStep({
               lineHeight: 1.45, transition: 'none',
               '&:hover': { bgcolor: 'primary.dark' },
               '&.Mui-disabled': { bgcolor: 'primary.main', color: 'primary.contrastText', opacity: 0.6 },
-              [PHONE]: { flex: 'none', width: 'auto', minHeight: 52 },
+              // With larger text the words may need two lines. Without padding above and below, those fit the bar's usual height.
+              [PHONE]: { flex: '0 1 auto', width: 'auto', minHeight: 52, py: 0 },
             }}
           >
             Generate maze
