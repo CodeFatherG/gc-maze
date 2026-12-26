@@ -13,6 +13,7 @@ const CI = Boolean(process.env.CI);
 const MINUTE = 60_000;
 
 const MAIN_JOURNEY = '**/main-journey.spec.ts';
+const EVERY_SEED = '**/every-seed.spec.ts';
 const FIFTY_MAZES = '**/endurance.spec.ts';
 
 // Staging and Release run everything. Everyday runs (npm test, pull requests) leave out Firefox, WebKit and one long test,
@@ -20,10 +21,10 @@ const FIFTY_MAZES = '**/endurance.spec.ts';
 const EVERYTHING = process.env.EVERYTHING === '1';
 
 const OTHER_BROWSERS: Project[] = [
-  { name: 'firefox', testMatch: MAIN_JOURNEY, use: { browserName: 'firefox' } },
+  { name: 'firefox', testMatch: [MAIN_JOURNEY, EVERY_SEED], use: { browserName: 'firefox' } },
   // Playwright can't make Firefox pretend to be a phone, so this is a phone's screen and touch only.
   { name: 'firefox-phone', testMatch: MAIN_JOURNEY, use: { browserName: 'firefox', viewport: { width: 412, height: 839 }, hasTouch: true } },
-  { name: 'webkit', testMatch: MAIN_JOURNEY, use: { browserName: 'webkit' } },
+  { name: 'webkit', testMatch: [MAIN_JOURNEY, EVERY_SEED], use: { browserName: 'webkit' } },
   { name: 'webkit-phone', testMatch: MAIN_JOURNEY, use: { ...devices['iPhone 15'] } },
 ];
 
@@ -57,7 +58,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', testIgnore: EVERYTHING ? [] : FIFTY_MAZES, use: { browserName: 'chromium' } },
-    // The other browsers and sizes run only what every Maker does, to keep the checks quick.
+    // The other browsers and sizes run only what every Maker does, and that they make the same mazes, to keep the checks quick.
     { name: 'chromium-phone', testMatch: MAIN_JOURNEY, use: { ...devices['Pixel 7'] } },
     ...(EVERYTHING ? OTHER_BROWSERS : []),
   ],

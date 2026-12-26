@@ -459,8 +459,8 @@ export async function readMaze(drawer: Manifold, grid = SPARSE): Promise<{ open:
 export const isOpenIn = (open: Set<string>, a: readonly [number, number], b: readonly [number, number]): boolean =>
   open.has(key(a, b));
 
-/** Moves and push-backs on the route from the start to the exit in the last row (breadth-first, like the suite). */
-export function routeStats(open: Set<string>, exitCol: number, { rows, start }: GrooveGrid = SPARSE): { moves: number; pushes: number } {
+/** The positions on the route from the start to the exit in the last row (breadth-first, like the suite). */
+export function routeIn(open: Set<string>, exitCol: number, { rows, start }: GrooveGrid = SPARSE): Array<[number, number]> {
   const goal = `${exitCol},${rows - 1}`;
   const prev = new Map<string, string | null>([[start.join(','), null]]);
   const queue: Array<[number, number]> = [[start[0], start[1]]];
@@ -479,6 +479,12 @@ export function routeStats(open: Set<string>, exitCol: number, { rows, start }: 
     const [c, r] = at.split(',').map(Number);
     path.unshift([c, r]);
   }
+  return path;
+}
+
+/** Moves and push-backs on that route. */
+export function routeStats(open: Set<string>, exitCol: number, grid: GrooveGrid = SPARSE): { moves: number; pushes: number } {
+  const path = routeIn(open, exitCol, grid);
   let moves = 0;
   let pushes = 0;
   let last = '';

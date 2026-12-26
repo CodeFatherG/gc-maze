@@ -13,7 +13,7 @@ Analysis (derives instructions from the route).
 ## Inbound communication
 | Collaborator | Message | Type |
 |---|---|---|
-| Maze Design | Maze Accepted (route, exit, stats) | event |
+| Maze Design | Maze Accepted (route, exit, difficulty, stats) | event |
 | Maker | Show Solution · Download Sheet · Print Sheet | command |
 
 ## Outbound communication
@@ -24,7 +24,7 @@ Analysis (derives instructions from the route).
 ## Ubiquitous language
 | Term | Meaning in this context |
 |---|---|
-| Solution sheet | Printable page with the map, the route, the stats, the loading note, "To open" and "To close", and the licence line at the foot |
+| Solution sheet | Printable page with the map, the route, the difficulty, the stats, the loading note, "To open" and "To close", and the licence line at the foot |
 | Step | One position of drawer travel: 6 mm, or 4 mm in a dense maze. Right and left as seen from the front |
 | Loading note | How to put the card in (front end under the front ears, back end pressed down until it clicks), then how far to slide the drawer sideways before inserting it, from the exit column's distance to the centre |
 | To open / To close | Merged move lists. Each is set in two columns when a maze has more than 48 moves, so the sheet still prints on one page. Closing is opening reversed, with each direction inverted |
@@ -38,8 +38,8 @@ BR-15, BR-16
 
 ## In the code
 `src/domain/solution-guide/` (public face `index.ts`): `solution.ts` (step lists, loading note, map walls) and `sheet.ts`
-(the sheet as drawing calls, and its file name). The sheet reads only `MazeForSheet` (seed, kind, exit, route, stats,
-openings) from Maze Accepted, and the label as engraved as its own `EngravedLabel` (the text, and whether it is dots to
+(the sheet as drawing calls, and its file name). The sheet reads only `MazeForSheet` (seed, kind, exit, route,
+difficulty, stats, openings) from Maze Accepted, and the label as engraved as its own `EngravedLabel` (the text, and whether it is dots to
 explain) and the licence line, both passed on by Maker Session. `src/application/solution-guide/` makes the sheet (`makeSolutionSheet`);
 `src/infrastructure/solution-guide/paint.ts` paints it on a canvas as a PNG.
 

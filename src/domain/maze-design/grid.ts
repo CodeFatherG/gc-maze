@@ -1,5 +1,5 @@
 // Maze Design: the two kinds of maze, the grid each is made on, and the seeds. The page takes these from here, not from
-// maze.ts, which would bring in the route tables.
+// maze.ts, which would bring in the code that makes mazes.
 
 /** The highest seed: 16 bits, so it fits the engraved label. */
 export const MAX_SEED = 65535;
@@ -18,16 +18,13 @@ export interface Grid {
   readonly rows: number;
   /** The middle column of the first row. */
   readonly start: Cell;
-  /** Never straight ahead of the start. */
-  readonly exitColumns: readonly number[];
-  /** The fewest steps the first pull takes: enough to bring the whole seed label out of the box. */
+  /** How many steps the drawer can always come out from closed: enough to bring the whole seed label out of the box. */
   readonly firstPull: number;
 }
 
 function grid(cols: number, rows: number, firstPull: number): Grid {
   const middle = (cols - 1) / 2;
-  const exitColumns = Array.from({ length: cols }, (_, c) => c).filter((c) => c !== middle);
-  return Object.freeze({ cols, rows, start: Object.freeze([middle, 0] as const), exitColumns: Object.freeze(exitColumns), firstPull });
+  return Object.freeze({ cols, rows, start: Object.freeze([middle, 0] as const), firstPull });
 }
 export const GRIDS: Readonly<Record<MazeKind, Grid>> = Object.freeze({ sparse: grid(5, 15, 1), dense: grid(7, 22, 2) });
 

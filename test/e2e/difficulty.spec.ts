@@ -1,6 +1,5 @@
-// The Maker chooses how hard the maze is: Easy, Normal or Hard, or their own number of moves (never below 18, the fewest any
-// maze has), and whether the maze should be close to that number or have at least that many. Or they type a seed instead:
-// the number and the seed clear each other.
+// The Maker chooses how hard the maze is by its level: Easy, Normal or Hard. Or they type a seed instead, and see how hard
+// that maze is before it is made: the level and the seed clear each other.
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { download } from '../support/downloads.ts';
 import { generateSeed, makerPage, pressGenerate, type MakerPage } from '../support/maker-page.ts';
@@ -12,25 +11,14 @@ import { blockWorkers } from '../support/worker-failures.ts';
 /** The page, with what only the difficulty uses. */
 const difficultyPage = (page: Page) => ({
   ...makerPage(page),
-  range: page.getByTestId('difficulty-range'),
   // The phone's Generate bar repeats what Generate will use.
   echo: page.locator('.generate-bar > span[aria-hidden="true"]'),
 });
 
-/** Which presets show as chosen, in the order Easy, Normal, Hard. */
-async function pressed(u: MakerPage): Promise<string[]> {
-  const out: string[] = [];
-  for (const name of ['Easy', 'Normal', 'Hard'] as const) {
-    if ((await u.preset(name).getAttribute('aria-pressed')) === 'true') out.push(name);
-  }
-  return out;
-}
-
-async function expectMeaning(u: MakerPage, chosen: 'Close to' | 'At least'): Promise<void> {
-  for (const name of ['Close to', 'At least'] as const) {
-    await expect(u.meaning(name)).toHaveAttribute('aria-pressed', String(name === chosen));
-  }
-}
+/** Which levels show as chosen. */
+const pressed = (u: MakerPage): Promise<string[]> =>
+  u.difficulty.getByRole('button').evaluateAll((buttons) =>
+    buttons.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent.trim()));
 
 /** Open the page where mazes can't be made at all, so whatever it says comes from the page alone. */
 async function openWithoutWorker(page: Page): Promise<void> {
@@ -50,141 +38,72 @@ test.beforeEach(async ({ page }) => {
   await expect(makerPage(page).h1).toHaveText('Hide a gift card behind a maze');
 });
 
-test('each preset fills in its moves and shows as chosen', async ({ page }) => {
+test('the level pressed is the one that shows as chosen', async ({ page }) => {
   const u = difficultyPage(page);
-  for (const [name, moves] of [['Easy', '20'], ['Hard', '40'], ['Normal', '30']] as const) {
+  await expect(u.difficulty.getByRole('button')).toHaveText(['Easy', 'Normal', 'Hard']);
+  for (const name of ['Easy', 'Hard', 'Normal'] as const) {
     await u.preset(name).click();
-    await expect(u.moves).toHaveValue(moves);
     expect(await pressed(u)).toEqual([name]);
   }
 });
 
-test('changing the moves shows no preset unless they match one', async ({ page }) => {
+test('each level makes a maze of that level, and the result says so', async ({ page }) => {
   const u = difficultyPage(page);
-  await u.moves.fill('45');
-  expect(await pressed(u)).toEqual([]);
-  await u.moves.fill('40');
-  expect(await pressed(u)).toEqual(['Hard']);
-  await u.moves.fill('41');
-  expect(await pressed(u)).toEqual([]);
-  await u.moves.fill('20');
-  expect(await pressed(u)).toEqual(['Easy']);
-});
-
-test('close to or at least applies to presets and an own number alike', async ({ page }) => {
-  const u = difficultyPage(page);
-  await expectMeaning(u, 'Close to');
-  await u.meaning('At least').click();
-  await expectMeaning(u, 'At least');
-  expect(await pressed(u), 'the preset stays chosen').toEqual(['Normal']);
-  for (const [name, moves] of [['Easy', '20'], ['Normal', '30'], ['Hard', '40']] as const) {
+  await fixRandomStart(page, 0);
+  for (const [name, seed, moves] of [['Easy', '0', '13'], ['Normal', '1', '24'], ['Hard', '3', '18']] as const) {
     await u.preset(name).click();
-    expect(await pressed(u)).toEqual([name]);
-    await expect(u.moves).toHaveValue(moves);
-    await expectMeaning(u, 'At least');
+    await pressGenerate(page);
+    await expect(u.seedUsed).toHaveText(seed);
+    await expect(u.stat('difficulty')).toHaveText(name);
+    await expect(u.stat('moves')).toHaveText(moves);
+    await expect(u.stl).toBeEnabled();
   }
-  await u.meaning('Close to').click();
-  await expectMeaning(u, 'Close to');
-  expect(await pressed(u)).toEqual(['Hard']);
-  await expect(u.moves).toHaveValue('40');
-  await u.meaning('Close to').click();
-  await expectMeaning(u, 'Close to');
-
-  await u.meaning('At least').click();
-  await u.moves.fill('45');
-  await expectMeaning(u, 'At least');
-  expect(await pressed(u)).toEqual([]);
 });
 
-test('the page shows the moves the maze will have before it is made', async ({ page }) => {
+test('a typed seed shows its difficulty at once, for the kind of maze chosen', async ({ page }) => {
   await openWithoutWorker(page);
   const u = difficultyPage(page);
-  await expect(u.range).toHaveText("You'll get 28 to 32 moves.");
-  await u.preset('Easy').click();
-  await expect(u.range).toHaveText("You'll get 18 to 22 moves.");
-  await u.preset('Hard').click();
-  await expect(u.range).toHaveText("You'll get 38 to 42 moves.");
-  expect(await describedBy(page, u.moves)).toContain("You'll get 38 to 42 moves.");
-
-  await u.moves.fill('50');
-  await expect(u.range).toHaveText("You'll get 48 moves.");
-  await u.meaning('At least').click();
-  await u.moves.fill('35');
-  await expect(u.range).toHaveText("You'll get 35 to 48 moves.");
-
-  // A number that is refused under its field promises nothing.
-  await u.moves.fill('17');
-  await expect(u.range).toHaveText('');
-  await u.moves.fill('');
-  await expect(u.range).toHaveText('');
+  await expect(u.seedDifficulty).toHaveText('');
+  for (const [seed, sparse, dense] of [
+    ['70', 'Between Easy and Normal', 'Normal'],
+    ['71', 'Hard', 'Expert'],
+    ['0', 'Easy', 'Easy'],
+  ]) {
+    await u.seed.fill(seed);
+    await expect(u.seedDifficulty).toHaveText(`Difficulty: ${sparse}`);
+    expect(await describedBy(page, u.seed)).toContain(`Difficulty: ${sparse}`);
+    await u.kind('Dense').click();
+    await expect(u.seedDifficulty).toHaveText(`Difficulty: ${dense}`);
+    await u.kind('Sparse').click();
+  }
+  for (const notASeed of ['abc', '65536', '-1', '1.5', '']) {
+    await u.seed.fill(notASeed);
+    await expect(u.seedDifficulty).toHaveText('');
+  }
 });
 
-test('typing a seed clears the difficulty, and using the difficulty clears the seed', async ({ page }) => {
+test('typing a seed clears the level, and choosing a level clears the seed', async ({ page }) => {
   await page.setViewportSize(PHONE);
   const u = difficultyPage(page);
   await u.preset('Hard').click();
   await expect(u.echo).toHaveText('Hard');
-  await u.meaning('At least').click();
-  await expect(u.echo).toHaveText('Hard, at least');
 
   await u.seed.fill('70');
   expect(await pressed(u)).toEqual([]);
-  await expect(u.moves).toHaveValue('');
   await expect(page.getByText('Difficulty cleared.', { exact: true })).toBeAttached();
-  await expect(u.echo).toHaveText('Seed 70');
-  await expect(u.range).toHaveText('');
-
-  // Close to or at least is only a setting: a seed doesn't change it, and changing it doesn't clear the seed.
-  await expectMeaning(u, 'At least');
-  await u.meaning('Close to').click();
-  await expectMeaning(u, 'Close to');
-  await expect(u.seed).toHaveValue('70');
   await expect(u.echo).toHaveText('Seed 70');
 
   await u.preset('Easy').click();
+  expect(await pressed(u)).toEqual(['Easy']);
   await expect(u.seed).toHaveValue('');
+  await expect(u.seedDifficulty).toHaveText('');
   await expect(page.getByText('Seed cleared.', { exact: true })).toBeAttached();
   await expect(u.echo).toHaveText('Easy');
-
-  await u.moves.fill('45');
-  await expect(u.echo).toHaveText('Custom');
-
-  await u.seed.fill('70');
-  await u.moves.fill('45');
-  await expect(u.seed).toHaveValue('');
 
   // With neither chosen the bar says nothing, never a bare "Seed".
   await u.seed.fill('70');
   await u.seed.fill('');
   await expect(u.echo).toHaveText('');
-});
-
-test('moves below the fewest any maze has are refused under the field and nothing runs', async ({ page }) => {
-  const u = difficultyPage(page);
-  await generateSeed(page, 70);
-  await expect(u.seedUsed).toHaveText('70');
-  const status = await u.status.innerText();
-
-  await u.preset('Normal').click();
-  await u.moves.fill('17');
-  await u.generate.click();
-  await expect(u.moves).toHaveAttribute('aria-invalid', 'true');
-  expect(await describedBy(page, u.moves)).toContain("Moves can't be below 18.");
-  await expect(u.moves).toBeFocused();
-  // Nothing ran: the last result and status stay as they were.
-  await expect(u.seedUsed).toHaveText('70');
-  await expect(u.status).toHaveText(status);
-  await expect(u.generate).toBeEnabled();
-
-  await u.moves.fill('18');
-  await expect(u.moves).not.toHaveAttribute('aria-invalid', 'true');
-  expect(await describedBy(page, u.moves)).not.toContain("can't be below");
-
-  await u.moves.fill('20.5');
-  await u.generate.click();
-  await expect(u.moves).toHaveAttribute('aria-invalid', 'true');
-  expect(await describedBy(page, u.moves)).toContain('Moves must be a whole number, 18 or more.');
-  await expect(u.seedUsed).toHaveText('70');
 });
 
 test('with neither a difficulty nor a seed, Generate asks for one and nothing runs', async ({ page }) => {
@@ -198,59 +117,20 @@ test('with neither a difficulty nor a seed, Generate asks for one and nothing ru
   await expect(u.generate).toBeEnabled();
 });
 
-test('more moves than any maze has are refused at once, with a number that works', async ({ page }) => {
-  const refusal = 'No maze has at least 49 moves. Try 48 moves.';
-  await openWithoutWorker(page);
-  const u = difficultyPage(page);
-  await u.meaning('At least').click();
-  await u.moves.fill('49');
-  await expect(u.range).toHaveText(refusal);
-  await u.generate.click();
-  await expect(u.alert, 'refused by the page, without trying to make a maze').toHaveText(refusal);
-  await expect(u.result).toBeHidden();
-  await expect(u.generate).toBeEnabled();
-
-  await u.moves.fill('48');
-  await expect(u.range).toHaveText("You'll get 48 moves.");
-});
-
 test('a refused request clears the last maze and its downloads', async ({ page }) => {
   const u = difficultyPage(page);
   await generateSeed(page, 70);
   await expect(u.stl).toBeEnabled();
-  await u.moves.fill('51');
+  await u.seed.fill('70000');
   await u.generate.click();
-  await expect(u.alert).toHaveText('No maze has close to 51 moves. Try 48 moves.');
+  await expect(u.alert).toHaveText('Seed must be a whole number from 0 to 65535.');
   await expect(u.result).toBeHidden();
   await expect(u.stl).toBeHidden();
   await expect(u.status).toHaveText('');
 });
 
-test('at least picks a maze with that many moves or more', async ({ page }) => {
-  const u = difficultyPage(page);
-  await fixRandomStart(page, 0);
-  await u.meaning('At least').click();
-  await u.moves.fill('45');
-  await pressGenerate(page);
-  await expect(u.seedUsed).toHaveText('8');
-  await expect(u.stat('moves')).toHaveText('45');
-  await expect(u.stat('pushes')).toHaveText('5');
-  await expect(u.stl).toBeEnabled();
-});
-
-test('a demand near the longest possible maze is met closely', async ({ page }) => {
-  const u = difficultyPage(page);
-  await fixRandomStart(page, 0);
-  await u.moves.fill('48');
-  await pressGenerate(page);
-  await expect(u.seedUsed).toHaveText('21');
-  await expect(u.stat('moves')).toHaveText('47');
-  await expect(u.stat('pushes')).toHaveText('4');
-  await expect(u.stl).toBeEnabled();
-});
-
-test('an Easy drawer read back from its file is close to Easy, not Normal', async ({ page }) => {
-  // From a start of 0, Easy takes seed 0: 18 moves, too few for Normal's 30.
+test('an Easy drawer read back from its file is the published Easy maze', async ({ page }) => {
+  // Seed 0 is Easy, so a start of 0 takes it.
   const u = difficultyPage(page);
   await fixRandomStart(page, 0);
   await u.preset('Easy').click();
@@ -262,10 +142,7 @@ test('an Easy drawer read back from its file is close to Easy, not Normal', asyn
   expect(exits).toHaveLength(1);
   expect(exits[0]).not.toBe(2);
   expect(isOpenIn(open, [2, 0], [2, 1]), 'the first move is a pull').toBe(true);
-  const stats = routeStats(open, exits[0]);
-  expect(stats).toEqual({ moves: 18, pushes: 0 });
-  expect(stats.moves >= 18 && stats.moves <= 22, "close to Easy's 20").toBe(true);
-  expect(stats.moves >= 28, "too easy to be close to Normal's 30").toBe(false);
+  expect(routeStats(open, exits[0])).toEqual({ moves: 13, pushes: 1 });
 });
 
 test("a typed seed's drawer reads back as a sound maze that starts with a pull", async ({ page }) => {
@@ -281,16 +158,5 @@ test("a typed seed's drawer reads back as a sound maze that starts with a pull",
   expect(exits).toHaveLength(1);
   expect(exits[0]).not.toBe(2);
   expect(isOpenIn(open, [2, 0], [2, 1]), 'the first move is a pull').toBe(true);
-  expect(routeStats(open, exits[0])).toEqual({ moves: 22, pushes: 0 });
-});
-
-test('switching to a kind that needs more moves announces the problem, and switching back withdraws it', async ({ page }) => {
-  await page.goto('/');
-  const u = makerPage(page);
-  const announced = page.locator('#step-maze [aria-live="polite"]').filter({ hasText: "Moves can't be below 40." });
-  await u.moves.fill('25');
-  await u.kind('Dense').click();
-  await expect(announced).toBeAttached();
-  await u.kind('Sparse').click();
-  await expect(announced).toHaveCount(0);
+  expect(routeStats(open, exits[0])).toEqual({ moves: 12, pushes: 0 });
 });

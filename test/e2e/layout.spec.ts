@@ -2,9 +2,9 @@
 // in light and dark.
 import { test, expect, type Locator, type Page, type ViewportSize } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { generateSeed, makerPage, openDrawerView, openPresentView, pressGenerate } from '../support/maker-page.ts';
+import { generateSeed, makerPage, openDrawerView, openPresentView } from '../support/maker-page.ts';
 import { DESKTOP, PHONE } from '../support/screens.ts';
-import { blockWorkers } from '../support/worker-failures.ts';
+import { failNextRun } from '../support/worker-failures.ts';
 
 const VIEWPORTS = { desktop: DESKTOP, phone: PHONE };
 
@@ -82,11 +82,10 @@ async function useMode(page: Page, mode: Mode) {
     .toBe(rgb(MODES[mode].bg));
 }
 
-/** Ask for far more moves than any maze has, so the page refuses. */
-async function askTooMuch(page: Page) {
-  const u = makerPage(page);
-  await u.moves.fill('80');
-  await pressGenerate(page);
+/** Make the next run break, so the page shows a problem. */
+async function breakARun(page: Page) {
+  await failNextRun(page, 'crash');
+  await generateSeed(page, 70);
 }
 
 /** Type a seed and take it away again, so neither a difficulty nor a seed is chosen, then press Generate. */
@@ -148,7 +147,6 @@ test('each step holds what works today', async ({ page }) => {
   const maze = makerPage(step(page, 0));
   await expect(maze.seed).toBeVisible();
   await expect(maze.difficulty).toBeVisible();
-  await expect(maze.moves).toBeVisible();
   await expect(maze.labelStyles).toHaveCount(0);
   await expect(maze.generate).toBeVisible();
 
@@ -180,15 +178,15 @@ test('each step holds what works today', async ({ page }) => {
 test('the only controls are the ones that work (desktop)', async ({ page }) => {
   await open(page, DESKTOP);
   expect(await page.getByRole('button').allInnerTexts()).toEqual(
-    ['Sparse', 'Dense', 'Easy', 'Normal', 'Hard', 'Close to', 'At least', 'Generate maze', 'Binary dots', 'Hex', 'Decimal', 'Download everything (.zip)'],
+    ['Sparse', 'Dense', 'Easy', 'Normal', 'Hard', 'Generate maze', 'Binary dots', 'Hex', 'Decimal', 'Download everything (.zip)'],
   );
   await expect(page.getByRole('link')).toHaveCount(10);
   await expect(makerPage(page).stepLinks).toHaveCount(4);
   await expect(page.getByRole('contentinfo').getByRole('link')).toHaveCount(1);
   await expect(makerPage(page).fixedParts.getByRole('link')).toHaveCount(4);
   await expect(makerPage(page).bowFiles.getByRole('link')).toHaveCount(1);
-  await expect(page.getByRole('textbox')).toHaveCount(2);
-  for (const name of ['Moves', 'Seed']) await expect(page.getByRole('textbox', { name, exact: true })).toHaveCount(1);
+  await expect(page.getByRole('textbox')).toHaveCount(1);
+  await expect(makerPage(page).seed).toHaveCount(1);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(makerPage(page).bases.getByRole('radio')).toHaveCount(3);
   await expect(makerPage(page).bows.getByRole('radio')).toHaveCount(10);
@@ -198,12 +196,12 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
 test('the only controls are the ones that work (phone)', async ({ page }) => {
   await open(page, PHONE);
   expect((await page.getByRole('button').allInnerTexts()).map((t) => t.trim()).sort()).toEqual(
-    ['At least', 'Base', 'Binary dots', 'Bow', 'Close to', 'Decimal', 'Dense', 'Download everything (.zip)', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Hex', 'Normal', 'Print notes', 'Sparse'],
+    ['Base', 'Binary dots', 'Bow', 'Decimal', 'Dense', 'Download everything (.zip)', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Hex', 'Normal', 'Print notes', 'Sparse'],
   );
   await expect(page.getByRole('link')).toHaveCount(5);
   await expect(makerPage(page).stepLinks).toHaveCount(4);
   await expect(page.getByRole('contentinfo').getByRole('link')).toHaveCount(1);
-  await expect(page.getByRole('textbox')).toHaveCount(2);
+  await expect(page.getByRole('textbox')).toHaveCount(1);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(page.getByRole('radio')).toHaveCount(0);
 });
@@ -229,14 +227,7 @@ test('messages are styled by what they mean (light)', async ({ page }) => {
   await expect(alert).toBeVisible();
   expect(await bgColour(alert), 'nothing chosen').toBe(notice);
 
-  await askTooMuch(page);
-  await expect(alert).toBeVisible();
-  expect(await bgColour(alert), 'no seed found').toBe(problem);
-
-  await blockWorkers(page);
-  await page.goto('/');
-  await useMode(page, 'light');
-  await generateSeed(page, 70);
+  await breakARun(page);
   await expect(alert).toBeVisible();
   expect(await bgColour(alert), 'failed run').toBe(problem);
 });
@@ -248,14 +239,17 @@ test('messages are styled by what they mean (dark)', async ({ page }) => {
   await generateSeed(page, 'abc');
   await expect(alert).toBeVisible();
   expect(await bgColour(alert), 'invalid seed').toBe(rgb(MODES.dark.notice));
-  await askTooMuch(page);
+  await breakARun(page);
   await expect(alert).toBeVisible();
-  expect(await bgColour(alert), 'no seed found').toBe(rgb(MODES.dark.problem));
+  expect(await bgColour(alert), 'failed run').toBe(rgb(MODES.dark.problem));
 });
 
 test('no sideways scrolling on a phone', async ({ page }) => {
   await open(page, PHONE);
   expect(await noSidewaysScroll(page), 'before a run').toBe(true);
+  await makerPage(page).kind('Dense').click();
+  await expect(makerPage(page).preset('Expert')).toBeInViewport({ ratio: 1 });
+  expect(await noSidewaysScroll(page), 'with four levels').toBe(true);
   await generateSeed(page, 70);
   await expect(makerPage(page).seedUsed).toHaveText('70');
   expect(await noSidewaysScroll(page), 'after a run').toBe(true);
@@ -269,6 +263,7 @@ test('no sideways scrolling on a phone', async ({ page }) => {
 test('every control is at least 44 by 44 on a phone', async ({ page }) => {
   await open(page, PHONE);
   await openAllSections(page);
+  await makerPage(page).kind('Dense').click(); // the kind with the most levels, side by side
   await generateSeed(page, 70);
   await expect(makerPage(page).seedUsed).toHaveText('70');
   await openDrawerView(page);
@@ -494,8 +489,8 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
     await makerPage(page).everything.click();
     await expect(step(page, 3).getByText(/didn't load/)).toBeVisible();
   },
-  'none found': async (page) => {
-    await askTooMuch(page);
+  'failed run': async (page) => {
+    await breakARun(page);
     await expect(makerPage(page).alert).toBeVisible();
   },
 };

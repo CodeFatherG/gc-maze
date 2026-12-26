@@ -148,8 +148,8 @@ test('stopping at the first failure names that test', () => {
   assert.equal(result.failedTest, 'Walls block');
 });
 
-test('the shortest, longest and most winding mazes pass every fit test', () => {
-  for (const [seed, moves, pushes] of [[0, 18, 0], [55, 48, 5], [3783, 48, 8]] as const) {
+test('the shortest and the longest, most winding mazes pass every fit test', () => {
+  for (const [seed, moves, pushes] of [[39581, 3, 0], [33338, 39, 9]] as const) {
     const extreme = layOutMaze(seed);
     assert.deepEqual([extreme.stats.moves, extreme.stats.pushes], [moves, pushes], `seed ${seed}`);
     const made = buildDrawer(M, extreme);

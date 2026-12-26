@@ -35,8 +35,8 @@ const TITLE_Y = 40;
 const STATS_LINE_Y = 195;
 
 /**
- * The sheet is the reference's, apart from the licence line, its title, which also says the kind of maze, and its line of stats:
- * the site counts a slide as one move, however far.
+ * The sheet is the reference's, apart from the licence line, the difficulty, its title, which also says the kind of maze, and its line
+ * of stats: the site counts a slide as one move, however far, and has a stat of its own.
  */
 function expectSameDrawing(seed: number, stats: string): void {
   const reference = fixture(`solution/sheet-seed${seed}.json`);
@@ -44,6 +44,7 @@ function expectSameDrawing(seed: number, stats: string): void {
   assert.equal(layout.width, reference.width);
   assert.equal(layout.height, reference.height);
   const licence = { x: 60, y: reference.height - 40, text: SHEET_LICENCE, size: 20, bold: false, fill: [0, 0, 0] };
+  const difficulty = { x: 1000, y: 112, text: 'Difficulty: Normal', size: 26, bold: false, fill: [0, 0, 0] };
   const texts = textOps(reference.ops);
   const title = texts.find((t) => t.y === TITLE_Y);
   assert.ok(title, 'the reference has a title');
@@ -51,23 +52,30 @@ function expectSameDrawing(seed: number, stats: string): void {
   const statsLine = texts.find((t) => t.y === STATS_LINE_Y);
   assert.ok(statsLine, 'the reference has a line of stats');
   statsLine.text = `"Right" and "left" are as you look at the front.  ${stats}`;
-  assert.deepEqual(textOps(layout.ops), [...texts, licence]);
+  const drawn = textOps(layout.ops);
+  assert.deepEqual(drawn.filter((t) => t.text.startsWith('Difficulty')), [difficulty]);
+  assert.deepEqual(drawn.filter((t) => !t.text.startsWith('Difficulty')), [...texts, licence]);
   assert.deepEqual(lineKeys(layout.ops), lineKeys(reference.ops));
   assert.deepEqual(dots(layout.ops), dots(reference.ops));
 }
 
 test('the seed 70 sheet layout matches the reference generator', () => {
-  expectSameDrawing(70, '29 moves, 5 push-backs, 11 places to go wrong, 13 dead ends.');
+  expectSameDrawing(70, '29 moves, 5 push-backs, 5 wrong slides past a turn.');
 });
 
 test('the seed 11893 sheet layout matches the released sheet', () => {
-  expectSameDrawing(11893, '34 moves, 6 push-backs, 6 places to go wrong, 9 dead ends.');
+  expectSameDrawing(11893, '34 moves, 6 push-backs, 7 wrong slides past a turn.');
 });
 
-test('the sheet says push-back, not push-backs, when there is one', () => {
+test('the sheet says push-back and wrong slide, not push-backs and wrong slides, when there is one', () => {
   const maze = referenceMaze(70);
-  const one = sheetLayout({ ...maze, stats: { moves: 31, pushes: 1, wrongTurns: 6, deadEnds: 12 } }, dotsLabel(70), SHEET_LICENCE);
-  assert.ok(textOps(one.ops).some((t) => t.text.endsWith('  31 moves, 1 push-back, 6 places to go wrong, 12 dead ends.')));
+  const one = sheetLayout({ ...maze, stats: { moves: 31, pushes: 1, wrongSlides: 1 } }, dotsLabel(70), SHEET_LICENCE);
+  assert.ok(textOps(one.ops).some((t) => t.text.endsWith('  31 moves, 1 push-back, 1 wrong slide past a turn.')));
+});
+
+test('the sheet names a difficulty that lies between two levels', () => {
+  const { ops } = sheetLayout(layOutMaze(70), dotsLabel(70), SHEET_LICENCE);
+  assert.ok(textOps(ops).some((t) => t.text === 'Difficulty: Between Easy and Normal'));
 });
 
 test('the sheet shows the label as engraved and explains dots only when there are dots', () => {
@@ -181,7 +189,8 @@ test('a long route makes the sheet taller, with the licence line still clear bel
     mazeKind: 'dense',
     exitCol: 4,
     route,
-    stats: { moves: 100, pushes: 0, wrongTurns: 0, deadEnds: 0 },
+    difficulty: { dial: 280, levels: ['expert'] },
+    stats: { moves: 100, pushes: 0, wrongSlides: 0 },
     isOpen: () => true,
   };
   const layout = sheetLayout(maze, dotsLabel(1), SHEET_LICENCE);

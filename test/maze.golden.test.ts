@@ -2,32 +2,26 @@
 // no longer match the present it was made for.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { layOutMaze } from '../src/domain/maze-design/maze.ts';
+import { publishedMazes } from './support/published-mazes.ts';
 
-interface Example {
-  seed: number;
-  moves: number;
-  pushes: number;
-  exitCol: number;
-  route: string;
-}
-const published: { examples: Example[]; dense: { examples: Example[] } } = JSON.parse(
-  fs.readFileSync(new URL('./fixtures/seed-mazes.json', import.meta.url), 'utf8'),
-);
+/** The first and last seeds, ordinary ones, one that needed looser limits, and the one that takes the most tries. */
+const COVERED = { sparse: [0, 1, 42, 70, 12345, 65535, 131, 64743], dense: [0, 1, 42, 70, 12345, 65535, 272, 53006] };
 
-for (const [mazeKind, examples] of [['sparse', published.examples], ['dense', published.dense.examples]] as const) {
-  test(`the ${mazeKind} examples cover the first and last seeds`, () => {
-    assert.deepEqual(examples.map((e) => e.seed), [0, 1, 42, 70, 11893, 65535]);
+for (const mazeKind of ['sparse', 'dense'] as const) {
+  const { examples } = publishedMazes[mazeKind];
+  test(`the ${mazeKind} examples cover the first, the last and the slowest seeds`, () => {
+    assert.deepEqual(examples.map((e) => e.seed), COVERED[mazeKind]);
   });
 
   for (const example of examples) {
     test(`seed ${example.seed} makes its published ${mazeKind} maze`, () => {
       const maze = layOutMaze(example.seed, mazeKind);
+      assert.equal(maze.difficulty.dial, example.dial, 'dial');
+      assert.equal(maze.attempt, example.try, 'try');
       assert.equal(maze.exitCol, example.exitCol, 'exit column');
-      assert.equal(maze.stats.moves, example.moves, 'moves');
-      assert.equal(maze.stats.pushes, example.pushes, 'push-backs');
       assert.equal(maze.moveSequence, example.route, 'move sequence');
+      assert.deepEqual(maze.stats, { moves: example.moves, pushes: example.pushes, wrongSlides: example.wrongSlides });
     });
   }
 }

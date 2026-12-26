@@ -11,9 +11,9 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
 - three.js is big, so only `src/presentation/drawer-scene.ts` uses it, and the page loads that file only once
   there is a drawer to show.
 - Leave `site/vendor/` (third-party) and `test/fixtures/` (recorded data) as they are.
-- A seed must always make the same maze. If you change `src/domain/maze-design/` or a preset so that any maze changes,
-  get the user's approval, and update `docs/maze-algorithm.md`, its fingerprint and `test/fixtures/seed-mazes.json`;
-  the browser test `test/e2e/every-seed.spec.ts` fails until the fixture is updated.
+- A seed must always make the same maze. If you change `src/domain/maze-design/` so that any maze changes, get
+  the user's approval, and update `docs/maze-algorithm.md`, its fingerprints and `test/fixtures/seed-mazes.json`.
+  `test/maze.golden.test.ts`, `test/every-seed.test.ts` and `test/e2e/every-seed.spec.ts` fail until the fixture is updated.
 - Node: the version in `.node-version` (22.19 or later; it runs the `.ts` build and tests directly).
 
 ## References
@@ -43,6 +43,8 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
   `npm run test:e2e -- <file>`. It builds first; `npx playwright test` alone would test the last build.
 - The 50 mazes in one visit, Firefox and WebKit run only with `EVERYTHING=1`, such as
   `EVERYTHING=1 npm run test:e2e -- endurance.spec.ts`. Use it when a change may affect them.
+- Everyday runs make every 32nd seed's mazes. After a change to `src/domain/maze-design/`, make them all:
+  `EVERYTHING=1 node --test test/every-seed.test.ts` (several minutes). Staging and Release do too.
 - Run `npm test` once, before calling an implementation done, and report the results with the other test evidence.
 - Tests check the product: what the site does and the files it makes for the Maker. Don't add tests for docs, agent
   rules, repo layout, ignore files or moved folders. Check those by hand (`git grep`, `ls`) and say in the PR that

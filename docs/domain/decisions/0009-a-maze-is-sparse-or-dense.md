@@ -1,5 +1,5 @@
 # 0009. A maze is sparse or dense
-Date: 2026-12-25 · Status: accepted (adds to BR-2, BR-14 and BR-18, and to 0005 and 0008)
+Date: 2026-12-25 · Status: accepted (adds to BR-2, BR-14 and BR-18, and to 0005 and 0008); the moves and levels changed by 0010
 ## Context
 The hardest maze had 48 moves on 75 positions. A finer grid in the same box holds about twice as many, but needs a smaller pin and narrower grooves, so its drawer no longer fits the box bases people may already have printed.
 ## Decision

@@ -53,10 +53,6 @@ for (const place of PLACES) {
 
 const MESSAGES: Record<string, { ask: (u: MakerPage) => Promise<void>; says: RegExp; workersBlocked?: boolean }> = {
   'invalid seed': { ask: (u) => u.seed.fill('abc'), says: /whole number from 0 to 65535/ },
-  'no maze fits': {
-    ask: (u) => u.moves.fill('80'),
-    says: /No maze has/,
-  },
   'nothing chosen': {
     ask: async (u) => {
       await u.seed.fill('70'); // clears the difficulty

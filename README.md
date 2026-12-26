@@ -1,8 +1,8 @@
 # gc-maze
 
 **Gift Card Slide & Seek** is a free, static website for a 3D-printed gift box whose drawer opens only
-when the recipient solves a hidden maze by feel. The Maker picks a difficulty or enters a seed, and gets a
-sparse or dense maze that starts with the pull that reveals its seed number, and a drawer to print that has passed every
+when the recipient solves a hidden maze by feel. The Maker picks a level or enters a seed, and gets a
+sparse or dense maze that starts with a pull, and a drawer to print that has passed every
 fit test in the box. Every seed makes a maze: [how a seed becomes a maze](docs/maze-algorithm.md).
 
 Everything runs in the visitor's browser. The site makes no requests to any other site.
@@ -14,7 +14,7 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `site/` | The published site: plain static files. `npm run build` adds `site/build/app.js`, `site/build/drawer-scene.js` (the 3D views, loaded only once there is a drawer to show) and `site/maze-worker.js` (all git-ignored) |
 | `site/index.html` | Page shell: loads the bundle; says the site needs JavaScript when it is off |
 | `src/` | All of the site's own code, in TypeScript, bundled by `tools/build.ts` (esbuild). Laid out by layer, then by domain context. `package.json` marks it free of side effects, so the page bundle drops whatever it doesn't use: no module may do work when it is imported, except the two entries (`presentation/main.tsx` and the maze worker) |
-| `src/domain/<context>/` | Each domain context's rules, with its public face in `index.ts`: `maze-design` (the algorithm that turns every seed into a sparse and a dense maze, `docs/maze-algorithm.md`; the presets, the range a difficulty gives, the pick by difficulty), `drawer-production` (the drawer and box shell, the drawer file and its name, the fit tests), `solution-guide` (the step lists, the map, the solution sheet and its name), `print-kit` (the box parts, the base and bow catalogues, the print notes, the licence of the downloaded files), `maker-session` (reading the seed, plain-language messages, the shared link, what a run shows, what the full download holds) |
+| `src/domain/<context>/` | Each domain context's rules, with its public face in `index.ts`: `maze-design` (the algorithm that turns every seed into a sparse and a dense maze, `docs/maze-algorithm.md`; the levels, each seed's difficulty, the pick by level), `drawer-production` (the drawer and box shell, the drawer file and its name, the fit tests), `solution-guide` (the step lists, the map, the solution sheet and its name), `print-kit` (the box parts, the base and bow catalogues, the print notes, the licence of the downloaded files), `maker-session` (reading the seed, plain-language messages, the shared link, what a run shows, what the full download holds) |
 | `src/application/<context>/` | Each context's use cases: Drawer Production releases drawers with the kernel kept warm, Solution Guide makes the sheet, Maker Session owns the run (maze, drawer, sheet) and puts the full download together |
 | `src/infrastructure/<context>/` | What talks to the outside: the geometry kernel loader, the sheet painter (canvas), and for Maker Session the maze worker (`worker/`, served as `site/maze-worker.js`) with its typed messages, the zip, saving and fetching files |
 | `src/presentation/` | The page in React and Material UI (MUI): `App.tsx`, `main.tsx`, `drawer-scene.ts` (the drawer and the whole present in 3D, the only code that uses three.js), `components/`, `hooks/` and `theme/` (Pine & Ribbon colours, light and dark; `tokens.ts` is the one place they are defined) |
@@ -25,7 +25,7 @@ Everything runs in the visitor's browser. The site makes no requests to any othe
 | `tools/render_base_pictures.py`, `tools/render_bow_thumbnails.py` | Redraw the base and bow pictures in `site/fixed_parts/thumbs/` from the STLs (numpy, Pillow). Rerun and commit the PNGs when a base or a bow changes. `tools/samples/` holds the dense drawer shown in the dense bases |
 | `site/_headers` | Response headers for the static host (Content-Security-Policy: own origin only) |
 | `tsconfig.json`, `src/tsconfig.json`, `src/infrastructure/maker-session/worker/tsconfig.json` | The strict type checks, sharing `tsconfig.base.json`: the page (all of `src/`) against what a browser page offers, the maze worker and what it imports against what a browser worker offers, and `test/` and `tools/` against Node. Page or worker code that uses a Node-only feature, or worker code that uses a page-only one, fails the check |
-| `test/` | `*.test.ts`: Node tests (every seed's maze, headers, static site, unit). `e2e/*.spec.ts`: Playwright browser tests. `support/`: helpers the tests share, and the reporter that saves each browser test run's timings |
+| `test/` | `*.test.ts`: Node tests (the seeds' mazes, headers, static site, unit). `e2e/*.spec.ts`: Playwright browser tests. `support/`: helpers the tests share, and the reporter that saves each browser test run's timings |
 | `timings/` | Git-ignored: the timings of each browser test run (see Test below) |
 | `test/fixtures/seed-mazes.json` | The maze algorithm's published examples and its fingerprints, for sparse and dense mazes |
 | `test/fixtures/golden-mazes.json` | Mazes from the reference generator, for the solution sheet's tests |
@@ -98,8 +98,11 @@ What runs where:
 
 | When | Browser tests |
 | --- | --- |
-| `npm test`, a pull request, `main` after a merge | Every one in Chromium, apart from the 50 mazes in one visit (`endurance.spec.ts`). The main journey also at phone size |
-| `npm run test:everything`, Staging, Release | All of them. The main journey (`main-journey.spec.ts`) also in Firefox and in WebKit, Safari's engine, at desktop and phone size |
+| `npm test`, a pull request, `main` after a merge | Every one in Chromium, apart from the 50 mazes in one visit (`endurance.spec.ts`). The main journey also at phone size. The mazes of every 32nd seed |
+| `npm run test:everything`, Staging, Release | All of them. The main journey (`main-journey.spec.ts`) also in Firefox and in WebKit, Safari's engine, at desktop and phone size, and so do the mazes of every 32nd seed (`every-seed.spec.ts`) |
+
+The Node tests make every 32nd seed's mazes too, and all 65,536 of each kind with `EVERYTHING=1`. To make them all in Node alone:
+`EVERYTHING=1 node --test test/every-seed.test.ts` (several minutes).
 
 So a fault in Firefox or WebKit alone shows at Staging, after the merge. If a change may affect them, run
 `npm run test:everything` first. The browsers need system libraries, which the sandbox image

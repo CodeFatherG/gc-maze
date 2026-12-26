@@ -1,5 +1,5 @@
 # 0006. The numbers mean "close to", unless the Maker asks for "at least"
-Date: 2026-12-22 · Status: accepted (changes BR-7, BR-8, BR-9 and BR-19; amends 0001, 0004 and 0005); the numbers, the range and the suggestion changed by 0008
+Date: 2026-12-22 · Status: accepted (changes BR-7, BR-8, BR-9 and BR-19; amends 0001, 0004 and 0005); the numbers, the range and the suggestion changed by 0008; superseded by 0010
 ## Context
 The moves and push-backs were minimums, so an Easy pick could give the hardest maze there is. That doesn't suit a child, but some Makers do want a maze as hard as possible.
 ## Decision
