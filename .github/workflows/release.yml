@@ -1,7 +1,7 @@
 name: Release
 run-name: Release from ${{ inputs.from }}
 
-# Puts a tested version of the site live. Started by the owner from the Actions page; see "Release" in README.md.
+# Puts a tested version of the site live. Started by the owner from the Actions page; see docs/releasing.md.
 # Pushing production by hand releases nothing.
 on:
   workflow_dispatch:
@@ -120,7 +120,7 @@ jobs:
           version=$(jq -r 'select(.type == "version-upload") | .version_id // empty' "$WRANGLER_OUTPUT_FILE_PATH")
           address=$(jq -r 'select(.type == "version-upload") | .preview_url // empty' "$WRANGLER_OUTPUT_FILE_PATH")
           if [ -z "$version" ] || [ -z "$address" ]; then
-            echo "::error::Cloudflare gave no version or no address for it. Check that Version URLs are on for gc-maze (see README.md)."
+            echo "::error::Cloudflare gave no version or no address for it. Check that Version URLs are on for gc-maze (see docs/releasing.md)."
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
