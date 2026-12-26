@@ -11,7 +11,7 @@ import LabelStyleChoice from './LabelStyleChoice.tsx';
 import MazeMap from './MazeMap.tsx';
 import DrawerView from './DrawerView.tsx';
 import ShareLink from './ShareLink.tsx';
-import { PHONE, TONES, c, card, hint, message, outlined, visuallyHidden } from './styles.ts';
+import { PHONE, TIGHT_PHONE, TONES, c, card, hint, message, outlined, visuallyHidden } from './styles.ts';
 import {
   DEFAULT_KIND, MAZE_KIND_NAMES, SEED_NOTE, difficultyName, seedInWords, stepLists, type Cell, type FileKind, type LabelStyle,
   type RunResult, type RunState,
@@ -116,7 +116,7 @@ export default function CheckStep({
         <Box component="p" sx={{ m: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
           <Box component="span" sx={label}>Seed used</Box>{' '}
           <Box component="span" data-testid="seed-used"
-            sx={{ fontSize: '2.75rem', fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
+            sx={{ fontSize: 'min(2.75rem, 20vw)', fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
             {result ? String(result.seedUsed) : ''}
           </Box>
           <Box component="span" data-testid="maze-kind" sx={{ fontSize: '1.0625rem', fontWeight: 700 }}>
@@ -127,7 +127,8 @@ export default function CheckStep({
           {SEED_NOTE}
         </Box>
         {result && <ShareLink seed={result.seedUsed} labelStyle={result.labelStyle} mazeKind={result.mazeKind} />}
-        <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.625rem', m: 0 }}>
+        <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.625rem', m: 0,
+          [TIGHT_PHONE]: { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
           {STATS.map(([name, id]) => (
             <Box key={id} sx={{ bgcolor: c('pine.sunken'), borderRadius: '10px', p: '0.75rem' }}>
               <Box component="dt" sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>{name}</Box>
@@ -140,7 +141,7 @@ export default function CheckStep({
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
           <DrawerView seed={result?.seedUsed ?? 0} mazeKind={result?.mazeKind ?? DEFAULT_KIND} drawer={drawer} />
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: '100%' }}>
             <Box component="p" sx={{ m: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
               <Box component="span" sx={label}>{result?.labelStyle === 'binary' ? 'Seed label (big dot = 1)' : 'Seed label'}</Box>{' '}
               <Box component="span" data-testid="seed-label"

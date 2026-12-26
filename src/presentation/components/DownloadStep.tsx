@@ -31,7 +31,7 @@ export default function DownloadStep({
     <Card component="section" id="step-download" aria-labelledby="step-download-title"
       sx={{ ...card, mt: '1.5rem', border: '2px solid', borderColor: 'primary.main', scrollMarginTop: '1rem',
         [PHONE]: { ...card[PHONE], mt: '1rem', scrollMarginTop: '0.5rem' } }}>
-      <StepHeading id="step-download-title" n="4" sx={{ fontSize: '1.5rem', mb: '0.75rem', [PHONE]: { fontSize: '1.25rem' } }}>
+      <StepHeading id="step-download-title" n="4" sx={{ fontSize: '1.5rem', mb: '0.75rem', [PHONE]: { fontSize: 'min(1.25rem, 11vw)' } }}>
         Download your gift box
       </StepHeading>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', [PHONE]: { gap: '1rem' } }}>
@@ -43,7 +43,7 @@ export default function DownloadStep({
                 {giftBoxContents(result.seedUsed, result.labelStyle, bow, base).map(({ name, detail }) => (
                   <Box component="li" key={name} sx={{ display: 'flex', gap: '0.5rem' }}>
                     <Box component="span" aria-hidden="true" sx={{ color: 'primary.main', fontWeight: 700 }}>✓</Box>
-                    <span><strong>{name}</strong>{` · ${detail}`}</span>
+                    <Box component="span" sx={{ overflowWrap: 'anywhere' }}><strong>{name}</strong>{` · ${detail}`}</Box>
                   </Box>
                 ))}
               </Box>

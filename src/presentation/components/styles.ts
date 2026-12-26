@@ -10,8 +10,11 @@ export type PalettePath = `pine.${PineKey}` | `${'notice' | 'problem'}.${keyof S
 /** The phone breakpoint: one definition, as a media query and as an sx key. */
 export const PHONE_QUERY = '(max-width: 40rem)';
 export const PHONE = `@media ${PHONE_QUERY}`;
-/** A phone too narrow for its text: narrower than 320 px is at normal text, so from 320 px only larger text gets here. */
-export const LARGER_TEXT_PHONE = '@media (max-width: 19.99rem)';
+/** A phone short of room for its text: from 320 px wide, only larger text gets here. */
+export const TIGHT_PHONE = '@media (max-width: 18.49rem)';
+/** The space at the sides of a phone's page and cards. It doesn't grow with the text, which needs the room. */
+export const PHONE_SIDE = 'min(1rem, 16px)';
+export const PHONE_CARD_SIDE = 'min(1.125rem, 18px)';
 export const BAR_HEIGHT = '5.5rem';
 
 /** A palette colour by path, e.g. c('pine.text2'), as a CSS variable. */
@@ -28,7 +31,7 @@ export const card = {
   borderRadius: '16px',
   p: '1.5rem',
   overflow: 'visible',
-  [PHONE]: { p: '1.125rem' },
+  [PHONE]: { p: `1.125rem ${PHONE_CARD_SIDE}` },
 };
 
 export const hint = { m: '0.375rem 0 0', fontSize: '0.8125rem', lineHeight: 1.45, color: 'text.secondary' };
@@ -42,7 +45,7 @@ export const label = {
 export const stepHeading = {
   display: 'flex',
   alignItems: 'center',
-  gap: '0.625rem',
+  gap: 'min(0.625rem, 10px)',
   m: '0 0 1.25rem',
   fontSize: '1.25rem',
   fontWeight: 700,

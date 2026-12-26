@@ -12,7 +12,7 @@ import OutlinedInput from '@mui/material/OutlinedInput';
 import Button from '@mui/material/Button';
 import Choice from './Choice.tsx';
 import StepHeading from './StepHeading.tsx';
-import { PHONE, BAR_HEIGHT, TONES, c, card, hint, label, message, visuallyHidden } from './styles.ts';
+import { PHONE, PHONE_SIDE, TIGHT_PHONE, BAR_HEIGHT, TONES, c, card, hint, label, message, visuallyHidden } from './styles.ts';
 import {
   DEFAULT_KIND, EXPERT_GONE, LEVELS, MAZE_KIND_NAMES, MAZE_KINDS, UNUSABLE_LINK, levelName, seedDifficulty,
   type Level, type MazeKind, type OpenedLink,
@@ -98,7 +98,7 @@ export default function MazeStep({
       <Box component="form" noValidate onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         <div role="group" aria-labelledby="maze-kind-label" aria-describedby="maze-kind-hint">
           <Box component="span" id="maze-kind-label" sx={{ ...label, mb: '0.5rem' }}>Maze</Box>
-          <Box sx={{ display: 'flex', gap: '0.5rem' }}>
+          <Box sx={{ display: 'flex', gap: '0.5rem', [PHONE]: { flexWrap: 'wrap' } }}>
             {MAZE_KINDS.map((kind) => (
               <Choice key={kind} value={kind} chosen={mazeKind === kind} onChoose={() => chooseKind(kind)}>
                 {MAZE_KIND_NAMES[kind]}
@@ -161,7 +161,7 @@ export default function MazeStep({
             cursor: running ? 'progress' : 'auto',
             [PHONE]: {
               position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 10, minHeight: BAR_HEIGHT,
-              p: '0.75rem 1rem 1.25rem', bgcolor: 'background.paper', borderTop: '1px solid',
+              p: `0.75rem ${PHONE_SIDE} 1.25rem`, bgcolor: 'background.paper', borderTop: '1px solid',
               borderColor: theme.vars.palette.pine.border, boxShadow: `0 -4px 12px ${theme.vars.palette.pine.shadow}`,
             },
           })}
@@ -170,7 +170,8 @@ export default function MazeStep({
             component="span"
             aria-hidden="true"
             sx={{ display: 'none', [PHONE]: { display: 'block', flex: 1, minWidth: 0, overflow: 'hidden',
-              textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.875rem', fontWeight: 700 } }}
+              textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.875rem', fontWeight: 700 },
+              [TIGHT_PHONE]: { display: 'none' } }} // no room to read it beside the button
           >
             {echo}
           </Box>
@@ -187,6 +188,7 @@ export default function MazeStep({
               '&.Mui-disabled': { bgcolor: 'primary.main', color: 'primary.contrastText', opacity: 0.6 },
               // With larger text the words may need two lines. Without padding above and below, those fit the bar's usual height.
               [PHONE]: { flex: '0 1 auto', width: 'auto', minHeight: 52, py: 0 },
+              [TIGHT_PHONE]: { flex: '1 1 auto', px: '1rem' },
             }}
           >
             Generate maze
