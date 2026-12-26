@@ -11,7 +11,7 @@ export default function LabelStyleChoice({ chosen, busy, mazeShown, onChoose }: 
   return (
     <div role="group" aria-labelledby="label-style-label" aria-describedby="label-style-hint">
       <Box component="span" id="label-style-label" sx={label}>Seed label</Box>
-      {/* Widths follow the names, so "Binary dots" stays on one line, except at 320 px, where it breaks so all three share a row. */}
+      {/* Widths follow the names, so "Binary dots" stays on one line. Where the row is tight, such as at 320 px, it breaks over two. */}
       <Box sx={{ display: 'flex', gap: '0.5rem', maxWidth: '23rem', '& > button': { flex: '1 1 auto' },
         [LARGER_TEXT_PHONE]: { flexWrap: 'wrap' } }}>
         {LABEL_STYLES.map((name) => (
