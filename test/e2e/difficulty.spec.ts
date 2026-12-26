@@ -8,13 +8,6 @@ import { PHONE } from '../support/screens.ts';
 import { stlToManifold, readMaze, routeStats, isOpenIn, readBinaryStl, meshReport, DRAWER_MIN } from '../support/stl-check.ts';
 import { blockWorkers } from '../support/worker-failures.ts';
 
-/** The page, with what only the difficulty uses. */
-const difficultyPage = (page: Page) => ({
-  ...makerPage(page),
-  // The phone's Generate bar repeats what Generate will use.
-  echo: page.locator('.generate-bar > span[aria-hidden="true"]'),
-});
-
 /** Which levels show as chosen. */
 const pressed = (u: MakerPage): Promise<string[]> =>
   u.difficulty.getByRole('button').evaluateAll((buttons) =>
@@ -39,7 +32,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the level pressed is the one that shows as chosen', async ({ page }) => {
-  const u = difficultyPage(page);
+  const u = makerPage(page);
   await expect(u.difficulty.getByRole('button')).toHaveText(['Easy', 'Normal', 'Hard']);
   for (const name of ['Easy', 'Hard', 'Normal'] as const) {
     await u.preset(name).click();
@@ -48,7 +41,7 @@ test('the level pressed is the one that shows as chosen', async ({ page }) => {
 });
 
 test('each level makes a maze of that level, and the result says so', async ({ page }) => {
-  const u = difficultyPage(page);
+  const u = makerPage(page);
   await fixRandomStart(page, 0);
   for (const [name, seed, moves] of [['Easy', '0', '13'], ['Normal', '1', '24'], ['Hard', '3', '18']] as const) {
     await u.preset(name).click();
@@ -62,7 +55,7 @@ test('each level makes a maze of that level, and the result says so', async ({ p
 
 test('a typed seed shows its difficulty at once, for the kind of maze chosen', async ({ page }) => {
   await openWithoutWorker(page);
-  const u = difficultyPage(page);
+  const u = makerPage(page);
   await expect(u.seedDifficulty).toHaveText('');
   for (const [seed, sparse, dense] of [
     ['70', 'Between Easy and Normal', 'Normal'],
@@ -84,7 +77,7 @@ test('a typed seed shows its difficulty at once, for the kind of maze chosen', a
 
 test('typing a seed clears the level, and choosing a level clears the seed', async ({ page }) => {
   await page.setViewportSize(PHONE);
-  const u = difficultyPage(page);
+  const u = makerPage(page);
   await u.preset('Hard').click();
   await expect(u.echo).toHaveText('Hard');
 
@@ -107,7 +100,7 @@ test('typing a seed clears the level, and choosing a level clears the seed', asy
 });
 
 test('with neither a difficulty nor a seed, Generate asks for one and nothing runs', async ({ page }) => {
-  const u = difficultyPage(page);
+  const u = makerPage(page);
   await u.seed.fill('70');
   await u.seed.fill('');
   expect(await pressed(u)).toEqual([]);
@@ -118,7 +111,7 @@ test('with neither a difficulty nor a seed, Generate asks for one and nothing ru
 });
 
 test('a refused request clears the last maze and its downloads', async ({ page }) => {
-  const u = difficultyPage(page);
+  const u = makerPage(page);
   await generateSeed(page, 70);
   await expect(u.stl).toBeEnabled();
   await u.seed.fill('70000');
@@ -131,7 +124,7 @@ test('a refused request clears the last maze and its downloads', async ({ page }
 
 test('an Easy drawer read back from its file is the published Easy maze', async ({ page }) => {
   // Seed 0 is Easy, so a start of 0 takes it.
-  const u = difficultyPage(page);
+  const u = makerPage(page);
   await fixRandomStart(page, 0);
   await u.preset('Easy').click();
   await pressGenerate(page);
@@ -146,7 +139,7 @@ test('an Easy drawer read back from its file is the published Easy maze', async 
 });
 
 test("a typed seed's drawer reads back as a sound maze that starts with a pull", async ({ page }) => {
-  const u = difficultyPage(page);
+  const u = makerPage(page);
   await generateSeed(page, 2);
   await expect(u.seedUsed).toHaveText('2');
   const { bytes } = await download(page, u.stl);

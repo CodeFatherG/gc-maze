@@ -281,6 +281,25 @@ async function expectUsable(choice: Locator, name: string) {
   expect(Math.min(box.width, box.height), `${name} is easy to press`).toBeGreaterThanOrEqual(44);
 }
 
+/** Words that run past the edge of a box they are in, such as a button, a card or the page. */
+const pastTheirBox = (page: Page) =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      const boxes: Element[] = [];
+      for (let el = text.parentElement; el && el !== document.documentElement; el = el.parentElement) boxes.push(el);
+      // Words only a screen reader gets are clipped away, so they have no edge to keep to.
+      if (!text.textContent!.trim() || !boxes[0].checkVisibility() || boxes.some((el) => getComputedStyle(el).clipPath !== 'none')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const right = range.getBoundingClientRect().right;
+      const edge = Math.min(...boxes.filter((el) => el.clientWidth).map((el) => el.getBoundingClientRect().right));
+      if (right > edge + 1) out.push(`"${text.textContent!.trim().slice(0, 40)}" by ${Math.round(right - edge)} px`);
+    }
+    return out;
+  });
+
 /** How many rows a group's buttons take. */
 const rowsOf = async (group: Locator) =>
   new Set(await group.getByRole('button').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top))).size;
@@ -330,6 +349,46 @@ test('the page fits small phones with larger text, and the seed labels share one
   await open(page, SMALL_PHONE);
   expect(await textSize(page), 'the text is back to normal').toBe('16px');
   expect(await rowsOf(u.labelStyles), 'rows of seed labels').toBe(1);
+});
+
+test('every part of the page fits a phone with text at double size', async ({ page }) => {
+  const u = makerPage(page);
+  for (const width of [320, 360, 412]) {
+    const expectFits = async (when: string) => {
+      expect(await noSidewaysScroll(page), `no sideways scrolling (${width} px wide, ${when})`).toBe(true);
+      expect(await pastTheirBox(page), `words past their box (${width} px wide, ${when})`).toEqual([]);
+    };
+    await setBrowserText(page, 200);
+    await open(page, { ...SMALL_PHONE, width });
+    expect(await textSize(page), 'the text is double size').toBe('32px');
+    await expectFits('on opening');
+    await expect(u.generate).toBeInViewport({ ratio: 1 });
+    await expectEveryLevelUsable(page);
+    for (const name of LABEL_STYLES) await expectUsable(u.style(name), name);
+    await u.style('Binary dots').click(); // the longest label
+    await makeMaze(page, 60470);
+    await expectFits('with a dense maze');
+    await u.showSolution.click();
+    await openAllSections(page);
+    await openDrawerView(page);
+    await openPresentView(page);
+    await expectFits('with everything open');
+  }
+});
+
+test('the reminder beside Generate shows only where it can be read', async ({ page }) => {
+  const { echo, generate } = makerPage(page);
+  for (const [width, percent] of [[320, 100], [390, 125]] as const) {
+    await setBrowserText(page, percent);
+    await open(page, { ...SMALL_PHONE, width });
+    await expect(echo).toHaveText('Normal');
+    await expect(echo).toBeInViewport({ ratio: 1 });
+    expect(await echo.evaluate((el) => el.scrollWidth <= el.clientWidth), `not cut short (${width} px wide, text at ${percent}%)`).toBe(true);
+  }
+  await setBrowserText(page, 125);
+  await open(page, SMALL_PHONE);
+  await expect(generate).toBeInViewport({ ratio: 1 });
+  await expect(echo, 'no room for it').toBeHidden();
 });
 
 test('every control is at least 44 by 44 on a phone', async ({ page }) => {

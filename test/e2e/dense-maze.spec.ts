@@ -18,7 +18,6 @@ const MIXING = /sparse and dense drawers and bases can't be mixed/i;
 /** The page, with what only these tests use. */
 const densePage = (page: Page) => ({
   ...makerPage(page),
-  echo: page.locator('.generate-bar > span[aria-hidden="true"]'),
   boxStep: page.getByRole('region', { name: /^3 Box & bow/ }),
   downloadStep: page.getByRole('region', { name: '4 Download your gift box' }),
 });
