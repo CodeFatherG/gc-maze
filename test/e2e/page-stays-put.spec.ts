@@ -1,8 +1,7 @@
-// Generate maze moves the page only when that helps: never on a desktop or tablet, and on a phone not away from a number the
-// Maker has to correct in step 1.
+// Generate maze moves the page only when that helps: never on a desktop or tablet.
 import { test, expect } from '@playwright/test';
 import { makerPage } from '../support/maker-page.ts';
-import { DESKTOP, PHONE } from '../support/screens.ts';
+import { DESKTOP } from '../support/screens.ts';
 
 // On a tablet the steps stack as on a phone, but Generate sits in step 1, right above step 2.
 const WIDER = { desktop: DESKTOP, tablet: { width: 800, height: 1000 } };
@@ -26,21 +25,3 @@ for (const [where, viewport] of Object.entries(WIDER)) {
     }
   });
 }
-
-test('on a phone, a refused number is on screen after Generate maze', async ({ page }) => {
-  await page.setViewportSize(PHONE);
-  await page.goto('/');
-  const u = makerPage(page);
-  await u.moves.fill('17');
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(u.moves).not.toBeInViewport();
-  const button = (await u.generate.boundingBox())!; // the phone bar is always shown
-  await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
-
-  await expect(u.moves).toBeFocused();
-  await expect(u.moves).toBeInViewport({ ratio: 1 });
-  const error = page.getByText("Moves can't be below 18");
-  await expect(error).toBeInViewport({ ratio: 1 });
-  const box = (await error.boundingBox())!; // in view (checked above)
-  expect(box.y + box.height, 'clear of the Generate bar').toBeLessThanOrEqual(button.y);
-});

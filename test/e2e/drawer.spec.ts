@@ -20,7 +20,7 @@ import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts
 import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { download } from '../support/downloads.ts';
-import { BUTTON, generateSeed, makerPage, pressGenerate, type MakerPage } from '../support/maker-page.ts';
+import { BUTTON, generateSeed, makerPage, pressGenerate, type MakerPage, type MazeKind } from '../support/maker-page.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
@@ -84,10 +84,10 @@ test.describe('released drawers', () => {
   test('seed 11893 is released with its label, summary and downloads', async ({ page }) => {
     const u = await generateSeed(page, 11893);
     await expect(u.seedUsed).toHaveText('11893');
-    await expect(u.stat('moves')).toHaveText('21');
+    await expect(u.stat('difficulty')).toHaveText('Easy');
+    await expect(u.stat('moves')).toHaveText('14');
     await expect(u.stat('pushes')).toHaveText('0');
-    await expect(u.stat('wrong-turns')).toHaveText('4');
-    await expect(u.stat('dead-ends')).toHaveText('11');
+    await expect(u.stat('wrong-slides')).toHaveText('10');
     await expect(u.label).toHaveText('0010 1110 0111 0101');
     await expect(u.summary).toHaveText(SUMMARY);
     await expectReleased(u);
@@ -181,7 +181,7 @@ test('a drawer that fails a fit test blocks every download and names the test, b
     "Seed 70's drawer failed the fit test 'Walls block', so it can't be downloaded. Please try another seed.",
   );
   await expect(u.seedUsed).toHaveText('70');
-  await expect(u.stat('moves')).toHaveText('23');
+  await expect(u.stat('moves')).toHaveText('12');
   await expect(u.label).toHaveText('0000 0000 0100 0110');
   await expect(u.everything).toBeVisible();
   await expect(u.stl).toBeVisible();
@@ -289,11 +289,22 @@ test('every first run after opening the page finishes, and its speed is recorded
   }
 });
 
+test('the seeds that take the most tries are made and released too, and their speed is recorded', async ({ browser }) => {
+  // These take far longer than most. The times are recorded, never judged: see above.
+  for (const [seed, kind, difficulty] of [[64743, 'Sparse', 'Hard'], [53006, 'Dense', 'Easy']] as const) {
+    const run = await firstRun(browser, { seed, kind, difficulty });
+    recordTimings(`${kind.toLowerCase()} seed ${seed}, from Generate to Done`, [run.took]);
+  }
+});
+
 /**
- * Open the page afresh and make seed 11893. Gives the time from Generate to Done and the longest time the page was busy
+ * Open the page afresh and make a seed. Gives the time from Generate to Done and the longest time the page was busy
  * without a break (0 if never for 50 ms), in ms.
  */
-async function firstRun(browser: Browser): Promise<{ took: number; longestTask: number }> {
+async function firstRun(
+  browser: Browser,
+  { seed, kind, difficulty }: { seed: number; kind: MazeKind; difficulty: string } = { seed: 11893, kind: 'Sparse', difficulty: 'Easy' },
+): Promise<{ took: number; longestTask: number }> {
   const page = await browser.newPage();
   await page.addInitScript(() => {
     window.__doneAt = null;
@@ -312,13 +323,15 @@ async function firstRun(browser: Browser): Promise<{ took: number; longestTask: 
   // Without this, a browser that can't report long tasks would be recorded as a page that is never busy.
   expect(await page.evaluate(() => PerformanceObserver.supportedEntryTypes), 'what the browser can observe').toContain('longtask');
   const u = makerPage(page);
-  await u.seed.fill('11893');
+  await u.kind(kind).click();
+  await u.seed.fill(String(seed));
   const clickedAt = await u.generate.evaluate((button: HTMLButtonElement) => {
     const t = performance.now();
     button.click();
     return t;
   });
   await expect(u.summary).toBeVisible();
+  await expect(u.stat('difficulty')).toHaveText(difficulty);
   const { doneAt, longTasks } = await page.evaluate(() => ({ doneAt: window.__doneAt, longTasks: window.__longTasks }));
   expect(doneAt, 'the status reached "Done"').not.toBeNull();
   await page.close();

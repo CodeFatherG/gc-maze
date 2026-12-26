@@ -17,10 +17,10 @@ async function expectStyle(u: MakerPage, chosen: LabelStyle): Promise<void> {
   for (const name of LABEL_STYLES) await expect(u.style(name)).toHaveAttribute('aria-pressed', String(name === chosen));
 }
 
-/** The form holds this seed and nothing on the difficulty side. */
-async function expectSeedFilledIn(u: MakerPage, seed: string): Promise<void> {
+/** The form holds this seed, says how hard it is, and has no level chosen. */
+async function expectSeedFilledIn(u: MakerPage, seed: string, difficulty: string): Promise<void> {
   await expect(u.seed).toHaveValue(seed);
-  await expect(u.moves).toHaveValue('');
+  await expect(u.seedDifficulty).toHaveText(`Difficulty: ${difficulty}`);
   for (const name of ['Easy', 'Normal', 'Hard'] as const) await expect(u.preset(name)).toHaveAttribute('aria-pressed', 'false');
 }
 
@@ -33,7 +33,7 @@ async function expectNothingMade(u: MakerPage): Promise<void> {
 /** What the Maker takes away from the maze shown. */
 async function takeAway(page: Page) {
   const u = makerPage(page);
-  const stats = await Promise.all(['moves', 'pushes', 'wrong-turns', 'dead-ends'].map((s) => u.stat(s).innerText()));
+  const stats = await Promise.all(['difficulty', 'moves', 'pushes', 'wrong-slides'].map((s) => u.stat(s).innerText()));
   return { seed: await u.seedUsed.innerText(), stats, stl: (await download(page, u.stl)).bytes, sheet: (await download(page, u.sheet)).bytes };
 }
 
@@ -69,9 +69,9 @@ test('the address keeps the last maze made until another is made', async ({ page
   await expect(u.alert).toHaveText('Seed must be a whole number from 0 to 65535.');
   await expect(page).toHaveURL(seed70);
 
-  await u.moves.fill('80');
+  await u.seed.fill('');
   await pressGenerate(page);
-  await expect(u.alert).toContainText('No maze has close to 80 moves');
+  await expect(u.alert).toHaveText('Choose a difficulty or enter a seed.');
   await expect(page).toHaveURL(seed70);
 
   await failNextRun(page, 'crash');
@@ -108,7 +108,7 @@ test('opening a link fills in its seed and style, and waits for Generate', async
   await watchRuns(page);
   await page.goto('/?seed=72&label=hex');
   const u = makerPage(page);
-  await expectSeedFilledIn(u, '72');
+  await expectSeedFilledIn(u, '72', 'Normal');
   await expectStyle(u, 'Hex');
   await expectNothingMade(u);
   await expect(u.alert).toBeHidden();
@@ -160,7 +160,7 @@ test('a link with a bad seed says so and opens with the defaults', async ({ page
       await expect(u.alert).toHaveText(UNUSABLE);
       await expect(u.seed).toHaveValue('');
       await expect(u.preset('Normal')).toHaveAttribute('aria-pressed', 'true');
-      await expect(u.moves).toHaveValue('30');
+      await expect(u.seedDifficulty).toHaveText('');
       await expectStyle(u, 'Binary dots');
       await expectNothingMade(u);
     });
@@ -180,10 +180,10 @@ test('the bad link notice is on screen on a phone, and goes once the Maker gener
   const button = (await u.generate.boundingBox())!; // the phone bar is always shown
   expect(text.y + text.height, 'the notice is clear of the Generate bar').toBeLessThan(button.y);
 
-  // Even a press that is refused in step 1 shows the Maker has moved on from the link.
-  await u.moves.fill('17');
+  // Even a press that is refused shows the Maker has moved on from the link.
+  await u.seed.fill('70000');
   await u.generate.click();
-  await expect(page.getByText("Moves can't be below 18")).toBeVisible();
+  await expect(u.alert).toHaveText('Seed must be a whole number from 0 to 65535.');
   await expect(notice).toBeHidden();
 
   await fixRandomStart(page, 71);
@@ -203,7 +203,7 @@ test('a link with a good seed opens whatever else is in it', async ({ page }) =>
   ] as const) {
     await test.step(query, async () => {
       await page.goto(`/?${query}`);
-      await expectSeedFilledIn(u, '70');
+      await expectSeedFilledIn(u, '70', 'Between Easy and Normal');
       await expectStyle(u, style);
       await expectNothingMade(u);
       await expect(u.alert).toBeHidden();

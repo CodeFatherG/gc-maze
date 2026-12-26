@@ -240,11 +240,12 @@ async function compareWithReference(page: Page, oursPng: Buffer) {
     {
       ours: oursPng.toString('base64'),
       ref: referencePng.toString('base64'),
-      // Our title also says the kind of maze, and our line of stats how many places there are to go wrong, so both run further
-      // right than the reference's.
-      texts: reference.ops
+      // Our title also says the kind of maze, and our line of stats differs, so both may run further right than the reference's.
+      // The difficulty is a line of our own.
+      texts: [...reference.ops
         .filter((o) => o.op === 'text' && o.text.trim())
         .map((o) => (/ dead ends\.$|: solution \(/.test(o.text) ? { ...o, mayReach: LONGER_LINE_END } : o)),
+        { op: 'text', text: 'Difficulty: Normal', fill: [0, 0, 0], ink: [1000, 112, 1240, 142], width: 0, joint: null, points: [] }],
       region: MAP_REGION,
     },
   );
@@ -286,8 +287,8 @@ test('Print shows only the sheet and fits it on one page', async ({ page }) => {
   await expect(u.printImage).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
 
-  // Seed 55 has 48 moves, the most there are, so its sheet is one of the longest and hardest to fit on one page.
-  await generateSeed(page, 55);
+  // Seed 33338 has 39 moves, the most of any sparse maze, so its sheet has the most on it.
+  await generateSeed(page, 33338);
   await expect(u.print).toBeEnabled();
   // Browsers keep every image a page has loaded, so a sheet nobody prints would only use up memory.
   expect(await printSource(page), 'no sheet is loaded until the Maker prints').toBeNull();
@@ -298,7 +299,7 @@ test('Print shows only the sheet and fits it on one page', async ({ page }) => {
   await expect(u.printImage).toBeHidden();
 
   // The Print button: only the sheet, at its full size, once however often it is pressed while the sheet loads.
-  const sheetOnly = { marker: true, h1: false, image: true, natural: [1800, 2300] };
+  const sheetOnly = { marker: true, h1: false, image: true, natural: [1800, 2200] };
   await u.print.evaluate((button: HTMLButtonElement) => {
     button.click();
     button.click();

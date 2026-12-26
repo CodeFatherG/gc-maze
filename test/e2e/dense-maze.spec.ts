@@ -18,8 +18,6 @@ const MIXING = /sparse and dense drawers and bases can't be mixed/i;
 /** The page, with what only these tests use. */
 const densePage = (page: Page) => ({
   ...makerPage(page),
-  range: page.getByTestId('difficulty-range'),
-  movesError: page.locator('#moves-error'),
   echo: page.locator('.generate-bar > span[aria-hidden="true"]'),
   boxStep: page.getByRole('region', { name: /^3 Box & bow/ }),
   downloadStep: page.getByRole('region', { name: '4 Download your gift box' }),
@@ -39,16 +37,18 @@ test('a dense maze is dense in everything the Maker sees and saves', async ({ pa
   await expectKind(u, 'Sparse');
   await u.kind('Dense').click();
   await expectKind(u, 'Dense');
-  await expect(u.moves).toHaveValue('70');
-  await expect(u.range).toHaveText("You'll get 68 to 72 moves.");
+  await expect(u.preset('Normal')).toHaveAttribute('aria-pressed', 'true');
   await fixRandomStart(page, 70);
   await pressGenerate(page);
 
   await expect(u.kindMade).toHaveText('Dense maze');
   const seed = Number(await u.seedUsed.innerText());
   const maze = layOutMaze(seed, 'dense');
-  expect(Math.abs(maze.stats.moves - 70), 'close to Normal').toBeLessThanOrEqual(2);
-  await expect(u.stat('moves')).toHaveText(String(maze.stats.moves));
+  expect(seed, 'dense seed 70 is Normal').toBe(70);
+  await expect(u.stat('difficulty')).toHaveText('Normal');
+  await expect(u.stat('moves')).toHaveText('28');
+  await expect(u.stat('pushes')).toHaveText('2');
+  await expect(u.stat('wrong-slides')).toHaveText('11');
   await expect(u.summary).toContainText('All 126 walls block');
   await expect(page).toHaveURL(`/?seed=${seed}&label=binary&maze=dense`);
 
@@ -91,7 +91,7 @@ test('a dense maze is dense in everything the Maker sees and saves', async ({ pa
 test('the box parts follow the kind chosen, with a warning not to mix them, before any maze is made', async ({ page }) => {
   await page.goto('/');
   const u = densePage(page);
-  await expect(u.mazeKinds).toContainText(/twice the positions.*much harder.*only work with each other/i);
+  await expect(u.mazeKinds).toContainText('Dense has twice the positions and adds an Expert level. Its drawer and base only work with each other.');
   expect(await baseOffered(u)).toBe('2_Box_base.stl');
   await expect(u.boxStep).toContainText(MIXING);
   const sparsePicture = await u.bases.locator('img').first().getAttribute('src');
@@ -157,77 +157,90 @@ test('choosing the other kind leaves the maze made and its download alone until 
   expect(readZip(sparse.path).names).toContain('2_Box_base.stl');
 });
 
-test('switching kind keeps the preset or the number, and says at once when the number is too low', async ({ page }) => {
+test('Expert is offered only for a dense maze, and leaving dense with it chosen picks Hard and says so', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await page.goto('/');
   const u = densePage(page);
-  for (const [name, sparse, dense] of [['Easy', '20', '50'], ['Normal', '30', '70'], ['Hard', '40', '90']] as const) {
+  const announced = page.locator('#step-maze [aria-live="polite"]').filter({ hasText: 'Expert is only for dense mazes, so Hard is chosen.' });
+  const levels = u.difficulty.getByRole('button');
+  await expect(levels).toHaveText(['Easy', 'Normal', 'Hard']);
+  for (const name of ['Easy', 'Normal', 'Hard'] as const) {
     await u.preset(name).click();
-    await expect(u.moves).toHaveValue(sparse);
     await u.kind('Dense').click();
-    await expect(u.moves).toHaveValue(dense);
-    await expect(u.preset(name)).toHaveAttribute('aria-pressed', 'true');
-    await expect(u.echo, 'the phone bar says what Generate will make').toContainText('Dense');
+    await expect(levels).toHaveText(['Easy', 'Normal', 'Hard', 'Expert']);
+    await expect(u.preset(name), 'the level stays').toHaveAttribute('aria-pressed', 'true');
+    await expect(u.echo, 'the phone bar says what Generate will make').toHaveText(`Dense · ${name}`);
     await u.kind('Sparse').click();
-    await expect(u.moves).toHaveValue(sparse);
+    await expect(u.preset(name)).toHaveAttribute('aria-pressed', 'true');
     await expect(u.echo).toHaveText(name);
   }
+  await expect(announced).toHaveCount(0);
 
-  await u.meaning('At least').click();
-  await u.moves.fill('45');
   await u.kind('Dense').click();
-  await expect(u.moves, 'a number that suits both stays').toHaveValue('45');
-  await expect(u.meaning('At least')).toHaveAttribute('aria-pressed', 'true');
-  await expect(u.moves).not.toHaveAttribute('aria-invalid', 'true');
-
+  await u.preset('Expert').click();
+  await expect(u.echo).toHaveText('Dense · Expert');
   await u.kind('Sparse').click();
-  await u.moves.fill('25');
+  await expect(levels).toHaveText(['Easy', 'Normal', 'Hard']);
+  await expect(u.preset('Hard')).toHaveAttribute('aria-pressed', 'true');
+  await expect(u.echo).toHaveText('Hard');
+  await expect(announced).toBeAttached();
   await u.kind('Dense').click();
-  await expect(u.moves).toHaveValue('25');
-  await expect(u.movesError).toHaveText("Moves can't be below 40.");
-  await expect(u.moves).toHaveAttribute('aria-invalid', 'true');
-  await u.kind('Sparse').click();
-  await expect(u.movesError).toBeHidden();
+  await expect(announced, 'it no longer holds').toHaveCount(0);
 });
 
-test('the longest dense sheets keep every line apart and print on one page', async ({ page }) => {
-  await watchPrints(page);
+test('Expert makes an Expert dense maze', async ({ page }) => {
   await page.goto('/');
   const u = densePage(page);
   await u.kind('Dense').click();
-  await u.meaning('At least').click();
-  await u.moves.fill('100');
-  await fixRandomStart(page, 0);
+  await u.preset('Expert').click();
+  await fixRandomStart(page, 70);
   await pressGenerate(page);
-  await expect(u.stat('moves')).toHaveText('100');
-  const seed = Number(await u.seedUsed.innerText());
-  const sheet = sheetLayout(layOutMaze(seed, 'dense'), { text: labelText(seed), dots: true }, SHEET_LICENCE);
-  expect(sheet.height).toBe(2380);
-
-  // Measured in the browser, in the font the sheet is painted in.
-  const problems = await page.evaluate(({ width, height, ops }) => {
-    const ctx = document.createElement('canvas').getContext('2d')!; // a page canvas always has one
-    const boxes = ops.flatMap((op) => {
-      if (op.op !== 'text' || !op.text.trim()) return [];
-      ctx.font = `${op.bold ? 'bold ' : ''}${op.size}px "DejaVu Sans", sans-serif`;
-      return [{ text: op.text, x0: op.x, x1: op.x + ctx.measureText(op.text).width, y0: op.y, y1: op.y + op.size * 1.17 }];
-    });
-    const outside = boxes.filter((b) => b.x1 > width || b.y1 > height).map((b) => `outside: ${b.text}`);
-    const overlapping = boxes.flatMap((a, i) => boxes.slice(i + 1)
-      .filter((b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1).map((b) => `overlap: ${a.text} / ${b.text}`));
-    return [...outside, ...overlapping];
-  }, sheet);
-  expect(problems).toEqual([]);
-
-  await u.print.click();
-  await expect.poll(() => printCalls(page)).toMatchObject([{ marker: true, natural: [1800, 2380] }]);
-  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
-
-  // One page: print with the sheet marker the Print button sets.
-  await page.evaluate(() => document.documentElement.setAttribute('data-print-sheet', ''));
-  for (const format of ['A4', 'Letter']) {
-    const pdf = (await page.pdf({ format })).toString('latin1');
-    expect(pdf.match(/\/Type\s*\/Page(?!s)/g) ?? [], `${format} pages`).toHaveLength(1);
-    expect(pdf, `${format} holds the sheet image`).toMatch(/\/Subtype\s*\/Image/);
-  }
+  await expect(u.seedUsed).toHaveText('71');
+  await expect(u.kindMade).toHaveText('Dense maze');
+  await expect(u.stat('difficulty')).toHaveText('Expert');
+  await expect(u.stat('moves')).toHaveText('16');
+  await expect(u.stat('pushes')).toHaveText('1');
+  await expect(u.stat('wrong-slides')).toHaveText('50');
+  await expect(u.stl).toBeEnabled();
 });
+
+// The most moves of any maze need two columns of steps. The most moves that still fit in one make the tallest sheet.
+for (const [name, seed, moves, height] of [['longest', 25523, 51, 2200], ['tallest', 9297, 48, 2300]] as const) {
+  test(`the ${name} dense sheet keeps every line apart and prints on one page`, async ({ page }) => {
+    await watchPrints(page);
+    await page.goto('/');
+    const u = densePage(page);
+    await u.kind('Dense').click();
+    await makeMaze(page, seed);
+    await expect(u.stat('moves')).toHaveText(String(moves));
+    const sheet = sheetLayout(layOutMaze(seed, 'dense'), { text: labelText(seed), dots: true }, SHEET_LICENCE);
+    expect(sheet.height).toBe(height);
+
+    // Measured in the browser, in the font the sheet is painted in.
+    const problems = await page.evaluate(({ width, height, ops }) => {
+      const ctx = document.createElement('canvas').getContext('2d')!; // a page canvas always has one
+      const boxes = ops.flatMap((op) => {
+        if (op.op !== 'text' || !op.text.trim()) return [];
+        ctx.font = `${op.bold ? 'bold ' : ''}${op.size}px "DejaVu Sans", sans-serif`;
+        return [{ text: op.text, x0: op.x, x1: op.x + ctx.measureText(op.text).width, y0: op.y, y1: op.y + op.size * 1.17 }];
+      });
+      const outside = boxes.filter((b) => b.x1 > width || b.y1 > height).map((b) => `outside: ${b.text}`);
+      const overlapping = boxes.flatMap((a, i) => boxes.slice(i + 1)
+        .filter((b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1).map((b) => `overlap: ${a.text} / ${b.text}`));
+      return [...outside, ...overlapping];
+    }, sheet);
+    expect(problems).toEqual([]);
+
+    await u.print.click();
+    await expect.poll(() => printCalls(page)).toMatchObject([{ marker: true, natural: [1800, height] }]);
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+
+    // One page: print with the sheet marker the Print button sets.
+    await page.evaluate(() => document.documentElement.setAttribute('data-print-sheet', ''));
+    for (const format of ['A4', 'Letter']) {
+      const pdf = (await page.pdf({ format })).toString('latin1');
+      expect(pdf.match(/\/Type\s*\/Page(?!s)/g) ?? [], `${format} pages`).toHaveLength(1);
+      expect(pdf, `${format} holds the sheet image`).toMatch(/\/Subtype\s*\/Image/);
+    }
+  });
+}

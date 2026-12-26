@@ -3,7 +3,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export type MazeKind = 'Sparse' | 'Dense';
-export type Preset = 'Easy' | 'Normal' | 'Hard';
+export type Preset = 'Easy' | 'Normal' | 'Hard' | 'Expert';
 export const LABEL_STYLES = ['Binary dots', 'Hex', 'Decimal'] as const;
 export type LabelStyle = (typeof LABEL_STYLES)[number];
 export const DRAWER_TURNS = ['Turn left', 'Turn right', 'Tilt up', 'Tilt down', 'Zoom in', 'Zoom out'] as const;
@@ -47,9 +47,9 @@ export function makerPage(within: Page | Locator) {
     kind: (name: MazeKind) => mazeKinds.getByRole('button', { name, exact: true }),
     difficulty,
     preset: (name: Preset) => difficulty.getByRole('button', { name, exact: true }),
-    meaning: (name: 'Close to' | 'At least') => difficulty.getByRole('button', { name, exact: true }),
-    moves: textbox('Moves'),
     seed: textbox('Seed'),
+    /** What the page says about the difficulty of the seed typed. */
+    seedDifficulty: within.getByTestId('seed-difficulty'),
     generate: button(BUTTON.generate),
 
     // Step 2: the maze that was made.

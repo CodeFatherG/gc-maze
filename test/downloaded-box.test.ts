@@ -36,10 +36,11 @@ before(async () => {
 });
 after(() => Object.values(boxes).forEach((box) => box.dispose()));
 
-const SEEDS = [0, 55, 3783, 4105, 30000, 65535];
+/** The mazes with the fewest and the most moves of each kind, and some others. */
+const SEEDS = { sparse: [39581, 33338, 0, 4105, 30000, 65535], dense: [35793, 25523, 0, 4105, 30000, 65535] };
 const mazes = {
-  sparse: () => [referenceMaze(70), referenceMaze(11893), ...SEEDS.map((seed) => layOutMaze(seed))],
-  dense: () => [70, 11893, ...SEEDS].map((seed) => layOutMaze(seed, 'dense')),
+  sparse: () => [referenceMaze(70), referenceMaze(11893), ...SEEDS.sparse.map((seed) => layOutMaze(seed))],
+  dense: () => [70, 11893, ...SEEDS.dense].map((seed) => layOutMaze(seed, 'dense')),
 };
 
 for (const mazeKind of MAZE_KINDS) {

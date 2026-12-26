@@ -35,6 +35,8 @@ test('a released run gives the drawer and its solution sheet as two outcomes', a
   assert.equal(maze?.seedUsed, 70);
   assert.equal(maze?.mazeKind, 'sparse');
   assert.deepEqual([maze?.map?.cols, maze?.map?.rows], [5, 15]);
+  assert.deepEqual(maze?.difficulty.levels, ['easy', 'normal']);
+  assert.deepEqual(maze?.stats, { moves: 12, pushes: 1, wrongSlides: 14 });
   const drawer = maze?.drawer;
   assert.equal(drawer?.released, true);
   assert.equal(drawer?.released && drawer.wallsBlocked, 56);
@@ -76,12 +78,8 @@ test('a drawer that fails a fit test gets no solution sheet', async () => {
 test('a request Maze Design refuses never reaches the drawer', async () => {
   const invalid = await run({ by: 'seed', seed: 70000 });
   assert.equal(invalid.outcome.kind, 'invalid-seed');
-  const none = await run({ by: 'difficulty', start: 0, difficulty: { moves: 999, meaning: 'at-least' } });
-  assert.equal(none.outcome.kind, 'no-seed-fits');
-  for (const { phases, painted } of [invalid, none]) {
-    assert.deepEqual(phases, []);
-    assert.equal(painted.length, 0);
-  }
+  assert.deepEqual(invalid.phases, []);
+  assert.equal(invalid.painted.length, 0);
 });
 
 test('the sheet shows the label the drawer was engraved with', async () => {
@@ -92,10 +90,11 @@ test('the sheet shows the label the drawer was engraved with', async () => {
   assert.ok(!texts(painted[0]).includes(DOT_KEY), 'a hex label has no dots to explain');
 });
 
-test('a run picked by difficulty uses the seed it settled on', async () => {
-  const { outcome } = await run({ by: 'difficulty', start: 71, difficulty: { moves: 30, meaning: 'close' } });
+test('a run picked by level uses the seed it settled on', async () => {
+  const { outcome } = await run({ by: 'level', start: 71, level: 'normal' });
   const maze = accepted(outcome);
   assert.equal(maze?.seedUsed, 72);
+  assert.deepEqual(maze?.difficulty.levels, ['normal']);
   assert.equal(maze?.drawer?.released && maze.drawer.file.name, '3_Card_drawer_sparse_seed72.stl');
   assert.equal(maze?.sheet?.file.name, 'Solution_sheet_sparse_seed72.png');
 });
