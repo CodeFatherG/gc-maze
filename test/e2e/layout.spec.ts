@@ -2,8 +2,8 @@
 // in light and dark.
 import { test, expect, type Locator, type Page, type ViewportSize } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { generateSeed, makerPage, openDrawerView, openPresentView } from '../support/maker-page.ts';
-import { DESKTOP, PHONE } from '../support/screens.ts';
+import { generateSeed, makerPage, openDrawerView, openPresentView, type Preset } from '../support/maker-page.ts';
+import { DESKTOP, PHONE, SMALL_PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 
 const VIEWPORTS = { desktop: DESKTOP, phone: PHONE };
@@ -258,6 +258,45 @@ test('no sideways scrolling on a phone', async ({ page }) => {
   expect(await noSidewaysScroll(page), 'with both 3D views open').toBe(true);
   await openAllSections(page);
   expect(await noSidewaysScroll(page), 'with every section open').toBe(true);
+});
+
+/** The levels a dense maze offers: the most the page ever shows. */
+const DENSE_LEVELS: Preset[] = ['Easy', 'Normal', 'Hard', 'Expert'];
+
+/** Choose Dense, and check every level is on screen, big enough to press and can be chosen. */
+async function expectEveryLevelUsable(page: Page) {
+  const u = makerPage(page);
+  await u.kind('Dense').click();
+  await expect(u.difficulty.getByRole('button')).toHaveText(DENSE_LEVELS);
+  expect(await noSidewaysScroll(page), 'no sideways scrolling').toBe(true);
+  for (const name of DENSE_LEVELS) {
+    await u.preset(name).click();
+    await expect(u.preset(name)).toHaveAttribute('aria-pressed', 'true');
+    await expect(u.preset(name)).toBeInViewport({ ratio: 1 });
+    const box = (await u.preset(name).boundingBox())!; // on screen (checked above)
+    expect(Math.min(box.width, box.height), `${name} is easy to press`).toBeGreaterThanOrEqual(44);
+  }
+}
+
+test('the four levels fit on the smallest phone, and share one row where there is room', async ({ page }) => {
+  await open(page, SMALL_PHONE);
+  await expectEveryLevelUsable(page);
+  for (const [where, viewport] of Object.entries(VIEWPORTS)) {
+    await page.setViewportSize(viewport);
+    const tops = await makerPage(page).difficulty.getByRole('button').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top));
+    expect(new Set(tops).size, `rows of levels (${where})`).toBe(1);
+  }
+});
+
+test('the four levels fit on a phone with larger text', async ({ page }) => {
+  // The browser's own text size, as a Maker sets it: 150% of the usual 16 px. A page style would leave the phone layout's
+  // breakpoint behind.
+  const browser = await page.context().newCDPSession(page);
+  await browser.send('Page.enable');
+  await browser.send('Page.setFontSizes', { fontSizes: { standard: 24 } });
+  await open(page, PHONE);
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), 'the text is larger').toBe('24px');
+  await expectEveryLevelUsable(page);
 });
 
 test('every control is at least 44 by 44 on a phone', async ({ page }) => {

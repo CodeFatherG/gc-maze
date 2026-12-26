@@ -3,13 +3,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import { BUTTON, makeMaze, makerPage, pressGenerate } from '../support/maker-page.ts';
 import { fixRandomStart } from '../support/random-start.ts';
-import { PHONE } from '../support/screens.ts';
+import { PHONE, SMALL_PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 
 const COPIED = 'Link copied.';
 const NOT_COPIED = "Your browser didn't let us copy the link. Here it is to copy yourself:";
 const NOTHING_COPIED_YET = 'whatever the Maker copied before';
-const SMALL_PHONE = { width: 320, height: 640 };
 
 /** The page, with what only sending the link uses. */
 const linkPage = (page: Page) => ({
