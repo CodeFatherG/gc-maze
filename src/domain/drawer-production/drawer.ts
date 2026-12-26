@@ -5,13 +5,13 @@
 // Frame (the reference's): x = width (+ to the viewer's right), y = depth (front face of the panel at
 // y = 0, + into the box), z = up. The drawer's bottom is at z = 0; in the box it sits at z = FLOOR.
 import type { Manifold, ManifoldToplevel, Vec2, Vec3 } from 'manifold-3d';
-import { COLS, ROWS, type AcceptedMaze, type Cell } from '../maze-design/index.ts';
+import { DEFAULT_KIND, GRIDS, type AcceptedMaze, type Cell, type MazeKind } from '../maze-design/index.ts';
 import { DEFAULT_LABEL_STYLE, labelText, type LabelStyle } from './label.ts';
 import { scoped, type Scope } from './scope.ts';
 import { stampCut } from './stamp.ts';
 
 /** What Drawer Production reads from an accepted maze. */
-export type MazeForDrawer = Pick<AcceptedMaze, 'seed' | 'exitCol' | 'route' | 'isOpen'>;
+export type MazeForDrawer = Pick<AcceptedMaze, 'seed' | 'mazeKind' | 'exitCol' | 'route' | 'isOpen'>;
 
 /** The fixed box: its lower and upper halves, and both together. */
 export interface ShellParts {
@@ -31,14 +31,11 @@ const EAR_Z = 4.4;
 const NOTCH_R = 9;
 const BODY_W = CARD_POCKET[0] + 2 * WALL_D;
 const BODY_L = CARD_POCKET[1] + 2 * END_D;
-const GROOVE_D = 2.2;
-const WEB = 1.0;
-const BODY_T = GROOVE_D + WEB + POCKET_D;
-const PITCH = 6.0;
-const CH_W = 4.0;
-const PIN_D = 3.4;
-const PIN_H = 1.9;
-const PLAY = PITCH * (COLS - 1);
+/** The floor of the card pocket: the grooves and the web above them are this thick together, for either kind of maze. */
+const POCKET_FLOOR = 3.2;
+const BODY_T = POCKET_FLOOR + POCKET_D;
+/** How far the drawer moves sideways, for either kind of maze. */
+const PLAY = 24;
 const PANEL_T = 3.0;
 const FLOOR = 2.4;
 const CLR_Z = 0.4;
@@ -54,16 +51,42 @@ const LID_Z = 26.0;
 const RIM = 1.0;
 const SIDE_RECESS = PANEL_T + 0.3;
 
-export const DIMENSIONS = Object.freeze({
-  COLS, ROWS, BODY_W, BODY_L, BODY_T, GROOVE_D, PITCH, CH_W, PIN_D, PIN_H, PANEL_T, END_D,
-  FLOOR, SLOT_TOP, PIN_Y, INNER_W, W, D, H, RIM,
+/** The pin that follows the grooves: `width` is its diameter when round, and its side when square. */
+interface Pin {
+  readonly shape: 'round' | 'square';
+  readonly width: number;
+  readonly height: number;
+}
+/** What differs between the kinds of maze: the distance between positions, the grooves' width and depth, and the pin. */
+interface MazeSizes {
+  readonly PITCH: number;
+  readonly CH_W: number;
+  readonly GROOVE_D: number;
+  readonly PIN: Pin;
+}
+const MAZE_SIZES: Readonly<Record<MazeKind, MazeSizes>> = {
+  sparse: { PITCH: 6.0, CH_W: 4.0, GROOVE_D: 2.2, PIN: { shape: 'round', width: 3.4, height: 1.9 } },
+  // Finer grooves are shallower, which leaves a thicker web above them.
+  dense: { PITCH: 4.0, CH_W: 2.45, GROOVE_D: 1.6, PIN: { shape: 'square', width: 1.85, height: 1.2 } },
+};
+
+const sizesOf = (mazeKind: MazeKind) => Object.freeze({
+  ...MAZE_SIZES[mazeKind], BODY_W, BODY_L, BODY_T, PANEL_T, END_D, FLOOR, SLOT_TOP, PIN_Y, INNER_W, W, D, H, RIM,
 });
+const SIZES = Object.freeze({ sparse: sizesOf('sparse'), dense: sizesOf('dense') });
+
+/** The sizes of the drawer and its box, in mm. Both kinds of maze go in a present of the same size. */
+export const drawerSizes = (mazeKind: MazeKind): ReturnType<typeof sizesOf> => SIZES[mazeKind];
 
 /** Where the corner of the drawer's file goes in the box's frame, with the drawer closed: its pull tab sticks out in front. */
 export const DRAWER_IN_BOX: readonly [x: number, y: number, z: number] = Object.freeze([-W / 2, -4, FLOOR] as const);
 
-const colX = (c: number): number => -(c - 2) * PITCH;
-const rowY = (r: number): number => PIN_Y + r * PITCH;
+/** Where a maze's columns and rows are on the drawer. */
+function gridLines(mazeKind: MazeKind): { colX(c: number): number; rowY(r: number): number } {
+  const { PITCH } = MAZE_SIZES[mazeKind];
+  const middle = GRIDS[mazeKind].start[0];
+  return { colX: (c) => -(c - middle) * PITCH, rowY: (r) => PIN_Y + r * PITCH };
+}
 
 /** Shape makers that keep every object they create in `s`. */
 function shapes(M: ManifoldToplevel, s: Scope) {
@@ -83,16 +106,20 @@ type Shapes = ReturnType<typeof shapes>;
 
 /**
  * The fixed box the drawer moves in: { lower, upper, shell = lower + upper }. Two plain halves: the joints and ribbon
- * grooves of the printed box are out of the drawer's reach, so they are left out.
+ * grooves of the printed box are out of the drawer's reach, so they are left out. The pin is the one for `mazeKind`.
  * `pin: false` leaves out the pin that follows the grooves (only used to prove the fit tests notice).
  */
-export function buildShell(M: ManifoldToplevel, { pin = true }: { pin?: boolean } = {}): ShellParts {
+export function buildShell(M: ManifoldToplevel, { mazeKind = DEFAULT_KIND, pin = true }: { mazeKind?: MazeKind; pin?: boolean } = {}): ShellParts {
   return scoped((s) => {
     const g = shapes(M, s);
     let lower = g.box(-W / 2, 0, 0, W / 2, D, SLOT_TOP);
     lower = g.sub(lower, g.box(-INNER_W / 2, SIDE_RECESS, FLOOR, INNER_W / 2, D - BACK_WALL, SLOT_TOP + 1));
     lower = g.sub(lower, g.box(-W / 2 - 1, -1, FLOOR, W / 2 + 1, SIDE_RECESS, SLOT_TOP + 1));
-    if (pin) lower = g.add(lower, g.at(g.cyl(PIN_H, PIN_D / 2), [0, PIN_Y, FLOOR]));
+    if (pin) {
+      const { shape, width, height } = MAZE_SIZES[mazeKind].PIN;
+      const solid = shape === 'round' ? g.cyl(height, width / 2) : g.box(-width / 2, -width / 2, 0, width / 2, width / 2, height);
+      lower = g.add(lower, g.at(solid, [0, PIN_Y, FLOOR]));
+    }
 
     let upper = g.add(g.box(-W / 2, 0, SLOT_TOP, W / 2, D, LID_Z), g.box(-W / 2 - RIM, -RIM, LID_Z, W / 2 + RIM, D + RIM, H));
     upper = g.add(
@@ -106,9 +133,10 @@ export function buildShell(M: ManifoldToplevel, { pin = true }: { pin?: boolean 
 
 /** Every opening of the maze, as [[c, r], [c', r']] pairs. */
 function openings(maze: MazeForDrawer): Array<[Cell, Cell]> {
+  const { cols, rows } = GRIDS[maze.mazeKind];
   const list: Array<[Cell, Cell]> = [];
-  for (let c = 0; c < COLS; c++) {
-    for (let r = 0; r < ROWS; r++) {
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r < rows; r++) {
       if (maze.isOpen([c, r], [c + 1, r])) list.push([[c, r], [c + 1, r]]);
       if (maze.isOpen([c, r], [c, r + 1])) list.push([[c, r], [c, r + 1]]);
     }
@@ -180,27 +208,30 @@ function barLabel(g: Shapes, text: string): Manifold {
 }
 
 /**
- * The drawer for an accepted maze ({ seed, exitCol, isOpen }), its seed engraved in `labelStyle`, the maker's stamp in
+ * The drawer for an accepted maze ({ seed, mazeKind, exitCol, isOpen }), its seed engraved in `labelStyle`, the maker's stamp in
  * the middle of its card pocket, ears to hold the card in and a finger notch in each long wall to lift it out by, in the
  * reference's frame.
  */
 export function buildDrawer(M: ManifoldToplevel, maze: MazeForDrawer, labelStyle: LabelStyle = DEFAULT_LABEL_STYLE): Manifold {
   return scoped((s) => {
     const g = shapes(M, s);
+    const { cols, rows } = GRIDS[maze.mazeKind];
+    const { CH_W, GROOVE_D } = MAZE_SIZES[maze.mazeKind];
+    const { colX, rowY } = gridLines(maze.mazeKind);
     const body = g.box(-BODY_W / 2, PANEL_T - 0.01, 0, BODY_W / 2, PANEL_T + BODY_L, BODY_T);
     const pocket = g.box(
       -CARD_POCKET[0] / 2, PANEL_T + END_D, BODY_T - POCKET_D,
       CARD_POCKET[0] / 2, PANEL_T + END_D + CARD_POCKET[1], BODY_T + 1,
     );
     const notches = g.union([-1, 1].map((side) =>
-      g.at(g.cyl(BODY_T, NOTCH_R), [side * BODY_W / 2, PANEL_T + BODY_L / 2, GROOVE_D + WEB])));
+      g.at(g.cyl(BODY_T, NOTCH_R), [side * BODY_W / 2, PANEL_T + BODY_L / 2, POCKET_FLOOR])));
     const panel = g.box(-W / 2, 0, 0, W / 2, PANEL_T, PANEL_H);
     const tab = g.hull(g.add(g.box(-9, -4, 0, 9, 0.01, 3.2), g.box(-8, -4, 0, 8, -3.99, 2.6)));
     const drawer = g.sub(g.sub(g.add(g.add(body, panel), tab), pocket), notches);
 
     const cuts: Manifold[] = [];
-    for (let c = 0; c < COLS; c++) {
-      for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < cols; c++) {
+      for (let r = 0; r < rows; r++) {
         const x = colX(c);
         const y = rowY(r);
         cuts.push(g.box(x - CH_W / 2, y - CH_W / 2, -1, x + CH_W / 2, y + CH_W / 2, GROOVE_D));
@@ -214,7 +245,7 @@ export function buildDrawer(M: ManifoldToplevel, maze: MazeForDrawer, labelStyle
       ));
     }
     const ex = colX(maze.exitCol);
-    const ey = rowY(ROWS - 1);
+    const ey = rowY(rows - 1);
     cuts.push(g.box(ex - CH_W / 2, ey - CH_W / 2, -1, ex + CH_W / 2, PANEL_T + BODY_L + 1, GROOVE_D));
     const labelled = g.sub(g.sub(drawer, g.union(cuts)), seedLabel(g, maze.seed, labelStyle));
     const holding = g.add(labelled, cardEars(M, s));

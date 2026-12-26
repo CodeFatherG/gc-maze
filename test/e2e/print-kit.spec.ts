@@ -226,7 +226,8 @@ test('the print notes cover printer, settings, colours and assembly order', asyn
     /drawer prints with its maze grooves down, and every bow with its hub on the bed/i,
     /red for the ribbon and the bow/i,
     /any bow fits/i,
-    /for a new maze in the same box, make one from another seed and print only its drawer/i,
+    /for a new maze in the same box, make one of the same kind \(sparse or dense\) from another seed and print only its drawer/i,
+    /sparse and dense drawers and bases can't be mixed: print the base that came with the drawer/i,
     /the three bases differ only in the window in the floor/i,
     /a drawer in a contrasting colour makes the grooves easier to read from below/i,
   ]) {

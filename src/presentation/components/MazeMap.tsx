@@ -1,7 +1,7 @@
 // The map preview: the same map as the solution sheet, in cell units. The route isn't on the page at all
 // until the Maker asks for it, so the Recipient can't see it by accident.
 import Box from '@mui/material/Box';
-import type { MazeMap as MazeMapData } from '../../domain/maker-session/index.ts';
+import { seedInWords, type MazeKind, type MazeMap as MazeMapData } from '../../domain/maker-session/index.ts';
 
 // Brighter than the sheet's red so the route stands out on both card colours (at least 3:1, WCAG 1.4.11).
 const ROUTE = '#E0203A';
@@ -12,15 +12,15 @@ const ROUTE_WIDTH = 7 / 62;
 const DOT = 12 / 62;
 const TAIL = 25 / 62;
 
-export default function MazeMap({ map, seed, routeShown }: { map: MazeMapData; seed: number; routeShown: boolean }) {
-  const points: Array<[x: number, y: number]> = [...map.route.map(([c, r]): [number, number] => [c + 0.5, r + 0.5]), [map.exitCol + 0.5, 15 + TAIL]];
+export default function MazeMap({ map, seed, mazeKind, routeShown }: { map: MazeMapData; seed: number; mazeKind: MazeKind; routeShown: boolean }) {
+  const points: Array<[x: number, y: number]> = [...map.route.map(([c, r]): [number, number] => [c + 0.5, r + 0.5]), [map.exitCol + 0.5, map.rows + TAIL]];
   const [sx, sy] = points[0];
   return (
     <Box
       component="svg"
       role="img"
-      aria-label={`Maze map for seed ${seed}, route ${routeShown ? 'shown in red' : 'hidden'}`}
-      viewBox="-0.25 -0.25 5.5 15.9"
+      aria-label={`Maze map for seed ${seedInWords(seed, mazeKind)}, route ${routeShown ? 'shown in red' : 'hidden'}`}
+      viewBox={`-0.25 -0.25 ${map.cols + 0.5} ${map.rows + 0.9}`}
       sx={{ display: 'block', width: '8.5rem', height: 'auto', color: 'text.primary', flex: 'none' }}
     >
       {map.walls.map(([c1, r1, c2, r2]) => (

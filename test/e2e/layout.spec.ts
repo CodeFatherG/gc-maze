@@ -180,7 +180,7 @@ test('each step holds what works today', async ({ page }) => {
 test('the only controls are the ones that work (desktop)', async ({ page }) => {
   await open(page, DESKTOP);
   expect(await page.getByRole('button').allInnerTexts()).toEqual(
-    ['Easy', 'Normal', 'Hard', 'Close to', 'At least', 'Generate maze', 'Binary dots', 'Hex', 'Decimal', 'Download everything (.zip)'],
+    ['Sparse', 'Dense', 'Easy', 'Normal', 'Hard', 'Close to', 'At least', 'Generate maze', 'Binary dots', 'Hex', 'Decimal', 'Download everything (.zip)'],
   );
   await expect(page.getByRole('link')).toHaveCount(10);
   await expect(makerPage(page).stepLinks).toHaveCount(4);
@@ -198,7 +198,7 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
 test('the only controls are the ones that work (phone)', async ({ page }) => {
   await open(page, PHONE);
   expect((await page.getByRole('button').allInnerTexts()).map((t) => t.trim()).sort()).toEqual(
-    ['At least', 'Base', 'Binary dots', 'Bow', 'Close to', 'Decimal', 'Download everything (.zip)', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Hex', 'Normal', 'Print notes'],
+    ['At least', 'Base', 'Binary dots', 'Bow', 'Close to', 'Decimal', 'Dense', 'Download everything (.zip)', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Hex', 'Normal', 'Print notes', 'Sparse'],
   );
   await expect(page.getByRole('link')).toHaveCount(5);
   await expect(makerPage(page).stepLinks).toHaveCount(4);

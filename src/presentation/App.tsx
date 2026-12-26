@@ -8,8 +8,8 @@ import BoxStep from './components/BoxStep.tsx';
 import DownloadStep from './components/DownloadStep.tsx';
 import Footer from './components/Footer.tsx';
 import { useGiftBox } from './hooks/useGiftBox.ts';
-import { DEFAULT_BASE, DEFAULT_BOW, baseById, bowById, type Base, type Bow } from '../domain/print-kit/index.ts';
-import { DEFAULT_LABEL_STYLE, readLink, type LabelStyle } from '../domain/maker-session/index.ts';
+import { DEFAULT_BASE, DEFAULT_BOW, baseById, bowById, type BaseId, type Bow } from '../domain/print-kit/index.ts';
+import { DEFAULT_KIND, DEFAULT_LABEL_STYLE, readLink, type LabelStyle, type MazeKind } from '../domain/maker-session/index.ts';
 import { useLinkAddress } from './hooks/useLinkAddress.ts';
 import { useMazeRun } from './hooks/useMazeRun.ts';
 import type { MazeChoice } from '../application/maker-session/index.ts';
@@ -20,8 +20,12 @@ export default function App() {
   const [link] = useState(() => readLink(location.search)); // read once, before a maze made here changes the address
   useLinkAddress(run.result, link);
   const [labelStyle, setLabelStyle] = useState<LabelStyle>(link.kind === 'maze' ? link.labelStyle : DEFAULT_LABEL_STYLE);
+  /** What the next Generate makes. */
+  const [mazeKind, setMazeKind] = useState<MazeKind>(link.kind === 'maze' ? link.mazeKind : DEFAULT_KIND);
   const [bow, setBow] = useState<Bow>(() => bowById(DEFAULT_BOW)!); // the default is in the catalogue
-  const [base, setBase] = useState<Base>(() => baseById(DEFAULT_BASE)!); // so is this one
+  const [baseId, setBaseId] = useState<BaseId>(DEFAULT_BASE);
+  // The parts must fit the drawer made. Until there is one, they are for the kind of maze chosen in step 1.
+  const base = baseById(baseId, run.result?.mazeKind ?? mazeKind)!; // both kinds have every base
   const [giftBox, download] = useGiftBox(run.result?.released ?? false, run.result?.seedUsed ?? null, releasedFiles, bow, base);
   const checkStep = useRef<HTMLDivElement>(null);
   /**
@@ -51,15 +55,15 @@ export default function App() {
           <Box component="p" sx={{ m: '0.625rem 0 0', fontSize: '1.0625rem', color: 'text.secondary', maxWidth: '42.5rem',
             lineHeight: 1.5, [PHONE]: { fontSize: '0.9375rem' } }}>
             Pick a difficulty or a seed, and the site makes the maze and checks its drawer fits. The box and bow are the same every time, so a
-            new maze needs only a new drawer.
+            new maze of the same kind needs only a new drawer.
           </Box>
         </Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'flex-start', [PHONE]: { gap: '1rem' } }}>
-          <MazeStep link={link} running={run.running} onRequest={generate} />
+          <MazeStep link={link} mazeKind={mazeKind} onChooseKind={setMazeKind} running={run.running} onRequest={generate} />
           <CheckStep ref={checkStep} run={run} labelStyle={labelStyle} onStyle={chooseStyle} onSave={save} sheetUrl={sheetUrl}
             onToggleRoute={toggleRoute} drawer={drawer} />
         </Box>
-        <BoxStep base={base} onChooseBase={setBase} bowId={bow.id} onChooseBow={setBow} />
+        <BoxStep base={base} onChooseBase={setBaseId} bowId={bow.id} onChooseBow={setBow} />
         <DownloadStep run={run} bow={bow} base={base} drawer={drawer} state={giftBox} onDownload={download} />
       </Box>
       <Footer />

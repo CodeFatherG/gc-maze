@@ -57,5 +57,5 @@ test("a base that won't load stops the download, and picking another base clears
 
   await u.base(/^Small window/).check();
   await download(page, u.everything);
-  expect(saved, 'only the download whose files all loaded').toEqual(['Gift_Card_Slide_and_Seek_seed70.zip']);
+  expect(saved, 'only the download whose files all loaded').toEqual(['Gift_Card_Slide_and_Seek_sparse_seed70.zip']);
 });

@@ -33,22 +33,36 @@ test('a released run gives the drawer and its solution sheet as two outcomes', a
   assert.deepEqual(phases, ['modelling', 'testing']);
   const maze = accepted(outcome);
   assert.equal(maze?.seedUsed, 70);
+  assert.equal(maze?.mazeKind, 'sparse');
+  assert.deepEqual([maze?.map?.cols, maze?.map?.rows], [5, 15]);
   const drawer = maze?.drawer;
   assert.equal(drawer?.released, true);
   assert.equal(drawer?.released && drawer.wallsBlocked, 56);
   assert.equal(drawer?.released && drawer.file.kind, 'stl');
-  assert.equal(drawer?.released && drawer.file.name, '3_Card_drawer_seed70.stl');
+  assert.equal(drawer?.released && drawer.file.name, '3_Card_drawer_sparse_seed70.stl');
   assert.ok(drawer?.released && drawer.file.bytes instanceof ArrayBuffer, 'the drawer file can be handed to the page');
   assert.match(
     new TextDecoder().decode(drawer?.released ? drawer.file.bytes.slice(0, 80) : new ArrayBuffer(0)),
     /^Gift Card Slide & Seek drawer seed 70 /,
   );
   assert.equal(maze?.sheet?.file.kind, 'png');
-  assert.equal(maze?.sheet?.file.name, 'Solution_sheet_seed70.png');
+  assert.equal(maze?.sheet?.file.name, 'Solution_sheet_sparse_seed70.png');
   assert.ok(maze?.sheet?.file.bytes instanceof ArrayBuffer, 'the sheet file can be handed to the page');
   assert.deepEqual([...new Uint8Array(maze?.sheet?.file.bytes ?? new ArrayBuffer(0))], PNG);
   assert.equal(painted.length, 1);
   assert.ok(texts(painted[0]).includes(SHEET_LICENCE), 'the sheet says who to credit and under which licence');
+});
+
+test('a dense run gives a dense maze, drawer, sheet and map', async () => {
+  const { outcome, painted } = await run({ by: 'seed', seed: 70, mazeKind: 'dense' });
+  const maze = accepted(outcome);
+  assert.equal(maze?.mazeKind, 'dense');
+  assert.equal(maze?.drawer?.released && maze.drawer.wallsBlocked, 126);
+  assert.equal(maze?.drawer?.released && maze.drawer.file.name, '3_Card_drawer_dense_seed70.stl');
+  assert.equal(maze?.sheet?.file.name, 'Solution_sheet_dense_seed70.png');
+  assert.deepEqual([maze?.map?.cols, maze?.map?.rows], [7, 22]);
+  assert.equal(maze?.map?.walls.length, 126 + 2 * (7 + 22) - 1, 'the walls inside and the border, open at the exit');
+  assert.ok(texts(painted[0]).some((text) => text.includes('dense maze, seed 70')));
 });
 
 test('a drawer that fails a fit test gets no solution sheet', async () => {
@@ -82,6 +96,6 @@ test('a run picked by difficulty uses the seed it settled on', async () => {
   const { outcome } = await run({ by: 'difficulty', start: 71, difficulty: { moves: 30, meaning: 'close' } });
   const maze = accepted(outcome);
   assert.equal(maze?.seedUsed, 72);
-  assert.equal(maze?.drawer?.released && maze.drawer.file.name, '3_Card_drawer_seed72.stl');
-  assert.equal(maze?.sheet?.file.name, 'Solution_sheet_seed72.png');
+  assert.equal(maze?.drawer?.released && maze.drawer.file.name, '3_Card_drawer_sparse_seed72.stl');
+  assert.equal(maze?.sheet?.file.name, 'Solution_sheet_sparse_seed72.png');
 });

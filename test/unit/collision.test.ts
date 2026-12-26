@@ -3,12 +3,12 @@ import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts';
-import { buildDrawer, buildShell, DIMENSIONS } from '../../src/domain/drawer-production/drawer.ts';
+import { buildDrawer, buildShell, drawerSizes } from '../../src/domain/drawer-production/drawer.ts';
 import { plainCollider, tiledCollider, tileShell } from '../../src/domain/drawer-production/collision.ts';
 import { liveObjects, dispose } from '../../src/domain/drawer-production/scope.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 
-const { PITCH, FLOOR } = DIMENSIONS;
+const { PITCH, FLOOR } = drawerSizes('sparse');
 let M: ManifoldToplevel;
 before(async () => {
   M = await loadEngine();

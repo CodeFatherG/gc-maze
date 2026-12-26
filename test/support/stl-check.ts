@@ -32,8 +32,20 @@ export const DRAWER_EXTENTS = [97.0, 99.5, 5.0];
 export const DRAWER_MIN: Vec3 = [-W / 2, -4.0, 0.0];
 export const LOWER_MIN: Vec3 = [-W / 2, 0, 0];
 export const UPPER_MIN: Vec3 = [-W / 2 - RIM, -RIM, SLOT_TOP];
-export const colX = (c: number): number => -(c - 2) * PITCH;
-export const rowY = (r: number): number => PIN_Y + r * PITCH;
+
+/** The grid of grooves under a drawer: its size, how far apart its positions are, its start and how deep it is cut. */
+export interface GrooveGrid {
+  cols: number;
+  rows: number;
+  pitch: number;
+  start: readonly [col: number, row: number];
+  depth: number;
+}
+export const SPARSE: GrooveGrid = { cols: COLS, rows: ROWS, pitch: PITCH, start: [2, 0], depth: GROOVE_D };
+export const DENSE: GrooveGrid = { cols: 7, rows: 22, pitch: 4.0, start: [3, 0], depth: 1.6 };
+
+export const colX = (c: number, { pitch, start }: GrooveGrid = SPARSE): number => -(c - start[0]) * pitch;
+export const rowY = (r: number, { pitch }: GrooveGrid = SPARSE): number => PIN_Y + r * pitch;
 
 let engine: ManifoldToplevel | null = null;
 /** The geometry kernel (manifold-3d), loaded once. */
@@ -376,17 +388,18 @@ function cover(boxTop: Manifold): CrossSection {
 }
 
 /**
- * Label visibility. `drawer` and `boxTop` are in the box frame (drawer closed).
+ * Label visibility. `drawer` and `boxTop` are in the box frame (drawer closed); `pull` is how far the first pull goes, in mm.
  * → { labelArea, visibleWhenClosed, coveredAfterFirstPull } (mm²)
  */
 export async function labelVisibility(
   drawer: Manifold,
   boxTop: Manifold,
+  pull = PITCH,
 ): Promise<{ labelArea: number; visibleWhenClosed: number; coveredAfterFirstPull: number }> {
   const foot = await labelFootprint(drawer);
   const cov = cover(boxTop);
   const shown = foot.subtract(cov);
-  const pulled = foot.translate([0, -PITCH]);
+  const pulled = foot.translate([0, -pull]);
   const hidden = pulled.intersect(cov);
   const out = {
     labelArea: foot.area(),
@@ -418,27 +431,27 @@ export function readZip(path: string): { ok: boolean; names: string[]; entries: 
 
 // ---- the maze, read back from the grooves under the drawer (drawer in the box frame, see DRAWER_MIN), as the
 // suite's decode_maze, solve and maze_stats do: a groove centre or a gap between two positions with no material is open.
-const START_CELL: readonly [number, number] = [2, 0];
 const key = (a: readonly [number, number], b: readonly [number, number]): string =>
   [a.join(','), b.join(',')].sort().join('|');
 
 /** The open steps between neighbouring positions ("c,r|c,r"), and the columns whose last row opens out the back. */
-export async function readMaze(drawer: Manifold): Promise<{ open: Set<string>; exits: number[] }> {
-  const z = GROOVE_D / 2;
+export async function readMaze(drawer: Manifold, grid = SPARSE): Promise<{ open: Set<string>; exits: number[] }> {
+  const { cols, rows, depth } = grid;
+  const z = depth / 2;
   const open = new Set<string>();
-  for (let c = 0; c < COLS; c++) {
-    for (let r = 0; r < ROWS; r++) {
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r < rows; r++) {
       for (const [dc, dr] of [[1, 0], [0, 1]]) {
         const n: [number, number] = [c + dc, r + dr];
-        if (n[0] >= COLS || n[1] >= ROWS) continue;
-        const x = (colX(c) + colX(n[0])) / 2;
-        const y = (rowY(r) + rowY(n[1])) / 2;
+        if (n[0] >= cols || n[1] >= rows) continue;
+        const x = (colX(c, grid) + colX(n[0], grid)) / 2;
+        const y = (rowY(r, grid) + rowY(n[1], grid)) / 2;
         if (!(await solidAt(drawer, x, y, z))) open.add(key([c, r], n));
       }
     }
   }
   const exits: number[] = [];
-  for (let c = 0; c < COLS; c++) if (!(await solidAt(drawer, colX(c), PANEL_T + BODY_L - 0.3, z))) exits.push(c);
+  for (let c = 0; c < cols; c++) if (!(await solidAt(drawer, colX(c, grid), PANEL_T + BODY_L - 0.3, z))) exits.push(c);
   return { open, exits };
 }
 
@@ -447,10 +460,10 @@ export const isOpenIn = (open: Set<string>, a: readonly [number, number], b: rea
   open.has(key(a, b));
 
 /** Moves and push-backs on the route from the start to the exit in the last row (breadth-first, like the suite). */
-export function routeStats(open: Set<string>, exitCol: number): { moves: number; pushes: number } {
-  const goal = `${exitCol},${ROWS - 1}`;
-  const prev = new Map<string, string | null>([[START_CELL.join(','), null]]);
-  const queue: Array<[number, number]> = [[START_CELL[0], START_CELL[1]]];
+export function routeStats(open: Set<string>, exitCol: number, { rows, start }: GrooveGrid = SPARSE): { moves: number; pushes: number } {
+  const goal = `${exitCol},${rows - 1}`;
+  const prev = new Map<string, string | null>([[start.join(','), null]]);
+  const queue: Array<[number, number]> = [[start[0], start[1]]];
   while (queue.length) {
     const [c, r] = queue.shift()!; // the loop runs only while the queue has items
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {

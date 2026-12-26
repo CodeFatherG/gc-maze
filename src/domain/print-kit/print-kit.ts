@@ -1,5 +1,5 @@
-// Print Kit: the box parts, the three bases and the ten bow options. Only the drawer changes between mazes;
-// these never do (BR-14, BR-23, BR-27).
+// Print Kit: the box parts, the three bases for each kind of drawer and the ten bow options. Only the drawer changes between mazes
+// of a kind; these never do (BR-14, BR-23, BR-27).
 export type PartColour = 'green' | 'red' | 'white';
 
 /**
@@ -25,7 +25,7 @@ export interface WayOff {
   readonly turned: 0 | 90;
 }
 
-/** A box part, the same for every maze. */
+/** A box part, the same for every maze of a kind. */
 export interface FixedPart {
   readonly file: string;
   readonly name: string;
@@ -39,9 +39,16 @@ export interface FixedPart {
 
 export type BaseId = 'hidden' | 'window' | 'open';
 
-/** A base for the box. They differ only in the window in the floor, so any of them fits the same box. */
+/**
+ * Which drawers a base takes. The pin in its floor fits only the grooves of its own kind, so sparse and dense drawers and
+ * bases can't be mixed.
+ */
+export type BoxKind = 'sparse' | 'dense';
+
+/** A base for the box. Those of one kind differ only in the window in the floor, and every base fits the same box top. */
 export interface Base {
   readonly id: BaseId;
+  readonly boxKind: BoxKind;
   readonly name: string;
   /** How much of the maze the solver sees from below. */
   readonly shows: string;
@@ -121,27 +128,34 @@ function part(file: string, name: string, colour: PartColour, what: string, wher
 /** `shows` in the middle of a sentence. */
 const then = (shows: string): string => shows.charAt(0).toLowerCase() + shows.slice(1);
 
-function base(id: BaseId, name: string, shows: string, file: string): Base {
+function base(boxKind: BoxKind, id: BaseId, name: string, shows: string, file: string): Base {
+  const [picture, fileName] = boxKind === 'dense' ? [`base-${id}-dense`, `${file}_dense`] : [`base-${id}`, file];
   return Object.freeze({
     id,
+    boxKind,
     name,
     shows,
-    picture: `${PARTS_DIR}thumbs/base-${id}.png`,
-    part: part(file, 'Box base', 'green', `Green. The drawer slides into it. ${name}: ${then(shows)} Prints upright, pegs up.`,
+    picture: `${PARTS_DIR}thumbs/${picture}.png`,
+    part: part(`${fileName}.stl`, 'Box base', 'green',
+      `Green. For ${boxKind} drawers only. The drawer slides into it. ${name}: ${then(shows)} Prints upright, pegs up.`,
       place(0, -48.5, 0, 0), null),
   });
 }
 
 /** From the hardest to solve to the easiest. */
-export const BASES: readonly Base[] = Object.freeze([
-  base('hidden', 'Hidden floor', 'Shows none of the maze.', '2_Box_base.stl'),
-  base('window', 'Small window', 'Shows the pin and about a quarter of the maze.', '2_Box_base_cutout_peek.stl'),
-  base('open', 'Open floor', 'Shows the whole maze.', '2_Box_base_cutout_open.stl'),
+const bases = (boxKind: BoxKind): readonly Base[] => Object.freeze([
+  base(boxKind, 'hidden', 'Hidden floor', 'Shows none of the maze.', '2_Box_base'),
+  base(boxKind, 'window', 'Small window', 'Shows the pin and about a quarter of the maze.', '2_Box_base_cutout_peek'),
+  base(boxKind, 'open', 'Open floor', 'Shows the whole maze.', '2_Box_base_cutout_open'),
 ]);
+const BASES: Readonly<Record<BoxKind, readonly Base[]>> = { sparse: bases('sparse'), dense: bases('dense') };
 
-/** 'hidden', 'window' or 'open' → the base, or undefined. */
-export function baseById(id: string): Base | undefined {
-  return BASES.find((b) => b.id === id);
+/** The bases that take one kind of drawer. */
+export const basesFor = (boxKind: BoxKind): readonly Base[] => BASES[boxKind];
+
+/** 'hidden', 'window' or 'open' → the base for that kind of drawer, or undefined. */
+export function baseById(id: string, boxKind: BoxKind = 'sparse'): Base | undefined {
+  return BASES[boxKind].find((b) => b.id === id);
 }
 
 const BOX_TOP = part('1_Box_top.stl', 'Box top', 'green', 'Green. Presses onto the base. Prints with its open side on the bed.',

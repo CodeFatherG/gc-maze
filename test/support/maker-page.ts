@@ -2,6 +2,7 @@
 // so changing one on the page means changing one line here. What a control should say or do stays in the test.
 import { expect, type Locator, type Page } from '@playwright/test';
 
+export type MazeKind = 'Sparse' | 'Dense';
 export type Preset = 'Easy' | 'Normal' | 'Hard';
 export const LABEL_STYLES = ['Binary dots', 'Hex', 'Decimal'] as const;
 export type LabelStyle = (typeof LABEL_STYLES)[number];
@@ -27,6 +28,7 @@ export const BUTTON = {
 export function makerPage(within: Page | Locator) {
   const button = (name: string) => within.getByRole('button', { name, exact: true });
   const textbox = (name: string) => within.getByRole('textbox', { name, exact: true });
+  const mazeKinds = within.getByRole('group', { name: 'Maze', exact: true });
   const difficulty = within.getByRole('group', { name: 'Difficulty' });
   const labelStyles = within.getByRole('group', { name: 'Seed label' });
   const map = within.getByRole('img', { name: /^Maze map for seed/ });
@@ -41,6 +43,8 @@ export function makerPage(within: Page | Locator) {
     stepLinks: steps.getByRole('link'),
 
     // Step 1: choose the maze.
+    mazeKinds,
+    kind: (name: MazeKind) => mazeKinds.getByRole('button', { name, exact: true }),
     difficulty,
     preset: (name: Preset) => difficulty.getByRole('button', { name, exact: true }),
     meaning: (name: 'Close to' | 'At least') => difficulty.getByRole('button', { name, exact: true }),
@@ -52,6 +56,8 @@ export function makerPage(within: Page | Locator) {
     status: within.getByRole('status'),
     alert: within.getByRole('alert'),
     result: within.getByTestId('result'),
+    /** Says whether the maze made is sparse or dense. */
+    kindMade: within.getByTestId('maze-kind'),
     seedUsed: within.getByTestId('seed-used'),
     seedNote: within.getByTestId('seed-note'),
     stat: (name: string) => within.getByTestId(`stat-${name}`),

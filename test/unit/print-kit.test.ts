@@ -1,9 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BASES, BOWS, DEFAULT_BASE, DEFAULT_BOW, PARTS_DIR, baseById, bowById, boxParts,
+  BOWS, DEFAULT_BASE, DEFAULT_BOW, PARTS_DIR, baseById, basesFor, bowById, boxParts,
 } from '../../src/domain/print-kit/print-kit.ts';
 import { SUPPLIED } from '../support/supplied-parts.ts';
+
+const [SPARSE, DENSE] = [basesFor('sparse'), basesFor('dense')];
+const ALL_BASES = [...SPARSE, ...DENSE];
 
 test('ten bows, in order, with their picker labels', () => {
   assert.deepEqual(BOWS.map((b) => b.id), [
@@ -16,25 +19,34 @@ test('ten bows, in order, with their picker labels', () => {
 });
 
 test('three bases, from the hardest to solve to the easiest, each saying how much of the maze it shows', () => {
-  assert.deepEqual(BASES.map((b) => [b.id, b.name, b.shows, b.part.file]), [
+  assert.deepEqual(SPARSE.map((b) => [b.id, b.name, b.shows, b.part.file]), [
     ['hidden', 'Hidden floor', 'Shows none of the maze.', '2_Box_base.stl'],
     ['window', 'Small window', 'Shows the pin and about a quarter of the maze.', '2_Box_base_cutout_peek.stl'],
     ['open', 'Open floor', 'Shows the whole maze.', '2_Box_base_cutout_open.stl'],
   ]);
-  for (const base of BASES) {
-    assert.equal(base.picture, `${PARTS_DIR}thumbs/base-${base.id}.png`);
+  assert.deepEqual(DENSE.map((b) => [b.id, b.name, b.shows]), SPARSE.map((b) => [b.id, b.name, b.shows]), 'the same choice for a dense maze');
+  assert.deepEqual(DENSE.map((b) => b.part.file), [
+    '2_Box_base_dense.stl', '2_Box_base_cutout_peek_dense.stl', '2_Box_base_cutout_open_dense.stl',
+  ]);
+  for (const base of ALL_BASES) {
     assert.ok(base.part.what.includes(base.name), `${base.name}: the parts list says which base it is`);
+    assert.match(base.part.what, base.boxKind === 'dense' ? /dense/ : /sparse/, `${base.name}: and which drawers it is for`);
   }
+  for (const base of SPARSE) assert.equal(base.picture, `${PARTS_DIR}thumbs/base-${base.id}.png`);
+  assert.equal(new Set(ALL_BASES.map((b) => b.picture)).size, 6, 'each has a picture of its own');
+  assert.deepEqual([SPARSE, DENSE].map((bases) => bases.map((b) => b.boxKind)), [Array(3).fill('sparse'), Array(3).fill('dense')]);
 });
 
 test('baseById finds a base or gives undefined; the floor is hidden until the Maker picks another', () => {
   assert.equal(baseById('open')?.name, 'Open floor');
+  assert.equal(baseById('open', 'dense')?.part.file, '2_Box_base_cutout_open_dense.stl');
+  assert.equal(baseById('open')?.boxKind, 'sparse');
   assert.equal(baseById('glass'), undefined);
   assert.equal(baseById(DEFAULT_BASE)?.name, 'Hidden floor');
 });
 
 test('a box has four parts, with only the chosen base, each with how it lies on the bed', () => {
-  for (const base of BASES) {
+  for (const base of ALL_BASES) {
     const parts = boxParts(base);
     assert.deepEqual(parts.map((p) => [p.name, p.file]), [
       ['Box top', '1_Box_top.stl'],
@@ -49,7 +61,7 @@ test('a box has four parts, with only the chosen base, each with how it lies on 
 });
 
 test('every supplied part that is not a bow is offered with one of the bases', () => {
-  const offered = new Set(BASES.flatMap((base) => boxParts(base).map((p) => p.file)));
+  const offered = new Set(ALL_BASES.flatMap((base) => boxParts(base).map((p) => p.file)));
   assert.deepEqual([...offered].sort(), Object.keys(SUPPLIED).filter((f) => !f.startsWith('6_Bow_')).sort());
 });
 
@@ -89,8 +101,9 @@ test('bowById finds a bow or gives undefined; the default is a real bow', () => 
 
 test('the catalogue cannot be changed by the page', () => {
   assert.ok(Object.isFrozen(BOWS));
-  assert.ok(Object.isFrozen(BASES) && BASES.every((b) => Object.isFrozen(b)));
-  assert.ok(boxParts(BASES[0]).every((p) => Object.isFrozen(p)));
+  assert.ok(Object.isFrozen(SPARSE) && Object.isFrozen(DENSE));
+  assert.ok(ALL_BASES.every((b) => Object.isFrozen(b)));
+  assert.ok(boxParts(SPARSE[0]).every((p) => Object.isFrozen(p)));
   for (const bow of BOWS) {
     assert.ok(Object.isFrozen(bow) && Object.isFrozen(bow.files), bow.label);
     for (const f of bow.files) assert.ok(Object.isFrozen(f));

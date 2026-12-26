@@ -47,7 +47,7 @@ export default function DownloadStep({
                   </Box>
                 ))}
               </Box>
-              <Box component="p" sx={{ ...hint, m: '0.75rem 0 0', overflowWrap: 'anywhere' }}>{bundleFileName(result.seedUsed)}</Box>
+              <Box component="p" sx={{ ...hint, m: '0.75rem 0 0', overflowWrap: 'anywhere' }}>{bundleFileName(result.seedUsed, result.mazeKind)}</Box>
             </>
           ) : (
             <Box component="p" id={REASON} sx={{ m: 0, color: c('pine.text2') }}>{reason}</Box>

@@ -10,6 +10,7 @@ export * from './views.ts';
 // so what the page shows of them is named here.
 export { DEFAULT_LABEL_STYLE, LABEL_STYLE_NAMES, LABEL_STYLES, type LabelStyle } from '../drawer-production/index.ts';
 export {
-  FEWEST_MOVES, MOST_MOVES, noSeedFits, PRESETS, type Cell, type Difficulty, type MazeRequest, type MazeStats, type Meaning, type Preset,
+  DEFAULT_KIND, DIFFICULTIES, MAZE_KINDS, noSeedFits, type Cell, type Difficulty, type MazeKind, type MazeRequest, type MazeStats,
+  type Meaning, type Preset,
 } from '../maze-design/index.ts';
 export { stepLists } from '../solution-guide/index.ts';

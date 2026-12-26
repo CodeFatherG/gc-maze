@@ -7,7 +7,7 @@ import ScenePicture, { sceneButton, scenePanel, type SceneNames } from './SceneP
 import { TONES, hint, message } from './styles.ts';
 import { TOKENS } from '../theme/tokens.ts';
 import { useSceneCode, type SceneModule } from '../hooks/useSceneCode.ts';
-import { VIEW_LOADING, VIEW_MIRRORED, VIEW_NOT_LOADED, VIEW_NOT_SUPPORTED, VIEW_WAITING } from '../../domain/maker-session/index.ts';
+import { VIEW_LOADING, VIEW_MIRRORED, VIEW_NOT_LOADED, VIEW_NOT_SUPPORTED, VIEW_WAITING, seedInWords, type MazeKind } from '../../domain/maker-session/index.ts';
 import type { DrawerScene } from '../drawer-scene.ts';
 
 const NAMES: SceneNames = {
@@ -16,8 +16,8 @@ const NAMES: SceneNames = {
 };
 
 /** One drawer's picture and its buttons. A canvas can be drawn on by one scene only, so mount a new one for each drawer. */
-function Picture({ seed, drawer, scenes, group, onUnsupported, onClose }: {
-  seed: number; drawer: ArrayBuffer; scenes: SceneModule; group: RefObject<HTMLDivElement | null>;
+function Picture({ seed, mazeKind, drawer, scenes, group, onUnsupported, onClose }: {
+  seed: number; mazeKind: MazeKind; drawer: ArrayBuffer; scenes: SceneModule; group: RefObject<HTMLDivElement | null>;
   onUnsupported: () => void; onClose: (() => void) | null;
 }) {
   const dark = useMediaQuery('(prefers-color-scheme: dark)', { noSsr: true });
@@ -40,14 +40,14 @@ function Picture({ seed, drawer, scenes, group, onUnsupported, onClose }: {
   useLayoutEffect(() => scene.current?.recolour(colour), [colour]);
 
   return (
-    <ScenePicture names={NAMES} label={`3D view of the drawer for seed ${seed}`} canvas={canvas} scene={scene} group={group} onClose={onClose}>
+    <ScenePicture names={NAMES} label={`3D view of the drawer for seed ${seedInWords(seed, mazeKind)}`} canvas={canvas} scene={scene} group={group} onClose={onClose}>
       <Box component="p" sx={hint}>{VIEW_MIRRORED}</Box>
     </ScenePicture>
   );
 }
 
 /** drawer: the released drawer's file, or null while there is none to show. */
-export default function DrawerView({ seed, drawer }: { seed: number; drawer: ArrayBuffer | null }) {
+export default function DrawerView({ seed, mazeKind, drawer }: { seed: number; mazeKind: MazeKind; drawer: ArrayBuffer | null }) {
   const { byHand, opened, code, opener, group, show, close, onUnsupported } = useSceneCode(drawer);
 
   const retry = !byHand && (code.is === 'not-loaded' || (code.is === 'loading' && code.again));
@@ -60,7 +60,7 @@ export default function DrawerView({ seed, drawer }: { seed: number; drawer: Arr
   return (
     <Box sx={{ ...scenePanel, flex: '999 1 18rem' }}>
       {opened && drawer && code.is === 'ready' ? (
-        <Picture seed={seed} drawer={drawer} scenes={code.scenes} group={group} onUnsupported={onUnsupported} onClose={byHand ? close : null} />
+        <Picture seed={seed} mazeKind={mazeKind} drawer={drawer} scenes={code.scenes} group={group} onUnsupported={onUnsupported} onClose={byHand ? close : null} />
       ) : (byHand || retry) && (
         <Button key={byHand ? 'open' : 'retry'} ref={opener} variant="outlined" disabled={!drawer} onClick={show} sx={sceneButton}>
           {byHand ? 'View drawer in 3D' : 'Try again'}

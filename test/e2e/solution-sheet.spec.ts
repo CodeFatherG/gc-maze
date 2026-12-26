@@ -41,8 +41,8 @@ const referencePng = fs.readFileSync(new URL('../fixtures/solution/Solution_shee
 // The reference map: 62 px cells with the top-left corner at (100, 300).
 const CELL = 62;
 const toCell = ([x, y]: readonly [number, number]): Point => [(x - 100) / CELL, (y - 300) / CELL];
-/** How far right our line of stats may run, in pixels: it is longer than the reference's. */
-const STATS_LINE_END = 1560;
+/** How far right our title and our line of stats may run, in pixels: both are longer than the reference's. */
+const LONGER_LINE_END = 1560;
 const MAP_REGION = { x0: 90, y0: 290, x1: 430, y1: 1265 };
 
 /** The page, with the sheet it loads to print. */
@@ -240,10 +240,11 @@ async function compareWithReference(page: Page, oursPng: Buffer) {
     {
       ours: oursPng.toString('base64'),
       ref: referencePng.toString('base64'),
-      // Our line of stats also says how many places there are to go wrong, so it runs further right than the reference's.
+      // Our title also says the kind of maze, and our line of stats how many places there are to go wrong, so both run further
+      // right than the reference's.
       texts: reference.ops
         .filter((o) => o.op === 'text' && o.text.trim())
-        .map((o) => (/ dead ends\.$/.test(o.text) ? { ...o, mayReach: STATS_LINE_END } : o)),
+        .map((o) => (/ dead ends\.$|: solution \(/.test(o.text) ? { ...o, mayReach: LONGER_LINE_END } : o)),
       region: MAP_REGION,
     },
   );
@@ -268,7 +269,7 @@ test("the seed 70 sheet download is that seed's sheet, named after it", async ({
   const u = await generateSeed(page, 70);
   await expect(u.sheet).toBeEnabled();
   const { name, bytes: png } = await download(page, u.sheet);
-  expect(name).toBe('Solution_sheet_seed70.png');
+  expect(name).toBe('Solution_sheet_sparse_seed70.png');
   expect(png.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([sheet70.width, sheet70.height]);
   expect(png.equals(await paint(page, sheet70)), 'the same picture as the sheet laid out outside the browser').toBe(true);

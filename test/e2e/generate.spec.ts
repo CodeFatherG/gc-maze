@@ -4,7 +4,7 @@ import { generateSeed, makerPage, pressGenerate, type MakerPage, type Preset } f
 import { fixRandomStart } from '../support/random-start.ts';
 
 const INVALID = 'Seed must be a whole number from 0 to 65535.';
-const SEED_NOTE = "To make this maze again, save this page's link or note your seed.";
+const SEED_NOTE = "To make this maze again, save this page's link, or note your seed and whether it is sparse or dense.";
 const SUMMARY = "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear";
 
 /** Pick by a preset, starting the search at `start`, and wait until the run is over. */

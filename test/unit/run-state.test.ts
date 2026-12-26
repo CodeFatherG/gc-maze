@@ -9,13 +9,13 @@ import {
 const STATS = { moves: 31, pushes: 2, wrongTurns: 7, deadEnds: 9 };
 // No map: the result then shows none, which the reducer must cope with.
 const accepted = (seedUsed: number): MazeAcceptedView =>
-  ({ kind: 'accepted', seedUsed, stats: STATS, exitCol: 1, moveSequence: '' });
+  ({ kind: 'accepted', seedUsed, mazeKind: 'sparse', stats: STATS, exitCol: 1, moveSequence: '' });
 const after = (...actions: RunAction[]) => actions.reduce(runReducer, initialRun);
 /** A released drawer comes with its own file, and the solution sheet as a separate outcome. */
 const file = (kind: OfferedFile['kind'], name: string): OfferedFile => ({ kind, name, bytes: new ArrayBuffer(0) });
 const releasedParts = (seed: number) => ({
-  drawer: { released: true as const, wallsBlocked: 56, file: file('stl', `3_Card_drawer_seed${seed}.stl`) },
-  sheet: { file: file('png', `Solution_sheet_seed${seed}.png`) },
+  drawer: { released: true as const, wallsBlocked: 56, file: file('stl', `3_Card_drawer_sparse_seed${seed}.stl`) },
+  sheet: { file: file('png', `Solution_sheet_sparse_seed${seed}.png`) },
 });
 
 test('the page starts idle with the hint showing', () => {
@@ -35,15 +35,20 @@ test('an accepted seed shows its stats and announces the seed used', () => {
   const s = after({ type: 'start' }, { type: 'finish', outcome: accepted(70) });
   assert.equal(s.running, false);
   assert.deepEqual(s.result, {
-    seedUsed: 70, stats: STATS, label: '', labelStyle: 'binary', summary: null, released: false, map: null, routeShown: false,
+    seedUsed: 70, mazeKind: 'sparse', stats: STATS, label: '', labelStyle: 'binary', summary: null, released: false, map: null, routeShown: false,
   });
   assert.equal(s.status, 'Done. Using seed 70.');
   assert.equal(s.alert, null);
 });
 
+test('a dense maze is shown as dense', () => {
+  const s = after({ type: 'start' }, { type: 'finish', outcome: { ...accepted(70), mazeKind: 'dense' } });
+  assert.equal(s.result?.mazeKind, 'dense');
+});
+
 test('no seed found and a failed run are problems', () => {
   const none = after({ type: 'start' }, {
-    type: 'finish', outcome: { kind: 'no-seed-fits', difficulty: { moves: 49, meaning: 'at-least' }, suggestion: 48 },
+    type: 'finish', outcome: { kind: 'no-seed-fits', difficulty: { moves: 49, meaning: 'at-least' }, suggestion: 48, mazeKind: 'sparse' },
   });
   assert.deepEqual(none.alert, {
     text: 'No maze has at least 49 moves. Try 48 moves.', tone: 'problem',
@@ -158,7 +163,7 @@ test('only a released drawer can be downloaded; anything else says why not', () 
     { type: 'finish', outcome: { kind: 'error' } },
     { type: 'invalid', seedEntered: 'abc' },
     { type: 'nothing-chosen' },
-    { type: 'refused', outcome: { kind: 'no-seed-fits', difficulty: { moves: 51, meaning: 'close' }, suggestion: 48 } },
+    { type: 'refused', outcome: { kind: 'no-seed-fits', difficulty: { moves: 51, meaning: 'close' }, suggestion: 48, mazeKind: 'sparse' } },
   ];
   for (const action of noDrawer) {
     assert.equal(whyNoDownload(after(start, { type: 'finish', outcome: released }, action)), NO_DRAWER, JSON.stringify(action));

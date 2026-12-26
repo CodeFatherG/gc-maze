@@ -4,7 +4,7 @@
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { layOutMaze, COLS, ROWS, type Cell, type LaidOutMaze } from '../src/domain/maze-design/maze.ts';
+import { layOutMaze, GRIDS, type Cell, type LaidOutMaze } from '../src/domain/maze-design/maze.ts';
 import { loadEngine } from '../src/infrastructure/drawer-production/engine.ts';
 import { buildDrawer, buildShell, type ShellParts } from '../src/domain/drawer-production/drawer.ts';
 import { toBinaryStl } from '../src/domain/drawer-production/stl.ts';
@@ -25,6 +25,7 @@ const NAMES = [
   'Closed mesh',
 ];
 const BODY_L = 92.5;
+const { cols: COLS, rows: ROWS } = GRIDS.sparse;
 
 let M: ManifoldToplevel;
 let maze: LaidOutMaze;

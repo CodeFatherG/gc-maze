@@ -43,6 +43,7 @@ export function referenceMaze(seed: number): LaidOutMaze {
     Object.values(STEPS).some(([dc, dr]) => isOpen([c, r], [c + dc, r + dr]) && !onRoute.has(String([c + dc, r + dr])));
   return {
     seed,
+    mazeKind: 'sparse',
     exitCol: maze.exit_col,
     route,
     moveSequence: maze.moves_string,

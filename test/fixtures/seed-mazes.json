@@ -43,5 +43,52 @@
    "exitCol": 0,
    "route": "OROLOLORORROLOOROLOLOLORROLOLILO"
   }
- ]
+ ],
+ "dense": {
+  "fingerprint": "cde64ba934bdec7a1340e03e217d8ad7da5a101321c7ac9c4aa83ab04ae29f5a",
+  "examples": [
+   {
+    "seed": 0,
+    "moves": 40,
+    "pushes": 1,
+    "exitCol": 2,
+    "route": "OOROLLILOLOROROROROLOROLLOROROLOORROLOLOOROLOL"
+   },
+   {
+    "seed": 1,
+    "moves": 74,
+    "pushes": 8,
+    "exitCol": 4,
+    "route": "OOLOLORORIRIROROLOROLOROLOLILLOROROROROLOROLOLIILILILLOROLOROROLORORIRIROROLOL"
+   },
+   {
+    "seed": 42,
+    "moves": 95,
+    "pushes": 15,
+    "exitCol": 0,
+    "route": "OORIIROROLOROLOLOROOLILILIRILILOOLOROROLOLOORIRIROROROROLOLILILOLOLOROLORORIRIRIROROLOROLOLOLILILOLO"
+   },
+   {
+    "seed": 70,
+    "moves": 52,
+    "pushes": 3,
+    "exitCol": 5,
+    "route": "OOROROLOLILILOLOROROLOLORROROLOLOROROLORROLOLOLORORIROR"
+   },
+   {
+    "seed": 11893,
+    "moves": 51,
+    "pushes": 4,
+    "exitCol": 2,
+    "route": "OORIROROLOROLOROOLILILOLOLOLOROROROOROLOLIILOLOOROROROLO"
+   },
+   {
+    "seed": 65535,
+    "moves": 66,
+    "pushes": 7,
+    "exitCol": 5,
+    "route": "OORIROROLOLOROLOLIILILOOROLOROLOLOROLORRIRORIROROLOOLILILOLOROROROROROL"
+   }
+  ]
+ }
 }

@@ -128,7 +128,7 @@ export function useMazeRun(): [
     const { result } = state;
     if (running.current || !result) return;
     if (result.released && result.labelStyle === labelStyle) return;
-    start({ by: 'seed', seed: result.seedUsed }, labelStyle, { type: 'restyle' });
+    start({ by: 'seed', seed: result.seedUsed, mazeKind: result.mazeKind }, labelStyle, { type: 'restyle' });
   };
 
   /** Save one of the latest run's files. */
