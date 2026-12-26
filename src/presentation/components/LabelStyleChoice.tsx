@@ -20,7 +20,7 @@ export default function LabelStyleChoice({ chosen, busy, mazeShown, onChoose }: 
         ))}
       </Box>
       <Box component="p" id="label-style-hint" sx={hint}>
-        Engraved behind the front panel. It shows after the first pull.
+        Engraved behind the front panel. It shows once the drawer is pulled out a little.
         {mazeShown && ' Choosing another style keeps this maze and remakes its drawer.'}
       </Box>
     </div>
