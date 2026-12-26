@@ -183,9 +183,23 @@ test('Expert is offered only for a dense maze, and leaving dense with it chosen 
   await expect(levels).toHaveText(['Easy', 'Normal', 'Hard']);
   await expect(u.preset('Hard')).toHaveAttribute('aria-pressed', 'true');
   await expect(u.echo).toHaveText('Hard');
-  await expect(announced).toBeAttached();
-  await u.kind('Dense').click();
-  await expect(announced, 'it no longer holds').toHaveCount(0);
+  await expect(announced).toBeVisible();
+  // Text for screen readers alone also counts as visible, but is a pixel wide.
+  expect((await announced.boundingBox())!.width, 'everyone can read why').toBeGreaterThan(100);
+
+  const leaveExpert = async () => {
+    await u.kind('Dense').click();
+    await expect(announced, 'it no longer holds').toHaveCount(0);
+    await u.preset('Expert').click();
+    await u.kind('Sparse').click();
+    await expect(announced).toBeVisible();
+  };
+  await leaveExpert();
+  await u.preset('Easy').click();
+  await expect(announced, 'the Maker has picked a level').toHaveCount(0);
+  await leaveExpert();
+  await u.seed.fill('70');
+  await expect(announced, 'the Maker has typed a seed').toHaveCount(0);
 });
 
 test('Expert makes an Expert dense maze', async ({ page }) => {
