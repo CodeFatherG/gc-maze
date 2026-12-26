@@ -1,7 +1,7 @@
 // Brand, the step nav (long labels on desktop, short on a phone) and the privacy pill.
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
-import { PHONE, PHONE_SIDE, c } from './styles.ts';
+import { PHONE, PHONE_SIDE, TIGHT_PHONE, c } from './styles.ts';
 
 const STEPS = [
   ['#step-maze', '1 · Your maze', '1 Maze'],
@@ -51,6 +51,8 @@ export default function TopBar() {
                 '&:hover': { bgcolor: c('pine.sunken'), color: 'primary.dark' },
                 [PHONE]: { flex: 1, justifyContent: 'center', p: 0, borderRadius: '999px', bgcolor: c('pine.sunken'),
                   color: c('pine.text2'), fontSize: '0.8125rem' },
+                // The names may take two lines, which a pill's round ends would cut into.
+                [TIGHT_PHONE]: { borderRadius: '10px', textAlign: 'center' },
               }}
             >
               <Box component="span" sx={long}>{l}</Box>
