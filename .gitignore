@@ -166,9 +166,6 @@ playwright-report/
 # Timings of each browser test run (test/support/timings-reporter.ts)
 /timings/
 
-# Reference material: source material that seeded the repo, never committed (see CLAUDE.md)
-/reference/
-
 # Built page bundle and maze worker (npm run build)
 site/build/
 site/maze-worker.js
