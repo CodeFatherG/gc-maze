@@ -18,7 +18,7 @@ export default function PictureCard({ value, picture, detail, children }: {
   return (
     <Box component="label"
       sx={(theme) => ({
-        display: 'flex', flexDirection: 'column', gap: '0.375rem', p: '0.5rem', border: '2px solid',
+        display: 'flex', flexDirection: 'column', gap: '0.375rem', p: 'min(0.5rem, 8px)', border: '2px solid',
         borderColor: theme.vars.palette.pine.border, borderRadius: '12px', bgcolor: 'background.paper',
         cursor: 'pointer', fontSize: '0.8125rem', fontWeight: 600,
         '&:has(input:checked)': { borderColor: theme.vars.palette.pine.chosenBow },

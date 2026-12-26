@@ -21,7 +21,7 @@ export default function MazeMap({ map, seed, mazeKind, routeShown }: { map: Maze
       role="img"
       aria-label={`Maze map for seed ${seedInWords(seed, mazeKind)}, route ${routeShown ? 'shown in red' : 'hidden'}`}
       viewBox={`-0.25 -0.25 ${map.cols + 0.5} ${map.rows + 0.9}`}
-      sx={{ display: 'block', width: '8.5rem', height: 'auto', color: 'text.primary', flex: 'none' }}
+      sx={{ display: 'block', width: '8.5rem', maxWidth: '100%', height: 'auto', color: 'text.primary', flex: 'none' }}
     >
       {map.walls.map(([c1, r1, c2, r2]) => (
         <line key={`${c1},${r1},${c2},${r2}`} data-part="wall" x1={c1} y1={r1} x2={c2} y2={r2}

@@ -51,6 +51,8 @@ export function makerPage(within: Page | Locator) {
     /** What the page says about the difficulty of the seed typed. */
     seedDifficulty: within.getByTestId('seed-difficulty'),
     generate: button(BUTTON.generate),
+    /** On a phone, what Generate will use, repeated beside it. */
+    echo: within.locator('.generate-bar > span[aria-hidden="true"]'),
 
     // Step 2: the maze that was made.
     status: within.getByRole('status'),

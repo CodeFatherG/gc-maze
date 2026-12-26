@@ -13,7 +13,7 @@ import { DEFAULT_KIND, DEFAULT_LABEL_STYLE, readLink, type LabelStyle, type Maze
 import { useLinkAddress } from './hooks/useLinkAddress.ts';
 import { useMazeRun } from './hooks/useMazeRun.ts';
 import type { MazeChoice } from '../application/maker-session/index.ts';
-import { PHONE, PHONE_QUERY } from './components/styles.ts';
+import { PHONE, PHONE_QUERY, PHONE_SIDE } from './components/styles.ts';
 
 export default function App() {
   const [run, request, restyle, save, sheetUrl, toggleRoute, releasedFiles, drawer] = useMazeRun();
@@ -46,7 +46,7 @@ export default function App() {
     <>
       <TopBar />
       <Box component="main" sx={{ maxWidth: '75rem', mx: 'auto', p: '2.5rem 2rem 2rem',
-        [PHONE]: { p: '1.25rem 1rem' } }}>
+        [PHONE]: { p: `1.25rem ${PHONE_SIDE}` } }}>
         <Box sx={{ mb: '2rem', [PHONE]: { mb: '1rem' } }}>
           <Box component="h1" sx={{ m: 0, fontSize: '2.25rem', lineHeight: 1.15, letterSpacing: '-0.01em', fontWeight: 700,
             [PHONE]: { fontSize: '1.75rem' } }}>

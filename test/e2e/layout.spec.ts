@@ -2,7 +2,7 @@
 // in light and dark.
 import { test, expect, type Locator, type Page, type ViewportSize } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { generateSeed, makerPage, openDrawerView, openPresentView, type Preset } from '../support/maker-page.ts';
+import { LABEL_STYLES, generateSeed, makeMaze, makerPage, openDrawerView, openPresentView, type Preset } from '../support/maker-page.ts';
 import { DESKTOP, PHONE, SMALL_PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 
@@ -260,6 +260,50 @@ test('no sideways scrolling on a phone', async ({ page }) => {
   expect(await noSidewaysScroll(page), 'with every section open').toBe(true);
 });
 
+/**
+ * The browser's own text size, as a Maker sets it, for the next page opened. A page style would leave the phone layout's
+ * breakpoint behind.
+ */
+async function setBrowserText(page: Page, percent: number) {
+  const browser = await page.context().newCDPSession(page);
+  await browser.send('Page.enable');
+  await browser.send('Page.setFontSizes', { fontSizes: { standard: (16 * percent) / 100 } });
+}
+
+const textSize = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+
+/** Choose this button, and check it is then chosen, on screen and big enough to press. */
+async function expectUsable(choice: Locator, name: string) {
+  await choice.click();
+  await expect(choice).toHaveAttribute('aria-pressed', 'true');
+  await expect(choice).toBeInViewport({ ratio: 1 });
+  const box = (await choice.boundingBox())!; // on screen (checked above)
+  expect(Math.min(box.width, box.height), `${name} is easy to press`).toBeGreaterThanOrEqual(44);
+}
+
+/** Words that run past the edge of a box they are in, such as a button, a card or the page. */
+const pastTheirBox = (page: Page) =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      const boxes: Element[] = [];
+      for (let el = text.parentElement; el && el !== document.documentElement; el = el.parentElement) boxes.push(el);
+      // Words only a screen reader gets are clipped away, so they have no edge to keep to.
+      if (!text.textContent!.trim() || !boxes[0].checkVisibility() || boxes.some((el) => getComputedStyle(el).clipPath !== 'none')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const right = range.getBoundingClientRect().right;
+      const edge = Math.min(...boxes.filter((el) => el.clientWidth).map((el) => el.getBoundingClientRect().right));
+      if (right > edge + 1) out.push(`"${text.textContent!.trim().slice(0, 40)}" by ${Math.round(right - edge)} px`);
+    }
+    return out;
+  });
+
+/** How many rows a group's buttons take. */
+const rowsOf = async (group: Locator) =>
+  new Set(await group.getByRole('button').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top))).size;
+
 /** The levels a dense maze offers: the most the page ever shows. */
 const DENSE_LEVELS: Preset[] = ['Easy', 'Normal', 'Hard', 'Expert'];
 
@@ -269,13 +313,7 @@ async function expectEveryLevelUsable(page: Page) {
   await u.kind('Dense').click();
   await expect(u.difficulty.getByRole('button')).toHaveText(DENSE_LEVELS);
   expect(await noSidewaysScroll(page), 'no sideways scrolling').toBe(true);
-  for (const name of DENSE_LEVELS) {
-    await u.preset(name).click();
-    await expect(u.preset(name)).toHaveAttribute('aria-pressed', 'true');
-    await expect(u.preset(name)).toBeInViewport({ ratio: 1 });
-    const box = (await u.preset(name).boundingBox())!; // on screen (checked above)
-    expect(Math.min(box.width, box.height), `${name} is easy to press`).toBeGreaterThanOrEqual(44);
-  }
+  for (const name of DENSE_LEVELS) await expectUsable(u.preset(name), name);
 }
 
 test('the four levels fit on the smallest phone, and share one row where there is room', async ({ page }) => {
@@ -283,20 +321,74 @@ test('the four levels fit on the smallest phone, and share one row where there i
   await expectEveryLevelUsable(page);
   for (const [where, viewport] of Object.entries(VIEWPORTS)) {
     await page.setViewportSize(viewport);
-    const tops = await makerPage(page).difficulty.getByRole('button').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top));
-    expect(new Set(tops).size, `rows of levels (${where})`).toBe(1);
+    expect(await rowsOf(makerPage(page).difficulty), `rows of levels (${where})`).toBe(1);
   }
 });
 
 test('the four levels fit on a phone with larger text', async ({ page }) => {
-  // The browser's own text size, as a Maker sets it: 150% of the usual 16 px. A page style would leave the phone layout's
-  // breakpoint behind.
-  const browser = await page.context().newCDPSession(page);
-  await browser.send('Page.enable');
-  await browser.send('Page.setFontSizes', { fontSizes: { standard: 24 } });
+  await setBrowserText(page, 150);
   await open(page, PHONE);
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), 'the text is larger').toBe('24px');
+  expect(await textSize(page), 'the text is larger').toBe('24px');
   await expectEveryLevelUsable(page);
+});
+
+test('the page fits small phones with larger text, and the seed labels share one row with normal text', async ({ page }) => {
+  const u = makerPage(page);
+  for (const [width, percent, size] of [[320, 125, '20px'], [360, 150, '24px'], [320, 150, '24px']] as const) {
+    const where = `${width} px wide, text at ${percent}%`;
+    await setBrowserText(page, percent);
+    await open(page, { ...SMALL_PHONE, width });
+    expect(await textSize(page), `the text is larger (${where})`).toBe(size);
+    expect(await noSidewaysScroll(page), `no sideways scrolling (${where})`).toBe(true);
+    await expect(u.generate, where).toBeInViewport({ ratio: 1 });
+    for (const name of LABEL_STYLES) await expectUsable(u.style(name), `${name} (${where})`);
+    await makeMaze(page, 70);
+    expect(await noSidewaysScroll(page), `no sideways scrolling with a maze (${where})`).toBe(true);
+  }
+  await setBrowserText(page, 100);
+  await open(page, SMALL_PHONE);
+  expect(await textSize(page), 'the text is back to normal').toBe('16px');
+  expect(await rowsOf(u.labelStyles), 'rows of seed labels').toBe(1);
+});
+
+test('every part of the page fits a phone with text at double size', async ({ page }) => {
+  const u = makerPage(page);
+  for (const width of [320, 360, 412]) {
+    const expectFits = async (when: string) => {
+      expect(await noSidewaysScroll(page), `no sideways scrolling (${width} px wide, ${when})`).toBe(true);
+      expect(await pastTheirBox(page), `words past their box (${width} px wide, ${when})`).toEqual([]);
+    };
+    await setBrowserText(page, 200);
+    await open(page, { ...SMALL_PHONE, width });
+    expect(await textSize(page), 'the text is double size').toBe('32px');
+    await expectFits('on opening');
+    await expect(u.generate).toBeInViewport({ ratio: 1 });
+    await expectEveryLevelUsable(page);
+    for (const name of LABEL_STYLES) await expectUsable(u.style(name), name);
+    await u.style('Binary dots').click(); // the longest label
+    await makeMaze(page, 60470);
+    await expectFits('with a dense maze');
+    await u.showSolution.click();
+    await openAllSections(page);
+    await openDrawerView(page);
+    await openPresentView(page);
+    await expectFits('with everything open');
+  }
+});
+
+test('the reminder beside Generate shows only where it can be read', async ({ page }) => {
+  const { echo, generate } = makerPage(page);
+  for (const [width, percent] of [[320, 100], [390, 125]] as const) {
+    await setBrowserText(page, percent);
+    await open(page, { ...SMALL_PHONE, width });
+    await expect(echo).toHaveText('Normal');
+    await expect(echo).toBeInViewport({ ratio: 1 });
+    expect(await echo.evaluate((el) => el.scrollWidth <= el.clientWidth), `not cut short (${width} px wide, text at ${percent}%)`).toBe(true);
+  }
+  await setBrowserText(page, 125);
+  await open(page, SMALL_PHONE);
+  await expect(generate).toBeInViewport({ ratio: 1 });
+  await expect(echo, 'no room for it').toBeHidden();
 });
 
 test('every control is at least 44 by 44 on a phone', async ({ page }) => {

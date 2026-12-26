@@ -5,7 +5,7 @@ import FormControl from '@mui/material/FormControl';
 import FormLabel from '@mui/material/FormLabel';
 import RadioGroup from '@mui/material/RadioGroup';
 import { BOWS, PARTS_DIR, bowById } from '../../domain/print-kit/index.ts';
-import { PHONE, c, visuallyHidden } from './styles.ts';
+import { PHONE, TIGHT_PHONE, c, visuallyHidden } from './styles.ts';
 import PictureCard, { pickerLegend } from './PictureCard.tsx';
 import { partLink, small } from './FixedParts.tsx';
 
@@ -22,7 +22,8 @@ export default function BowPicker({
         </FormLabel>
         <RadioGroup name="bow" aria-labelledby="bow-legend" value={id} onChange={(e) => onChoose(e.target.value)}
           sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '0.625rem',
-            [PHONE]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' } }}>
+            [PHONE]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+            [TIGHT_PHONE]: { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
           {BOWS.map((b) => (
             <PictureCard key={b.id} value={b.id} picture={b.thumbnail}>{b.label}</PictureCard>
           ))}
@@ -35,7 +36,7 @@ export default function BowPicker({
           {bow.files.map(({ file, colour, what }) => (
             <li key={file}>
               <Link href={PARTS_DIR + file} download={file} sx={partLink}>{`${what} (${colour})`}</Link>
-              <Box component="span" sx={small}>{file}</Box>
+              <Box component="span" sx={{ ...small, overflowWrap: 'anywhere' }}>{file}</Box>
             </li>
           ))}
         </Box>
