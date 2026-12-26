@@ -1,7 +1,7 @@
 # gc-maze
 
 Gift Card Slide & Seek: a static site that turns a seed into a hidden maze, a drawer to 3D-print and a
-solution sheet. See `README.md` for the layout and `docs/domain/` for the domain model.
+solution sheet. See `docs/development.md` for the layout and `docs/domain/` for the domain model.
 
 ## Code
 - All of the site's own code is strict TypeScript (`src/`, `test/`, `tools/`). Don't add `.js`, `.jsx` or `.mjs`
@@ -32,7 +32,7 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
 |---|---|
 | `npm run typecheck` | `tsc` in strict mode, three checks: all of `src/` without Node (page), the maze worker and what it imports without Node or page-only features (worker), and `test/`, `tools/` and the Playwright config with Node |
 | `npm run lint` | Oxlint (`.oxlintrc.json`, with our own rules in `tools/lint-rules.ts`): no retries in browser tests, worker messages only through the typed functions, React hook rules. Then `tools/check-file-types.ts`: no JavaScript in the site's own code |
-| `npm run check:layers` | the layer check (`tools/check-layers.ts`): every import keeps to its DDD layer and domain context (see `README.md`) |
+| `npm run check:layers` | the layer check (`tools/check-layers.ts`): every import keeps to its DDD layer and domain context (see `docs/development.md`) |
 | `npm run test:unit` | Node tests (`test/**/*.test.ts`) |
 | `npm run test:e2e` | build, then Playwright browser tests (`test/e2e/*.spec.ts`) in Chromium, without the 50 mazes in one visit. Add `-- <file>` for one file |
 | `npm test` | typecheck, lint, check:layers, test:unit, test:e2e, in that order (what CI runs on pull requests and `main`) |
@@ -60,7 +60,7 @@ solution sheet. See `README.md` for the layout and `docs/domain/` for the domain
   time with `recordTimings` (`test/support/timing.ts`) instead. To check that the page never blocks, hold the worker
   (`test/support/held-worker.ts`) and use the page.
 - The time limits in `playwright.config.ts` only stop a stuck test. Don't lower them or set shorter ones in a test.
-- Each browser test run saves its timings in `timings/` (git-ignored; CI keeps them for 90 days). See `README.md`.
+- Each browser test run saves its timings in `timings/` (git-ignored; CI keeps them for 90 days). See `docs/development.md`.
 
 ### Intermittent tests
 A test that fails once and passes when run again is intermittent. Don't get held up by it:

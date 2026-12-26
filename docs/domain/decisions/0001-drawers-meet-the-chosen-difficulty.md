@@ -1,5 +1,5 @@
 # 0001. A drawer is acceptable at the difficulty the Maker chose
-Date: 2026-12-20 · Status: accepted, amended 2026-12-22
+Date: 2026-12-20 · Status: accepted, amended 2026-12-22; the numbers replaced by levels in 0010
 ## Context
 The site offers Easy (30 moves, 0 push-backs), but the acceptance suite by default demands at least 45 moves and 5 push-backs.
 ## Decision

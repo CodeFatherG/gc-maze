@@ -1,41 +1,60 @@
 # Context map
 
-Product: **Gift Card Slide & Seek**, a free site where a Maker turns a seed into a maze drawer that has been checked and is ready to print.
+The product has five parts, called contexts. Each has its own rules and words, and its own folder in the code.
+
+| Context | What it does |
+| --- | --- |
+| [Maze Design](contexts/maze-design.md) | Turns a seed into a maze, and picks a seed for a level |
+| [Drawer Production](contexts/drawer-production.md) | Turns a maze into a drawer, and releases it only if it fits and works |
+| [Solution Guide](contexts/solution-guide.md) | Makes the solution sheet and the map |
+| [Print Kit](contexts/print-kit.md) | Holds the parts that never change, and how to print and build them |
+| [Maker Session](contexts/maker-session.md) | Takes the Maker's request, runs it, shows the result and hands over the files |
+
+Maze Design and Drawer Production are the heart of the product. They are separate because the puzzle and the physical fit
+change for different reasons ([decision 0003](decisions/0003-maze-and-drawer-are-separate-core-contexts.md)).
+
+## Who uses whom
 
 ```mermaid
 flowchart LR
-  REF[[Reference generator<br/>external · drawer, box and sheet]]
-  MS[Maker Session<br/>supporting]
-  MD[Maze Design<br/>core]
-  DP[Drawer Production<br/>core]
-  SG[Solution Guide<br/>supporting]
-  PK[Print Kit<br/>generic]
-  ACC[[Acceptance suite<br/>external]]
-
-  REF -- "Conformist<br/>drawer + box shape, fit tests" --> DP
-  MS -- "Customer/Supplier<br/>Maze Requested → Maze Accepted" --> MD
-  MD -- "Customer/Supplier<br/>Maze Accepted (maze, route, exit, stats)" --> DP
-  MD -- "Customer/Supplier<br/>Maze Accepted" --> SG
-  DP -- "Drawer Released / Fit Test Failed" --> MS
-  SG -- "Solution Sheet Ready" --> MS
-  PK -- "Open Host: fixed parts, bases, bows, print notes, licence" --> MS
-  DP -- "Published Language: drawer file named by kind and seed" --> ACC
+  MS[Maker Session] --> MD[Maze Design]
+  MS --> DP[Drawer Production]
+  MS --> SG[Solution Guide]
+  MS --> PK[Print Kit]
+  DP --> MD
+  SG --> MD
 ```
 
-U = upstream, D = downstream. Arrows point downstream.
+An arrow means "uses". `npm run check:layers` fails if the code uses a context any other way. The page itself uses only
+Maker Session and the Print Kit.
 
-## Relationships
+## What happens when the Maker presses Generate
 
-| Upstream | Downstream | Pattern | What flows (business terms) |
-|---|---|---|---|
-| Reference generator | Drawer Production | Conformist | The drawer and box shapes, the label styles and the fit tests (BR-11, BR-12). Its mazes are its own: the site has its own algorithm (decision 0005). |
-| Maze Design | Drawer Production | Customer/Supplier | Maze Accepted: the maze, its exit and the seed used. |
-| Maze Design | Solution Guide | Customer/Supplier | Maze Accepted: the route, its difficulty and stats, and the exit. |
-| Maker Session | Maze Design | Customer/Supplier | Maze Requested: the kind of maze, and a typed seed, or a level with a random start. |
-| Drawer Production | Acceptance suite | Published Language | The drawer file, named with its kind of maze and seed (BR-18). The suite decodes it from its geometry alone. |
-| Print Kit | Maker Session | Open Host | The fixed parts, the base options, the bow options, the print notes and the licence. These never change between mazes of a kind (BR-14). The Print Kit has its own name for the kind (`BoxKind`), as it has no upstream. |
+```mermaid
+sequenceDiagram
+  actor Maker
+  participant MS as Maker Session
+  participant MD as Maze Design
+  participant DP as Drawer Production
+  participant SG as Solution Guide
+  Maker->>MS: Generate (Normal, binary dots)
+  MS->>MD: a Normal maze, from random seed 71
+  MD-->>MS: the maze of seed 72, the first Normal one
+  MS->>DP: make its drawer
+  DP-->>MS: drawer released, all 56 walls block
+  MS->>SG: make its solution sheet
+  SG-->>MS: the sheet
+  MS-->>Maker: seed 72, stats, map and downloads
+```
 
-## Cross-context constraints (product-wide)
+If the drawer fails a fit test, the Maker sees which one, and nothing can be downloaded. A typed seed that isn't valid is
+refused before anything runs.
 
-BR-20 (nothing leaves the device, no other sites), BR-21 (free to host, all work on the device),
-BR-22 (speed and responsiveness) apply to every context.
+## Outside the product
+
+- The **reference generator** is the Python program the site grew out of. It decides the shape of the drawer and box, the
+  label styles, the fit tests and the solution sheet. The mazes are the site's own
+  ([decision 0005](decisions/0005-the-site-has-its-own-maze-algorithm.md)).
+- The **acceptance suite** checks downloaded drawers from their geometry alone.
+
+Neither is in this repo.
