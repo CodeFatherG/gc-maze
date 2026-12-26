@@ -94,7 +94,9 @@ Tries are numbered from 0. Each has its own two streams, so a try never depends 
    The way out may still turn after one.
 3. Put the second position in a queue, and the first behind it.
 4. Take the position at the front. If it has no neighbour that is still unreached, drop it and take the next.
-5. Otherwise pick one such neighbour, with weight 12 for out and in and 10 for the sides, and open the way to it.
+5. Otherwise pick one such neighbour, with weight 12 for out and in and 10 for the sides: draw
+   `x = below(sum of the weights)`, go through the four directions in order, and subtract each one's weight until `x` is less than the
+   next. Open the way to it.
 6. If there was more than one to pick from, put the position at the back of the queue, to come back to it.
 7. If `below(100)` is under 90, put the new position at the front, otherwise at the back. Go on from 4 until every position is reached.
 

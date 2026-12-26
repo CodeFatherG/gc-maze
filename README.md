@@ -2,7 +2,7 @@
 
 **Gift Card Slide & Seek** is a free, static website for a 3D-printed gift box whose drawer opens only
 when the recipient solves a hidden maze by feel. The Maker picks a level or enters a seed, and gets a
-sparse or dense maze that starts with the pull that reveals its seed number, and a drawer to print that has passed every
+sparse or dense maze that starts with a pull, and a drawer to print that has passed every
 fit test in the box. Every seed makes a maze: [how a seed becomes a maze](docs/maze-algorithm.md).
 
 Everything runs in the visitor's browser. The site makes no requests to any other site.

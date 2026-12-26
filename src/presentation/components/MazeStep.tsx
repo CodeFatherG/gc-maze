@@ -37,6 +37,7 @@ export default function MazeStep({
   const [seed, setSeed] = useState(linked ? String(linked.seed) : '');
   const [level, setLevel] = useState<Level | null>(linked ? null : 'normal');
   const [badLink, setBadLink] = useState(link.kind === 'unusable');
+  const [expertGone, setExpertGone] = useState(false);
   const [announced, setAnnounced] = useState('');
 
   const asked = seed.trim() ? `Seed ${seed.trim()}` : level ? levelName(level) : '';
@@ -53,6 +54,7 @@ export default function MazeStep({
   };
   const chooseLevel = (next: Level) => {
     setLevel(next);
+    setExpertGone(false);
     if (seed.trim()) announce('Seed cleared.');
     setSeed('');
   };
@@ -62,10 +64,11 @@ export default function MazeStep({
     onChooseKind(next);
     const gone = level !== null && !LEVELS[next].includes(level);
     if (gone) setLevel('hard');
-    announce(gone ? EXPERT_GONE : '');
+    setExpertGone(gone);
   };
   const typeSeed = (value: string) => {
     setSeed(value);
+    setExpertGone(false);
     if (value.trim() && level) {
       setLevel(null);
       announce('Difficulty cleared.');
@@ -114,6 +117,9 @@ export default function MazeStep({
                 {levelName(name)}
               </Choice>
             ))}
+          </Box>
+          <Box component="p" aria-live="polite" sx={{ ...hint, fontWeight: 600, color: 'text.primary', '&:empty': { m: 0 } }}>
+            {expertGone && EXPERT_GONE}
           </Box>
           <Box component="p" id="difficulty-hint" sx={hint}>Generate picks a random seed of that level.</Box>
         </div>
