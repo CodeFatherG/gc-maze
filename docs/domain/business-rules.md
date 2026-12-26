@@ -1,0 +1,81 @@
+# Business rules
+
+What the site must always do. Code and tests refer to these rules by number, so a number is never reused. BR-10 and BR-24
+were withdrawn when typed seeds came to be used as they are
+([decision 0004](decisions/0004-picking-by-difficulty-starts-at-a-random-seed-and-wraps.md)).
+
+The *Maker* makes the gift and uses the site. The *Recipient* solves the box and never sees the site. The
+[glossary](glossary.md) explains the other terms.
+
+## Mazes
+
+Owned by [Maze Design](contexts/maze-design.md). Background: decisions
+[0004](decisions/0004-picking-by-difficulty-starts-at-a-random-seed-and-wraps.md),
+[0005](decisions/0005-the-site-has-its-own-maze-algorithm.md),
+[0008](decisions/0008-a-move-is-one-slide.md),
+[0009](decisions/0009-a-maze-is-sparse-or-dense.md) and
+[0010](decisions/0010-difficulty-is-how-hard-a-maze-is-to-solve-blind.md).
+
+| Rule | | Example |
+| --- | --- | --- |
+| BR-1 | A seed is a whole number from 0 to 65535: 16 bits, so it fits the engraved label. | 70 is fine, 70000 is refused |
+| BR-2 | Every seed gives one sparse and one dense maze. The same seed and kind always give the same maze, exit, stats and drawer. The mazes are the site's own, not the reference generator's. | Sparse seed 12345 is Normal: 10 moves, 1 push-back, 16 wrong slides past a turn |
+| BR-3 | Every position can be reached, and there is exactly one route between any two. | Sparse, 5 × 15: 74 openings, 56 walls. Dense, 7 × 22: 153 and 126 |
+| BR-4 | The route starts with the drawer closed, in the centre column. | (2,0), or (3,0) when dense |
+| BR-5 | The exit is in the last row and never in the centre column. The seed picks it from the others. | |
+| BR-6 | *Moves* are slides in one direction, however far, without the pull that takes the drawer out. *Push-backs* are the moves that push the drawer in. *Wrong slides past a turn* are slides in the false paths that go straight on where the route turns. | |
+| BR-7 | The Maker picks Easy, Normal (the default) or Hard, and Expert for a dense maze. Leaving dense with Expert chosen picks Hard, and the page says so. A typed seed's difficulty shows as soon as it is typed: a level, or between two. | Sparse seed 70 is between Easy and Normal |
+| BR-8 | Every maze is as hard as its seed says, by the limits in [the algorithm](../maze-algorithm.md). Its first move is a pull, and the drawer can always come out two steps from closed, so it can show the whole seed. A typed seed is used as is, whatever its difficulty. | |
+| BR-9 | A pick by level starts at a random seed and takes the first seed of that level, wrapping from 65535 to 0. Every level has seeds, so a pick never fails. | |
+| BR-19 | A drawer is judged at the level the Maker chose. | An Easy drawer is checked as Easy, not as Normal |
+
+## Drawers
+
+Owned by [Drawer Production](contexts/drawer-production.md).
+
+| Rule | | Example |
+| --- | --- | --- |
+| BR-11 | The seed is engraved behind the drawer's front panel as binary dots (the default), hex or decimal. It is hidden when the drawer is closed, shows once the drawer is pulled out a little, and reads back as the seed used. | 11893 is `0010 1110 0111 0101`, or `2E75h` |
+| BR-12 | A drawer can be downloaded only if it passes every fit test: logic, route clear, exit clear, walls block, no sideways escape, no second exit, no over-push, first pull clear, no lift, closed mesh. A failure blocks every download and names the test. | |
+| BR-13 | The test summary says how many walls blocked. | Always 56, or 126 for a dense drawer |
+| BR-28 | Every drawer has the PapaG logo stamped upright in the middle of its card pocket. It never changes the maze, the fit or the seed label. | 19 mm across, 0.4 mm deep, at least 0.6 mm of floor left over a groove |
+| BR-30 | Every drawer holds a standard gift card in, also upside down, with a 5.5 mm ear in each corner of the pocket. A finger notch in each long wall makes the card easy to lift out. Neither changes the maze, the fit, the seed label or the stamp. | Wherever the card slides or turns, two opposite ears each cover at least 0.8 mm² of it |
+
+## Solution
+
+Owned by [Solution Guide](contexts/solution-guide.md).
+
+| Rule | | Example |
+| --- | --- | --- |
+| BR-15 | The solution sheet shows the map, the route, the difficulty and stats, how to load the card and drawer, the steps to open, and the steps to close (the opening steps reversed). Steps in the same direction are merged. | "Pull out 3 steps" |
+| BR-16 | The map on the page hides the route until the Maker asks to see it. | |
+
+## Box parts
+
+Owned by [Print Kit](contexts/print-kit.md). Background: decision [0007](decisions/0007-the-box-snaps-together.md).
+
+| Rule | | Example |
+| --- | --- | --- |
+| BR-14 | Only the drawer changes between mazes of a kind. A base takes only drawers of its own kind, sparse or dense. The box top, ribbon, twist pin and bows suit every maze. | |
+| BR-23 | There are ten bows, and the Maker prints one. Every bow pushes onto the twist pin without glue and can be swapped. | Holly is two files: green leaves and a red berry cap |
+| BR-27 | There are three bases for each kind, and the Maker prints one: hidden floor (the default), small window or open floor. They differ only in the window, and never change the maze or the drawer. | |
+| BR-29 | Every file the Maker downloads is licensed CC BY-NC-SA 4.0: free to share and remix with credit, under the same licence, not for sale. The credit is "Gift Card Slide & Seek by PapaG (CodeFatherG)". The full download, the page, the solution sheet and the print notes say so. The site's source code is not covered. | `LICENSE.txt` in the zip |
+
+## Links and downloads
+
+Owned by [Maker Session](contexts/maker-session.md).
+
+| Rule | | Example |
+| --- | --- | --- |
+| BR-17 | The page's link holds the seed used, the label style and, if dense, the kind of the last maze made. Opening it fills them in, but makes nothing until the Maker presses Generate. A good seed is always accepted, with binary dots if the style is unknown. A bad seed gets a notice and the defaults. | `?seed=70&label=hex&maze=dense` |
+| BR-18 | Downloads that depend on the maze are named after its kind and the seed used. | `3_Card_drawer_sparse_seed70.stl`, `Solution_sheet_dense_seed70.png` |
+| BR-25 | One zip holds everything for the present: the drawer, the solution sheet, the four box parts with the chosen base, the chosen bow, the print notes and the licence. If a part doesn't load, nothing is saved. The drawer and the sheet can also be downloaded on their own. | `Gift_Card_Slide_and_Seek_sparse_seed70.zip` holds 9 files, or 10 with holly |
+| BR-26 | Downloads belong to the latest run only. A failed fit test blocks them all. Starting another run withdraws them until a new drawer passes, also a zip still being put together. While there is nothing to download, the page says why. | |
+
+## The whole site
+
+| Rule | |
+| --- | --- |
+| BR-20 | Nothing leaves the visitor's device, and the site contacts no other site. |
+| BR-21 | The site costs nothing to host. All the work happens on the visitor's device. |
+| BR-22 | Making and testing a maze should take under 3 seconds on a mid-range phone and under 1 second on a desktop. The page stays responsive and shows progress, and 50 mazes in a row don't slow it down. |

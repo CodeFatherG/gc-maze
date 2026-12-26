@@ -1,16 +1,18 @@
-# Glossary (ubiquitous language)
+# Glossary
+
+The words the site, the code and these docs use. *Not to be confused with* names the nearest wrong word.
 
 | Term | Meaning | Context | Example | Not to be confused with |
 |---|---|---|---|---|
 | Maker | The gift-giver who uses the site and prints the box | All | | Recipient |
 | Recipient | The person who solves the box by feel. Never uses the site | All | | Maker |
 | Maze kind | *Sparse* (5 × 15 positions) or *dense* (7 × 22, about twice as many). Chosen before the level. Both go in a box of the same size, but a drawer fits only a base of its own kind | Maze Design | Dense, seed 70 | Difficulty |
-| Seed | Whole number 0–65535 that fully determines one sparse and one dense maze | Maze Design | 11893 | Seed label (its engraving) |
+| Seed | A whole number from 0 to 65535. It decides one sparse and one dense maze | Maze Design | 11893 | Seed label (its engraving) |
 | Seed entered / Seed used | What the Maker typed vs the seed the maze was made from | Maker Session | Hard picked, 42 used | |
-| Position | Drawer place: column (slid sideways 0–4, dense 0–6) × row (pulled out 0–14, dense 0–21) | Maze Design | (2,0) = Start, dense (3,0) | Grid cell on the sheet |
+| Position | Drawer place: column (slid sideways 0–4, dense 0–6) × row (pulled out 0–14, dense 0–21) | Maze Design | (2,0) = Start, dense (3,0) | |
 | Start | The closed position, centre column, row 0 | Maze Design | | Exit |
 | Exit | Last-row position whose groove leads out the back. Never the centre column | Maze Design | column 3 | |
-| Route | The unique path from Start to Exit | Maze Design | 23 moves | Solution sheet |
+| Route | The unique path from Start to Exit | Maze Design | 23 moves | |
 | Move | One slide in one direction, however far: right, left, out (pull) or in (push). The pull that takes the drawer out is not counted | Maze Design | "Pull out 3 steps" is one move | Step (one position on the sheet) |
 | Push-back | A move that pushes the drawer back in | Maze Design | | |
 | Wrong slide past a turn | A slide in a false path that goes straight on where the route turns, so the hand passes the turn without noticing. The page and sheet count them all | Maze Design | 16 in sparse seed 12345 | Push-back |
@@ -18,14 +20,14 @@
 | Level | What the Maker picks: Easy, Normal or Hard, and Expert for a dense maze. Equally hard in both kinds | Maze Design | Normal | Difficulty (may lie between two levels) |
 | First pull | The route's first move is a pull from Start, which reveals the seed label. The drawer can always come out two steps from closed, which a dense one needs to show the whole label | Maze Design, Drawer Production | | |
 | Pick by level | Start at a random seed and go through the seeds, wrapping from 65535 to 0, to the first of the level chosen | Maze Design | | |
-| Accepted maze | A typed seed's maze, or the maze of a seed picked for its level | Maze Design | | Released drawer |
+| Accepted maze | The maze a request ends with, before its drawer is made | Maze Design | | Released drawer |
 | Drawer | The only printed part that changes between mazes | Drawer Production | | Box shell |
-| Box shell | The fixed top and base the drawer slides in | Drawer Production | | Fixed part (its download) |
+| Box shell | The fixed top and base the drawer slides in | Drawer Production | | Fixed part (what the Maker downloads) |
 | Seed label | The seed engraved behind the front panel: binary dots, hex or decimal | Drawer Production | `0010 1110 0111 0101`, `2E75h` | Seed |
 | Stamp | The PapaG logo engraved in every drawer's card pocket, seen when the card is taken out | Drawer Production | | Seed label |
 | Ear | A small triangle over a corner of the card pocket. Four of them hold the card in when the box is turned over | Drawer Production | 5.5 mm along both walls | |
 | Finger notch | A half-round opening in each long wall of the card pocket, to grip the card and lift it out | Drawer Production | | |
-| Fit test | A check that the drawer works in the box (route clear … closed mesh) | Drawer Production | Walls block (56, dense 126) | Acceptance suite |
+| Fit test | A check that the drawer works in the box (all ten are in [BR-12](business-rules.md#drawers)) | Drawer Production | Walls block (56, dense 126) | Acceptance suite |
 | Released drawer | A drawer that passed every fit test and may be downloaded | Drawer Production | | Accepted maze |
 | Solution sheet | The Maker's printable instructions: map, route, how to load the card and drawer, To open, To close | Solution Guide | | Map preview |
 | Map preview | The on-page map. The route is hidden until revealed | Solution Guide | | |
@@ -39,5 +41,5 @@
 | Fixed part | Box top, base, ribbon and twist pin, the same for every maze of a kind. Only the base differs between kinds | Print Kit | | Drawer |
 | Base option | One of three bases for the maze's kind: hidden floor, small window or open floor. Each shows more of the maze from below; the maze and drawer stay the same. All have the PapaG logo engraved underneath. Print only one | Print Kit | Small window | Difficulty (a different maze) |
 | Bow option | One of ten bows, known by name. Print only one | Print Kit | Holly (two files) | |
-| Reference generator | The Python generator that is the source of truth for the drawer, box and solution sheet; no longer for mazes | External | | |
+| Reference generator | The Python program that decides how the drawer, box and solution sheet should be. It no longer decides the mazes | External | | |
 | Acceptance suite | External tests that check downloaded drawers from their geometry | External | | Fit test |
