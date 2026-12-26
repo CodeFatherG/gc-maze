@@ -13,8 +13,8 @@ Gateway (between the Maker and the core).
 ## Inbound communication
 | Collaborator | Message | Type |
 |---|---|---|
-| Maker | Compose Request (by difficulty or by seed; each clears the other) · Choose Label Style · Generate · Open Link · Download Everything · Download | command |
-| Maze Design | Maze Accepted · No Seed Fits | event |
+| Maker | Compose Request (by level or by seed; each clears the other) · Choose Label Style · Generate · Open Link · Download Everything · Download | command |
+| Maze Design | Maze Accepted | event |
 | Drawer Production | Drawer Modelled · Drawer Released · Fit Test Failed | event |
 | Solution Guide | Solution Sheet Ready | event |
 | Print Kit | Fixed parts, bases, bows, print notes, licence | query |
@@ -27,9 +27,9 @@ Gateway (between the Maker and the core).
 ## Ubiquitous language
 | Term | Meaning in this context |
 |---|---|
-| Maze request | The kind of maze, sparse at first; a typed seed, or a difficulty (preset or Custom, close to or at least); and a label style. With neither, Generate asks for one |
-| Range | The moves the maze will have, shown before Generate. When no maze fits, what to ask for instead |
-| Seed used | The typed seed, or the seed a pick by difficulty settled on. The Maker notes it to make the maze again |
+| Maze request | The kind of maze, sparse at first; a typed seed, or a level; and a label style. With neither, Generate asks for one |
+| Seed's difficulty | Shown as soon as a valid seed is typed, before Generate, and with the maze once it is made. Leaving dense with Expert chosen picks Hard, and the page says so |
+| Seed used | The typed seed, or the seed a pick by level settled on. The Maker notes it to make the maze again |
 | Shared link | The page address of the last maze made: its seed used, label style and, for a dense maze, its kind. Opening it restores them without generating. A good seed is always accepted (an unknown style becomes binary dots, and no kind or an unknown one means sparse); a bad one gets a notice and the defaults. While a maze is shown, the Maker can send its link in one action: the share menu on a phone or tablet that has one, copied otherwise |
 | Full download | One zip with everything for the present: the released drawer, the solution sheet, the box parts with the chosen base, the chosen bow, the print notes for them and the licence |
 | Re-engrave | Choosing another label style while a maze is shown remakes that maze's drawer. The seed, maze and map stay on screen, and the downloads are withdrawn until the new drawer passes every fit test. If that breaks, the maze stays, to try again |
@@ -49,7 +49,7 @@ BR-10, BR-17, BR-18, BR-24, BR-25, BR-26
 - `src/domain/maker-session/` (public face `index.ts`): `session.ts` (reading the seed, messages, the zip and print
   notes names), `link.ts` (the shared link), `run-state.ts` (what a run shows), `gift-box.ts` (what the full download
   holds), `present.ts` (the parts of the finished present, where the drawer goes among them, how it comes out, and how far apart the present is in words) and `views.ts` (its view of each event). As the gateway, its index also passes on what the page shows of the
-  other contexts (label styles, presets, step lists).
+  other contexts (label styles, levels, step lists).
 - `src/application/maker-session/`: `run.ts` owns the run: Maze Design, then Drawer Production, then Solution Guide, one
   `RunOutcome` back (not exported from the index, so the page never loads the kernel). `choose-run.ts` turns a request
   into a run or a refusal; `gift-box.ts` puts the full download together.
@@ -63,9 +63,8 @@ Maker Session's view of each event:
 | Event | Type |
 |---|---|
 | Maze Accepted | `MazeAcceptedView` (plain data, with the map and the drawer's outcome) |
-| No Seed Fits | `NoSeedFits` (from Maze Design; the page finds it itself, without a run) |
 | Drawer Released · Fit Test Failed | `DrawerReleasedView` (with the drawer file) · `FitTestFailedView` |
 | Drawer Modelled | the `phase` message |
 | Solution Sheet Ready | `SolutionSheetReadyView`, the accepted maze's `sheet` (only with a released drawer) |
 
-A failed run is `RunFailed`; a seed that isn't valid is `InvalidSeed`; fewer than 18 moves (dense 40) is `InvalidDifficulty`.
+A failed run is `RunFailed`; a seed that isn't valid is `InvalidSeed`.

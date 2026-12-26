@@ -1,237 +1,247 @@
 # How a seed becomes a maze
 
-A maze is *sparse* or *dense*. Every seed from 0 to 65535 makes one maze of each kind, and always the same one. Every maze can be
-solved and starts with a pull. Sparse mazes have 18 to 48 moves and dense ones 40 to 100, so no seed is ever refused.
+A maze is *sparse* (5 columns by 15 rows) or *dense* (7 by 22). Every seed from 0 to 65535 makes one maze of each kind, and always the
+same one. Every maze can be solved and starts with a pull, so no seed is ever refused.
 
-This page describes sparse mazes. [Dense mazes](#dense-mazes) are made in the same four steps, with other numbers and another way to
-draw the way out.
-
-A *move* is one slide in one direction, however far. A long straight slide is no harder than a short one, because the player has
-nothing to decide on the way. So a maze with more moves is one with more corners.
-
-The site first decides how many moves the way out has, then draws a way out with exactly that many, and only then adds the false
-paths. If the maze turns out too easy for its number of moves, the site draws it again.
+The recipient can't see the maze. So a hard maze isn't one that looks hard: it is one that sends the hand the wrong way and hides
+that it did. The site grows random mazes until one is as hard as the seed says, going only by the maze's shape.
 
 ```mermaid
 flowchart TD
-  S[Seed, 0 to 65535] --> N[1. Look up the seed's number of moves]
-  N --> R[2. Draw a way out with exactly that many]
-  R --> F[3. Add false paths until every position is reached]
-  F --> X{4. Is the way out's exit the best of the four,<br/>and is the maze hard enough?}
-  X -- yes --> M[The seed's maze]
-  X -- no --> R
+  S[Seed, 0 to 65535] --> D[1. Look up how hard the seed's maze is]
+  D --> G[2. Grow a random maze for this try]
+  G --> M[3. Measure how hard it is to solve blind]
+  M --> X{4. Is it as hard as wanted?}
+  X -- yes --> Z[The seed's maze]
+  X -- no: next try --> G
 ```
 
 The code is in `src/domain/maze-design/`:
 
 | File | What it does |
 | --- | --- |
-| `seed-numbers.ts` | Step 1: shares the seeds between the numbers of moves |
-| `row-patterns.ts` | Step 2: every way a way out can pass through one row, for either grid |
-| `routes.ts` | Step 2, sparse: counts every possible way out, and draws one |
-| `dense-routes.ts` | Step 2, dense: draws a way out without counting them |
-| `maze.ts` | Steps 3 and 4, and the pick by difficulty |
-| `difficulty.ts` | The presets, the limits, what fits a difficulty, and how hard a maze must be for its moves |
+| `levels.ts` | Step 1: the levels, and how hard each seed's maze is. The page uses it, so it makes no mazes |
+| `random.ts` | The random numbers |
+| `grow.ts` | Step 2: grows one maze |
+| `measure.ts` | Steps 3 and 4: measures a maze, and the limits it must meet |
+| `maze.ts` | Goes through the tries, turns the result into how the drawer moves, and picks a seed for a level |
 | `grid.ts` | The two grids |
 
 ## The grid
 
-A sparse maze is 5 columns by 15 rows: 75 positions. Row 0 is the drawer closed, row 14 is the last row before it comes out. The start
-is the middle column of row 0. The exit is in row 14, in column 0, 1, 3 or 4, never straight ahead.
+Row 0 is the drawer closed. The last row is the last one before the drawer comes out. The start is the middle column of row 0. The
+exit is in the last row, in any column but the middle one, so it is never straight ahead.
 
-A *step* goes one position: out (`O`, a pull), in (`I`, a push), right (`R`) or left (`L`). Steps in the same direction, one after
-another, make one move. So a way out with 20 moves has 19 corners. A move back in is a *push-back*. The first move is always a pull,
-because that is what shows the seed number behind the front panel.
+**The pin and the drawer go opposite ways.** The pin stands still and the drawer moves, so when the hand slides the drawer left, the
+pin's path goes right. The algorithm follows the pin. The rest of the site follows the drawer, so `maze.ts` swaps left and right:
+column 0 of the pin's path is the drawer's last column. On this page, everything up to "The seed's maze" follows the pin.
+
+The four directions are always tried in this order:
+
+| Number | Direction of the pin's path | Letter for the drawer |
+| --- | --- | --- |
+| 0 | out, to the next row | `O`, a pull |
+| 1 | right | `L`, slide left |
+| 2 | in, to the row before | `I`, a push |
+| 3 | left | `R`, slide right |
+
+## Step 1: how hard the maze is
+
+Difficulty is a number, the *dial*, from 40 up in steps of 20. It is roughly how many slides a simulated player needs to get out
+blind. A level is equally hard in both kinds of maze:
+
+| | Easy | Normal | Hard | Expert | Each number in between |
+| --- | --- | --- | --- | --- | --- |
+| Dial | 40 | 100 | 160 | 280 | |
+| Sparse seeds | 16,384 | 16,384 | 16,384 | | 4,096 (four numbers) |
+| Dense seeds | 12,289 | 12,289 | 12,289 | 12,289 | 1,820 (nine numbers) |
+
+Lay the numbers out in order in a row of 65,536 slots, each with as many slots as it has seeds. A seed takes slot
+`(seed × 40503) mod 65536`. 40503 is odd, so every slot goes to exactly one seed, and it is large, so neighbouring seeds land far
+apart. A seed with a number in between is called, for example, "Between Easy and Normal".
+
+This step needs no maze, so the page shows a typed seed's difficulty at once. A pick by level is quick too: from a random seed, it
+goes up, and from 65535 back to 0, to the first seed of that level. Only that seed's maze is made.
 
 ## Random numbers
 
-All the choices below come from one stream of random numbers, `mulberry32(seed)`. It uses only whole-number steps that every
-browser does the same way. The stream starts at the seed and runs on to the end, also when a maze is drawn again.
-
-## Step 1: the seed's number of moves
-
-The 65,536 seeds are shared between the 31 numbers from 18 to 48:
-
-```mermaid
-flowchart TD
-  A[List the numbers 18 to 48] --> B[Give each number 1,000 seeds]
-  B --> C[Share the other 34,536 seeds between<br/>the 15 numbers close to a preset]
-  C --> D[Lay the numbers out in a row of 65,536 slots,<br/>one slot for each seed a number has]
-  D --> E["A seed takes slot<br/>(seed × 40503) mod 65536"]
-```
-
-- *Close to a preset* means within 2 moves of Easy (20), Normal (30) or Hard (40). Those numbers get 3,302 seeds each, and the
-  first 6 of them one more. Three seeds in four make such a maze.
-- 40503 is odd, so every slot goes to exactly one seed. It is also large, so neighbouring seeds land far apart and make mazes with
-  different numbers of moves.
-
-Because this step needs no maze, a pick by difficulty is quick. It looks up seed after seed, from a random start, until one has a
-number of moves that fits, and makes only that maze. A number fits when it is within 2 of the one asked for, or, if the Maker asked
-for at least that many, when it is that many or more. Every number from 18 to 48 has seeds, so only asking for too many can fail, and
-the page refuses that before looking for a seed.
-
-## Step 2: the way out
-
-The way out has one corner fewer than it has moves. First its length in steps is picked at random from three: the shortest length
-that at least 100,000 ways out have, and one or two steps more. For 40 moves that is 43, 44 or 45 steps. Shorter ways out exist, but
-so few that many seeds would share one: only 272 have 40 moves in 40 steps. Longer ones would only have longer slides.
-
-Then one of the ways out with those steps and corners is drawn. There are too many to list, so the site counts them instead, one row
-at a time.
-
-Cut a maze between two rows. The way out crosses that cut in a few columns. To finish it, all you need to know is:
-
-- which columns it crosses
-- whether each crossing goes out or in
-- which crossings belong to the same piece of the way out, so that it never closes into a ring
-
-That is a *crossing pattern*. There are few of them, so the site can keep a table: for each exit, row and pattern, how many ways
-there are to finish with exactly so many steps and corners left. It fills the table from the last row back to the first. Every
-count is a whole number that a browser holds exactly.
-
-With the table, drawing a way out is a walk from row 0 to row 14:
-
-1. Pick the exit. An exit with twice as many ways out is twice as likely.
-2. For each row, pick how the way out passes through it, again weighted by the number of ways to finish from there.
-
-So every way out with those steps and corners is equally likely, and the walk can't get stuck.
-
-Two details keep the result the same everywhere. The choices in a row are always tried in the same order: first by which
-columns are joined (bit 0 is columns 0 and 1), then by the crossings to the next row, read as a base 3 number from column 0
-(0 none, 1 out, 2 in). And every pick uses one random number, even when there is only one choice.
-
-The table takes about 50 MB and a fraction of a second to build. That is why only the maze worker builds it, never the page.
-
-## Step 3: the false paths
-
-A false path is only a trap if it goes on for a while, so each is dug as deep as it can go.
-
-1. Open the way out, and put its positions, without the start and the exit, in a random order.
-2. Go through them, opening one step off the way out at each where a neighbour isn't in the maze yet, until 2 are open, or 4 in a
-   maze of 25 moves or more.
-3. Dig on from the newest end, one step at a time, to a random neighbour that isn't in the maze yet. When an end is stuck, go back to
-   the one before it. Repeat until every end is stuck.
-4. Go through the positions of the way out again in the same order, then the exit, then the start. At each, while a neighbour isn't
-   in the maze yet, open a step to one and dig on as in 3.
-
-Now every position is reached, with exactly one route between any two. The neighbours are looked at in the order right, left, out,
-in, and picking one uses one random number.
-
-## Step 4: is it good enough?
-
-The exit must be the one with the most moves and push-backs together, and a tie goes to the lowest column. Sometimes a false path
-leads to another possible exit with more. Then the way out drawn isn't the one that counts.
-
-The maze must also be as hard as its number of moves says:
-
-| Moves | Longest slide | Places to go wrong | Of those, deep |
-| --- | --- | --- | --- |
-| 18 to 24 | 6 positions at most | at least 4 | at least 1 |
-| 25 to 35 | 5 at most | at least 6 | at least 2 |
-| 36 to 48 | 4 at most | at least 8 | at least 3 |
-
-A *place to go wrong* is a position on the way out, before the exit, with an opening that leads off it. It is *deep* when a false path
-from it goes on for 3 positions or more.
-
-If either check fails, the maze is drawn again from step 2, with the same steps and corners. A seed needs 5 tries on average, and
-never more than 194.
-
-## Example: seed 70
-
-1. Seed 70 takes slot (70 × 40503) mod 65536 = 17162. That slot belongs to 23 moves, so its way out has 22 corners.
-2. Its length can be 26, 27 or 28 steps, and 28 is picked. There are 4,666,692 such ways out: half end in column 0 and half in
-   column 4.
-3. The first maze isn't good enough, so it is drawn again. The second is, with its exit in column 4:
+The random numbers come from *sfc32*, which every browser works out the same way. It has four whole numbers of 32 bits, and all sums
+wrap at 32 bits:
 
 ```
-.---.   S   .---.
-|       |   |
-.---.   o   .---.
-|   |   |       |
-.   .   o---o   .
-|   |       |   |
-.   .   .---o   .
-|   |   |   |   |
-.   .---.   o   .
-|           |   |
-.   .   o---o   .
-|   |   |       |
-.---.   o   .---.
+next():   t = a + b + d
+          d = d + 1
+          a = b xor (b >>> 9)
+          b = c + (c << 3)
+          c = rotateLeft(c, 21) + t
+          give t
+
+start:    a = seed + (try mod 65536) × 65536
+          b = columns × 256 + rows + ⌊try / 65536⌋ × 65536
+          c = 4 for the exit, 1 for growing
+          d = 1
+          then leave out the first 15 numbers
+
+below(n): ((next() >>> 16) × n) >>> 16, a whole number from 0 to n − 1
+```
+
+Tries are numbered from 0. Each has its own two streams, so a try never depends on the one before.
+
+## Step 2: grow a maze
+
+1. Pick the exit: `below(columns − 1)`, plus 1 if that is the middle column or beyond.
+2. Open the first two pulls. So the drawer can always come out two rows, which a dense drawer needs to show its whole seed number.
+   The way out may still turn after one.
+3. Put the second position in a queue, and the first behind it.
+4. Take the position at the front. If it has no neighbour that is still unreached, drop it and take the next.
+5. Otherwise pick one such neighbour, with weight 12 for out and in and 10 for the sides, and open the way to it.
+6. If there was more than one to pick from, put the position at the back of the queue, to come back to it.
+7. If `below(100)` is under 90, put the new position at the front, otherwise at the back. Go on from 4 until every position is reached.
+
+Going on from the front makes long paths, and coming back later makes them branch. Steps 5 and 7 each use one random number, even with
+one neighbour to pick from. Every position is reached once, so there is exactly one route between any two.
+
+## Step 3: measure it
+
+The *way out* is the route from the start to the exit, with the last pull that takes the drawer out. A *trap* is everything behind an
+opening that leads off the way out, after the start. For each trap:
+
+- its *size* is how many positions it has
+- its *slides* are its straight pieces: 1, and 1 more wherever a way goes on in another direction
+- its *reach* is its highest row, less the lowest row that the way out still comes to from there
+- it is *straight on* if the way out turns there and the trap doesn't: the hand slides past the turn without noticing
+- it is *tempting* if it is straight on, or if the way out goes in or sideways there. All others are *quiet*
+
+These are counted over the whole way out:
+
+| Count | What it adds up |
+| --- | --- |
+| `moves` | Slides on the way out, however far each goes, the last pull included |
+| `pushes` | Slides that push the drawer back in |
+| `lure`, `quietLure` | Reach × size of the tempting traps, and of the quiet ones |
+| `wrongSlides`, `runPast` | Slides in the traps straight on, and in those of them entered by a pull |
+| `falsePulls` | Traps entered by a pull where the way out goes straight on |
+| `behind` | At every turn, the slides of all traps so far |
+| `hidden` | At every position after the start, the size of all traps so far |
+| `ahead` | Slides in the traps that lead further out than the way out does there. Out leads further than the sides, and the sides further than in |
+| `left`, `right` | Slides in the traps on each side of the way out |
+
+With `length` the steps on the way out, without the last pull, they make three scores:
+
+```
+score  = 6 × lure + 70 × runPast + 460 × pushes + behind
+wander = ⌊200 × (2 × hidden + length × length) / (3 × positions × (columns + rows))⌋ + 3 × wrongSlides
+trip   = moves + 2 × the smallest of ahead, wrongSlides, left and right
+```
+
+`score` is how hard the maze is for people who keep a map in their head, and `wander` for people who don't. `trip` keeps out mazes that
+simple habits solve too fast, such as always keeping to one side.
+
+## Step 4: is it as hard as wanted?
+
+The scores wanted for each dial are:
+
+| Dial | 40 | 60 | 80 | 100 | 120 | 140 | 160 | 180 | 200 | 220 | 240 | 260 | 280 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `S`, for `score` | 1175 | 1850 | 2475 | 3100 | 3600 | 4100 | 4600 | 5050 | 5500 | 5950 | 6400 | 6850 | 7300 |
+| `W`, for `wander` | 103 | 125 | 145 | 164 | 180 | 195 | 208 | 218 | 228 | 238 | 248 | 257 | 266 |
+
+A few seeds find no fitting maze for a long time, so the limits loosen by one notch after every 30,000 tries: `k = ⌊try / 30000⌋`. The
+maze fits when all of these are true:
+
+```
+|score − S|  ≤ ⌊S × (6 + 2 × k) / 100⌋
+|wander − W| ≤ ⌊W × (8 + 2 × k) / 100⌋
+trip         ≥ 21 + 3 × dial / 20 − k
+quietLure    ≤ ⌊15 × dial × (5 + k) / 5⌋
+falsePulls   ≥ 1, only while k is below 5
+```
+
+The first try that fits is the seed's maze:
+
+| | Sparse | Dense |
+| --- | --- | --- |
+| Tries on average | 3,299 | 1,556 |
+| Most tries | 68,959 (seed 64743) | 53,320 (seed 53006) |
+| Seeds that needed looser limits | 1,070 | 278 |
+
+That usually takes a few hundredths of a second, and more than a second for the slowest seeds. So only the maze worker makes mazes,
+never the page.
+
+## The seed's maze
+
+`maze.ts` turns the pin's path into how the drawer moves. The page and the solution sheet show three numbers about it:
+
+- *Moves*: slides on the way out. The pull that takes the drawer out isn't counted, so this can be 1 less than `moves` above.
+- *Push-backs*: `pushes`.
+- *Wrong slides past a turn*: `wrongSlides`.
+
+## Example: sparse seed 12345
+
+1. The seed takes slot 12345 × 40503 mod 65536 = 35391, which belongs to dial 100: Normal.
+2. Tries 0 to 79 don't fit. Try 80 does, with a `score` of 6 × 212 + 70 × 15 + 460 × 1 + 210 = 2992, a `wander` of
+   109 + 3 × 16 = 157 and a `trip` of 11 + 2 × 13 = 37.
+3. As the drawer moves, with the start at the top:
+
+```
+.---.   S   o---o
+|       |   |   |
+.---.   o---o   o
+    |   |       |
+.---.   .---.   o
+|       |   |   |
+.---.---.   .   o
         |       |
-o---o---o   .---.
-|           |   |
-o---o   .---.   .
-    |       |
-.---o---o   .---.
-|       |   |   |
-.   o---o   .   .
-    |           |
-o---o---.---.---.
-|               |
-o---o   .---.---.
-    |
-.---o---o   o---o
-|       |   |   |
-.---.   o---o   E
+.---.---.---.   o
+                |
+o---o---o---o---o
+|   |           |
+o   .---.---.   .
+|   |           |
+o   .   .---.---.
+|   |   |
+o   .   .   .---.
+|   |       |   |
+o   .---.   .   .
+|       |       |
+o   .   .---.---.
+|   |   |   |   |
+o---.   .   .   .
+|   |       |
+o   .---.   .---.
+|
+o---o---o---o---o
+                |
+.---.---.---E---o
 ```
 
 `S` is the start, `E` the exit, `o` the way out and `.` a position only on a false path. Lines are open edges. The way out is
-`OOROOOLOOLLOROROLOLORORORIRO`: 28 steps in 23 moves, 1 of them a push-back. The maze has 4 places to go wrong and 10 dead ends.
+`ORIROOOOOLLLLOOOOOOOORRRROL`: 10 moves, 1 of them a push-back, with 16 wrong slides past a turn.
 
-## Dense mazes
+## How well the levels work
 
-A dense maze is 7 columns by 22 rows: 154 positions, about twice as many. The start is column 3 of row 0, and the exit is in row
-21, in any column but 3. It uses the same random numbers, from the same seed. What is different:
+No person has tested the levels yet. Simulated players took longer over a maze than over one a level lower this often, where 50%
+means no difference:
 
-**The first pull is at least two steps.** A step in a dense drawer is 4 mm, not 6 mm, and one step leaves part of the seed number
-under the box.
-
-**Step 1: the number of moves.** Dense mazes have 40 to 100 moves. Each of those 61 numbers gets 500 seeds. The other 35,036 are
-shared between the 15 numbers within 2 of Easy (50), Normal (70) or Hard (90), which get 2,335 more each, and the first 11 of them
-one more. The slots work the same way.
-
-**Step 2: the way out.** There are 679 crossing patterns, against 65 for a sparse maze, and a table like the one above would take
-about 5 GB. So the site doesn't count. It gives every step and every corner a weight, and a way out weighs all of its steps' and
-corners' weights multiplied together:
-
-1. From the last row back to row 1, add up for each pattern the weight of every way to finish from there. This is one number for
-   each row and pattern, so it is small and quick.
-2. Walk from row 0 to row 21. In each row, pick how the way out passes through it, weighted by the weight of the ways to finish.
-3. Keep the way out if it has exactly the corners wanted and a length within 1 step of the one wanted: the moves plus 6 below 50
-   moves, and the moves plus 4 from there up. If not, draw another. That takes 42 draws on average, and never more than 660.
-
-Ways out with the same steps and corners weigh the same, so each of them is equally likely. The weights only decide how often a
-draw is kept. There is one pair for each number of moves, written out in the code. They are never worked out in the browser, because
-browsers may round a logarithm differently, and one different digit could change a maze. Everything else is adding and multiplying,
-which every browser does the same way.
-
-**Step 3: the false paths.** The same, with 4 planned.
-
-**Step 4: is it good enough?** The best exit is found the same way, and the maze must have:
-
-| Moves | Longest slide | Places to go wrong | Of those, deep |
-| --- | --- | --- | --- |
-| 40 to 44 | 6 positions at most | at least the moves divided by 8, rounded up | at least the moves divided by 16, rounded down |
-| 45 to 100 | 5 at most | the same | the same |
-
-If not, it goes back to step 2 for another way out. A seed needs 4 tries on average, and never more than 53. No two seeds share a
-way out.
-
-The presets come from simulated players who solve mazes by feel and keep a map. They needed about 240 moves for a dense maze with
-50, 280 with 70 and 365 with 90. They needed about 100 for a sparse maze with 40, so dense Easy is much harder than sparse Hard.
+| | Sparse: Easy to Normal, Normal to Hard | Dense: the same, then Hard to Expert |
+| --- | --- | --- |
+| Players without a map in their head | 71%, 62% | 74%, 63%, 60% |
+| Players with one | 97%, 87% | 95%, 81%, 88% |
 
 ## Changing the algorithm
 
 People note their seed to print the same present again, so a change that gives any seed another maze breaks that promise. This
-includes changing a preset's numbers, because step 1 uses them.
+includes the levels' numbers, because step 1 uses them.
 
-The browser tests make all 65,536 mazes of each kind and compare one fingerprint of the lot:
+The tests compare one fingerprint of all 65,536 mazes of each kind:
 
-- Sparse: `4ece287e5b0a2508d41c9512f8d979f40d64826d18dff4e347d6e5bd4aed87b1`
-- Dense: `cde64ba934bdec7a1340e03e217d8ad7da5a101321c7ac9c4aa83ab04ae29f5a`
+- Sparse: `c3589fad80c858bc47daca21dff76c1a69c1bd8cabc9010c0af56902edcd242b`
+- Dense: `97868ecf4100f414093b1be66a1bb543c26aef13bac5e8aca54ef60e9b3c47ee`
 
-Each is the SHA-256 of one line for each seed, in order: `seed,moves,pushes,exitCol,right,down` and a newline. `right` and `down`
-have a digit for each position, row by row: 1 if it is open to its right, or to the next row out. The tests also check every maze
-on its own, with a checker that shares no code with the algorithm.
+Each is the SHA-256 of one line for each seed, in order: `seed,dial,try,exitColumn,right,down` and a newline. `right` and `down` have a
+digit for each position, row by row: 1 if it is open to its right, or to the next row out. All of it follows the pin.
+
+Making them all takes minutes, so everyday test runs make every 32nd seed, with a fingerprint of its own. Staging and Release make them
+all (`EVERYTHING=1`). The tests also check every maze they make with a checker that shares no code with the algorithm.
 
 If you do mean to change the mazes, change this page, its fingerprints and `test/fixtures/seed-mazes.json` with the code.
