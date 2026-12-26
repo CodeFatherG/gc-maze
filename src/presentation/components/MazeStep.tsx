@@ -111,7 +111,8 @@ export default function MazeStep({
         </div>
         <div role="group" aria-labelledby="difficulty-label" aria-describedby="difficulty-hint">
           <Box component="span" id="difficulty-label" sx={{ ...label, mb: '0.5rem' }}>Difficulty</Box>
-          <Box sx={{ display: 'flex', gap: '0.5rem' }}>
+          {/* Four levels are too wide for one row on a small phone, or on any phone with larger text. */}
+          <Box sx={{ display: 'flex', gap: '0.5rem', [PHONE]: { flexWrap: 'wrap' } }}>
             {LEVELS[mazeKind].map((name) => (
               <Choice key={name} value={name} chosen={level === name} onChoose={() => chooseLevel(name)}>
                 {levelName(name)}
