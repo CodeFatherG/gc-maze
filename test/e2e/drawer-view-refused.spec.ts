@@ -1,6 +1,6 @@
 // A browser can stop giving a page 3D pictures partway through a visit. The Maker is told, and keeps their place.
 import { test, expect } from '@playwright/test';
-import { makeMaze, openDrawerView } from '../support/maker-page.ts';
+import { makeMaze, openDrawerView, waitForRun } from '../support/maker-page.ts';
 import { PHONE } from '../support/screens.ts';
 
 test('when the next drawer cannot be shown in 3D, the page says so and leaves the focus alone', async ({ page }) => {
@@ -14,6 +14,7 @@ test('when the next drawer cannot be shown in 3D, the page says so and leaves th
   const hex = u.style('Hex');
   await hex.focus();
   await page.keyboard.press('Enter');
+  await waitForRun(page);
 
   await expect(page.getByText("Your browser can't show the drawer in 3D.")).toBeVisible();
   await expect(u.drawerPicture).toHaveCount(0);

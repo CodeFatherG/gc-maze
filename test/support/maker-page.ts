@@ -126,12 +126,19 @@ export function makerPage(within: Page | Locator) {
 }
 export type MakerPage = ReturnType<typeof makerPage>;
 
+/**
+ * Wait until the run just started is over, whether or not it made a maze. Pressing Generate starts a run, and so does
+ * changing the label style of the maze shown. Generate is off from that moment until the run ends.
+ */
+export async function waitForRun(page: Page): Promise<void> {
+  // A busy machine can take minutes over a run, so only the test's own time limit stops this wait.
+  await expect(makerPage(page).generate).toBeEnabled({ timeout: 0 });
+}
+
 /** Press Generate and wait until the run is over, whether or not it made a maze. */
 export async function pressGenerate(page: Page): Promise<void> {
-  const { generate } = makerPage(page);
-  await generate.click();
-  // A busy machine can take minutes over a run, so only the test's own time limit stops this wait.
-  await expect(generate).toBeEnabled({ timeout: 0 });
+  await makerPage(page).generate.click();
+  await waitForRun(page);
 }
 
 /** Enter a seed, press Generate and wait until the run is over, whether or not it made a maze. */

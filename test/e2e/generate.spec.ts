@@ -1,6 +1,6 @@
 // The Maker gets a maze from a typed seed, used as it is, or by difficulty, which picks a random seed of that level.
 import { test, expect, type Page } from '@playwright/test';
-import { generateSeed, makerPage, pressGenerate, type MakerPage, type Preset } from '../support/maker-page.ts';
+import { generateSeed, makerPage, pressGenerate, waitForRun, type MakerPage, type Preset } from '../support/maker-page.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 
 const INVALID = 'Seed must be a whole number from 0 to 65535.';
@@ -141,7 +141,7 @@ test('Generate is disabled with progress text while a run is in progress', async
     expect(s.status).toContain('Building maze…');
   }
 
-  await expect(u.generate).toBeEnabled();
+  await waitForRun(page);
   await expect(u.result).toHaveCount(1);
   await expect(u.result).toBeVisible();
   await expect(u.seedUsed).toHaveText('2');

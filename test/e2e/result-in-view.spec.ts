@@ -1,7 +1,7 @@
 // On a phone, Generate maze can be pressed from anywhere on the page, so the page brings step 2 on screen at the
 // press: the Maker always sees what happened.
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { makerPage, type MakerPage } from '../support/maker-page.ts';
+import { makerPage, waitForRun, type MakerPage } from '../support/maker-page.ts';
 import { PHONE } from '../support/screens.ts';
 import { blockWorkers } from '../support/worker-failures.ts';
 
@@ -37,6 +37,7 @@ for (const place of PLACES) {
     await u.seed.fill('70');
     await scrollToThe(page, place);
     await press(page, u);
+    await waitForRun(page);
     await expect(u.seedUsed).toHaveText('70');
     await expectInView(u, u.heading);
     await expectInView(u, u.seedUsed);
@@ -45,6 +46,7 @@ for (const place of PLACES) {
     await u.seed.fill('71');
     await scrollToThe(page, place);
     await press(page, u);
+    await waitForRun(page);
     await expect(u.seedUsed).toHaveText('71');
     await expectInView(u, u.heading);
     await expectInView(u, u.seedUsed);
@@ -100,7 +102,7 @@ test('on a phone, step 2 shows at once and the page then stays where the Maker s
   expect(top, 'step 2 not above the screen at the press').toBeGreaterThanOrEqual(0);
   expect(top, 'step 2 near the top of the screen at the press').toBeLessThan(PHONE.height / 4);
 
+  await waitForRun(page);
   await expect(u.seedUsed).toHaveText('70');
-  await expect(u.generate).toBeEnabled();
   expect(await page.evaluate(() => window.scrollY), 'the page stays where the Maker went').toBe(0);
 });

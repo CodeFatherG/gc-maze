@@ -3,7 +3,7 @@
 // generate anything by itself.
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { LABEL_STYLES, makeMaze, makerPage, pressGenerate, type LabelStyle, type MakerPage } from '../support/maker-page.ts';
+import { LABEL_STYLES, makeMaze, makerPage, pressGenerate, waitForRun, type LabelStyle, type MakerPage } from '../support/maker-page.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
@@ -61,6 +61,7 @@ test('the address keeps the last maze made until another is made', async ({ page
   await expect(page).toHaveURL('/?seed=70&label=binary');
 
   await u.style('Hex').click(); // the same maze, re-engraved
+  await waitForRun(page);
   const seed70 = '/?seed=70&label=hex';
   await expect(page).toHaveURL(seed70);
   await u.seed.fill('abc');

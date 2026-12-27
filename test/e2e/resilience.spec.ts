@@ -1,12 +1,12 @@
 // A failing worker never leaves the page stuck: failures are reported, completion is announced to assistive
 // tech, and a worker that fails before any run (while warming up) stays quiet until Generate.
 import { test, expect, type Page } from '@playwright/test';
-import { makerPage } from '../support/maker-page.ts';
+import { generateSeed, makerPage } from '../support/maker-page.ts';
 import { blockWorkers, failNextRun } from '../support/worker-failures.ts';
 
 const FAILED = 'Something went wrong while building the maze. Please try again.';
 
-/** Enter a seed and press Generate, without waiting: these tests check what happens next. */
+/** Enter a seed and press Generate, without waiting: a test whose worker can't answer checks what happens next. */
 async function pressWithSeed(page: Page, seed: number | string): Promise<void> {
   const u = makerPage(page);
   await u.seed.fill(String(seed));
@@ -37,15 +37,15 @@ test('a worker that crashes during a run shows an error and allows another run',
 test('finishing a run is announced with the seed used', async ({ page }) => {
   await page.goto('/');
   const u = makerPage(page);
-  await pressWithSeed(page, 70);
+  await generateSeed(page, 70);
   await expect(u.seedUsed).toHaveText('70');
   await expect(u.status).toHaveText('Done. Using seed 70.');
-  await pressWithSeed(page, '');
+  await generateSeed(page, '');
   await expect(u.alert).toHaveText('Choose a difficulty or enter a seed.');
   await expect(u.status).toHaveText('');
-  await pressWithSeed(page, 11893);
+  await generateSeed(page, 11893);
   await expect(u.status).toHaveText('Done. Using seed 11893.');
-  await pressWithSeed(page, 'abc');
+  await generateSeed(page, 'abc');
   await expect(u.alert).toHaveText('Seed must be a whole number from 0 to 65535.');
   await expect(u.status).toHaveText('');
 });
@@ -64,7 +64,7 @@ test('a warm-up failure shows nothing until Generate, then an error', async ({ p
   await expect(u.status).toHaveText('');
   await expect(u.generate).toBeEnabled();
 
-  await pressWithSeed(page, 70);
+  await generateSeed(page, 70);
   await expect(u.alert).toHaveText(FAILED);
   await expect(u.generate).toBeEnabled();
 });
@@ -88,7 +88,7 @@ test('a worker that fails while idle shows nothing and the next run works', asyn
     window.__lastWorker.dispatchEvent(crash);
   });
   await expect(u.alert).toBeHidden();
-  await pressWithSeed(page, 70);
+  await generateSeed(page, 70);
   await expect(u.seedUsed).toHaveText('70');
   await expect(u.stl).toBeEnabled();
 });
@@ -98,12 +98,12 @@ test('when the geometry engine script fails to load, Generate works again once i
   await context.route('**/vendor/manifold/manifold.js', (route) => route.abort());
   await page.goto('/');
   const u = makerPage(page);
-  await pressWithSeed(page, 70);
+  await generateSeed(page, 70);
   await expect(u.alert).toHaveText(FAILED);
   await expect(u.generate).toBeEnabled();
 
   await context.unroute('**/vendor/manifold/manifold.js');
-  await pressWithSeed(page, 70);
+  await generateSeed(page, 70);
   await expect(u.seedUsed).toHaveText('70');
   await expect(u.stl).toBeEnabled();
 });

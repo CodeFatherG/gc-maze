@@ -20,7 +20,7 @@ import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts
 import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { download } from '../support/downloads.ts';
-import { BUTTON, generateSeed, makerPage, pressGenerate, type MakerPage, type MazeKind } from '../support/maker-page.ts';
+import { BUTTON, generateSeed, makerPage, pressGenerate, waitForRun, type MakerPage, type MazeKind } from '../support/maker-page.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
@@ -243,7 +243,7 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
     };
   }, BUTTON);
   expect(during).toEqual({ zip: false, stl: false, sheet: false, print: false, printSource: null });
-  await expect(u.generate).toBeEnabled();
+  await waitForRun(page);
   await expect(u.seedUsed).toHaveText('72');
   await expectReleased(u);
   expect((await download(page, u.stl)).name).toBe('3_Card_drawer_sparse_seed72.stl');
@@ -330,6 +330,7 @@ async function firstRun(
     button.click();
     return t;
   });
+  await waitForRun(page);
   await expect(u.summary).toBeVisible();
   await expect(u.stat('difficulty')).toHaveText(difficulty);
   const { doneAt, longTasks } = await page.evaluate(() => ({ doneAt: window.__doneAt, longTasks: window.__longTasks }));
