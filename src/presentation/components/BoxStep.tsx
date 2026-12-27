@@ -32,6 +32,10 @@ export default function BoxStep({ choice, onChooseColours, base, onChooseBase, b
     onChooseBow(bow);
     setBowAnnounced(`${bow.label} chosen. Colour: ${bowColour(bow, colours)}.`);
   };
+  const chooseColours = (next: ColourChoice) => {
+    onChooseColours(next);
+    setBowAnnounced(''); // it may name a colour the bow no longer has
+  };
   return (
     <Box component="section" id="step-box" aria-labelledby="step-box-title"
       sx={{ mt: '3rem', scrollMarginTop: '1rem', [PHONE]: { mt: '1.5rem', scrollMarginTop: '0.5rem' } }}>
@@ -43,7 +47,7 @@ export default function BoxStep({ choice, onChooseColours, base, onChooseBase, b
         <strong>These are the {MAZE_KIND_NAMES[base.boxKind].toLowerCase()} bases.</strong> {NO_MIXING}
       </Box>
       <Fold id="colours" title="Colours" sx={{ mb: '1.5rem', [PHONE]: { mb: '1rem' } }}>
-        <ColourPicker choice={choice} onChoose={onChooseColours} />
+        <ColourPicker choice={choice} onChoose={chooseColours} />
       </Fold>
       <Fold id="base" title="Base" sx={{ mb: '1.5rem', [PHONE]: { mb: '1rem' } }}>
         <BasePicker chosen={base} colour={colours.box} announced={baseAnnounced} onChoose={chooseBase} />

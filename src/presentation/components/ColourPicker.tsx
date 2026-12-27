@@ -69,11 +69,11 @@ function ColourBox({ label, colour, onPick }: { label: string; colour: PrintColo
 }
 
 /**
- * Asks for the favourite colour, beside the birthday's card. It leaves the focus and the rest of the page alone, so that the
+ * Asks for the favourite colour, below the occasions so that each can still be picked. It leaves the focus and the rest of the page alone, so that the
  * arrow keys can go past the birthday, and closes once the Maker is busy elsewhere.
  */
-function AskFavourite({ card, favourite, onPick, onClose }: {
-  card: () => HTMLElement; favourite: PrintColour; onPick: (colour: PrintColour) => void; onClose: () => void;
+function AskFavourite({ card, below, favourite, onPick, onClose }: {
+  card: () => HTMLElement; below: () => HTMLElement; favourite: PrintColour; onPick: (colour: PrintColour) => void; onClose: () => void;
 }) {
   const popup = useRef<HTMLDivElement>(null);
   const latest = useRef({ card, onClose });
@@ -93,14 +93,16 @@ function AskFavourite({ card, favourite, onPick, onClose }: {
       document.removeEventListener('keydown', escape);
     };
   }, []);
+  /** On a phone, the page keeps this much clear for its Generate bar. */
+  const [barHeight] = useState(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0);
   /** Back to the birthday's card. */
   const done = () => {
     latest.current.card().querySelector('input')?.focus();
     latest.current.onClose();
   };
   return (
-    <Popper open disablePortal ref={popup} anchorEl={card} placement="bottom-start" role="dialog" aria-label="Their favourite colour"
-      modifiers={[{ name: 'offset', options: { offset: [0, 8] } }]} sx={{ zIndex: 2, maxWidth: '100%' }}>
+    <Popper open disablePortal ref={popup} anchorEl={below} placement="bottom-start" role="dialog" aria-label="Their favourite colour"
+      modifiers={[{ name: 'offset', options: { offset: [0, 8] } }, { name: 'flip', options: { padding: { bottom: barHeight } } }]} sx={{ zIndex: 2, maxWidth: '100%' }}>
       <Paper elevation={6} sx={{ p: '1rem', borderRadius: '12px', border: '1px solid', borderColor: c('pine.fieldBorder'),
         display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem 1.25rem' }}>
         <ColourBox label="Their favourite colour" colour={favourite} onPick={onPick} />
@@ -114,6 +116,7 @@ const bothIn = ({ colours: { box, ribbon } }: ColourChoice): string => `Box: ${b
 
 export default function ColourPicker({ choice, onChoose }: { choice: ColourChoice; onChoose: (choice: ColourChoice) => void }) {
   const legend = useId();
+  const occasions = useRef<HTMLDivElement>(null);
   const birthday = useRef<HTMLLabelElement>(null);
   const [asking, setAsking] = useState(false);
   const [announced, setAnnounced] = useState('');
@@ -130,13 +133,14 @@ export default function ColourPicker({ choice, onChoose }: { choice: ColourChoic
     choose(chooseColour(choice, of, colour), `${label}: ${colour.name}.`, SETTLED_MS);
   return (
     <Box sx={{ display: 'grid', gap: '1.25rem' }}>
-      <Box sx={{ position: 'relative', minWidth: 0 }}>
+      <Box ref={occasions} sx={{ position: 'relative', minWidth: 0 }}>
         <FormControl component="fieldset" sx={{ border: 0, p: 0, m: 0, minWidth: 0, display: 'block' }}>
           <FormLabel component="legend" id={legend} sx={pickerLegend}>What's the occasion?</FormLabel>
           <RadioGroup name="occasion" aria-labelledby={legend} value={choice.occasion}
             onChange={({ target: { value } }) => {
               const next = chooseOccasion(choice, value as OccasionId); // the cards are the occasions
-              choose(next, `${OCCASIONS.find(({ id }) => id === value)!.name} chosen. ${bothIn(next)}`, 0);
+              const asks = next.occasion === 'birthday' ? ' Next, their favourite colour.' : '';
+              choose(next, `${OCCASIONS.find(({ id }) => id === value)!.name} chosen. ${bothIn(next)}${asks}`, 0);
             }}
             sx={{ display: 'grid', gap: '0.5rem', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
               [PHONE]: { gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr))' } }}>
@@ -149,7 +153,7 @@ export default function ColourPicker({ choice, onChoose }: { choice: ColourChoic
           </RadioGroup>
         </FormControl>
         {asking && choice.occasion === 'birthday' && (
-          <AskFavourite card={() => birthday.current!} favourite={choice.favourite} onClose={() => setAsking(false)}
+          <AskFavourite card={() => birthday.current!} below={() => occasions.current!} favourite={choice.favourite} onClose={() => setAsking(false)}
             onPick={(colour) => {
               const next = chooseFavourite(choice, colour);
               choose(next, `Favourite colour: ${colour.name}. ${bothIn(next)}`, SETTLED_MS);

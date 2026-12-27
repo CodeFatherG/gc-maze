@@ -11,7 +11,6 @@ export const colourOf = (part: PartColour, colours: PresentColours): PrintColour
 
 export const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
 
-
 /**
  * Where a part goes in the finished box. Its file lies as it prints, so tip it about its own x axis (degrees), then move
  * it, into the box's frame: in mm, x to the right, y into the box from its front, z up, from the middle of the front's
