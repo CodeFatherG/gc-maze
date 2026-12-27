@@ -57,6 +57,17 @@ solution sheet. See `docs/development.md` for the layout and `docs/domain/` for 
 - The time limits in `playwright.config.ts` only stop a stuck test. Don't lower them or set shorter ones in a test.
 - Each browser test run saves its timings in `timings/` (git-ignored; CI keeps them for 90 days). See `docs/development.md`.
 
+### Testing note on visual PRs
+When a PR changes something people can see (the page, the 3D view, the drawer or the solution sheet), post a testing
+note on it as a PR comment, with screenshots from the running site or the files it makes.
+- Show what matters in the change: colours, new or changed UI (such as a button or pop-up) and how it behaves. For
+  behaviour, show each state, such as before and after a click, or attach a short video.
+- Under each image, say what it shows and what was checked. Add a "before" image when an existing look changes.
+- Include phone width, and any other size or theme the change affects.
+- Attach the files with `gh pr comment <n> --attach`; never commit them. Check each one for private details first.
+- If a later push changes how it looks, post a new note with fresh screenshots.
+- A PR with nothing to see needs no note.
+
 ### Intermittent tests
 A test that fails once and passes when run again is intermittent. Don't get held up by it:
 - Create a ticket that records what failed, the error, the recording if one was kept, how often it failed, and the
