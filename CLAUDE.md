@@ -67,6 +67,10 @@ note on it as a PR comment, with screenshots from the running site or the files 
 - Attach the files with `gh pr comment <n> --attach`; never commit them. Check each one for private details first.
 - If a later push changes how it looks, post a new note with fresh screenshots.
 - A PR with nothing to see needs no note.
+- Clean up what you made to present testing or to answer a user's request (screenshots, videos, sample files, copies put
+  in the repo folder for the user to see) as soon as it is no longer needed: once it shows on the PR, or the user has
+  answered. Once the PR is ready to merge, always clean up whatever is left. Delete only what you made, and stop any
+  server you started for it.
 
 ### Intermittent tests
 A test that fails once and passes when run again is intermittent. Don't get held up by it:
