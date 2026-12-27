@@ -1,8 +1,9 @@
 // The site makes no requests to any other site, so nothing about the Maker leaves the device.
 import { test, expect } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { generateSeed, makerPage, pressGenerate, showPresent } from '../support/maker-page.ts';
+import { generateSeed, makerPage, pickPrinter, pressGenerate, showPresent } from '../support/maker-page.ts';
 import { fixRandomStart } from '../support/random-start.ts';
+import { readZip } from '../support/stl-check.ts';
 
 test('the page only requests its own origin', async ({ page, context, baseURL }) => {
   const requests: string[] = [];
@@ -32,7 +33,9 @@ test('the page only requests its own origin', async ({ page, context, baseURL })
   await u.turnDrawer('Turn left').click();
   await showPresent(page);
   await u.turnPresent('Turn present left').click();
+  await pickPrinter(page, 'Prusa MK4S');
   const zip = await download(page, u.everything);
+  expect(readZip(zip.path).names, 'a print project was made').toContain('Print_project_sparse_seed72_Prusa_MK4S.3mf');
   expect(zip.name).toBe('Gift_Card_Slide_and_Seek_sparse_seed72.zip');
   expect(requests.filter((url) => url.endsWith('.stl')).length, 'the box and bow files were fetched').toBeGreaterThan(0);
 

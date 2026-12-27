@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { assembleGiftBox } from '../../src/application/maker-session/index.ts';
-import { baseById, bowById, PARTS_DIR, type ColourName } from '../../src/domain/print-kit/index.ts';
+import { assembleGiftBox, ProjectNotMade } from '../../src/application/maker-session/index.ts';
+import { baseById, bowById, findPrinters, PARTS_DIR, type ColourName } from '../../src/domain/print-kit/index.ts';
 import { partFiles } from '../../src/domain/maker-session/index.ts';
 import { pair } from '../support/print-colours.ts';
 import { readZip } from '../support/stl-check.ts';
@@ -78,4 +78,51 @@ test('the colours change only the print notes', async (t) => {
   assert.deepEqual(second.names, first.names);
   const differing = first.names.filter((name) => Buffer.compare(first.entries[name], second.entries[name]) !== 0);
   assert.deepEqual(differing, ['Print_notes.txt']);
+});
+
+test('a printer adds its project to the zip, made from the same parts, and only the print notes change with it', async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'gift-box-'));
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  const [printer] = findPrinters('Ender-3 V3 SE');
+  const fetchFile = async (url: string) => new TextEncoder().encode(url);
+  const asked: Array<{ seed: number; printer: unknown; names: string[]; stl: string[] }> = [];
+  const make = async ({ seed, printer: on, parts }: { seed: number; printer: unknown; parts: ReadonlyArray<{ name: string; stl: Uint8Array }> }) => {
+    asked.push({ seed, printer: on, names: parts.map(({ name }) => name), stl: parts.map(({ stl }) => new TextDecoder().decode(stl)) });
+    return new TextEncoder().encode('the project');
+  };
+  const sheet = { name: 'Solution_sheet_sparse_seed70.png', bytes: new Uint8Array([3]) };
+  const boxWith = async (project?: { printer: typeof printer; make: typeof make }) => {
+    const { name, bytes } = await assembleGiftBox({
+      seed: 70, bow, base, colours, own: [sheet, ...own], fetchFile, signal: new AbortController().signal, project,
+    });
+    const file = path.join(folder, 'box.zip');
+    fs.writeFileSync(file, bytes);
+    return { name, ...readZip(file) };
+  };
+  const [without, box] = [await boxWith(), await boxWith({ printer, make })];
+
+  const PROJECT = 'Print_project_sparse_seed70_Creality_Ender-3_V3_SE.3mf';
+  assert.equal(box.name, without.name);
+  assert.deepEqual([...box.names].sort(), [...without.names, PROJECT].sort());
+  assert.equal(box.entries[PROJECT].toString(), 'the project');
+  assert.deepEqual(without.names.filter((name) => Buffer.compare(without.entries[name], box.entries[name]) !== 0), ['Print_notes.txt']);
+  assert.ok(box.entries['Print_notes.txt'].toString().includes(PROJECT), 'the notes say what the file is');
+
+  assert.equal(asked.length, 1);
+  assert.deepEqual([asked[0].seed, asked[0].printer], [70, printer]);
+  assert.deepEqual(asked[0].names, ['Card drawer', 'Box top', 'Box base', 'Ribbon', 'Twist pin', 'Rosette bow']);
+  assert.deepEqual(asked[0].stl, ['\u0001', ...partFiles(bow, base).map((name) => PARTS_DIR + name)], 'the drawer just made, then the parts');
+});
+
+test("a project that can't be made means no zip at all, and is told apart from a part that did not load", async () => {
+  const [printer] = findPrinters('A1 mini');
+  const make = async (): Promise<Uint8Array> => {
+    throw new Error('no room');
+  };
+  const request = { seed: 70, bow, base, colours, own, signal: new AbortController().signal, project: { printer, make } };
+  await assert.rejects(assembleGiftBox({ ...request, fetchFile: async () => new Uint8Array([2]) }), ProjectNotMade);
+  const offline = async () => {
+    throw new Error('not loaded');
+  };
+  await assert.rejects(assembleGiftBox({ ...request, fetchFile: offline }), (error) => !(error instanceof ProjectNotMade));
 });

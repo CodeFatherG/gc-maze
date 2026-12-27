@@ -111,6 +111,9 @@ export function makerPage(within: Page | Locator) {
     assemblyOrder: printNotes.getByRole('list', { name: 'Assembly order' }),
 
     // Step 4: the whole gift box.
+    /** Optional. Pick one with pickPrinter(). */
+    printer: within.getByRole('combobox', { name: 'Your printer (optional)', exact: true }),
+    clearPrinter: button('Clear printer'),
     everything: button(BUTTON.everything),
     /** The whole present in 3D. Only a phone has the buttons that open and close it. */
     presentView: within.getByRole('group', { name: '3D view of your present', exact: true }),
@@ -154,6 +157,17 @@ export async function makeMaze(page: Page, seed: number): Promise<MakerPage> {
   const u = await generateSeed(page, seed);
   await expect(u.seedUsed).toHaveText(String(seed));
   return u;
+}
+
+/** The printers offered under the box, once the Maker types in it or opens it. */
+export const printersOffered = (page: Page) => page.getByRole('listbox', { name: 'Your printer (optional)' }).getByRole('option');
+
+/** Pick this printer in step 4, which offers it once there is a drawer. */
+export async function pickPrinter(page: Page, name: string): Promise<void> {
+  const { printer } = makerPage(page);
+  await printer.fill(name);
+  await page.getByRole('option', { name, exact: true }).click();
+  await expect(printer).toHaveValue(name);
 }
 
 /** Have everything there is to choose a colour with on the page at once: a birthday, with three colours of the Maker's own. */

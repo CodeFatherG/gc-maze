@@ -1,7 +1,7 @@
 // The print notes as a plain text file: readable in any editor, with the parts to print for the chosen base and bow.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basesFor, BOWS, bowById, ownColour, printNotes, printNotesText, type Bow } from '../../src/domain/print-kit/index.ts';
+import { basesFor, BOWS, bowById, findPrinters, ownColour, printNotes, printNotesText, type Bow } from '../../src/domain/print-kit/index.ts';
 import { pair } from '../support/print-colours.ts';
 
 const bow = (id: string): Bow => {
@@ -141,13 +141,28 @@ test('holly is two parts in their own colours, whatever the others are, listed u
   ]);
 });
 
-test('the brim is one rule for every part, never advice for one bow', () => {
+test('no part needs a brim, and no bow has advice of its own', () => {
   for (const chosen of BOWS) {
     const text = flat(printNotesText(chosen, HIDDEN, GREEN_AND_RED));
-    assert.equal(text.match(/brim \(5 mm\)/gi)?.length, 1, `${chosen.name}: said once`);
-    assert.match(text, /on every part except the drawer/i, chosen.name);
-    assert.doesNotMatch(text, /no brim needed|delicate/i, chosen.name);
+    assert.deepEqual(text.match(/[^ ]+ brim/gi), ['no brim'], `${chosen.name}: said once`);
+    assert.doesNotMatch(text, /delicate/i, chosen.name);
   }
+});
+
+test('with a print project, the notes say what the file is and how to open it', () => {
+  const file = 'Print_project_sparse_seed11893_Creality_Ender-5_Pro_2019.3mf';
+  for (const [typed, slicer] of [['Ender-5 Pro', 'OrcaSlicer'], ['A1 mini', 'Bambu Studio']]) {
+    const [printer] = findPrinters(typed);
+    const lines = linesOf(printNotesText(bow('rosette'), HIDDEN, GREEN_AND_RED, { file, printer }));
+    const at = lines.indexOf('PRINT PROJECT');
+    assert.ok(at > 0 && at < lines.indexOf('PARTS TO PRINT'), 'before the parts it saves arranging');
+    const said = flat(lines.slice(at + 1, lines.indexOf('', at)).join(' '));
+    for (const words of [file, printer.name, slicer]) assert.ok(said.includes(words), words);
+    assert.match(said, new RegExp(`set up your printer in ${slicer} first`, 'i'));
+    assert.match(said, /check the preview/i);
+    for (const line of lines) assert.ok(line.length <= 80, line);
+  }
+  assert.doesNotMatch(printNotesText(bow('rosette'), HIDDEN, GREEN_AND_RED), /print project/i);
 });
 
 test('nothing in the box is glued, whichever bow is chosen', () => {

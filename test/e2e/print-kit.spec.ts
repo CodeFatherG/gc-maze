@@ -183,7 +183,7 @@ for (const { name, files } of BOWS) {
   }
 }
 
-test('no bow asks for a brim of its own, as one rule covers every part', async ({ page }) => {
+test('no bow asks for a brim, as no part needs one', async ({ page }) => {
   for (const { name } of BOWS) {
     await chooseBow(page, name);
     await expect(makerPage(page).bowFiles).not.toContainText(/brim|delicate/i);
@@ -213,12 +213,13 @@ test("holly's picture shows the berries on the middle of the leaves", async ({ p
 test('the print notes cover printer, settings, colours and assembly order', async ({ page }) => {
   const { printNotes: notes, assemblyOrder } = makerPage(page);
   for (const phrase of [
-    /180 mm bed/i,
+    /bed of at least 120 × 120 mm, such as the A1 mini/i,
     /0\.4 mm nozzle/i,
     /PLA/,
     /0\.20 mm layers, 2 walls, 5 top and 3 bottom layers, 10% gyroid infill and Arachne walls/i,
+    /avoid crossing walls turned on/i,
     /no supports/i,
-    /automatic brim \(5 mm\) on every part except the drawer/i,
+    /no brim/i,
     /100% size/i,
     /no AMS/i,
     /orientation it loads in/i,
