@@ -2,7 +2,7 @@
 // in light and dark.
 import { test, expect, type Locator, type Page, type ViewportSize } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { LABEL_STYLES, chooseOwnColours, generateSeed, makeMaze, makerPage, openDrawerView, openPresentView, pickPrinter, printersOffered, waitForRun, type Preset } from '../support/maker-page.ts';
+import { LABEL_STYLES, chooseOwnColours, generateSeed, makeMaze, makerPage, openDrawerView, openPresentView, pickPrinter, printersOffered, showPresent, waitForRun, type Preset } from '../support/maker-page.ts';
 import { DESKTOP, PHONE, SMALL_PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 
@@ -671,6 +671,8 @@ for (const mode of MODE_NAMES) {
       await makeMaze(page, 70); // more controls show once there is a drawer
       await useMode(page, mode);
       if (where === 'phone') await openAllSections(page);
+      else await showPresent(page); // it loads once it is on screen
+      await expect(page.getByRole('slider')).toHaveCount(where === 'phone' ? 0 : 1);
       await chooseOwnColours(page);
       const expected = await page.evaluate(() => {
         const names: string[] = [];
@@ -702,7 +704,9 @@ for (const mode of MODE_NAMES) {
           const el = document.activeElement as HTMLInputElement | null; // label and value read where it has them
           if (!el || el === document.body) return null;
           const { parse, ratio, bgOf, visible } = window.__wc;
-          const candidates = [el, el.closest('label')].filter((c): c is HTMLInputElement | HTMLLabelElement => c !== null);
+          // A slider's input is hidden inside its knob, so only the knob can show a ring.
+          const knob = el.closest<HTMLElement>('.MuiSlider-thumb');
+          const candidates = (knob ? [knob] : [el, el.closest('label')]).filter((c): c is HTMLElement => c !== null);
           // A ring only counts where it can be seen, so an invisible input must ring its label.
           const ringed = candidates.find((c) => {
             const s = getComputedStyle(c);
