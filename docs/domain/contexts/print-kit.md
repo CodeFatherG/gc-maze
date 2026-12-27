@@ -20,8 +20,8 @@ The rules are under [Box parts](../business-rules.md#box-parts).
   which only look right in their own.
 - The pictures of the bases and bows hold no colours either, only how light each spot is. The page colours them. Holly and the
   snowflake are drawn in their own colours.
-- The print notes and the print project take the layers, walls and infill from `print-settings.ts`. No supports, no brim and avoid
-  crossing walls are written in both, so change them in both.
+- The print settings are kept once, in `print-settings.ts`. The print notes are written from them, and the print project asks for
+  them.
 - The printers come from the profiles that Bambu Studio 2.9.2 and OrcaSlicer 2.5.4 are published with. A slicer looks a preset up by
   its exact name, so if a later version renames one, change it in `printer-list.ts`. Printers with two or changeable nozzles aren't
   listed yet ([#118](https://github.com/CodeFatherG/gc-maze/issues/118)).

@@ -39,6 +39,23 @@ test("parts use the room inside another's outline", () => {
   assert.equal(layOut([frame, red('square', [0, 0, 30, 30])], bed(64, 64)).length, 1);
 });
 
+test('a slanted wall takes only the room it stands on', () => {
+  // Two triangles, walls and all, that make a square with their long sides together.
+  const wedge = (name: string, ...corners: Array<readonly [x: number, y: number]>) => ({
+    name,
+    colour: '#C0282D',
+    outline: outlineOf([
+      ...corners.flatMap(([x, y]) => [x, y, 0]),
+      ...corners.flatMap(([x, y], i) => {
+        const [nx, ny] = corners[(i + 1) % 3];
+        return [x, y, 0, nx, ny, 0, nx, ny, 5, x, y, 0, nx, ny, 5, x, y, 5];
+      }),
+    ]),
+  });
+  const parts = [wedge('front', [0, 0], [80, 0], [0, 80]), wedge('back', [80, 80], [0, 80], [80, 0])];
+  assert.equal(layOut(parts, bed(100, 100)).length, 1);
+});
+
 test('a part is turned when that saves a plate, and the parts are put in the middle of the bed', () => {
   const [plate, ...others] = layOut([red('wide', [0, 0, 90, 40]), red('tall', [0, 0, 40, 90])], bed(100, 100));
   assert.equal(others.length, 0);

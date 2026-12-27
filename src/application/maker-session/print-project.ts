@@ -5,7 +5,8 @@ import type { PrintProjectRequest } from '../../domain/maker-session/index.ts';
 import { readStl } from '../../infrastructure/maker-session/read-stl.ts';
 import { writeThreeMf } from '../../infrastructure/maker-session/three-mf.ts';
 
-const { layerHeight, walls, topLayers, bottomLayers, infill, infillPattern, wallGenerator } = PRINT_SETTINGS;
+const { layerHeight, walls, topLayers, bottomLayers, infill, infillPattern, wallGenerator, supports, brim, avoidCrossingWalls } = PRINT_SETTINGS;
+const onOrOff = (on: boolean) => (on ? '1' : '0');
 /** The print notes' settings, by the names both slicers use. */
 const CHANGES = {
   layer_height: String(layerHeight),
@@ -18,11 +19,11 @@ const CHANGES = {
   bottom_shell_thickness: '0',
   sparse_infill_density: `${infill}%`,
   sparse_infill_pattern: infillPattern,
-  enable_support: '0',
-  brim_type: 'no_brim',
+  enable_support: onOrOff(supports),
+  brim_type: brim ? 'outer_only' : 'no_brim',
   // A preset's skirt goes round the whole plate, so it could leave the bed.
   skirt_loops: '0',
-  reduce_crossing_wall: '1',
+  reduce_crossing_wall: onOrOff(avoidCrossingWalls),
 };
 
 /** The project for this printer, as the bytes of a .3mf file. Throws when a part can't be read or doesn't fit. */

@@ -16,6 +16,18 @@ test('names with characters XML keeps for itself come through whole', () => {
   assert.deepEqual(project.plates.map((plate) => [plate.name, plate.parts[0].name]), [[name, name]]);
 });
 
+test('plates are as far apart as the slicer puts them, which counts a bed in whole mm', () => {
+  const triangles = new Float32Array([0, 0, 0, 10, 0, 0, 0, 10, 0]);
+  const plate = { name: 'Red', filament: 0, parts: [{ name: 'part', triangles, turned: false, at: [5, 5] as const }] };
+  const file = writeThreeMf({
+    title: '', credit: '', licence: '', forOrca: true, bed: [152.4, 152.4], presets: { printer: '', print: '', filament: '' },
+    changes: {}, filaments: ['#C0282D'], plates: [plate, plate, plate],
+  });
+  for (const { parts: [part] } of readPrintProject(file, [152, 152]).plates) {
+    assert.ok(Math.hypot(part.triangles[0] - 5, part.triangles[1] - 5) < 1e-4);
+  }
+});
+
 test('a file that is not a whole binary STL is refused', () => {
   const whole = new Uint8Array(84 + 50);
   new DataView(whole.buffer).setUint32(80, 1, true);

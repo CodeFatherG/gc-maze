@@ -38,19 +38,16 @@ export interface Plate<P> {
   readonly parts: ReadonlyArray<PlacedPart<P>>;
 }
 
-/** True unless one of the triangle's own edges has the whole square on its outer side. */
+/** True unless one of the triangle's own edges has the whole square on its outer side, or on either side of a triangle standing on edge. */
 function touches(x: readonly number[], y: readonly number[], left: number, front: number): boolean {
   for (let i = 0; i < 3; i++) {
     const [j, k] = [(i + 1) % 3, (i + 2) % 3];
     const [nx, ny] = [y[j] - y[i], x[i] - x[j]];
     const inside = (x[k] - x[i]) * nx + (y[k] - y[i]) * ny;
-    if (Math.abs(inside) < 1e-9) continue; // it stands on edge, so it has no inner side
-    const side = Math.sign(inside);
-    const nearest = Math.max(
-      ...[[left, front], [left + CELL, front], [left, front + CELL], [left + CELL, front + CELL]]
-        .map(([cx, cy]) => side * ((cx - x[i]) * nx + (cy - y[i]) * ny)),
-    );
-    if (nearest < 0) return false;
+    const corners = [[left, front], [left + CELL, front], [left, front + CELL], [left + CELL, front + CELL]]
+      .map(([cx, cy]) => (cx - x[i]) * nx + (cy - y[i]) * ny);
+    if (inside > -1e-9 && Math.max(...corners) < 0) return false;
+    if (inside < 1e-9 && Math.min(...corners) > 0) return false;
   }
   return true;
 }

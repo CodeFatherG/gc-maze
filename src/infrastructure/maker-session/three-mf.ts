@@ -27,8 +27,8 @@ export interface SlicerProject {
  */
 const BAMBU_VERSION = '02.00.00.00';
 const ORCA_VERSION = '2.3.2';
-/** Slicers set plates out in rows, this much of a bed from one to the next. */
-const PLATE_STEP = 1.2;
+/** From one plate to the next, in mm. Slicers set plates out in rows, a fifth of a bed apart, and count the bed in whole mm. */
+const plateStep = (bed: number): number => Math.trunc(bed) * 1.2;
 
 const XML = '<?xml version="1.0" encoding="UTF-8"?>\n';
 const escaped = (text: string): string =>
@@ -93,7 +93,7 @@ export function writeThreeMf(project: SlicerProject): Uint8Array<ArrayBuffer> {
   const partSettings: string[] = [];
   let lastId = 0;
   const plateSettings = plates.map((plate, n) => {
-    const [right, back] = [(n % columns) * bed[0] * PLATE_STEP, -Math.floor(n / columns) * bed[1] * PLATE_STEP];
+    const [right, back] = [(n % columns) * plateStep(bed[0]), -Math.floor(n / columns) * plateStep(bed[1])];
     const instances = plate.parts.map(({ name, triangles, turned, at }) => {
       const [meshId, id] = [++lastId, ++lastId];
       const { xml, middle } = mesh(triangles);
