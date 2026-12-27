@@ -7,4 +7,5 @@ export const PRINT_SETTINGS = Object.freeze({
   wallGenerator: 'Arachne',
   avoidCrossingWalls: true,
   brim: false,
+  skirt: false,
 });

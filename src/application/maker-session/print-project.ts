@@ -5,15 +5,16 @@ import type { PrintProjectRequest } from '../../domain/maker-session/index.ts';
 import { readStl } from '../../infrastructure/maker-session/read-stl.ts';
 import { writeThreeMf } from '../../infrastructure/maker-session/three-mf.ts';
 
-const { infill, infillPattern, wallGenerator, avoidCrossingWalls, brim } = PRINT_SETTINGS;
+const { infill, infillPattern, wallGenerator, avoidCrossingWalls, brim, skirt } = PRINT_SETTINGS;
 /** The print notes' settings, by the names both slicers use. */
 const CHANGES = {
   sparse_infill_density: `${infill}%`,
   sparse_infill_pattern: infillPattern,
   wall_generator: wallGenerator.toLowerCase(),
   reduce_crossing_wall: avoidCrossingWalls ? '1' : '0',
-  // Some presets add one, and the layout leaves no room for it at the edge of the bed.
+  // Some presets add a brim or a skirt, and the layout leaves no room for them at the edge of the bed.
   brim_type: brim ? 'outer_only' : 'no_brim',
+  skirt_loops: skirt ? '1' : '0',
 };
 
 /** The project for this printer, as the bytes of a .3mf file. Throws when a part can't be read or doesn't fit. */

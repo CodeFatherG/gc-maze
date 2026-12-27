@@ -136,8 +136,8 @@ test('a present takes as few plates as its bed and colours allow', () => {
 test("the project asks for the settings in the print notes and leaves the rest to the slicer's presets", () => {
   const fromNotes = {
     sparse_infill_density: '10%', sparse_infill_pattern: 'gyroid', wall_generator: 'arachne', reduce_crossing_wall: '1',
-    // Or OrcaSlicer's presets add one, which can reach past the edge of the bed.
-    brim_type: 'no_brim',
+    // Or OrcaSlicer's presets add them, and they can reach past the edge of the bed.
+    brim_type: 'no_brim', skirt_loops: '0',
   };
   for (const [name, tag] of [['Bambu Lab A1 mini', undefined], ['Prusa MK4S', '2.3.2']] as const) {
     const on = printer(name);

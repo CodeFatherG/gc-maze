@@ -13,14 +13,14 @@ export interface PrintNotes {
   readonly assembly: readonly string[];
 }
 
-const { infill, infillPattern, wallGenerator, avoidCrossingWalls, brim } = PRINT_SETTINGS;
+const { infill, infillPattern, wallGenerator, avoidCrossingWalls, brim, skirt } = PRINT_SETTINGS;
 
 const NOTES: Omit<PrintNotes, 'colours'> = Object.freeze({
   setup: Object.freeze([
     'Any printer with a bed of at least 120 × 120 mm, such as the A1 mini, a 0.4 mm nozzle and PLA.',
     `Your slicer's own 0.20 mm preset for your printer, with ${infill}% ${infillPattern} infill ` +
       `and ${wallGenerator} walls, with avoid crossing walls turned ${avoidCrossingWalls ? 'on' : 'off'}.`,
-    `No supports, ${brim ? 'a brim' : 'no brim'} and no AMS.`,
+    `No supports, ${brim ? 'a brim' : 'no brim'}, ${skirt ? 'a skirt' : 'no skirt'} and no AMS.`,
     'Print every part at 100% size, in the orientation it loads in. ' +
       'The drawer prints with its maze grooves down, and every bow with its hub on the bed.',
     'The three bases differ only in the window in the floor. Print one; each fits the same box.',

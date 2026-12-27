@@ -220,6 +220,7 @@ test('the print notes cover printer, settings, colours and assembly order', asyn
     /avoid crossing walls turned on/i,
     /no supports/i,
     /no brim/i,
+    /no skirt/i,
     /100% size/i,
     /no AMS/i,
     /orientation it loads in/i,

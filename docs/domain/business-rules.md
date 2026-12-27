@@ -56,7 +56,7 @@ Owned by [Print Kit](contexts/print-kit.md). Background: decision [0007](decisio
 
 | Rule | | Example |
 | --- | --- | --- |
-| BR-38 | Every part prints with 10% gyroid infill, Arachne walls, avoid crossing walls and no brim. Everything else comes from the slicer's own 0.20 mm preset for the printer. No part needs supports. Any printer with a bed of at least 120 × 120 mm, a 0.4 mm nozzle and PLA can print them all. The print notes and the print project say the same. | |
+| BR-38 | Every part prints with 10% gyroid infill, Arachne walls, avoid crossing walls, no brim and no skirt. Everything else comes from the slicer's own 0.20 mm preset for the printer. No part needs supports. Any printer with a bed of at least 120 × 120 mm, a 0.4 mm nozzle and PLA can print them all. The print notes and the print project say the same. | |
 | BR-14 | Only the drawer changes between mazes of a kind. A base takes only drawers of its own kind, sparse or dense. The box top, ribbon, twist pin and bows suit every maze. | |
 | BR-23 | There are ten bows, and the Maker prints one. Every bow pushes onto the twist pin without glue and can be swapped. | Holly is two files: the leaves and the berry cap |
 | BR-27 | There are three bases for each kind, and the Maker prints one: hidden floor (the default), small window or open floor. They differ only in the window, and never change the maze or the drawer. | |
