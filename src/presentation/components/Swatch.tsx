@@ -3,9 +3,9 @@ import Box from '@mui/material/Box';
 import type { PrintColour } from '../../domain/print-kit/index.ts';
 import { c } from './styles.ts';
 
-export default function Swatch({ colour, size = 14 }: { colour: PrintColour; size?: number }) {
+export default function Swatch({ colour }: { colour: PrintColour }) {
   return (
     <Box component="span" aria-hidden="true" style={{ backgroundColor: colour.code }}
-      sx={{ boxSizing: 'border-box', width: size, height: size, borderRadius: '4px', flex: 'none', border: '1px solid', borderColor: c('pine.fieldBorder') }} />
+      sx={{ boxSizing: 'border-box', width: 14, height: 14, borderRadius: '4px', flex: 'none', border: '1px solid', borderColor: c('pine.fieldBorder') }} />
   );
 }

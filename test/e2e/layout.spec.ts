@@ -185,17 +185,15 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
   await expect(page.getByRole('contentinfo').getByRole('link')).toHaveCount(1);
   await expect(makerPage(page).fixedParts.getByRole('link')).toHaveCount(4);
   await expect(makerPage(page).bowFiles.getByRole('link')).toHaveCount(1);
-  await expect(page.getByRole('textbox')).toHaveCount(1);
+  await expect(page.getByRole('textbox'), 'the seed and the two colours, which Playwright counts too').toHaveCount(3);
   await expect(makerPage(page).seed).toHaveCount(1);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(makerPage(page).bases.getByRole('radio')).toHaveCount(3);
   await expect(makerPage(page).bows.getByRole('radio')).toHaveCount(10);
   await expect(makerPage(page).occasions.getByRole('radio')).toHaveCount(8);
-  for (const colours of [makerPage(page).boxColours, makerPage(page).ribbonColours]) {
-    await expect(colours.getByRole('radio'), 'sixteen named colours and one of their own').toHaveCount(17);
-  }
-  await expect(makerPage(page).favouriteColours, 'asked for a birthday only').toHaveCount(0);
-  await expect(page.getByRole('radio')).toHaveCount(55);
+  await expect(page.locator('input[type="color"]'), 'one for the box, and one for the ribbon and bow').toHaveCount(2);
+  await expect(makerPage(page).askFavourite, 'asked for a birthday only').toHaveCount(0);
+  await expect(page.getByRole('radio')).toHaveCount(21);
 });
 
 test('the only controls are the ones that work (phone)', async ({ page }) => {
@@ -375,9 +373,9 @@ test('every part of the page fits a phone with text at double size', async ({ pa
     await expectFits('with a dense maze');
     await u.showSolution.click();
     await openAllSections(page);
-    await chooseOwnColours(page);
     await openDrawerView(page);
     await openPresentView(page);
+    await chooseOwnColours(page);
     await expectFits('with everything open');
   }
 });
@@ -400,16 +398,16 @@ test('the reminder beside Generate shows only where it can be read', async ({ pa
 test('every control is at least 44 by 44 on a phone', async ({ page }) => {
   await open(page, PHONE);
   await openAllSections(page);
-  await chooseOwnColours(page);
-  for (const whose of ['favourite', 'box', 'ribbon and bow'] as const) {
-    await expect(makerPage(page).ownColour(whose), 'one of the controls measured').toBeVisible();
-  }
   await makerPage(page).kind('Dense').click(); // the kind with the most levels, side by side
   await generateSeed(page, 70);
   await expect(makerPage(page).seedUsed).toHaveText('70');
   await openDrawerView(page);
   await openPresentView(page);
   await expect(page.getByRole('slider'), 'one of the controls measured').toHaveCount(1);
+  await chooseOwnColours(page);
+  for (const colour of ['favouriteColour', 'boxColour', 'ribbonColour'] as const) {
+    await expect(makerPage(page)[colour], 'one of the controls measured').toBeVisible();
+  }
   const small = await page.evaluate(() => {
     const out: string[] = [];
     // Inputs, buttons and links: label and value are read where the control has them.
@@ -681,7 +679,7 @@ for (const mode of MODE_NAMES) {
         return names;
       });
       expect(expected.length).toBeGreaterThan(3);
-      expect(expected.filter((name) => /Your own .+ colour/.test(name) && !/Your own colour/.test(name)), 'the three colours of their own').toHaveLength(3);
+      expect(expected.filter((name) => /^input "(Their favourite|Box|Ribbon and bow) colour"$/.test(name)), 'the three colours').toHaveLength(3);
 
       const seen = new Set<string>();
       const failures: string[] = [];
@@ -714,7 +712,7 @@ for (const mode of MODE_NAMES) {
   }
 
   for (const [choice, picker] of [
-    ['occasion', 'occasions'], ['box colour', 'boxColours'], ['base', 'bases'], ['bow', 'bows'],
+    ['occasion', 'occasions'], ['base', 'bases'], ['bow', 'bows'],
   ] as const) test(`the chosen ${choice} is shown by more than colour (${mode})`, async ({ page }) => {
     await open(page);
     await useMode(page, mode);

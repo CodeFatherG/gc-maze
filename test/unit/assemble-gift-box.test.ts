@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { assembleGiftBox } from '../../src/application/maker-session/index.ts';
-import { baseById, bowById, PARTS_DIR } from '../../src/domain/print-kit/index.ts';
+import { baseById, bowById, PARTS_DIR, type ColourName } from '../../src/domain/print-kit/index.ts';
 import { partFiles } from '../../src/domain/maker-session/index.ts';
 import { pair } from '../support/print-colours.ts';
 import { readZip } from '../support/stl-check.ts';
@@ -65,7 +65,7 @@ test('the colours change only the print notes', async (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'gift-box-'));
   t.after(() => fs.rmSync(folder, { recursive: true }));
   const fetchFile = async (url: string) => new TextEncoder().encode(url);
-  const boxIn = async (box: string, ribbon: string) => {
+  const boxIn = async (box: ColourName, ribbon: ColourName) => {
     const { name, bytes } = await assembleGiftBox({
       seed: 70, bow, base, colours: pair(box, ribbon), own, fetchFile, signal: new AbortController().signal,
     });

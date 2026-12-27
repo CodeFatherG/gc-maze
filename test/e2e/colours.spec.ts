@@ -1,7 +1,7 @@
 // The Maker says what the occasion is and gets two colours that suit it, one for the box and one for the ribbon and bow, then
 // changes either one if they like. Everything the page shows or says about the print colours follows.
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { makerPage, OWN_COLOUR } from '../support/maker-page.ts';
+import { makerPage } from '../support/maker-page.ts';
 import { colourShares } from '../support/picture.ts';
 
 const coloursPage = (page: Page) => ({
@@ -37,9 +37,11 @@ async function expectColours(page: Page, box: string, ribbon: string) {
 test('the page opens with Christmas chosen: a green box with a red ribbon and bow', async ({ page }) => {
   const u = coloursPage(page);
   await expect(u.occasion('Christmas')).toBeChecked();
-  await expect(u.boxColour('Green')).toBeChecked();
-  await expect(u.ribbonColour('Red')).toBeChecked();
-  await expect(u.favouriteColours).toHaveCount(0);
+  await expect(u.boxColour).toHaveValue('#1f6a46');
+  await expect(u.boxColour).toHaveAccessibleDescription('Green #1F6A46');
+  await expect(u.ribbonColour).toHaveValue('#b8322a');
+  await expect(u.ribbonColour).toHaveAccessibleDescription('Red #B8322A');
+  await expect(u.askFavourite).toHaveCount(0);
   await expect(u.announcement, 'nothing to announce until the Maker picks').toHaveText('');
   await expectColours(page, 'green', 'red');
 });
@@ -47,8 +49,8 @@ test('the page opens with Christmas chosen: a green box with a red ribbon and bo
 test('an occasion sets both colours, and the page names them everywhere', async ({ page }) => {
   const u = coloursPage(page);
   await u.occasion('Wedding').check();
-  await expect(u.boxColour('White')).toBeChecked();
-  await expect(u.ribbonColour('Silver')).toBeChecked();
+  await expect(u.boxColour).toHaveAccessibleDescription('White #F4F2EC');
+  await expect(u.ribbonColour).toHaveAccessibleDescription('Silver #B4B9C0');
   await expect(u.announcement).toHaveText('Wedding chosen. Box: white. Ribbon and bow: silver.');
   await expectColours(page, 'white', 'silver');
   expect(await said(page)).not.toMatch(/\b(green|red)\b/i);
@@ -57,45 +59,65 @@ test('an occasion sets both colours, and the page names them everywhere', async 
 test('a birthday asks for a favourite colour and matches the ribbon and bow to it', async ({ page }) => {
   const u = coloursPage(page);
   await u.occasion('Birthday').check();
-  await expect(u.favouriteColour('Blue')).toBeChecked();
+  await expect(u.favouriteColour).toHaveAccessibleDescription('Blue #2F5FC4');
   await expectColours(page, 'blue', 'gold');
 
-  await u.favouriteColour(OWN_COLOUR).check();
-  await u.ownColour('favourite').fill('#3a7bd5');
-  await expectColours(page, 'your own colour (#3A7BD5)', 'gold');
-
-  await u.favouriteColour('Pink').check();
-  await expect(u.boxColour('Pink')).toBeChecked();
-  await expect(u.ribbonColour('Teal')).toBeChecked();
-  await expectColours(page, 'pink', 'teal');
+  await u.favouriteColour.fill('#e0457b');
+  await expectColours(page, 'your own colour (#E0457B)', 'teal');
+  await expect(u.boxColour).toHaveValue('#e0457b');
+  await expect(u.ribbonColour).toHaveAccessibleDescription('Teal #1B8A8F');
 
   await u.occasion('Easter').check();
-  await expect(u.favouriteColours, 'only a birthday asks').toHaveCount(0);
+  await expect(u.askFavourite, 'only a birthday asks').toHaveCount(0);
   await expectColours(page, 'lilac', 'yellow');
   await u.occasion('Birthday').check();
-  await expect(u.favouriteColour('Pink'), 'their favourite is still there').toBeChecked();
-  await expectColours(page, 'pink', 'teal');
+  await expect(u.favouriteColour, 'their favourite is still there').toHaveValue('#e0457b');
+  await expectColours(page, 'your own colour (#E0457B)', 'teal');
 });
 
-test("the Maker changes either colour, also to one of their own, and the occasion stays", async ({ page }) => {
+test('the favourite colour is asked for in a popup, which takes no room in the page and comes back when wanted', async ({ page }) => {
+  const u = coloursPage(page);
+  const height = async () => (await u.colours.boundingBox())!.height;
+  await u.occasion('Easter').check();
+  const without = await height();
+
+  await u.occasion('Birthday').check();
+  await expect(u.askFavourite).toBeVisible();
+  expect(await height(), 'nothing moves down for it').toBe(without);
+  await u.favouriteDone.click();
+  await expect(u.askFavourite).toHaveCount(0);
+  await expect(u.occasion('Birthday'), 'back where the Maker was').toBeFocused();
+
+  await u.ribbonColour.fill('#d53a7b');
+  await u.occasion('Birthday').click();
+  await expect(u.askFavourite).toBeVisible();
+  await expectColours(page, 'blue', 'your own colour (#D53A7B)'); // asking again changes nothing
+  await page.keyboard.press('Escape');
+  await expect(u.askFavourite).toHaveCount(0);
+
+  await u.occasion('Birthday').click();
+  await expect(u.askFavourite).toBeVisible();
+  await u.h1.click();
+  await expect(u.askFavourite, 'closed by a click elsewhere').toHaveCount(0);
+});
+
+test('the Maker changes either colour to any other, and the occasion stays', async ({ page }) => {
   const u = coloursPage(page);
   await u.occasion('Easter').check();
-  await u.boxColour('Blue').check();
-  await expect(u.announcement).toHaveText('Box colour: blue.');
-  await expectColours(page, 'blue', 'yellow');
+  await u.boxColour.fill('#3a7bd5');
+  await expect(u.boxColour).toHaveAccessibleDescription('Your own colour #3A7BD5');
+  await expect(u.announcement).toHaveText('Box colour: your own colour (#3A7BD5).');
+  await expectColours(page, 'your own colour (#3A7BD5)', 'yellow');
 
-  await u.ribbonColour(OWN_COLOUR).check();
-  await expect(u.ownColour('ribbon and bow'), 'starts at the colour it had').toHaveValue('#f5ce3e');
-  await u.ownColour('ribbon and bow').fill('#d53a7b');
-  await expectColours(page, 'blue', 'your own colour (#D53A7B)');
+  await expect(u.ribbonColour, 'the picker starts at the colour it had').toHaveValue('#f5ce3e');
+  await u.ribbonColour.fill('#d53a7b');
+  await expectColours(page, 'your own colour (#3A7BD5)', 'your own colour (#D53A7B)');
   await expect(u.announcement).toHaveText('Ribbon and bow colour: your own colour (#D53A7B).');
-  await expect(u.ribbonColour(OWN_COLOUR)).toBeChecked();
   await expect(u.occasion('Easter')).toBeChecked();
 
-  await u.ribbonColour('White').check();
-  await expect(u.ownColour('ribbon and bow')).toHaveCount(0);
-  await expectColours(page, 'blue', 'white');
-  expect(await said(page)).not.toContain('#D53A7B');
+  await u.occasion('Wedding').check();
+  await expectColours(page, 'white', 'silver');
+  expect(await said(page)).not.toMatch(/#(3A7BD5|D53A7B)/);
 });
 
 test('the base and bow pictures take the colours, and holly and the snowflake keep their own', async ({ page }) => {
@@ -136,25 +158,33 @@ for (const mode of ['light', 'dark'] as const) {
       chosen: await u.bow(/^Rosette/).evaluate((el) => getComputedStyle(el.closest('label')!).borderTopColor), // each radio is in its card
     });
     const before = await own();
-    await u.boxColour('Black').check();
-    await u.ribbonColour('Yellow').check();
-    await expectColours(page, 'black', 'yellow');
+    await u.boxColour.fill('#2a2a2d');
+    await u.ribbonColour.fill('#f5ce3e');
+    await expectColours(page, 'your own colour (#2A2A2D)', 'your own colour (#F5CE3E)');
     expect(await own()).toEqual(before);
   });
 }
 
-test('occasions and colours can be picked from the keyboard', async ({ page }) => {
+test('the keyboard reaches every occasion and colour, and can pass the birthday by', async ({ page }) => {
   const u = coloursPage(page);
   await u.occasion('Christmas').focus();
   await page.keyboard.press('ArrowRight');
   await expect(u.occasion('Birthday')).toBeChecked();
-  await expect(u.occasion('Birthday')).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(u.favouriteColour('Blue'), 'the favourite colour comes next').toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(u.boxColour('Blue')).toBeFocused();
+  await expect(u.askFavourite).toBeVisible();
+  await expect(u.occasion('Birthday'), 'the popup leaves the focus alone').toBeFocused();
   await page.keyboard.press('ArrowRight');
-  await expect(u.boxColour('Purple')).toBeChecked();
-  await expect(u.boxColour('Purple')).toBeFocused();
-  await expectColours(page, 'purple', 'gold');
+  await expect(u.occasion('Wedding')).toBeChecked();
+  await expect(u.askFavourite).toHaveCount(0);
+
+  await page.keyboard.press('ArrowLeft');
+  await expect(u.askFavourite).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(u.favouriteColour, 'the favourite colour comes next').toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(u.favouriteDone).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(u.boxColour).toBeFocused();
+  await expect(u.askFavourite, 'closed once the Maker moves on').toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(u.ribbonColour).toBeFocused();
 });

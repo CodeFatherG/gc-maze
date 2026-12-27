@@ -297,12 +297,12 @@ test('the drawer takes the box colour at the angle the Maker turned it to', asyn
   await u.turnDrawer('Turn left').click();
   const turned = await expectChanged(u.drawerPicture, start, 'turned');
 
-  await u.boxColour('Blue').check();
+  await u.boxColour.fill('#2f5fc4');
   await expectChanged(u.drawerPicture, turned, 'another colour');
   const shares = await colourShares(u.drawerPicture);
   expect(shares.blue, 'a blue drawer').toBeGreaterThan(0.05);
   expect(shares.green, 'nothing green').toBeLessThan(0.001);
-  await u.boxColour('Green').check();
+  await u.boxColour.fill('#1f6a46');
   await expectSame(u.drawerPicture, turned, 'green again, at the same angle');
 });
 

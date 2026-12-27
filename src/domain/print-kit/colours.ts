@@ -13,10 +13,11 @@ export interface PresentColours {
   readonly ribbon: PrintColour;
 }
 
+/** The colours that an occasion sets, or that go with a favourite. */
 const CODES = {
   red: '#B8322A', orange: '#E8792B', yellow: '#F5CE3E', gold: '#D9A62E', green: '#1F6A46', teal: '#1B8A8F', 'sky blue': '#8CC4E8',
   blue: '#2F5FC4', purple: '#7A4BB0', lilac: '#B79BD6', pink: '#E0457B', 'blush pink': '#F0B4BE', 'kraft brown': '#B98A5A',
-  white: '#F4F2EC', silver: '#B4B9C0', black: '#2A2A2D',
+  white: '#F4F2EC', silver: '#B4B9C0',
 } as const;
 export type ColourName = keyof typeof CODES;
 
@@ -26,10 +27,7 @@ const NAMED = Object.fromEntries(
 
 export const named = (name: ColourName): PrintColour => NAMED[name];
 
-/** The colours to choose from by name. */
-export const NAMED_COLOURS: readonly PrintColour[] = Object.freeze(Object.values(NAMED));
-
-/** Any other colour ('#rrggbb'), called by its code. */
+/** A colour the Maker picked ('#rrggbb'), called by its code. */
 export function ownColour(code: string): PrintColour {
   const capitals = code.toUpperCase();
   return Object.freeze({ name: `your own colour (${capitals})`, code: capitals });

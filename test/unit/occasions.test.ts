@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  chooseColour, chooseFavourite, chooseOccasion, FIRST_CHOICE, OCCASIONS, ownColour, type ColourChoice,
+  chooseColour, chooseFavourite, chooseOccasion, FIRST_CHOICE, named, OCCASIONS, ownColour, type ColourChoice,
 } from '../../src/domain/print-kit/index.ts';
-import { named, pair } from '../support/print-colours.ts';
+import { pair } from '../support/print-colours.ts';
 
 const coloursIn = ({ colours: { box, ribbon } }: ColourChoice) => [box.name, ribbon.name];
 
@@ -43,7 +43,7 @@ test('changing one colour leaves the other and the occasion alone, until another
 
 test('a favourite colour sets both colours for a birthday, and is still there when the Maker comes back to it', () => {
   const birthday = chooseOccasion(FIRST_CHOICE, 'birthday');
-  const pink = chooseFavourite(chooseColour(birthday, 'ribbon', named('black')), named('pink'));
+  const pink = chooseFavourite(chooseColour(birthday, 'ribbon', named('white')), named('pink'));
   assert.equal(pink.occasion, 'birthday');
   assert.deepEqual(coloursIn(pink), ['pink', 'teal']);
   assert.deepEqual(coloursIn(chooseOccasion(chooseOccasion(pink, 'easter'), 'birthday')), ['pink', 'teal']);

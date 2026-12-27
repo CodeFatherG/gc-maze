@@ -27,7 +27,7 @@ The rules are under [Box parts](../business-rules.md#box-parts).
 | File | What it does |
 | --- | --- |
 | `print-kit.ts` | The box parts, the bases and the bows |
-| `colours.ts` | The named colours, a colour of the Maker's own, and which colour goes with a favourite |
+| `colours.ts` | The named colours, a colour the Maker picked, and which colour goes with a favourite |
 | `occasions.ts` | The occasions, and what the Maker has chosen |
 | `print-notes.ts` | The print notes, and the text file made from them |
 | `licence.ts` | The licence, the credit and the licence file |

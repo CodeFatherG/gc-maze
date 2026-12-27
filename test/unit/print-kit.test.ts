@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BOWS, DEFAULT_BASE, DEFAULT_BOW, PARTS_DIR, baseById, basesFor, bowById, bowColour, boxParts, colourOf, ownColour,
+  BOWS, DEFAULT_BASE, DEFAULT_BOW, PARTS_DIR, baseById, basesFor, bowById, bowColour, boxParts, colourOf, named, ownColour,
 } from '../../src/domain/print-kit/index.ts';
-import { named, pair } from '../support/print-colours.ts';
+import { pair } from '../support/print-colours.ts';
 import { SUPPLIED } from '../support/supplied-parts.ts';
 
 const [SPARSE, DENSE] = [basesFor('sparse'), basesFor('dense')];
