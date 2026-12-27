@@ -6,7 +6,7 @@ import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { sheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 import { download } from '../support/downloads.ts';
 import { SHEET_LICENCE } from '../support/licence.ts';
-import { makeMaze, makerPage, pressGenerate, showPresent, type MakerPage, type MazeKind } from '../support/maker-page.ts';
+import { makeMaze, makerPage, pressGenerate, showPresent, waitForRun, type MakerPage, type MazeKind } from '../support/maker-page.ts';
 import { printCalls, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { DESKTOP, PHONE } from '../support/screens.ts';
@@ -126,7 +126,7 @@ test('a dense link brings the dense maze back, and a new label style keeps it de
 
   await u.kind('Sparse').click(); // only the next Generate uses it
   await u.style('Decimal').click();
-  await expect(u.generate).toBeEnabled();
+  await waitForRun(page);
   await expect(u.label).toHaveText('70');
   await expect(u.kindMade).toHaveText('Dense maze');
   expect(await u.map.innerHTML()).toBe(map);
