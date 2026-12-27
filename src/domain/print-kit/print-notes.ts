@@ -1,7 +1,8 @@
 // Print Kit: the print notes. The page shows them, and the full download carries them as a plain text file, so the
 // Maker can print and build the box later without the page. Both read the same text, so they always match.
 import { LICENCE, LICENCE_FILE } from './licence.ts';
-import { boxParts, type Base, type Bow } from './print-kit.ts';
+import type { PresentColours } from './colours.ts';
+import { boxParts, capital, colourOf, partNote, type Base, type Bow } from './print-kit.ts';
 
 export interface PrintNotes {
   readonly setup: readonly string[];
@@ -10,7 +11,7 @@ export interface PrintNotes {
   readonly assembly: readonly string[];
 }
 
-export const PRINT_NOTES: PrintNotes = Object.freeze({
+const NOTES: Omit<PrintNotes, 'colours'> = Object.freeze({
   setup: Object.freeze([
     'A1 mini or any printer with a 180 mm bed or bigger, a 0.4 mm nozzle and PLA.',
     '0.20 mm layers, 2 walls, 5 top and 3 bottom layers, 10% gyroid infill and Arachne walls.',
@@ -23,12 +24,6 @@ export const PRINT_NOTES: PrintNotes = Object.freeze({
     "Sparse and dense drawers and bases can't be mixed: print the base that came with the drawer.",
     'For a new maze in the same box, make one of the same kind (sparse or dense) from another seed and print only its drawer.',
   ]),
-  colours: Object.freeze([
-    'Colours: green for the box top, box base and drawer; red for the ribbon and the bow ' +
-      '(white for the snowflake; holly is green leaves and a red berry cap). The twist pin can be any colour.',
-    'A drawer in a contrasting colour makes the grooves easier to read from below.',
-    'Every bow pushes onto the same pin, so any bow fits. To swap it, pull it straight up and push on another.',
-  ]),
   assembly: Object.freeze([
     'Press the top straight down onto the base until all four joints click.',
     'Drop the twist pin into the hole in the top, flat sides facing left and right, ' +
@@ -40,6 +35,17 @@ export const PRINT_NOTES: PrintNotes = Object.freeze({
       'then press its back end down until it clicks. ' +
       'Load the drawer as the solution sheet says, then follow "To close" on the sheet.',
   ]),
+});
+
+/** The print notes for a present of these colours. */
+export const printNotes = ({ box, ribbon }: PresentColours): PrintNotes => ({
+  ...NOTES,
+  colours: [
+    `Colours: ${box.name} for the box top, box base and drawer; ${ribbon.name} for the ribbon and the bow ` +
+      '(white for the snowflake; holly is green leaves and a red berry cap). The twist pin can be any colour.',
+    'A drawer in a contrasting colour makes the grooves easier to read from below.',
+    'Every bow pushes onto the same pin, so any bow fits. To swap it, pull it straight up and push on another.',
+  ],
 });
 
 // Short lines and CRLF read the same in every text editor, Windows Notepad included, and on a phone.
@@ -65,18 +71,17 @@ function wrap(text: string, lead: string, indent: string): string[] {
 }
 
 const item = (text: string): string[] => wrap(text, '- ', '  ');
-const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
 /** The bow's files. A bow in more than one file gets a line of its own with the files under it. */
-function bowLines(bow: Bow): string[] {
-  const parts = bow.files.map(({ what, file, colour }) => `${what}: ${file}, print 1. ${capital(colour)}.`);
+function bowLines(bow: Bow, colours: PresentColours): string[] {
+  const parts = bow.files.map(({ what, file, colour }) => `${what}: ${file}, print 1. ${capital(colourOf(colour, colours).name)}.`);
   if (parts.length === 1) return item(parts[0]);
   return [...item(`${bow.label} bow, ${parts.length} files:`), ...parts.flatMap((part) => wrap(part, '  - ', '    '))];
 }
 
-/** The print notes for a gift box with this base and bow, as UTF-8-ready text with CRLF line endings. */
-export function printNotesText(bow: Bow, base: Base): string {
-  const { setup, colours, assembly } = PRINT_NOTES;
+/** The print notes for a gift box with this base and bow in these colours, as UTF-8-ready text with CRLF line endings. */
+export function printNotesText(bow: Bow, base: Base, chosen: PresentColours): string {
+  const { setup, colours, assembly } = printNotes(chosen);
   const lines = [
     'GIFT CARD SLIDE & SEEK: PRINT NOTES',
     '',
@@ -87,9 +92,9 @@ export function printNotesText(bow: Bow, base: Base): string {
     ...colours.flatMap(item),
     '',
     'PARTS TO PRINT',
-    ...item(`Card drawer: print 1. Green. It holds a ${base.boxKind} maze.`),
-    ...boxParts(base).flatMap((part) => item(`${part.name}: ${part.file}, print 1. ${part.what}`)),
-    ...bowLines(bow),
+    ...item(`Card drawer: print 1. ${capital(chosen.box.name)}. It holds a ${base.boxKind} maze.`),
+    ...boxParts(base).flatMap((part) => item(`${part.name}: ${part.file}, print 1. ${partNote(part, chosen)}`)),
+    ...bowLines(bow, chosen),
     '',
     'ASSEMBLY ORDER',
     ...assembly.flatMap((step, i) => wrap(step, `${i + 1}. `, '   ')),

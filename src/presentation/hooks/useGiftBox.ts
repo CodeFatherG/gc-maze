@@ -1,7 +1,7 @@
 // The full download, as the page drives it: Maker Session puts the zip together (all parts or nothing); this keeps the
 // download's state, drops it when the drawer is withdrawn, and saves the zip.
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { Base, Bow } from '../../domain/print-kit/index.ts';
+import type { Base, Bow, PresentColours } from '../../domain/print-kit/index.ts';
 import { assembleGiftBox } from '../../application/maker-session/index.ts';
 import { fetchFile, saveFile, type ZipEntry } from '../../infrastructure/maker-session/index.ts';
 
@@ -9,7 +9,7 @@ export type GiftBoxState = 'idle' | 'loading' | 'failed';
 
 /**
  * [state, download()]. `files` gives the latest released drawer and sheet; `seed` is the seed they were made from. A
- * download holds the files, the base and the bow as they were when it was asked for, and is dropped when
+ * download holds the files, the base, the bow and the colours as they were when it was asked for, and is dropped when
  * another is asked for or the drawer is withdrawn.
  */
 export function useGiftBox(
@@ -18,6 +18,7 @@ export function useGiftBox(
   files: () => readonly ZipEntry[],
   bow: Bow,
   base: Base,
+  colours: PresentColours,
 ): [state: GiftBoxState, download: () => void] {
   const [state, setState] = useState<GiftBoxState>('idle');
   const fetching = useRef<AbortController | null>(null);
@@ -44,7 +45,7 @@ export function useGiftBox(
     const own = files();
     setState('loading');
     try {
-      const box = await assembleGiftBox({ seed, bow, base, own, fetchFile, signal });
+      const box = await assembleGiftBox({ seed, bow, base, colours, own, fetchFile, signal });
       if (signal.aborted) return;
       saveFile(box.name, box.bytes, 'application/zip');
       setState('idle');

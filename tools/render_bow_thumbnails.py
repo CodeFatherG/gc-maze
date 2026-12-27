@@ -7,6 +7,9 @@ Reads site/fixed_parts/6_Bow_*.stl and writes a picture of each bow, site/fixed_
 (240 x 184 px, the bow on its own). Needs numpy and Pillow (both in sandbox/requirements.txt).
 Rerun it whenever a bow STL changes, then commit the PNGs: CI has no Python.
 
+A bow that takes the ribbon colour isn't drawn in a colour: the picture holds how light each spot is, and the page colours
+it (src/presentation/components/PictureColours.tsx). The green channel is the bow and the blue one the white ground.
+
 The shaded z-buffer renderer is a cut-down port of the box designer's own renderer,
 with the same camera and colours as its bow sheet.
 """
@@ -23,6 +26,8 @@ OUT = PARTS / "thumbs"
 SIZE = (240, 184)
 SUPERSAMPLE = 3  # render bigger, then shrink, for smooth edges
 
+RIBBON = (0, 1, 0)
+WHITE_GROUND = (0, 0, 255)
 RED = (0.82, 0.10, 0.16)
 WHITE = (0.93, 0.93, 0.95)
 LEAF = (0.08, 0.42, 0.18)
@@ -30,14 +35,14 @@ HOLLY_CAP_LIFT = 4.6  # mm above the bed the berry cap sits on the leaves' hub (
 
 # bow id -> [(stl file, colour, z lift)]
 BOWS = {
-    "rosette": [("6_Bow_rosette.stl", RED, 0)],
-    "classic": [("6_Bow_classic.stl", RED, 0)],
-    "pompom": [("6_Bow_pompom.stl", RED, 0)],
-    "flat": [("6_Bow_flat.stl", RED, 0)],
-    "curling-ribbon": [("6_Bow_curling_ribbon.stl", RED, 0)],
-    "star": [("6_Bow_star.stl", RED, 0)],
-    "big-floppy": [("6_Bow_big_floppy.stl", RED, 0)],
-    "twisted-loops": [("6_Bow_twisted_loops.stl", RED, 0)],
+    "rosette": [("6_Bow_rosette.stl", RIBBON, 0)],
+    "classic": [("6_Bow_classic.stl", RIBBON, 0)],
+    "pompom": [("6_Bow_pompom.stl", RIBBON, 0)],
+    "flat": [("6_Bow_flat.stl", RIBBON, 0)],
+    "curling-ribbon": [("6_Bow_curling_ribbon.stl", RIBBON, 0)],
+    "star": [("6_Bow_star.stl", RIBBON, 0)],
+    "big-floppy": [("6_Bow_big_floppy.stl", RIBBON, 0)],
+    "twisted-loops": [("6_Bow_twisted_loops.stl", RIBBON, 0)],
     "snowflake": [("6_Bow_snowflake.stl", WHITE, 0)],
     "holly": [("6_Bow_holly_leaves.stl", LEAF, 0),
               ("6_Bow_holly_berry_cap.stl", RED, HOLLY_CAP_LIFT)],
@@ -54,7 +59,7 @@ def read_stl(path):
     return np.frombuffer(data, rec, count, offset=84)["v"].astype(float)
 
 
-def render(parts, elev=32, azim=-70, size=SIZE, bg=255):
+def render(parts, elev=32, azim=-70, size=SIZE, bg=(255, 255, 255)):
     w, h = size
     tri = np.concatenate([t for t, _ in parts])
     col = np.concatenate([np.repeat(np.array(c)[None], len(t), 0) for t, c in parts])
@@ -118,7 +123,9 @@ def main():
         meshes = [(read_stl(PARTS / name), colour, lift) for name, colour, lift in files]
         # Every file has its hub's centre at the origin, so holly's cap lands on the middle of its leaves.
         parts = [(tris + [0, 0, lift], colour) for tris, colour, lift in meshes]
-        img = Image.fromarray(render(parts, size=big)).resize(SIZE, Image.LANCZOS)
+        coloured_by_page = all(colour == RIBBON for _, colour in parts)
+        ground = {"bg": WHITE_GROUND} if coloured_by_page else {}
+        img = Image.fromarray(render(parts, size=big, **ground)).resize(SIZE, Image.LANCZOS)
         img = img.quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
         target = OUT / f"bow-{bow_id}.png"
         # The files drawn, so the tests notice a picture of an older bow.

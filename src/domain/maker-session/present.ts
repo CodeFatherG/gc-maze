@@ -12,7 +12,7 @@ export interface PresentPart {
 }
 
 const DRAWER: PresentPart = Object.freeze({
-  file: null, colour: 'green', place: Object.freeze({ tipped: 0, at: DRAWER_IN_BOX }),
+  file: null, colour: 'box', place: Object.freeze({ tipped: 0, at: DRAWER_IN_BOX }),
   // Straight out, right through the base's pin: a real one has to follow its maze.
   off: Object.freeze<WayOff>({ during: [0, 0.2], by: [0, -100, 0], turned: 0 }),
 });

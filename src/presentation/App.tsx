@@ -8,7 +8,7 @@ import BoxStep from './components/BoxStep.tsx';
 import DownloadStep from './components/DownloadStep.tsx';
 import Footer from './components/Footer.tsx';
 import { useGiftBox } from './hooks/useGiftBox.ts';
-import { DEFAULT_BASE, DEFAULT_BOW, baseById, bowById, type BaseId, type Bow } from '../domain/print-kit/index.ts';
+import { DEFAULT_BASE, DEFAULT_BOW, FIRST_CHOICE, baseById, bowById, type BaseId, type Bow, type ColourChoice } from '../domain/print-kit/index.ts';
 import { DEFAULT_KIND, DEFAULT_LABEL_STYLE, readLink, type LabelStyle, type MazeKind } from '../domain/maker-session/index.ts';
 import { useLinkAddress } from './hooks/useLinkAddress.ts';
 import { useMazeRun } from './hooks/useMazeRun.ts';
@@ -23,10 +23,11 @@ export default function App() {
   /** What the next Generate makes. */
   const [mazeKind, setMazeKind] = useState<MazeKind>(link.kind === 'maze' ? link.mazeKind : DEFAULT_KIND);
   const [bow, setBow] = useState<Bow>(() => bowById(DEFAULT_BOW)!); // the default is in the catalogue
+  const [choice, setChoice] = useState<ColourChoice>(FIRST_CHOICE);
   const [baseId, setBaseId] = useState<BaseId>(DEFAULT_BASE);
   // The parts must fit the drawer made. Until there is one, they are for the kind of maze chosen in step 1.
   const base = baseById(baseId, run.result?.mazeKind ?? mazeKind)!; // both kinds have every base
-  const [giftBox, download] = useGiftBox(run.result?.released ?? false, run.result?.seedUsed ?? null, releasedFiles, bow, base);
+  const [giftBox, download] = useGiftBox(run.result?.released ?? false, run.result?.seedUsed ?? null, releasedFiles, bow, base, choice.colours);
   const checkStep = useRef<HTMLDivElement>(null);
   /**
    * On a phone, Generate can be pressed far from step 2, so bring step 2 on screen at the press. The page has already
@@ -61,10 +62,10 @@ export default function App() {
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'flex-start', [PHONE]: { gap: '1rem' } }}>
           <MazeStep link={link} mazeKind={mazeKind} onChooseKind={setMazeKind} running={run.running} onRequest={generate} />
           <CheckStep ref={checkStep} run={run} labelStyle={labelStyle} onStyle={chooseStyle} onSave={save} sheetUrl={sheetUrl}
-            onToggleRoute={toggleRoute} drawer={drawer} />
+            onToggleRoute={toggleRoute} drawer={drawer} drawerColour={choice.colours.box} />
         </Box>
-        <BoxStep base={base} onChooseBase={setBaseId} bowId={bow.id} onChooseBow={setBow} />
-        <DownloadStep run={run} bow={bow} base={base} drawer={drawer} state={giftBox} onDownload={download} />
+        <BoxStep choice={choice} onChooseColours={setChoice} base={base} onChooseBase={setBaseId} bowId={bow.id} onChooseBow={setBow} />
+        <DownloadStep run={run} bow={bow} base={base} colours={choice.colours} drawer={drawer} state={giftBox} onDownload={download} />
       </Box>
       <Footer />
     </>
