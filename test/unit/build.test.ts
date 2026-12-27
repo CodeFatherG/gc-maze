@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as esbuild from 'esbuild';
-import { drawerSceneOptions, pageOptions, workerOptions } from '../../tools/build.ts';
+import { drawerSceneOptions, pageOptions, projectWorkerOptions, workerOptions } from '../../tools/build.ts';
 
 test("the built worker loads the site's own copy of the geometry kernel", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'worker-build-'));
@@ -22,18 +22,30 @@ test("the built worker loads the site's own copy of the geometry kernel", async 
   }
 });
 
+/** The source files whose code ends up in a built script. */
+async function inputsOf(options: esbuild.BuildOptions): Promise<string[]> {
+  const { metafile } = await esbuild.build({ ...options, write: false, metafile: true, logLevel: 'silent' });
+  return Object.values(metafile!.outputs).flatMap((out) =>
+    Object.entries(out.inputs).filter(([, { bytesInOutput }]) => bytesInOutput > 0).map(([input]) => input));
+}
+
 test('only the worker carries the code that grows and measures mazes', async () => {
   // Some seeds take thousands of tries, long enough to freeze the page, so the page must have no way to make a maze.
-  const inputsOf = async (options: esbuild.BuildOptions) => {
-    const { metafile } = await esbuild.build({ ...options, write: false, metafile: true, logLevel: 'silent' });
-    return Object.values(metafile!.outputs).flatMap((out) =>
-      Object.entries(out.inputs).filter(([, { bytesInOutput }]) => bytesInOutput > 0).map(([input]) => input));
-  };
   const [worker, page] = [await inputsOf(workerOptions), await inputsOf(pageOptions)];
   for (const file of ['src/domain/maze-design/grow.ts', 'src/domain/maze-design/measure.ts']) {
     assert.ok(worker.includes(file), `the worker has ${file}`);
     assert.ok(!page.includes(file), `the page does not have ${file}`);
   }
+});
+
+test('only the project worker carries the code that lays out plates and writes the print project', async () => {
+  // Few Makers want a project, so nobody else waits for its code, and making one never holds up the page.
+  const [worker, page] = [await inputsOf(projectWorkerOptions), await inputsOf(pageOptions)];
+  for (const file of ['src/domain/print-kit/plates.ts', 'src/infrastructure/maker-session/three-mf.ts', 'src/infrastructure/maker-session/read-stl.ts']) {
+    assert.ok(worker.includes(file), `the worker has ${file}`);
+    assert.ok(!page.includes(file), `the page does not have ${file}`);
+  }
+  assert.ok(!worker.includes('src/domain/print-kit/printer-list.ts'), 'the page sends the printer, so the worker needs no list');
 });
 
 test('the script every Maker loads has no 3D code', async () => {

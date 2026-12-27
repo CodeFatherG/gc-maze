@@ -1,7 +1,7 @@
 // Bundles the page (src/presentation/main.tsx) into site/build/app.js, the one script site/index.html loads; the 3D view's
 // code into site/build/drawer-scene.js, which the page loads only once there is a drawer to show; and the maze
-// worker into site/maze-worker.js beside index.html, where the page starts it.
-// A release publishes the site/ that CI built and tested. `--watch` rebuilds all three on change.
+// and print project workers into site/maze-worker.js and site/print-project-worker.js beside index.html, where the page starts them.
+// A release publishes the site/ that CI built and tested. `--watch` rebuilds all four on change.
 import * as esbuild from 'esbuild';
 import { pathToFileURL } from 'node:url';
 
@@ -52,9 +52,15 @@ export const workerOptions: esbuild.BuildOptions = {
   plugins: [siteKernel],
 };
 
+export const projectWorkerOptions: esbuild.BuildOptions = {
+  ...shared,
+  entryPoints: ['src/infrastructure/maker-session/worker/print-project-worker.ts'],
+  outfile: 'site/print-project-worker.js',
+};
+
 /** Build only when run as a script, so tests can import the options without starting a build. */
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const all = [pageOptions, drawerSceneOptions, workerOptions];
+  const all = [pageOptions, drawerSceneOptions, workerOptions, projectWorkerOptions];
   if (process.argv.includes('--watch')) {
     for (const options of all) await (await esbuild.context(options)).watch();
   } else {

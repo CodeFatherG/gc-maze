@@ -1,8 +1,11 @@
 // Maker Session: the full download. The box parts with the chosen base, and the chosen bow, are fetched from the site
 // and go into one zip with the run's drawer and sheet, the print notes for them and the licence, named after the
-// kind of maze and the seed used. A part that doesn't load means no zip at all (BR-25).
-import { bundleFileName, partFiles, PRINT_NOTES_FILE } from '../../domain/maker-session/index.ts';
-import { LICENCE_FILE, licenceText, PARTS_DIR, printNotesText, type Base, type Bow, type PresentColours } from '../../domain/print-kit/index.ts';
+// kind of maze and the seed used. For a printer it also holds a print project of the same parts. A part that doesn't load, or a project
+// that can't be made, means no zip at all (BR-25).
+import { bundleFileName, partFiles, PRINT_NOTES_FILE, projectFileName, type PrintProjectRequest } from '../../domain/maker-session/index.ts';
+import {
+  boxParts, LICENCE_FILE, licenceText, PARTS_DIR, printNotesText, type Base, type Bow, type PresentColours, type Printer,
+} from '../../domain/print-kit/index.ts';
 import { zipFiles, type ZipEntry } from '../../infrastructure/maker-session/index.ts';
 
 export interface GiftBoxRequest {
@@ -17,13 +20,42 @@ export interface GiftBoxRequest {
   /** Fetches one of the site's files by address; throws when it can't. */
   fetchFile: (url: string, signal: AbortSignal) => Promise<Uint8Array>;
   signal: AbortSignal;
+  /** The printer to make a print project for, and what makes it; none if left out. */
+  project?: { printer: Printer; make: (request: PrintProjectRequest, signal: AbortSignal) => Promise<Uint8Array> };
 }
 
-/** The zip to save, named after the kind of maze and the seed; rejects when any part fails to load. */
-export async function assembleGiftBox({ seed, bow, base, colours, own, fetchFile, signal }: GiftBoxRequest): Promise<{ name: string; bytes: Uint8Array<ArrayBuffer> }> {
+/** Every part loaded, but the print project couldn't be made from them. */
+export class ProjectNotMade extends Error {}
+
+type MakeProject = NonNullable<GiftBoxRequest['project']>['make'];
+
+async function makeProject(make: MakeProject, request: PrintProjectRequest, signal: AbortSignal): Promise<Uint8Array> {
+  try {
+    return await make(request, signal);
+  } catch (cause) {
+    throw new ProjectNotMade('the print project was not made', { cause });
+  }
+}
+
+/** Every part of the present, named as in the print notes. The drawer is the one part that isn't in the catalogue. */
+function partsToPrint(bow: Bow, base: Base, files: readonly ZipEntry[]): PrintProjectRequest['parts'] {
+  const catalogue = [...boxParts(base), ...bow.files.map(({ what, colour, file }) => ({ name: what, colour, file }))];
+  return files.filter(({ name }) => name.endsWith('.stl')).map(({ name: file, bytes }) => {
+    const { name, colour } = catalogue.find((part) => part.file === file) ?? { name: 'Card drawer', colour: 'box' as const };
+    return { name, colour, stl: bytes };
+  });
+}
+
+/** The zip to save, named after the kind of maze and the seed; rejects when any part fails to load, or with ProjectNotMade. */
+export async function assembleGiftBox({ seed, bow, base, colours, own, fetchFile, signal, project }: GiftBoxRequest): Promise<{ name: string; bytes: Uint8Array<ArrayBuffer> }> {
   const text = (name: string, value: string): ZipEntry => ({ name, bytes: new TextEncoder().encode(value) });
   const parts = await Promise.all(partFiles(bow, base).map(async (name) => ({ name, bytes: await fetchFile(PARTS_DIR + name, signal) })));
+  const made = project && {
+    name: projectFileName(seed, base.boxKind, project.printer),
+    bytes: await makeProject(project.make, { seed, printer: project.printer, colours, parts: partsToPrint(bow, base, [...own, ...parts]) }, signal),
+  };
+  const notes = printNotesText(bow, base, colours, project && made && { file: made.name, printer: project.printer });
   return { name: bundleFileName(seed, base.boxKind), bytes: zipFiles([
-    ...own, ...parts, text(PRINT_NOTES_FILE, printNotesText(bow, base, colours)), text(LICENCE_FILE, licenceText()),
+    ...(made ? [made] : []), ...own, ...parts, text(PRINT_NOTES_FILE, notes), text(LICENCE_FILE, licenceText()),
   ]) };
 }

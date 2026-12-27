@@ -11,6 +11,7 @@ gives them:
 - a drawer to print, offered only after it has passed every fit test in a model of the box
 - a solution sheet, for loading and testing the box
 - the box parts, a choice of three bases and ten bows, and the print notes
+- if they pick their printer, a print project that opens in Bambu Studio or OrcaSlicer with the plates and settings ready
 
 A new maze in the same box needs only a new drawer. The same seed always makes the same maze. Everything runs in the
 visitor's browser, and the site contacts no other site.

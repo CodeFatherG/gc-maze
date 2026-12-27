@@ -1,6 +1,6 @@
 // Maker Session: what the full download holds for the present, as files to fetch and as a list for the Maker.
 import { LABEL_STYLE_NAMES, type LabelStyle } from '../drawer-production/index.ts';
-import { boxParts, LICENCE_FILE, type Base, type Bow } from '../print-kit/index.ts';
+import { boxParts, LICENCE_FILE, type Base, type Bow, type Printer } from '../print-kit/index.ts';
 import { PRINT_NOTES_FILE } from './session.ts';
 
 /** The files that come from the Print Kit: every box part with the chosen base, then the chosen bow. */
@@ -12,12 +12,13 @@ export interface GiftBoxItem {
   detail: string;
 }
 
-/** Everything in the download for this seed, base and bow, in the Maker's words. */
-export function giftBoxContents(seed: number, labelStyle: LabelStyle, bow: Bow, base: Base): GiftBoxItem[] {
+/** Everything in the download for this seed, base and bow, in the Maker's words. With a printer, the project for it comes first. */
+export function giftBoxContents(seed: number, labelStyle: LabelStyle, bow: Bow, base: Base, printer?: Printer | null): GiftBoxItem[] {
   const parts = boxParts(base).map((part) =>
     part === base.part ? `${base.boxKind} ${part.name.toLowerCase()} (${base.name.toLowerCase()})` : part.name.toLowerCase());
   const maze = `${base.boxKind} maze, seed ${seed}`; // the base is always for the maze's own kind
   return [
+    ...(printer ? [{ name: 'Print project (3MF)', detail: `${printer.name}, for ${printer.slicer}` }] : []),
     { name: 'Card drawer', detail: `${maze}, ${LABEL_STYLE_NAMES[labelStyle].toLowerCase()}` },
     { name: 'Solution sheet', detail: maze },
     { name: 'Box parts', detail: parts.join(', ') },
