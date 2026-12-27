@@ -1,15 +1,16 @@
 // WCAG 2.2 SC 2.4.11 Focus Not Obscured (Minimum): on a phone,
 // the fixed Generate bar must never hide the control keyboard focus has just moved to.
 import { test, expect } from '@playwright/test';
-import { makerPage } from '../support/maker-page.ts';
+import { chooseOwnColours, makerPage } from '../support/maker-page.ts';
 import { PHONE } from '../support/screens.ts';
 
 test('tabbing down a phone page never hides the focused control under the Generate bar', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await page.goto('/');
-  for (const name of ['Base', 'Fixed parts', 'Bow', 'Print notes']) {
+  for (const name of ['Colours', 'Base', 'Fixed parts', 'Bow', 'Print notes']) {
     await makerPage(page).sectionToggle(name).click();
   }
+  await chooseOwnColours(page);
   await page.evaluate(() => window.scrollTo(0, 0));
 
   const hidden = [];
@@ -21,7 +22,7 @@ test('tabbing down a phone page never hides the focused control under the Genera
       if (!el || el === document.body) return null;
       const bar = document.querySelector('.generate-bar')!; // the phone bar is always on the page
       if (bar.contains(el)) return { skip: true };
-      const target = (el.matches('input[type="radio"]') ? el.closest('label') : el)!; // every base and bow radio has a label
+      const target = (el.matches('input[type="radio"]') ? el.closest('label') : el)!; // every radio has a label
       const r = target.getBoundingClientRect();
       const points = [[r.left + 4, r.top + 4], [r.right - 4, r.top + 4], [r.left + 4, r.bottom - 4], [r.right - 4, r.bottom - 4]];
       const covered = points.filter(([x, y]) => bar.contains(document.elementFromPoint(x, y))).length;

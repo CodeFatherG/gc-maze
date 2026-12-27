@@ -53,10 +53,10 @@ export async function reachesEdge(what: Locator): Promise<boolean> {
   }, png);
 }
 
-export type PrintColour = 'red' | 'green' | 'white';
+export type SeenColour = 'red' | 'green' | 'white' | 'blue' | 'yellow';
 
-/** The share of pixels (0 to 1) of `what`, as it looks now, that are plainly red, green or white. */
-export async function colourShares(what: Locator): Promise<Record<PrintColour, number>> {
+/** The share of pixels (0 to 1) of `what`, as it looks now, that are plainly red, green, white, blue or yellow (gold too). */
+export async function colourShares(what: Locator): Promise<Record<SeenColour, number>> {
   const png = (await what.screenshot()).toString('base64');
   return what.page().evaluate(async (base64) => {
     const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
@@ -64,15 +64,19 @@ export async function colourShares(what: Locator): Promise<Record<PrintColour, n
     const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!; // OffscreenCanvas always has a 2D context
     ctx.drawImage(bitmap, 0, 0);
     const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
-    const seen = { red: 0, green: 0, white: 0 };
+    const seen = { red: 0, green: 0, white: 0, blue: 0, yellow: 0 };
     for (let i = 0; i < data.length; i += 4) {
       const [r, g, b] = data.subarray(i, i + 3);
       const [least, most] = [Math.min(r, g, b), Math.max(r, g, b)];
       if (least > 170 && most - least < 40) seen.white++;
       else if (r > 80 && r > 1.6 * g && r > 1.6 * b) seen.red++;
       else if (g > 60 && g > 1.3 * r && g > 1.1 * b) seen.green++;
+      else if (b > 80 && b > 1.6 * r && b > 1.3 * g) seen.blue++;
+      else if (r > 90 && g > 0.62 * r && b < 0.6 * g) seen.yellow++;
     }
     const pixels = data.length / 4;
-    return { red: seen.red / pixels, green: seen.green / pixels, white: seen.white / pixels };
+    return {
+      red: seen.red / pixels, green: seen.green / pixels, white: seen.white / pixels, blue: seen.blue / pixels, yellow: seen.yellow / pixels,
+    };
   }, png);
 }

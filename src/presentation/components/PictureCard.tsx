@@ -12,20 +12,24 @@ export const pickerLegend = {
 };
 
 /** Goes inside a RadioGroup. `children` names the option; `detail` says more about it, and is read with the name. */
-export default function PictureCard({ value, picture, detail, children }: {
-  value: string; picture: string; detail?: string; children: ReactNode;
+export default function PictureCard({ value, picture, filter, detail, children }: {
+  value: string; picture: string;
+  /** What gives the picture its colours (PictureColours); without it, the picture shows as it is. */
+  filter?: string; detail?: string; children: ReactNode;
 }) {
   return (
     <Box component="label"
       sx={(theme) => ({
-        display: 'flex', flexDirection: 'column', gap: '0.375rem', p: '0.5rem', border: '2px solid',
+        display: 'flex', flexDirection: 'column', gap: '0.375rem', p: 'min(0.5rem, 8px)', border: '2px solid',
         borderColor: theme.vars.palette.pine.border, borderRadius: '12px', bgcolor: 'background.paper',
         cursor: 'pointer', fontSize: '0.8125rem', fontWeight: 600,
         '&:has(input:checked)': { borderColor: theme.vars.palette.pine.chosenBow },
         '&:has(input:focus-visible)': { ...ring(theme), outlineColor: theme.vars.palette.pine.bowFocusRing },
       })}>
-      <Box component="img" src={picture} alt="" width={240} height={184} decoding="async"
-        sx={{ width: '100%', height: 'auto', borderRadius: '8px', bgcolor: c('pine.sunken') }} />
+      <Box component="span" sx={{ display: 'block', borderRadius: '8px', overflow: 'hidden', bgcolor: c('pine.sunken') }}>
+        <Box component="img" src={picture} alt="" width={240} height={184} decoding="async" style={{ filter }}
+          sx={{ display: 'block', width: '100%', height: 'auto' }} />
+      </Box>
       <Box component="span" sx={{ display: 'flex', gap: '0.25rem', alignItems: 'center', lineHeight: 1.2 }}>
         <Radio value={value} size="small"
           sx={{ p: '2px', color: c('pine.fieldBorder'), '&.Mui-checked': { color: 'primary.main' } }} />

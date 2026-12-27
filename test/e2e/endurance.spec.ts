@@ -1,5 +1,6 @@
 // A Maker may try many mazes before choosing one. Every one must be made, without filling the
 // device's memory with the sheets of mazes they passed over: browsers keep every image a page has loaded.
+// It takes long, so only Staging and Release run it (playwright.config.ts).
 import { test, expect, type Page } from '@playwright/test';
 import { makerPage } from '../support/maker-page.ts';
 import { recordTimings } from '../support/timing.ts';

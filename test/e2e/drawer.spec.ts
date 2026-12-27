@@ -8,6 +8,8 @@ import {
   stlToManifold,
   extents,
   shapeDifference,
+  inPocket,
+  notchFaults,
   readZip,
   stampIn,
   DRAWER_EXTENTS,
@@ -18,7 +20,7 @@ import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts
 import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { download } from '../support/downloads.ts';
-import { BUTTON, generateSeed, makerPage, pressGenerate, waitForRun, type MakerPage } from '../support/maker-page.ts';
+import { BUTTON, generateSeed, makerPage, pressGenerate, waitForRun, type MakerPage, type MazeKind } from '../support/maker-page.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
@@ -82,10 +84,10 @@ test.describe('released drawers', () => {
   test('seed 11893 is released with its label, summary and downloads', async ({ page }) => {
     const u = await generateSeed(page, 11893);
     await expect(u.seedUsed).toHaveText('11893');
-    await expect(u.stat('moves')).toHaveText('21');
+    await expect(u.stat('difficulty')).toHaveText('Easy');
+    await expect(u.stat('moves')).toHaveText('14');
     await expect(u.stat('pushes')).toHaveText('0');
-    await expect(u.stat('wrong-turns')).toHaveText('4');
-    await expect(u.stat('dead-ends')).toHaveText('11');
+    await expect(u.stat('wrong-slides')).toHaveText('10');
     await expect(u.label).toHaveText('0010 1110 0111 0101');
     await expect(u.summary).toHaveText(SUMMARY);
     await expectReleased(u);
@@ -97,7 +99,7 @@ test.describe('released drawers', () => {
     const u = await generateSeed(page, 11893);
     await expectReleased(u);
     const file = await download(page, u.stl);
-    expect(file.name).toBe('3_Card_drawer_seed11893.stl');
+    expect(file.name).toBe('3_Card_drawer_sparse_seed11893.stl');
     readBinaryStl(file.bytes); // binary STL, size matches its triangle count
     const ours = await stlToManifold(file.bytes);
     const { min, size } = extents(ours);
@@ -114,7 +116,7 @@ test.describe('released drawers', () => {
     const zip = await download(page, u.everything);
     const stl = await download(page, u.stl);
     const sheet = await download(page, u.sheet);
-    expect(zip.name).toBe('Gift_Card_Slide_and_Seek_seed11893.zip');
+    expect(zip.name).toBe('Gift_Card_Slide_and_Seek_sparse_seed11893.zip');
     const contents = readZip(zip.path);
     expect(contents.ok).toBe(true);
     const parts = [
@@ -125,11 +127,11 @@ test.describe('released drawers', () => {
       '6_Bow_rosette.stl', // the bow chosen until the Maker picks another
     ];
     expect([...contents.names].sort()).toEqual(
-      [...parts, '3_Card_drawer_seed11893.stl', 'Solution_sheet_seed11893.png', 'Print_notes.txt', 'LICENSE.txt'].sort(),
+      [...parts, '3_Card_drawer_sparse_seed11893.stl', 'Solution_sheet_sparse_seed11893.png', 'Print_notes.txt', 'LICENSE.txt'].sort(),
     );
     for (const part of parts) expect(sha256(contents.entries[part]), `${part} is the supplied part`).toBe(SUPPLIED[part]);
-    expect(Buffer.compare(contents.entries['3_Card_drawer_seed11893.stl'], stl.bytes)).toBe(0);
-    expect(Buffer.compare(contents.entries['Solution_sheet_seed11893.png'], sheet.bytes)).toBe(0);
+    expect(Buffer.compare(contents.entries['3_Card_drawer_sparse_seed11893.stl'], stl.bytes)).toBe(0);
+    expect(Buffer.compare(contents.entries['Solution_sheet_sparse_seed11893.png'], sheet.bytes)).toBe(0);
   });
 
   test('a Hard pick names every file after the seed used', async ({ page }) => {
@@ -140,12 +142,12 @@ test.describe('released drawers', () => {
     await pressGenerate(page);
     await expect(u.seedUsed).toHaveText('71');
     await expectReleased(u);
-    expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed71.stl');
-    expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_seed71.zip');
-    expect((await download(page, u.sheet)).name).toBe('Solution_sheet_seed71.png');
+    expect((await download(page, u.stl)).name).toBe('3_Card_drawer_sparse_seed71.stl');
+    expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_sparse_seed71.zip');
+    expect((await download(page, u.sheet)).name).toBe('Solution_sheet_sparse_seed71.png');
   });
 
-  test('the seed 70 drawer download is a clean printable mesh with the stamp in its card pocket', async ({ page }) => {
+  test('the seed 70 drawer download is a clean printable mesh with the stamp and four ears in its card pocket, and both finger notches', async ({ page }) => {
     const u = await generateSeed(page, 70);
     await expectReleased(u);
     const file = await download(page, u.stl);
@@ -162,6 +164,12 @@ test.describe('released drawers', () => {
     const stamp = await stampIn(drawer);
     expect(stamp.decompose()).toHaveLength(11);
     expect(Math.abs(stamp.volume() - STAMP_VOLUME)).toBeLessThan(0.1);
+    const ears = await inPocket(drawer);
+    expect(ears.decompose()).toHaveLength(4);
+    expect(ears.volume()).toBeCloseTo(36.3, 1);
+    const { left, right } = await notchFaults(drawer);
+    expect(left, 'the left wall has a finger notch').toBeLessThan(0.01);
+    expect(right, 'the right wall has a finger notch').toBeLessThan(0.01);
   });
 });
 
@@ -173,7 +181,7 @@ test('a drawer that fails a fit test blocks every download and names the test, b
     "Seed 70's drawer failed the fit test 'Walls block', so it can't be downloaded. Please try another seed.",
   );
   await expect(u.seedUsed).toHaveText('70');
-  await expect(u.stat('moves')).toHaveText('23');
+  await expect(u.stat('moves')).toHaveText('12');
   await expect(u.label).toHaveText('0000 0000 0100 0110');
   await expect(u.everything).toBeVisible();
   await expect(u.stl).toBeVisible();
@@ -238,8 +246,8 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   await waitForRun(page);
   await expect(u.seedUsed).toHaveText('72');
   await expectReleased(u);
-  expect((await download(page, u.stl)).name).toBe('3_Card_drawer_seed72.stl');
-  expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_seed72.zip');
+  expect((await download(page, u.stl)).name).toBe('3_Card_drawer_sparse_seed72.stl');
+  expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_sparse_seed72.zip');
 
   // (d) a run that crashes
   await release11893();
@@ -281,11 +289,22 @@ test('every first run after opening the page finishes, and its speed is recorded
   }
 });
 
+test('the seeds that take the most tries are made and released too, and their speed is recorded', async ({ browser }) => {
+  // These take far longer than most. The times are recorded, never judged: see above.
+  for (const [seed, kind, difficulty] of [[64743, 'Sparse', 'Hard'], [53006, 'Dense', 'Easy']] as const) {
+    const run = await firstRun(browser, { seed, kind, difficulty });
+    recordTimings(`${kind.toLowerCase()} seed ${seed}, from Generate to Done`, [run.took]);
+  }
+});
+
 /**
- * Open the page afresh and make seed 11893. Gives the time from Generate to Done and the longest time the page was busy
+ * Open the page afresh and make a seed. Gives the time from Generate to Done and the longest time the page was busy
  * without a break (0 if never for 50 ms), in ms.
  */
-async function firstRun(browser: Browser): Promise<{ took: number; longestTask: number }> {
+async function firstRun(
+  browser: Browser,
+  { seed, kind, difficulty }: { seed: number; kind: MazeKind; difficulty: string } = { seed: 11893, kind: 'Sparse', difficulty: 'Easy' },
+): Promise<{ took: number; longestTask: number }> {
   const page = await browser.newPage();
   await page.addInitScript(() => {
     window.__doneAt = null;
@@ -304,7 +323,8 @@ async function firstRun(browser: Browser): Promise<{ took: number; longestTask: 
   // Without this, a browser that can't report long tasks would be recorded as a page that is never busy.
   expect(await page.evaluate(() => PerformanceObserver.supportedEntryTypes), 'what the browser can observe').toContain('longtask');
   const u = makerPage(page);
-  await u.seed.fill('11893');
+  await u.kind(kind).click();
+  await u.seed.fill(String(seed));
   const clickedAt = await u.generate.evaluate((button: HTMLButtonElement) => {
     const t = performance.now();
     button.click();
@@ -312,6 +332,7 @@ async function firstRun(browser: Browser): Promise<{ took: number; longestTask: 
   });
   await waitForRun(page);
   await expect(u.summary).toBeVisible();
+  await expect(u.stat('difficulty')).toHaveText(difficulty);
   const { doneAt, longTasks } = await page.evaluate(() => ({ doneAt: window.__doneAt, longTasks: window.__longTasks }));
   expect(doneAt, 'the status reached "Done"').not.toBeNull();
   await page.close();

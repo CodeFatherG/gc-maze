@@ -19,7 +19,7 @@ test('each colour scheme carries its tokens', () => {
     assert.equal(p.text.secondary, t.textMuted, `${mode} muted text`);
     assert.deepEqual(p.notice, { bg: t.noticeBg, text: t.noticeText, border: t.noticeBorder }, `${mode} notice`);
     assert.deepEqual(p.problem, { bg: t.dangerBg, text: t.dangerText, border: t.dangerBorder }, `${mode} problem`);
-    for (const key of ['sunken', 'border', 'borderControl', 'text2', 'okBg', 'okText', 'ribbon', 'shadow'] as const) {
+    for (const key of ['sunken', 'border', 'borderControl', 'text2', 'okBg', 'okText', 'shadow'] as const) {
       assert.equal(p.pine[key], t[key], `${mode} pine.${key}`);
     }
   }

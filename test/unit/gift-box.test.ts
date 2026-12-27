@@ -2,15 +2,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { giftBoxContents, partFiles } from '../../src/domain/maker-session/gift-box.ts';
-import { baseById, bowById, type Base, type Bow } from '../../src/domain/print-kit/print-kit.ts';
+import { baseById, bowById, type Base, type BoxKind, type Bow } from '../../src/domain/print-kit/print-kit.ts';
 
 const bow = (id: string): Bow => {
   const found = bowById(id);
   assert.ok(found);
   return found;
 };
-const base = (id: string): Base => {
-  const found = baseById(id);
+const base = (id: string, kind: BoxKind = 'sparse'): Base => {
+  const found = baseById(id, kind);
   assert.ok(found);
   return found;
 };
@@ -20,19 +20,23 @@ test('the parts are the four box parts with only the chosen base, then every fil
   assert.deepEqual(partFiles(bow('rosette'), base('hidden')), [...boxWith('2_Box_base.stl'), '6_Bow_rosette.stl']);
   assert.deepEqual(partFiles(bow('rosette'), base('window')), [...boxWith('2_Box_base_cutout_peek.stl'), '6_Bow_rosette.stl']);
   assert.deepEqual(partFiles(bow('holly'), base('open')), [...boxWith('2_Box_base_cutout_open.stl'), '6_Bow_holly_leaves.stl', '6_Bow_holly_berry_cap.stl']);
+  assert.deepEqual(partFiles(bow('rosette'), base('window', 'dense')), [...boxWith('2_Box_base_cutout_peek_dense.stl'), '6_Bow_rosette.stl']);
 });
 
-test('the contents name the seed, the label style, every box part, which base, the bow, the print notes and the licence', () => {
+test('the contents name the kind of maze, the seed, the label style, every box part, which base, the bow, the print notes and the licence', () => {
   assert.deepEqual(giftBoxContents(70, 'binary', bow('snowflake'), base('window')), [
-    { name: 'Card drawer', detail: 'seed 70, binary dots' },
-    { name: 'Solution sheet', detail: 'seed 70' },
-    { name: 'Box parts', detail: 'box top, box base (small window), ribbon, twist pin' },
+    { name: 'Card drawer', detail: 'sparse maze, seed 70, binary dots' },
+    { name: 'Solution sheet', detail: 'sparse maze, seed 70' },
+    { name: 'Box parts', detail: 'box top, sparse box base (small window), ribbon, twist pin' },
     { name: 'Bow', detail: 'snowflake (best in white)' },
     { name: 'Print notes', detail: 'Print_notes.txt' },
     { name: 'Licence', detail: 'LICENSE.txt' },
   ]);
-  assert.equal(giftBoxContents(11893, 'hex', bow('rosette'), base('hidden'))[0].detail, 'seed 11893, hex');
-  assert.equal(giftBoxContents(11893, 'decimal', bow('rosette'), base('hidden'))[0].detail, 'seed 11893, decimal');
+  assert.deepEqual(giftBoxContents(70, 'binary', bow('snowflake'), base('window', 'dense')).slice(0, 3).map(({ detail }) => detail), [
+    'dense maze, seed 70, binary dots', 'dense maze, seed 70', 'box top, dense box base (small window), ribbon, twist pin',
+  ]);
+  assert.equal(giftBoxContents(11893, 'hex', bow('rosette'), base('hidden'))[0].detail, 'sparse maze, seed 11893, hex');
+  assert.equal(giftBoxContents(11893, 'decimal', bow('rosette'), base('hidden'))[0].detail, 'sparse maze, seed 11893, decimal');
   for (const [id, named] of [['hidden', 'box base (hidden floor)'], ['open', 'box base (open floor)']]) {
     assert.ok(giftBoxContents(70, 'binary', bow('rosette'), base(id))[2].detail.includes(named), named);
   }

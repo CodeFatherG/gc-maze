@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d';
 import { makeDrawer } from '../src/domain/drawer-production/make-drawer.ts';
 import { presentParts, type PresentPart } from '../src/domain/maker-session/index.ts';
-import { BASES, BOWS, movedOff, type Base, type Bow, type WayOff } from '../src/domain/print-kit/index.ts';
+import { basesFor, BOWS, movedOff, type Base, type Bow, type WayOff } from '../src/domain/print-kit/index.ts';
 import { referenceMaze } from './support/reference-maze.ts';
 import { manifold, stlToManifold } from './support/stl-check.ts';
 
@@ -48,6 +48,7 @@ function biggestOverlap(a: Manifold, b: Manifold, move: Vec3 = [0, 0, 0]): numbe
   return Math.max(0, ...a.translate(move).intersect(b).decompose().map((piece) => piece.volume()));
 }
 
+const BASES = basesFor('sparse');
 const HIDDEN = BASES[0];
 const [ROSETTE] = BOWS;
 const presents = [...BASES.map((base) => [ROSETTE, base] as const), ...BOWS.slice(1).map((bow) => [bow, HIDDEN] as const)];
@@ -157,7 +158,7 @@ test('the twist pin turns a quarter turn anticlockwise, seen from above, and onl
   assert.equal(before, 90);
 });
 
-/** Every bow is red but these. */
+/** Every bow takes the ribbon colour but these, which only look right in their own. */
 const BOW_COLOURS: Record<string, Record<string, string>> = {
   Snowflake: { bow: 'white' },
   Holly: { bow: 'green', cap: 'red' },
@@ -168,8 +169,8 @@ test('every part of the present has the colour the print notes give it', () => {
     for (const bow of BOWS) {
       const colours = Object.fromEntries(presentParts(bow, base).map((part) => [nameOf(part), part.colour]));
       assert.deepEqual(colours, {
-        drawer: 'green', top: 'green', base: 'green', pin: 'green', ribbon: 'red',
-        ...(BOW_COLOURS[bow.name] ?? { bow: 'red' }),
+        drawer: 'box', top: 'box', base: 'box', pin: 'box', ribbon: 'ribbon',
+        ...(BOW_COLOURS[bow.name] ?? { bow: 'ribbon' }),
       }, `${bow.name} bow`);
     }
   }

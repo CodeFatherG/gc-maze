@@ -3,7 +3,7 @@ import type { Manifold, ManifoldToplevel, Vec2, Vec3 } from 'manifold-3d';
 import type { Scope } from './scope.ts';
 
 const STAMP_W = 19.0;
-/** The floor over a maze groove is 1.0 mm thick, so this leaves 0.6 mm (three printed layers) there. */
+/** The floor over a maze groove is at least 1.0 mm thick, so this leaves at least 0.6 mm (three printed layers) there. */
 const STAMP_DEPTH = 0.4;
 
 const LOGO_W = 25.0;

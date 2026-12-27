@@ -41,8 +41,8 @@ const referencePng = fs.readFileSync(new URL('../fixtures/solution/Solution_shee
 // The reference map: 62 px cells with the top-left corner at (100, 300).
 const CELL = 62;
 const toCell = ([x, y]: readonly [number, number]): Point => [(x - 100) / CELL, (y - 300) / CELL];
-/** How far right our line of stats may run, in pixels: it is longer than the reference's. */
-const STATS_LINE_END = 1560;
+/** How far right our title and our line of stats may run, in pixels: both are longer than the reference's. */
+const LONGER_LINE_END = 1560;
 const MAP_REGION = { x0: 90, y0: 290, x1: 430, y1: 1265 };
 
 /** The page, with the sheet it loads to print. */
@@ -240,10 +240,12 @@ async function compareWithReference(page: Page, oursPng: Buffer) {
     {
       ours: oursPng.toString('base64'),
       ref: referencePng.toString('base64'),
-      // Our line of stats also says how many places there are to go wrong, so it runs further right than the reference's.
-      texts: reference.ops
+      // Our title also says the kind of maze, and our line of stats differs, so both may run further right than the reference's.
+      // The difficulty is a line of our own.
+      texts: [...reference.ops
         .filter((o) => o.op === 'text' && o.text.trim())
-        .map((o) => (/ dead ends\.$/.test(o.text) ? { ...o, mayReach: STATS_LINE_END } : o)),
+        .map((o) => (/ dead ends\.$|: solution \(/.test(o.text) ? { ...o, mayReach: LONGER_LINE_END } : o)),
+        { op: 'text', text: 'Difficulty: Normal', fill: [0, 0, 0], ink: [1000, 112, 1240, 142], width: 0, joint: null, points: [] }],
       region: MAP_REGION,
     },
   );
@@ -268,7 +270,7 @@ test("the seed 70 sheet download is that seed's sheet, named after it", async ({
   const u = await generateSeed(page, 70);
   await expect(u.sheet).toBeEnabled();
   const { name, bytes: png } = await download(page, u.sheet);
-  expect(name).toBe('Solution_sheet_seed70.png');
+  expect(name).toBe('Solution_sheet_sparse_seed70.png');
   expect(png.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([sheet70.width, sheet70.height]);
   expect(png.equals(await paint(page, sheet70)), 'the same picture as the sheet laid out outside the browser').toBe(true);
@@ -285,8 +287,8 @@ test('Print shows only the sheet and fits it on one page', async ({ page }) => {
   await expect(u.printImage).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
 
-  // Seed 55 has 48 moves, the most there are, so its sheet is one of the longest and hardest to fit on one page.
-  await generateSeed(page, 55);
+  // Seed 33338 has 39 moves, the most of any sparse maze, so its sheet has the most on it.
+  await generateSeed(page, 33338);
   await expect(u.print).toBeEnabled();
   // Browsers keep every image a page has loaded, so a sheet nobody prints would only use up memory.
   expect(await printSource(page), 'no sheet is loaded until the Maker prints').toBeNull();
@@ -297,7 +299,7 @@ test('Print shows only the sheet and fits it on one page', async ({ page }) => {
   await expect(u.printImage).toBeHidden();
 
   // The Print button: only the sheet, at its full size, once however often it is pressed while the sheet loads.
-  const sheetOnly = { marker: true, h1: false, image: true, natural: [1800, 2300] };
+  const sheetOnly = { marker: true, h1: false, image: true, natural: [1800, 2200] };
   await u.print.evaluate((button: HTMLButtonElement) => {
     button.click();
     button.click();

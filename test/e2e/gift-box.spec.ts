@@ -88,7 +88,7 @@ test('the list says what the download holds and follows the base and the bow', a
   await expect(u.contents.nth(4)).toContainText('Print notes');
   await expect(u.contents.nth(4)).toContainText(NOTES);
   await expect(u.contents.nth(5)).toHaveText(/Licence · LICENSE\.txt$/);
-  await expect(u.step).toContainText('Gift_Card_Slide_and_Seek_seed11893.zip');
+  await expect(u.step).toContainText('Gift_Card_Slide_and_Seek_sparse_seed11893.zip');
 
   await u.bow(/^Holly/).check();
   await expect(u.contents.nth(3)).toHaveText(/Bow · holly$/);
@@ -192,7 +192,7 @@ test('the keyboard reaches the download while it is off, with the reason, and pr
   await make(page, 70);
   await u.everything.focus();
   await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
-  expect(saved).toEqual(['Gift_Card_Slide_and_Seek_seed70.zip']);
+  expect(saved).toEqual(['Gift_Card_Slide_and_Seek_sparse_seed70.zip']);
 });
 
 test("a box or bow file that won't load stops the download until it can load", async ({ page }) => {
@@ -217,7 +217,7 @@ test("a box or bow file that won't load stops the download until it can load", a
     await expect(u.step.getByText(NOT_LOADED), what).toHaveCount(0);
   }
   expect(saved, 'one whole gift box for each time it could load').toEqual(
-    Array(3).fill('Gift_Card_Slide_and_Seek_seed70.zip'),
+    Array(3).fill('Gift_Card_Slide_and_Seek_sparse_seed70.zip'),
   );
 
   await page.route('**/6_Bow_rosette.stl', (route) => route.abort());
@@ -244,10 +244,10 @@ test('starting another run drops a download still being put together', async ({ 
   // Another file saved after the parts are let go: seed 70's gift box would have come before it.
   await download(page, u.part('Box top'));
   await download(page, u.everything);
-  expect(saved).toEqual(['1_Box_top.stl', 'Gift_Card_Slide_and_Seek_seed72.zip']);
+  expect(saved).toEqual(['1_Box_top.stl', 'Gift_Card_Slide_and_Seek_sparse_seed72.zip']);
 });
 
-test('the zip keeps the base and bow chosen when the button was pressed', async ({ page }) => {
+test('the zip keeps the base, bow and colours chosen when the button was pressed', async ({ page }) => {
   await page.goto('/');
   const u = giftBoxPage(page);
   await make(page, 70);
@@ -258,6 +258,7 @@ test('the zip keeps the base and bow chosen when the button was pressed', async 
   await expect.poll(part.asked).toBe(1);
   await u.bow(/^Classic/).check();
   await u.base(/^Open floor/).check();
+  await u.occasion('Birthday').check();
   await expect(u.contents.nth(3)).toHaveText(/Bow · classic$/);
   await expect(u.contents.nth(2)).toContainText('open floor');
   await part.letGo();
@@ -268,6 +269,12 @@ test('the zip keeps the base and bow chosen when the button was pressed', async 
   expect(notes, 'the notes describe the bow chosen when the button was pressed').toContain('6_Bow_rosette.stl');
   expect(notes).not.toContain('6_Bow_classic.stl');
   expect(notes).not.toContain('2_Box_base_cutout_open.stl');
+  expect(notes, 'and the colours').toContain('Rosette bow: 6_Bow_rosette.stl, print 1. Red.');
+  expect(notes).not.toMatch(/\b(blue|gold)\b/i);
+
+  const next = flat(notesIn(await downloadBox(page)));
+  expect(next, 'the next zip has the new choices').toContain('Classic bow: 6_Bow_classic.stl, print 1. Gold.');
+  expect(next).toContain('Card drawer: print 1. Blue.');
 });
 
 test('pressing again while the files load saves one zip', async ({ page }) => {
@@ -285,7 +292,7 @@ test('pressing again while the files load saves one zip', async ({ page }) => {
   await zip;
   // A second zip would have been saved before this file.
   await download(page, u.part('Box top'));
-  expect(saved).toEqual(['Gift_Card_Slide_and_Seek_seed70.zip', '1_Box_top.stl']);
+  expect(saved).toEqual(['Gift_Card_Slide_and_Seek_sparse_seed70.zip', '1_Box_top.stl']);
 });
 
 test('the print notes in the download say what the page says', async ({ page }) => {

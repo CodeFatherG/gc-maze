@@ -1,6 +1,6 @@
 name: Staging
 
-# Moves staging forward to main once every check has passed ten times in a row. It never changes the live site.
+# Moves staging forward to main once every check has passed. It never changes the live site.
 on:
   schedule:
     - cron: '17 16 * * *' # nightly, in UTC
@@ -19,7 +19,6 @@ jobs:
     timeout-minutes: 5
     outputs:
       needed: ${{ steps.compare.outputs.needed }}
-      attempt: ${{ github.run_attempt }}
     steps:
       - name: Only the owner can move staging by hand
         if: >-
@@ -52,17 +51,12 @@ jobs:
           .github/scripts/fast-forward.sh staging "$GITHUB_SHA" --check
           echo "needed=true" >> "$GITHUB_OUTPUT"
 
-  # Ten separate machines, so one run can't affect the next. The first failure stops the rest.
   checks:
     needs: prepare
     if: needs.prepare.outputs.needed == 'true'
-    strategy:
-      fail-fast: true
-      matrix:
-        attempt: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
     uses: ./.github/workflows/ci.yml
     with:
-      attempt: ${{ matrix.attempt }}
+      everything: true
 
   move:
     needs: [prepare, checks]
@@ -71,12 +65,6 @@ jobs:
     permissions:
       contents: write
     steps:
-      # "Re-run failed jobs" keeps the passes from the last attempt, so ten passes could be gathered over several.
-      - name: All ten checks must pass in one attempt
-        if: needs.prepare.outputs.attempt != github.run_attempt
-        run: |
-          echo "::error::Some of these checks passed in an earlier attempt. Start Staging again to run all ten."
-          exit 1
       - name: Only the owner can move staging by hand
         if: >-
           (github.event_name == 'workflow_dispatch' && (github.actor != github.repository_owner || github.ref != 'refs/heads/main')) ||

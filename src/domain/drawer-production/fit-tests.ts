@@ -2,11 +2,10 @@
 // generator's check_logic and check_geometry, in the same order, plus a closed-mesh check
 // on the exact bytes the Maker will download.
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
-import { COLS, ROWS, START, type Cell } from '../maze-design/index.ts';
-import { DIMENSIONS, type MazeForDrawer } from './drawer.ts';
+import { GRIDS, type Cell } from '../maze-design/index.ts';
+import { drawerSizes, type MazeForDrawer } from './drawer.ts';
 import { tileShell, tiledCollider, type ShellTiles } from './collision.ts';
 
-const { PITCH, FLOOR } = DIMENSIONS;
 const TOUCH = 1e-3; // mm³: more overlap than this means the drawer is blocked
 
 export const FIT_TESTS = Object.freeze([
@@ -39,19 +38,20 @@ export interface FitTestParts {
   stl: Uint8Array;
 }
 
-/** A perfect maze: 74 openings, every position reachable, every route step one open step. */
+/** A perfect maze: one opening fewer than it has positions, every position reachable, every route step one open step. */
 function logic(maze: MazeForDrawer): boolean {
+  const { cols, rows, start } = GRIDS[maze.mazeKind];
   let openings = 0;
-  for (let c = 0; c < COLS; c++) {
-    for (let r = 0; r < ROWS; r++) {
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r < rows; r++) {
       if (maze.isOpen([c, r], [c + 1, r])) openings++;
       if (maze.isOpen([c, r], [c, r + 1])) openings++;
     }
   }
-  if (openings !== COLS * ROWS - 1) return false;
+  if (openings !== cols * rows - 1) return false;
 
-  const seen = new Set([`${START[0]},${START[1]}`]);
-  const queue: Cell[] = [START];
+  const seen = new Set([`${start[0]},${start[1]}`]);
+  const queue: Cell[] = [start];
   while (queue.length) {
     const [c, r] = queue.shift()!; // the loop runs only while the queue has items
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -63,7 +63,7 @@ function logic(maze: MazeForDrawer): boolean {
       }
     }
   }
-  if (seen.size !== COLS * ROWS) return false;
+  if (seen.size !== cols * rows) return false;
 
   const { route } = maze;
   for (let i = 1; i < route.length; i++) {
@@ -142,10 +142,12 @@ export function runFitTests(
   { maze, drawer, shell, stl }: FitTestParts,
   { stopAtFirstFailure = true, shellTiles }: { stopAtFirstFailure?: boolean; shellTiles?: ShellTiles } = {},
 ): FitTestReport {
+  const { cols, rows, start: [middle], firstPull } = GRIDS[maze.mazeKind];
+  const { PITCH, FLOOR } = drawerSizes(maze.mazeKind);
   const tiles = shellTiles ?? tileShell(M, shell);
   const collider = tiledCollider(M, tiles, drawer);
   // Only "more than TOUCH or not" matters, so each check may stop summing once it passes TOUCH.
-  const overlapAt = (c: number, r: number, z: number = FLOOR): number => collider.volumeAt((c - 2) * PITCH, -r * PITCH, z, { above: TOUCH });
+  const overlapAt = (c: number, r: number, z: number = FLOOR): number => collider.volumeAt((c - middle) * PITCH, -r * PITCH, z, { above: TOUCH });
   const hit = (c: number, r: number): boolean => overlapAt(c, r) > TOUCH;
   let wallsBlocked = 0;
 
@@ -161,14 +163,15 @@ export function runFitTests(
       }
       return true;
     },
-    'Exit clear': () => [0.5, 1, 2, 5, 10, 20].every((extra) => !hit(maze.exitCol, ROWS - 1 + extra)),
+    // To 120 mm past the last row, when the drawer is right out of the box.
+    'Exit clear': () => [0.5, 1, 2, 5, 10, 20, 30].filter((extra) => extra * PITCH <= 120).every((extra) => !hit(maze.exitCol, rows - 1 + extra)),
     'Walls block': () => {
       let all = true;
-      for (let c = 0; c < COLS; c++) {
-        for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < rows; r++) {
           for (const [dc, dr] of [[1, 0], [0, 1]]) {
             const next: Cell = [c + dc, r + dr];
-            if (next[0] >= COLS || next[1] >= ROWS || maze.isOpen([c, r], next)) continue;
+            if (next[0] >= cols || next[1] >= rows || maze.isOpen([c, r], next)) continue;
             if (hit(c + dc * 0.5, r + dr * 0.5)) wallsBlocked++;
             else all = false;
           }
@@ -177,16 +180,19 @@ export function runFitTests(
       return all;
     },
     'No sideways escape': () => {
-      for (let r = 0; r < ROWS; r++) if (!hit(-0.5, r) || !hit(COLS - 0.5, r)) return false;
+      for (let r = 0; r < rows; r++) if (!hit(-0.5, r) || !hit(cols - 0.5, r)) return false;
       return true;
     },
     'No second exit': () => {
-      for (let c = 0; c < COLS; c++) if (c !== maze.exitCol && !hit(c, ROWS - 0.5)) return false;
+      for (let c = 0; c < cols; c++) if (c !== maze.exitCol && !hit(c, rows - 0.5)) return false;
       return true;
     },
-    'No over-push': () => hit(2, -0.2),
-    'First pull clear': () => !hit(2, 0.5) && !hit(2, 1),
-    'No lift': () => overlapAt(2, 0, FLOOR + 0.5) > TOUCH,
+    'No over-push': () => hit(middle, -0.2),
+    'First pull clear': () => {
+      for (let r = 0.5; r <= firstPull; r += 0.5) if (hit(middle, r)) return false;
+      return true;
+    },
+    'No lift': () => overlapAt(middle, 0, FLOOR + 0.5) > TOUCH,
     'Closed mesh': () => closedMesh(stl),
   };
 

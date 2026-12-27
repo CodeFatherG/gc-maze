@@ -165,6 +165,40 @@ test('the present shows in its print colours, in light and dark', async ({ page,
   await expectSame(u.presentPicture, await opened.presentPicture.screenshot(), 'the same as when opened in light');
 });
 
+test('the present takes new colours at the same angle and as far apart, and loads nothing for them', async ({ page, context }) => {
+  const files = askedFor(context, '.stl');
+  const u = await viewPresent(page, 70);
+  const start = await u.presentPicture.screenshot();
+  await u.turnPresent('Turn present left').click();
+  await u.presentSlider.focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('PageUp');
+  await expect(u.presentSlider).toHaveValue('60');
+  const apart = await expectChanged(u.presentPicture, start, 'turned and taken apart');
+  const loaded = files.length;
+
+  await u.occasion('Birthday').check(); // blue and gold
+  await expectChanged(u.presentPicture, apart, 'other colours');
+  const birthday = await colourShares(u.presentPicture);
+  expect(birthday.blue, 'a blue box').toBeGreaterThan(0.03);
+  expect(birthday.yellow, 'a gold ribbon and bow').toBeGreaterThan(0.005);
+  expect(birthday.green + birthday.red, 'nothing green or red').toBeLessThan(0.001);
+  await expect(u.presentSlider).toHaveValue('60');
+  await u.occasion('Christmas').check();
+  await expectSame(u.presentPicture, apart, 'the first colours again, at the same angle and as far apart');
+  expect(files, 'nothing loaded for a colour').toHaveLength(loaded);
+});
+
+test('holly keeps its green leaves and red berries on a present of other colours', async ({ page }) => {
+  const u = await viewPresent(page, 70);
+  await u.occasion('Birthday').check(); // blue and gold
+  await u.bow(/^Holly/).check();
+  await expect(u.presentPicture).toHaveAccessibleName(present(70, 'holly'));
+  const seen = await colourShares(u.presentPicture);
+  expect(seen.green, 'green leaves').toBeGreaterThan(0.002);
+  expect(seen.red, 'red berries').toBeGreaterThan(0.001);
+  expect(seen.blue, 'a blue box').toBeGreaterThan(0.05);
+});
+
 test('the Maker turns, zooms and moves the present with a mouse', async ({ page }) => {
   const u = await viewPresent(page, 70);
   const middle = await middleOf(u.presentPicture);
@@ -374,7 +408,7 @@ test('a browser without 3D says so and the full download still works', async ({ 
   await u.everything.scrollIntoViewIfNeeded();
   await expect(page.getByText(NOT_SUPPORTED)).toBeVisible();
   await expect(u.presentPicture).toHaveCount(0);
-  expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_seed70.zip');
+  expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_sparse_seed70.zip');
 });
 
 test("a present whose 3D code doesn't load says so, can be tried again, and never stops the full download", async ({ page }) => {
@@ -384,7 +418,7 @@ test("a present whose 3D code doesn't load says so, can be tried again, and neve
   await makeMaze(page, 70);
   await u.everything.scrollIntoViewIfNeeded();
   await expect(page.getByText(NOT_LOADED)).toBeVisible();
-  expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_seed70.zip');
+  expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_sparse_seed70.zip');
 
   await u.retryPresentView.focus();
   await page.keyboard.press('Enter');

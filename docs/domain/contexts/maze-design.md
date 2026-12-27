@@ -1,66 +1,32 @@
 # Maze Design
 
-**Purpose:** Turns any seed into a hidden maze, always the same one, and picks a seed for a difficulty. This is what makes every gift a fair, solvable puzzle of the difficulty the Maker chose.
+Turns any seed into a hidden maze, sparse or dense, and picks a seed for a level. The same seed and kind always give the
+same maze.
 
-## Strategic classification
-- Domain: core
-- Business model: engagement (the puzzle is the gift)
-- Evolution: custom built (our own algorithm, `docs/maze-algorithm.md`)
+[How a seed becomes a maze](../../maze-algorithm.md) explains the algorithm. The rules are under
+[Mazes](../business-rules.md#mazes).
 
-## Domain roles
-Specification (defines the puzzle) and enforcer (the difficulty).
+## Good to know
 
-## Inbound communication
-| Collaborator | Message | Type |
-|---|---|---|
-| Maker Session | Request Maze (a typed seed, or a difficulty with a random start) | command |
-
-## Outbound communication
-| Collaborator | Message | Type |
-|---|---|---|
-| Maker Session, Drawer Production, Solution Guide | Maze Accepted (seed used, openings, exit, route, stats) | event |
-| Maker Session | No Seed Fits | event |
-
-## Ubiquitous language
-| Term | Meaning in this context |
-|---|---|
-| Seed | Whole number 0–65535 that fully determines a maze |
-| Position | Where the drawer is: column (slid sideways 0–4) × row (pulled out 0–14) |
-| Start | The closed position: centre column, row 0 |
-| Opening / Wall | Whether the drawer can move between two neighbouring positions |
-| Route | The unique path from Start to the exit |
-| Exit | The last-row position whose groove leads out the back. Never the centre column |
-| Move / Push-back / Dead end | One slide in one direction, however far; a move back in; a position with one opening |
-| Place to go wrong | A position on the route, before the exit, with an opening off it. Deep when a false path from it goes on for 3 positions or more |
-| Difficulty | The moves asked for, and their meaning |
-| Meaning | *Close to* (within 2 moves; the default) or *at least* (that many or more) |
-| Range | The fewest and most moves a difficulty can give |
-| First pull | The route's first move is a pull from Start, and its first step reveals the seed. True of every maze |
-| Pick by difficulty | Going through the seeds from a random start, wrapping 65535 → 0, to the first whose number of moves fits the difficulty. A seed's number is known before its maze is made |
-
-## Business decisions (rules owned here)
-BR-1, BR-2, BR-3, BR-4, BR-5, BR-6, BR-7, BR-8, BR-9 (as changed by decisions 0004, 0005, 0006 and 0008), BR-19 (see plans/maze-generator-website/01-discovery.md)
-
-## Assumptions
-- Every browser does the algorithm's arithmetic the same way, so a seed gives one maze everywhere.
-
-## Verification metrics
-- All 65,536 seeds give a solvable maze that starts with a pull, and together match the recorded fingerprint.
-- Every maze has 18 to 48 moves and is as hard as its moves say (the table in `docs/maze-algorithm.md`). At least 99% of seeds have a way out no other seed has, and no more than 3 share one.
-- A typed seed is used as is (seeds 2 and 42 too). Close to Normal from 71 lands on 72; close to Hard from 70 lands on 71, and from 65535 on 3. At least 45 moves from 0 lands on 8.
-- Every request some maze fits gives one. Every refused request comes with a suggestion that works.
-
-## Open questions
-None.
+- The seed alone decides the difficulty, so the page can show it before the maze is made.
+- Making a maze can take more than a second, so only the maze worker does it. The page uses `levels.ts` and never loads
+  the code that grows and measures mazes.
+- The algorithm uses whole numbers only, so every browser makes the same maze.
+- No two seeds of a kind share a maze.
+- Tests compare the mazes with published fingerprints: every 32nd seed in everyday runs, every seed at Staging and
+  Release.
 
 ## In the code
-`src/domain/maze-design/` (pure, no DOM; public face `index.ts`): `maze.ts` makes the maze and picks seeds,
-`seed-numbers.ts` gives each seed its number of moves, `routes.ts` counts and draws routes, `difficulty.ts` holds the presets,
-what fits, the refusal and how hard a maze must be. It uses no other context. How it works: `docs/maze-algorithm.md`. Events as code types:
 
-| Event | Type |
-|---|---|
-| Maze Accepted | `MazeAccepted`, carrying an `AcceptedMaze` |
-| No Seed Fits | `NoSeedFits`, carrying a suggestion that works |
+`src/domain/maze-design/` uses no other context.
 
-A seed that isn't a whole number in range gives `InvalidSeed`; fewer than 18 moves gives `InvalidDifficulty`. `requestMaze` takes a `MazeRequest` (`by: 'seed'` or `by: 'difficulty'`) and returns one `MazeOutcome`.
+| File | What it does |
+| --- | --- |
+| `maze.ts` | Makes the maze for a request (`requestMaze`), and picks a seed for a level |
+| `levels.ts` | The levels, and each seed's difficulty |
+| `grid.ts` | The two kinds and their grids |
+| `random.ts` | The random numbers |
+| `grow.ts` | Grows one maze |
+| `measure.ts` | Says how hard a maze is |
+
+`requestMaze` gives `MazeAccepted`, or `InvalidSeed` for a seed that isn't a whole number from 0 to 65535.

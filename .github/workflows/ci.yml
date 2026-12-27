@@ -1,19 +1,21 @@
 name: CI
 
+# Checks each pull request, and main after a merge, in Chromium only.
 on:
   push:
+    branches: [main]
   pull_request:
-  # Staging and Release run these same checks on the commit they are about to publish.
+  # Staging and Release run every check, and the main journey in every browser, on the commit they are about to publish.
   workflow_call:
     inputs:
       commit:
         description: The commit to check. Defaults to the one that started the run.
         type: string
         default: ''
-      attempt:
-        description: Tells repeated runs of the checks apart.
-        type: string
-        default: ''
+      everything:
+        description: Run every browser test, and the main journey in every browser, not only what a pull request needs.
+        type: boolean
+        default: false
       keep-site:
         description: Keep the built site, so a release publishes the files that were tested.
         type: boolean
@@ -21,6 +23,12 @@ on:
 
 permissions:
   contents: read
+
+# A newer push to a pull request stops the checks of the older one. Any other run is in a group of its own, and so is a
+# re-run by hand: re-running an older commit must not stop the checks of the newest.
+concurrency:
+  group: ci-${{ github.run_attempt == 1 && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -45,23 +53,27 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium firefox webkit
+      # GitHub's machine already has what Chromium needs. Fetching Ubuntu packages sometimes takes many minutes.
+      - if: ${{ !inputs.everything }}
+        run: npx playwright install chromium
+      - if: ${{ inputs.everything }}
+        run: npx playwright install --with-deps chromium firefox webkit
       - run: npm test
         env:
           CI: true
-          CHECKS_ATTEMPT: ${{ inputs.attempt }}
+          EVERYTHING: ${{ inputs.everything && '1' || '' }}
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           # A re-run of the same checks keeps its own timings.
-          name: timings${{ inputs.attempt && format('-{0}', inputs.attempt) }}-run${{ github.run_attempt }}
+          name: timings-run${{ github.run_attempt }}
           path: timings/
           if-no-files-found: ignore # an earlier step failed, so no browser test ran
           retention-days: 90
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report${{ inputs.attempt && format('-{0}', inputs.attempt) }}
+          name: playwright-report-run${{ github.run_attempt }}
           path: |
             playwright-report/
             test-results/

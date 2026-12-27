@@ -2,14 +2,14 @@
 // in light and dark.
 import { test, expect, type Locator, type Page, type ViewportSize } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { generateSeed, makerPage, openDrawerView, openPresentView, pressGenerate, waitForRun } from '../support/maker-page.ts';
-import { DESKTOP, PHONE } from '../support/screens.ts';
-import { blockWorkers } from '../support/worker-failures.ts';
+import { LABEL_STYLES, chooseOwnColours, generateSeed, makeMaze, makerPage, openDrawerView, openPresentView, waitForRun, type Preset } from '../support/maker-page.ts';
+import { DESKTOP, PHONE, SMALL_PHONE } from '../support/screens.ts';
+import { failNextRun } from '../support/worker-failures.ts';
 
 const VIEWPORTS = { desktop: DESKTOP, phone: PHONE };
 
 const STEPS = ['1 Your maze', '2 Check your maze', '3 Box & bow', '4 Download your gift box'];
-const SECTIONS = ['Base', 'Fixed parts', 'Bow', 'Print notes'];
+const SECTIONS = ['Colours', 'Base', 'Fixed parts', 'Bow', 'Print notes'];
 
 // Pine & Ribbon tokens from the agreed wireframes (Theme artboard).
 type Mode = 'light' | 'dark';
@@ -82,11 +82,10 @@ async function useMode(page: Page, mode: Mode) {
     .toBe(rgb(MODES[mode].bg));
 }
 
-/** Ask for far more moves than any maze has, so the page refuses. */
-async function askTooMuch(page: Page) {
-  const u = makerPage(page);
-  await u.moves.fill('80');
-  await pressGenerate(page);
+/** Make the next run break, so the page shows a problem. */
+async function breakARun(page: Page) {
+  await failNextRun(page, 'crash');
+  await generateSeed(page, 70);
 }
 
 /** Type a seed and take it away again, so neither a difficulty nor a seed is chosen, then press Generate. */
@@ -148,7 +147,6 @@ test('each step holds what works today', async ({ page }) => {
   const maze = makerPage(step(page, 0));
   await expect(maze.seed).toBeVisible();
   await expect(maze.difficulty).toBeVisible();
-  await expect(maze.moves).toBeVisible();
   await expect(maze.labelStyles).toHaveCount(0);
   await expect(maze.generate).toBeVisible();
 
@@ -180,30 +178,33 @@ test('each step holds what works today', async ({ page }) => {
 test('the only controls are the ones that work (desktop)', async ({ page }) => {
   await open(page, DESKTOP);
   expect(await page.getByRole('button').allInnerTexts()).toEqual(
-    ['Easy', 'Normal', 'Hard', 'Close to', 'At least', 'Generate maze', 'Binary dots', 'Hex', 'Decimal', 'Download everything (.zip)'],
+    ['Sparse', 'Dense', 'Easy', 'Normal', 'Hard', 'Generate maze', 'Binary dots', 'Hex', 'Decimal', 'Download everything (.zip)'],
   );
   await expect(page.getByRole('link')).toHaveCount(10);
   await expect(makerPage(page).stepLinks).toHaveCount(4);
   await expect(page.getByRole('contentinfo').getByRole('link')).toHaveCount(1);
   await expect(makerPage(page).fixedParts.getByRole('link')).toHaveCount(4);
   await expect(makerPage(page).bowFiles.getByRole('link')).toHaveCount(1);
-  await expect(page.getByRole('textbox')).toHaveCount(2);
-  for (const name of ['Moves', 'Seed']) await expect(page.getByRole('textbox', { name, exact: true })).toHaveCount(1);
+  await expect(page.getByRole('textbox'), 'the seed and the two colours, which Playwright counts too').toHaveCount(3);
+  await expect(makerPage(page).seed).toHaveCount(1);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(makerPage(page).bases.getByRole('radio')).toHaveCount(3);
   await expect(makerPage(page).bows.getByRole('radio')).toHaveCount(10);
-  await expect(page.getByRole('radio')).toHaveCount(13);
+  await expect(makerPage(page).occasions.getByRole('radio')).toHaveCount(8);
+  await expect(page.locator('input[type="color"]'), 'one for the box, and one for the ribbon and bow').toHaveCount(2);
+  await expect(makerPage(page).askFavourite, 'asked for a birthday only').toHaveCount(0);
+  await expect(page.getByRole('radio')).toHaveCount(21);
 });
 
 test('the only controls are the ones that work (phone)', async ({ page }) => {
   await open(page, PHONE);
   expect((await page.getByRole('button').allInnerTexts()).map((t) => t.trim()).sort()).toEqual(
-    ['At least', 'Base', 'Binary dots', 'Bow', 'Close to', 'Decimal', 'Download everything (.zip)', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Hex', 'Normal', 'Print notes'],
+    ['Base', 'Binary dots', 'Bow', 'Colours', 'Decimal', 'Dense', 'Download everything (.zip)', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Hex', 'Normal', 'Print notes', 'Sparse'],
   );
   await expect(page.getByRole('link')).toHaveCount(5);
   await expect(makerPage(page).stepLinks).toHaveCount(4);
   await expect(page.getByRole('contentinfo').getByRole('link')).toHaveCount(1);
-  await expect(page.getByRole('textbox')).toHaveCount(2);
+  await expect(page.getByRole('textbox')).toHaveCount(1);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(page.getByRole('radio')).toHaveCount(0);
 });
@@ -229,14 +230,7 @@ test('messages are styled by what they mean (light)', async ({ page }) => {
   await expect(alert).toBeVisible();
   expect(await bgColour(alert), 'nothing chosen').toBe(notice);
 
-  await askTooMuch(page);
-  await expect(alert).toBeVisible();
-  expect(await bgColour(alert), 'no seed found').toBe(problem);
-
-  await blockWorkers(page);
-  await page.goto('/');
-  await useMode(page, 'light');
-  await generateSeed(page, 70);
+  await breakARun(page);
   await expect(alert).toBeVisible();
   expect(await bgColour(alert), 'failed run').toBe(problem);
 });
@@ -248,14 +242,17 @@ test('messages are styled by what they mean (dark)', async ({ page }) => {
   await generateSeed(page, 'abc');
   await expect(alert).toBeVisible();
   expect(await bgColour(alert), 'invalid seed').toBe(rgb(MODES.dark.notice));
-  await askTooMuch(page);
+  await breakARun(page);
   await expect(alert).toBeVisible();
-  expect(await bgColour(alert), 'no seed found').toBe(rgb(MODES.dark.problem));
+  expect(await bgColour(alert), 'failed run').toBe(rgb(MODES.dark.problem));
 });
 
 test('no sideways scrolling on a phone', async ({ page }) => {
   await open(page, PHONE);
   expect(await noSidewaysScroll(page), 'before a run').toBe(true);
+  await makerPage(page).kind('Dense').click();
+  await expect(makerPage(page).preset('Expert')).toBeInViewport({ ratio: 1 });
+  expect(await noSidewaysScroll(page), 'with four levels').toBe(true);
   await generateSeed(page, 70);
   await expect(makerPage(page).seedUsed).toHaveText('70');
   expect(await noSidewaysScroll(page), 'after a run').toBe(true);
@@ -266,19 +263,156 @@ test('no sideways scrolling on a phone', async ({ page }) => {
   expect(await noSidewaysScroll(page), 'with every section open').toBe(true);
 });
 
+/**
+ * The browser's own text size, as a Maker sets it, for the next page opened. A page style would leave the phone layout's
+ * breakpoint behind.
+ */
+async function setBrowserText(page: Page, percent: number) {
+  const browser = await page.context().newCDPSession(page);
+  await browser.send('Page.enable');
+  await browser.send('Page.setFontSizes', { fontSizes: { standard: (16 * percent) / 100 } });
+}
+
+const textSize = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+
+/** Choose this button, and check it is then chosen, on screen and big enough to press. */
+async function expectUsable(choice: Locator, name: string) {
+  await choice.click();
+  await expect(choice).toHaveAttribute('aria-pressed', 'true');
+  await expect(choice).toBeInViewport({ ratio: 1 });
+  const box = (await choice.boundingBox())!; // on screen (checked above)
+  expect(Math.min(box.width, box.height), `${name} is easy to press`).toBeGreaterThanOrEqual(44);
+}
+
+/** Words that run past the edge of a box they are in, such as a button, a card or the page. */
+const pastTheirBox = (page: Page) =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      const boxes: Element[] = [];
+      for (let el = text.parentElement; el && el !== document.documentElement; el = el.parentElement) boxes.push(el);
+      // Words only a screen reader gets are clipped away, so they have no edge to keep to.
+      if (!text.textContent!.trim() || !boxes[0].checkVisibility() || boxes.some((el) => getComputedStyle(el).clipPath !== 'none')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const right = range.getBoundingClientRect().right;
+      const edge = Math.min(...boxes.filter((el) => el.clientWidth).map((el) => el.getBoundingClientRect().right));
+      if (right > edge + 1) out.push(`"${text.textContent!.trim().slice(0, 40)}" by ${Math.round(right - edge)} px`);
+    }
+    return out;
+  });
+
+/** How many rows a group's buttons take. */
+const rowsOf = async (group: Locator) =>
+  new Set(await group.getByRole('button').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top))).size;
+
+/** The levels a dense maze offers: the most the page ever shows. */
+const DENSE_LEVELS: Preset[] = ['Easy', 'Normal', 'Hard', 'Expert'];
+
+/** Choose Dense, and check every level is on screen, big enough to press and can be chosen. */
+async function expectEveryLevelUsable(page: Page) {
+  const u = makerPage(page);
+  await u.kind('Dense').click();
+  await expect(u.difficulty.getByRole('button')).toHaveText(DENSE_LEVELS);
+  expect(await noSidewaysScroll(page), 'no sideways scrolling').toBe(true);
+  for (const name of DENSE_LEVELS) await expectUsable(u.preset(name), name);
+}
+
+test('the four levels fit on the smallest phone, and share one row where there is room', async ({ page }) => {
+  await open(page, SMALL_PHONE);
+  await expectEveryLevelUsable(page);
+  for (const [where, viewport] of Object.entries(VIEWPORTS)) {
+    await page.setViewportSize(viewport);
+    expect(await rowsOf(makerPage(page).difficulty), `rows of levels (${where})`).toBe(1);
+  }
+});
+
+test('the four levels fit on a phone with larger text', async ({ page }) => {
+  await setBrowserText(page, 150);
+  await open(page, PHONE);
+  expect(await textSize(page), 'the text is larger').toBe('24px');
+  await expectEveryLevelUsable(page);
+});
+
+test('the page fits small phones with larger text, and the seed labels share one row with normal text', async ({ page }) => {
+  const u = makerPage(page);
+  for (const [width, percent, size] of [[320, 125, '20px'], [360, 150, '24px'], [320, 150, '24px']] as const) {
+    const where = `${width} px wide, text at ${percent}%`;
+    await setBrowserText(page, percent);
+    await open(page, { ...SMALL_PHONE, width });
+    expect(await textSize(page), `the text is larger (${where})`).toBe(size);
+    expect(await noSidewaysScroll(page), `no sideways scrolling (${where})`).toBe(true);
+    await expect(u.generate, where).toBeInViewport({ ratio: 1 });
+    for (const name of LABEL_STYLES) await expectUsable(u.style(name), `${name} (${where})`);
+    await makeMaze(page, 70);
+    expect(await noSidewaysScroll(page), `no sideways scrolling with a maze (${where})`).toBe(true);
+  }
+  await setBrowserText(page, 100);
+  await open(page, SMALL_PHONE);
+  expect(await textSize(page), 'the text is back to normal').toBe('16px');
+  expect(await rowsOf(u.labelStyles), 'rows of seed labels').toBe(1);
+});
+
+test('every part of the page fits a phone with text at double size', async ({ page }) => {
+  const u = makerPage(page);
+  for (const width of [320, 360, 412]) {
+    const expectFits = async (when: string) => {
+      expect(await noSidewaysScroll(page), `no sideways scrolling (${width} px wide, ${when})`).toBe(true);
+      expect(await pastTheirBox(page), `words past their box (${width} px wide, ${when})`).toEqual([]);
+    };
+    await setBrowserText(page, 200);
+    await open(page, { ...SMALL_PHONE, width });
+    expect(await textSize(page), 'the text is double size').toBe('32px');
+    await expectFits('on opening');
+    await expect(u.generate).toBeInViewport({ ratio: 1 });
+    await expectEveryLevelUsable(page);
+    for (const name of LABEL_STYLES) await expectUsable(u.style(name), name);
+    await u.style('Binary dots').click(); // the longest label
+    await makeMaze(page, 60470);
+    await expectFits('with a dense maze');
+    await u.showSolution.click();
+    await openAllSections(page);
+    await openDrawerView(page);
+    await openPresentView(page);
+    await chooseOwnColours(page);
+    await expectFits('with everything open');
+  }
+});
+
+test('the reminder beside Generate shows only where it can be read', async ({ page }) => {
+  const { echo, generate } = makerPage(page);
+  for (const [width, percent] of [[320, 100], [390, 125]] as const) {
+    await setBrowserText(page, percent);
+    await open(page, { ...SMALL_PHONE, width });
+    await expect(echo).toHaveText('Normal');
+    await expect(echo).toBeInViewport({ ratio: 1 });
+    expect(await echo.evaluate((el) => el.scrollWidth <= el.clientWidth), `not cut short (${width} px wide, text at ${percent}%)`).toBe(true);
+  }
+  await setBrowserText(page, 125);
+  await open(page, SMALL_PHONE);
+  await expect(generate).toBeInViewport({ ratio: 1 });
+  await expect(echo, 'no room for it').toBeHidden();
+});
+
 test('every control is at least 44 by 44 on a phone', async ({ page }) => {
   await open(page, PHONE);
   await openAllSections(page);
+  await makerPage(page).kind('Dense').click(); // the kind with the most levels, side by side
   await generateSeed(page, 70);
   await expect(makerPage(page).seedUsed).toHaveText('70');
   await openDrawerView(page);
   await openPresentView(page);
   await expect(page.getByRole('slider'), 'one of the controls measured').toHaveCount(1);
+  await chooseOwnColours(page);
+  for (const colour of ['favouriteColour', 'boxColour', 'ribbonColour'] as const) {
+    await expect(makerPage(page)[colour], 'one of the controls measured').toBeVisible();
+  }
   const small = await page.evaluate(() => {
     const out: string[] = [];
     // Inputs, buttons and links: label and value are read where the control has them.
     const controls = document.querySelectorAll<HTMLInputElement>(
-      'button, a[href], input[type="text"], input:not([type]), input[type="checkbox"], input[type="radio"], input[type="range"]',
+      'button, a[href], input[type="text"], input:not([type]), input[type="checkbox"], input[type="radio"], input[type="range"], input[type="color"]',
     );
     for (const el of controls) {
       // A slider can be pressed anywhere along its track.
@@ -347,6 +481,7 @@ test('a phone can generate, download a part and pick a bow by keyboard', async (
 });
 
 const sectionContent: Record<string, (page: Page) => Locator> = {
+  Colours: (page) => makerPage(page).occasions,
   Base: (page) => makerPage(page).bases,
   'Fixed parts': (page) => makerPage(page).part('Box top'),
   Bow: (page) => makerPage(page).bows,
@@ -376,6 +511,41 @@ test('Box & bow sections are accordions on a phone', async ({ page }) => {
   }
   await expect(makerPage(page).fixedParts).toBeVisible();
   await expect(makerPage(page).printNotes).toBeVisible();
+});
+
+// Empty space below the last line looks like a part of the page that didn't load.
+test('the page ends just below its last line on a phone, whichever sections are open', async ({ page }) => {
+  await open(page, PHONE);
+  const footer = page.getByRole('contentinfo');
+  const pageLength = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const pastFoot = () => footer.evaluate((el) =>
+    Math.abs(document.documentElement.scrollHeight - (el.getBoundingClientRect().bottom + window.scrollY)));
+  await expect.poll(pastFoot, { message: 'every section closed' }).toBeLessThanOrEqual(1);
+
+  const closedLength = await pageLength();
+  for (const name of SECTIONS) {
+    const toggle = makerPage(page).sectionToggle(name);
+    const section = page.getByRole('region', { name, exact: true });
+    const sectionHeight = async () => (await section.boundingBox())!.height; // a closed section still shows its toggle
+    const closedHeight = await sectionHeight();
+    await toggle.click();
+    await expect(sectionContent[name](page)).toBeVisible();
+    if (name === 'Colours') await chooseOwnColours(page); // the most it ever shows
+    await expect.poll(pastFoot, { message: `${name} open` }).toBeLessThanOrEqual(1);
+    const shown = (await sectionHeight()) - closedHeight;
+    expect(shown, `${name} shows something`).toBeGreaterThan(0);
+    expect(Math.abs((await pageLength()) - closedLength - shown), `${name} adds what it shows`).toBeLessThanOrEqual(1);
+    await toggle.click();
+    await expect(sectionContent[name](page)).toBeHidden();
+    await expect.poll(pageLength, { message: `${name} closed again` }).toBe(closedLength);
+  }
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const lastLine = (await footer.getByRole('link').boundingBox())!; // the foot is always shown
+  const bar = (await makerPage(page).generate.boundingBox())!; // so is the phone bar
+  const gap = bar.y - (lastLine.y + lastLine.height);
+  expect(gap, 'the last line is clear of the Generate bar').toBeGreaterThanOrEqual(0);
+  expect(gap, 'the last line is just above the Generate bar').toBeLessThanOrEqual(40);
 });
 
 test('Box & bow sections are always open on desktop', async ({ page }) => {
@@ -461,8 +631,8 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
     await makerPage(page).everything.click();
     await expect(step(page, 3).getByText(/didn't load/)).toBeVisible();
   },
-  'none found': async (page) => {
-    await askTooMuch(page);
+  'failed run': async (page) => {
+    await breakARun(page);
     await expect(makerPage(page).alert).toBeVisible();
   },
 };
@@ -481,6 +651,7 @@ for (const mode of MODE_NAMES) {
     await open(page, PHONE);
     await useMode(page, mode);
     await openAllSections(page);
+    await chooseOwnColours(page);
     expect(await lowContrast(page)).toEqual([]);
   });
 
@@ -489,6 +660,7 @@ for (const mode of MODE_NAMES) {
       await open(page, viewport);
       await useMode(page, mode);
       if (where === 'phone') await openAllSections(page);
+      await chooseOwnColours(page);
       const expected = await page.evaluate(() => {
         const names: string[] = [];
         // Label, value and checked are read where the control has them.
@@ -508,6 +680,7 @@ for (const mode of MODE_NAMES) {
         return names;
       });
       expect(expected.length).toBeGreaterThan(3);
+      expect(expected.filter((name) => /^input "(Their favourite|Box|Ribbon and bow) colour"$/.test(name)), 'the three colours').toHaveLength(3);
 
       const seen = new Set<string>();
       const failures: string[] = [];
@@ -539,7 +712,9 @@ for (const mode of MODE_NAMES) {
     });
   }
 
-  for (const [choice, picker] of [['base', 'bases'], ['bow', 'bows']] as const) test(`the chosen ${choice} is shown by more than colour (${mode})`, async ({ page }) => {
+  for (const [choice, picker] of [
+    ['occasion', 'occasions'], ['base', 'bases'], ['bow', 'bows'],
+  ] as const) test(`the chosen ${choice} is shown by more than colour (${mode})`, async ({ page }) => {
     await open(page);
     await useMode(page, mode);
     const chosen = makerPage(page)[picker].getByRole('radio', { checked: true });
@@ -570,7 +745,7 @@ for (const mode of MODE_NAMES) {
           return b.w < 1 || b.h < 1 || !b.on;
         });
       }
-      const card = el.closest('label')!; // every base and bow radio has its card
+      const card = el.closest('label')!; // every radio has its card
       const border = parse(getComputedStyle(card).borderTopColor);
       return {
         markVisible,

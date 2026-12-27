@@ -7,9 +7,10 @@
 // volume is the same; unit tests compare both on many positions.
 import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d';
 import { Scope } from './scope.ts';
-import { DIMENSIONS } from './drawer.ts';
+import { GRIDS, MAZE_KINDS } from '../maze-design/index.ts';
+import { drawerSizes } from './drawer.ts';
 
-const { FLOOR, SLOT_TOP, BODY_T, PIN_D, PIN_Y, PITCH, COLS } = DIMENSIONS;
+const { FLOOR, SLOT_TOP, BODY_T, PIN_Y } = drawerSizes('sparse'); // the same for either kind of maze
 const TILE = 16; // mm; measured fastest of 6, 8, 12 and 16
 // Heights the drawer can occupy in the fit tests: resting on the floor, or lifted by 0.5 mm.
 const Z_LOW = FLOOR - 0.5;
@@ -18,8 +19,11 @@ const Z_HIGH = SLOT_TOP + 1.5;
 const SHELL_BANDS = [Z_LOW, FLOOR, SLOT_TOP, Z_HIGH];
 // Most checks only touch the pin, so the grids are placed to keep it in one tile on each side: the shell's
 // grid is centred on the pin, and the drawer's middle column is wide enough for every sideways position
-// the fit tests use (half a step past either edge column).
-const PIN_REACH = ((COLS - 1) / 2 + 0.5) * PITCH + PIN_D / 2 + 0.3;
+// the fit tests use (half a step past either edge column), for either kind of maze.
+const PIN_REACH = Math.max(...MAZE_KINDS.map((mazeKind) => {
+  const { PITCH, PIN } = drawerSizes(mazeKind);
+  return (GRIDS[mazeKind].start[0] + 0.5) * PITCH + PIN.width / 2 + 0.3;
+}));
 const EPS = 1e-9;
 
 /** A piece of the drawer, with its bounds and size. */

@@ -2,9 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mapWalls, stepLists } from '../../src/domain/solution-guide/solution.ts';
-import { layOutMaze, COLS, ROWS, type Cell } from '../../src/domain/maze-design/maze.ts';
+import { layOutMaze, GRIDS, type Cell } from '../../src/domain/maze-design/maze.ts';
 import type { Wall } from '../../src/domain/solution-guide/solution.ts';
 
+const { cols: COLS, rows: ROWS } = GRIDS.sparse;
 const key = ([c1, r1, c2, r2]: Wall) => `${c1},${r1}-${c2},${r2}`;
 
 test('a maze with every edge closed has walls round every cell except the exit gap', () => {

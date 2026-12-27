@@ -17,7 +17,16 @@ test('a released drawer is the same one Drawer Production makes from scratch, ag
   assert.ok(first.released && second.released && fresh.released);
   assert.deepEqual(first.stl, fresh.stl);
   assert.deepEqual(second.stl, fresh.stl);
-  assert.equal(first.fileName, '3_Card_drawer_seed70.stl');
+  assert.equal(first.fileName, '3_Card_drawer_sparse_seed70.stl');
+});
+
+test('a dense drawer is tested in a dense box, whichever kind was made before it', async () => {
+  for (const mazeKind of ['dense', 'sparse', 'dense'] as const) {
+    const made = await releaseDrawer(layOutMaze(70, mazeKind));
+    assert.ok(made.released);
+    assert.equal(made.wallsBlocked, mazeKind === 'dense' ? 126 : 56);
+    assert.equal(made.fileName, `3_Card_drawer_${mazeKind}_seed70.stl`);
+  }
 });
 
 test('the label style and a test fault reach the drawer', async () => {

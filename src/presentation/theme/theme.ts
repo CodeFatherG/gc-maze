@@ -20,7 +20,7 @@ export interface StatusColours {
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-const PINE_KEYS = ['sunken', 'border', 'borderControl', 'text2', 'okBg', 'okText', 'ribbon', 'shadow'] as const;
+const PINE_KEYS = ['sunken', 'border', 'borderControl', 'text2', 'okBg', 'okText', 'shadow'] as const;
 
 /** The Pine & Ribbon colours MUI's palette lacks, by name, and the themed parts' colours by role. */
 export type PineKey = (typeof PINE_KEYS)[number] | keyof typeof ROLES;

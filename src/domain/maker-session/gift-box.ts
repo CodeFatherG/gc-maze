@@ -14,10 +14,12 @@ export interface GiftBoxItem {
 
 /** Everything in the download for this seed, base and bow, in the Maker's words. */
 export function giftBoxContents(seed: number, labelStyle: LabelStyle, bow: Bow, base: Base): GiftBoxItem[] {
-  const parts = boxParts(base).map((part) => part.name.toLowerCase() + (part === base.part ? ` (${base.name.toLowerCase()})` : ''));
+  const parts = boxParts(base).map((part) =>
+    part === base.part ? `${base.boxKind} ${part.name.toLowerCase()} (${base.name.toLowerCase()})` : part.name.toLowerCase());
+  const maze = `${base.boxKind} maze, seed ${seed}`; // the base is always for the maze's own kind
   return [
-    { name: 'Card drawer', detail: `seed ${seed}, ${LABEL_STYLE_NAMES[labelStyle].toLowerCase()}` },
-    { name: 'Solution sheet', detail: `seed ${seed}` },
+    { name: 'Card drawer', detail: `${maze}, ${LABEL_STYLE_NAMES[labelStyle].toLowerCase()}` },
+    { name: 'Solution sheet', detail: maze },
     { name: 'Box parts', detail: parts.join(', ') },
     { name: 'Bow', detail: bow.label.toLowerCase() },
     { name: 'Print notes', detail: PRINT_NOTES_FILE },

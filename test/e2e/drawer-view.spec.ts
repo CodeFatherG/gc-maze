@@ -6,7 +6,7 @@ import { download } from '../support/downloads.ts';
 import { drag, middleOf, scrollY, touchScreen } from '../support/gestures.ts';
 import { holdWorker } from '../support/held-worker.ts';
 import { DRAWER_TURNS, generateSeed, makeMaze, makerPage, openDrawerView, pressGenerate } from '../support/maker-page.ts';
-import { expectChanged, expectSame } from '../support/picture.ts';
+import { colourShares, expectChanged, expectSame } from '../support/picture.ts';
 import { askedFor } from '../support/requests.ts';
 import { DESKTOP, PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
@@ -230,7 +230,7 @@ test('a browser without 3D says so and everything else works', async ({ page }) 
   await expect(u.drawerPicture).toHaveCount(0);
 
   const file = await download(page, u.stl);
-  expect(file.name).toBe('3_Card_drawer_seed70.stl');
+  expect(file.name).toBe('3_Card_drawer_sparse_seed70.stl');
   await makeMaze(page, 11893);
 });
 
@@ -288,6 +288,22 @@ test('the 3D view stays sharp when its window moves to a sharper screen', async 
     await expect.poll(drawn, `on a screen of density ${density}`).toBeCloseTo(density, 1);
     expect(await picture.evaluate((el) => el.clientWidth), 'the same size on the page').toBe(size);
   }
+});
+
+test('the drawer takes the box colour at the angle the Maker turned it to', async ({ page }) => {
+  const u = await viewDrawer(page, 70);
+  const start = await u.drawerPicture.screenshot();
+  await u.turnDrawer('Turn left').click();
+  await u.turnDrawer('Turn left').click();
+  const turned = await expectChanged(u.drawerPicture, start, 'turned');
+
+  await u.boxColour.fill('#2f5fc4');
+  await expectChanged(u.drawerPicture, turned, 'another colour');
+  const shares = await colourShares(u.drawerPicture);
+  expect(shares.blue, 'a blue drawer').toBeGreaterThan(0.05);
+  expect(shares.green, 'nothing green').toBeLessThan(0.001);
+  await u.boxColour.fill('#1f6a46');
+  await expectSame(u.drawerPicture, turned, 'green again, at the same angle');
 });
 
 test('the 3D view follows light and dark while open', async ({ page, context }) => {

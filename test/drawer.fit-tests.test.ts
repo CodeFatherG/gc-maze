@@ -4,7 +4,7 @@
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { layOutMaze, COLS, ROWS, type Cell, type LaidOutMaze } from '../src/domain/maze-design/maze.ts';
+import { layOutMaze, GRIDS, type Cell, type LaidOutMaze } from '../src/domain/maze-design/maze.ts';
 import { loadEngine } from '../src/infrastructure/drawer-production/engine.ts';
 import { buildDrawer, buildShell, type ShellParts } from '../src/domain/drawer-production/drawer.ts';
 import { toBinaryStl } from '../src/domain/drawer-production/stl.ts';
@@ -25,6 +25,7 @@ const NAMES = [
   'Closed mesh',
 ];
 const BODY_L = 92.5;
+const { cols: COLS, rows: ROWS } = GRIDS.sparse;
 
 let M: ManifoldToplevel;
 let maze: LaidOutMaze;
@@ -147,8 +148,8 @@ test('stopping at the first failure names that test', () => {
   assert.equal(result.failedTest, 'Walls block');
 });
 
-test('the shortest, longest and most winding mazes pass every fit test', () => {
-  for (const [seed, moves, pushes] of [[0, 18, 0], [55, 48, 5], [3783, 48, 8]] as const) {
+test('the shortest and the longest, most winding mazes pass every fit test', () => {
+  for (const [seed, moves, pushes] of [[39581, 3, 0], [33338, 39, 9]] as const) {
     const extreme = layOutMaze(seed);
     assert.deepEqual([extreme.stats.moves, extreme.stats.pushes], [moves, pushes], `seed ${seed}`);
     const made = buildDrawer(M, extreme);

@@ -3,12 +3,13 @@ import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
 import FormLabel from '@mui/material/FormLabel';
 import RadioGroup from '@mui/material/RadioGroup';
-import { BASES, type Base } from '../../domain/print-kit/index.ts';
+import { basesFor, type Base, type PrintColour } from '../../domain/print-kit/index.ts';
 import PictureCard, { pickerLegend } from './PictureCard.tsx';
+import PictureColours, { SAMPLE_DRAWER } from './PictureColours.tsx';
 import { PHONE, hint, visuallyHidden } from './styles.ts';
 
-export default function BasePicker({ chosen, announced, onChoose }: {
-  chosen: Base; announced: string; onChoose: (id: string) => void;
+export default function BasePicker({ chosen, colour, announced, onChoose }: {
+  chosen: Base; colour: PrintColour; announced: string; onChoose: (id: string) => void;
 }) {
   return (
     <>
@@ -17,9 +18,11 @@ export default function BasePicker({ chosen, announced, onChoose }: {
         <RadioGroup name="base" aria-labelledby="base-legend" value={chosen.id} onChange={(e) => onChoose(e.target.value)}
           sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.625rem', maxWidth: '48rem',
             [PHONE]: { gridTemplateColumns: '1fr', maxWidth: '15rem' } }}>
-          {BASES.map((b) => (
-            <PictureCard key={b.id} value={b.id} picture={b.picture} detail={b.shows}>{b.name}</PictureCard>
-          ))}
+          <PictureColours red={colour.code} green={SAMPLE_DRAWER}>
+            {(filter) => basesFor(chosen.boxKind).map((b) => (
+              <PictureCard key={b.id} value={b.id} picture={b.picture} filter={filter} detail={b.shows}>{b.name}</PictureCard>
+            ))}
+          </PictureColours>
         </RadioGroup>
       </FormControl>
       <Box component="p" sx={hint}>Seen from underneath, with a sample maze.</Box>

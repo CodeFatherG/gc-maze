@@ -33,7 +33,7 @@ test('the page only requests its own origin', async ({ page, context, baseURL })
   await showPresent(page);
   await u.turnPresent('Turn present left').click();
   const zip = await download(page, u.everything);
-  expect(zip.name).toBe('Gift_Card_Slide_and_Seek_seed72.zip');
+  expect(zip.name).toBe('Gift_Card_Slide_and_Seek_sparse_seed72.zip');
   expect(requests.filter((url) => url.endsWith('.stl')).length, 'the box and bow files were fetched').toBeGreaterThan(0);
 
   const origin = new URL(baseURL!).origin; // the config always sets baseURL

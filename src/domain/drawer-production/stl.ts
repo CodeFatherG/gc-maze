@@ -2,9 +2,15 @@
 // reference generator exports it.
 
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
+import { DEFAULT_KIND, type MazeKind } from '../maze-design/index.ts';
 
-/** Manifold → binary STL bytes: 80-byte header naming the seed, triangle count, 50 bytes per triangle. */
-export function toBinaryStl(M: ManifoldToplevel, manifold: Manifold, seed: number): Uint8Array<ArrayBuffer> {
+/** Manifold → binary STL bytes: 80-byte header naming the seed (and a dense maze), triangle count, 50 bytes per triangle. */
+export function toBinaryStl(
+  M: ManifoldToplevel,
+  manifold: Manifold,
+  seed: number,
+  mazeKind: MazeKind = DEFAULT_KIND,
+): Uint8Array<ArrayBuffer> {
   const { min } = manifold.boundingBox();
   const placed = manifold.translate([-min[0], -min[1], -min[2]]);
   const mesh = placed.getMesh();
@@ -13,7 +19,7 @@ export function toBinaryStl(M: ManifoldToplevel, manifold: Manifold, seed: numbe
   const count = triVerts.length / 3;
 
   const bytes = new Uint8Array(84 + 50 * count);
-  const header = `Gift Card Slide & Seek drawer seed ${seed}`.padEnd(80, ' ');
+  const header = `Gift Card Slide & Seek drawer seed ${seed}${mazeKind === 'dense' ? ' dense maze' : ''}`.padEnd(80, ' ');
   bytes.set(new TextEncoder().encode(header), 0);
   const out = new DataView(bytes.buffer);
   out.setUint32(80, count, true);

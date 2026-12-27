@@ -64,7 +64,7 @@ export default class TimingsReporter implements Reporter {
   }
 
   private write(run: FullResult): void {
-    const { CI, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, CHECKS_ATTEMPT, SITE_URL } = process.env;
+    const { CI, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, SITE_URL } = process.env;
     const commit = git('rev-parse', 'HEAD');
     const record = {
       version: 1,
@@ -75,7 +75,7 @@ export default class TimingsReporter implements Reporter {
       site: SITE_URL || 'local build',
       commit,
       uncommittedChanges: git('status', '--porcelain') !== '',
-      ci: CI ? { run: GITHUB_RUN_ID, runAttempt: GITHUB_RUN_ATTEMPT, checksAttempt: CHECKS_ATTEMPT || null } : null,
+      ci: CI ? { run: GITHUB_RUN_ID, runAttempt: GITHUB_RUN_ATTEMPT } : null,
       machine: {
         processor: os.cpus()[0]?.model ?? 'unknown',
         cores: os.availableParallelism(),

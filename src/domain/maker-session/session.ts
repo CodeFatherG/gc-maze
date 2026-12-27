@@ -1,7 +1,5 @@
 // Maker Session: reads what the Maker typed and says what happened in plain language.
-import {
-  FEWEST_MOVES, MAX_SEED, noSeedFits, PRESETS, rangeOf, type Difficulty, type Meaning, type NoSeedFits, type Preset,
-} from '../maze-design/index.ts';
+import { MAX_SEED, difficultyName, difficultyOf, type MazeKind } from '../maze-design/index.ts';
 import type { RunOutcome } from './views.ts';
 
 /** What the page says about an outcome: a warning, or null when there is nothing to warn about. */
@@ -14,11 +12,18 @@ export type OutcomeTone = 'problem' | 'notice' | null;
 
 export const INVALID_SEED_MESSAGE = `Seed must be a whole number from 0 to ${MAX_SEED}.`;
 export const NOTHING_CHOSEN = 'Choose a difficulty or enter a seed.';
-export const SEED_NOTE = "To make this maze again, save this page's link or note your seed.";
+export const SEED_NOTE = "To make this maze again, save this page's link, or note your seed and whether it is sparse or dense.";
 export const LINK_COPIED = 'Link copied.';
 export const LINK_NOT_COPIED = "Your browser didn't let us copy the link. Here it is to copy yourself:";
-export const MOVES_TOO_FEW = `Moves can't be below ${FEWEST_MOVES}.`;
-export const MOVES_NOT_WHOLE = `Moves must be a whole number, ${FEWEST_MOVES} or more.`;
+/** Said when the Maker leaves dense with Expert chosen. */
+export const EXPERT_GONE = 'Expert is only for dense mazes, so Hard is chosen.';
+
+/** What the Maker calls each kind of maze. */
+export const MAZE_KIND_NAMES: Readonly<Record<MazeKind, string>> = { sparse: 'Sparse', dense: 'Dense' };
+/** Step 3: which parts belong together. */
+export const NO_MIXING = "Sparse and dense drawers and bases can't be mixed.";
+/** A seed in the names of pictures: '70', or '70 (dense)', as the same seed makes one maze of each kind. */
+export const seedInWords = (seed: number, mazeKind: MazeKind): string => `${seed}${mazeKind === 'dense' ? ' (dense)' : ''}`;
 
 /** Text typed by the Maker → integer 0..65535, or null. Digits only (leading zeros ok). */
 export function parseSeed(text: string): number | null {
@@ -33,49 +38,10 @@ export function parseSeed(text: string): number | null {
   return n <= MAX_SEED ? n : null;
 }
 
-/**
- * A number of moves as typed → a whole number (negative allowed, so it can be refused as too few), or null. There is no
- * ceiling: a number too long to hold exactly is still a whole number, far beyond what any maze reaches.
- */
-function parseCount(text: string): number | null {
-  const t = text.trim();
-  if (!/^-?[0-9]+$/.test(t)) return null;
-  const n = Number(t);
-  if (Number.isFinite(n)) return n;
-  return t.startsWith('-') ? -Number.MAX_VALUE : Number.MAX_VALUE;
-}
-
-/** What the Maker typed for the moves → the number, or the reason it is refused. */
-export interface MovesCheck {
-  moves: number | null;
-  error: string | null;
-}
-
-/** Check the typed moves against the fewest any maze has. There is no upper limit. */
-export function checkMoves(text: string): MovesCheck {
-  const moves = parseCount(text);
-  if (moves === null) return { moves: null, error: MOVES_NOT_WHOLE };
-  return moves < FEWEST_MOVES ? { moves: null, error: MOVES_TOO_FEW } : { moves, error: null };
-}
-
-/** The preset with this number of moves, or null (Custom, or not a number). */
-export function presetOf(text: string): Preset | null {
-  const moves = parseCount(text);
-  return (Object.keys(PRESETS) as Preset[]).find((name) => PRESETS[name] === moves) ?? null;
-}
-
-const noFitText = ({ difficulty: { moves, meaning }, suggestion }: NoSeedFits): string =>
-  `No maze has ${meaning === 'close' ? 'close to' : 'at least'} ${moves} moves. Try ${suggestion} moves.`;
-
-/** What the typed moves will give, or what to ask for instead; empty when they are refused under their field. */
-export function rangeText(text: string, meaning: Meaning): string {
-  const { moves } = checkMoves(text);
-  if (moves === null) return '';
-  const difficulty: Difficulty = { moves, meaning };
-  const none = noSeedFits(difficulty);
-  if (none) return noFitText(none);
-  const { fewest, most } = rangeOf(difficulty)!; // some maze fits (checked above)
-  return `You'll get ${fewest === most ? most : `${fewest} to ${most}`} moves.`;
+/** How hard the typed seed's maze is, or nothing while the text isn't a seed. */
+export function seedDifficulty(text: string, mazeKind: MazeKind): string {
+  const seed = parseSeed(text);
+  return seed === null ? '' : `Difficulty: ${difficultyName(difficultyOf(seed, mazeKind))}`;
 }
 
 // Step 4: why there is nothing to download yet, and how the full download is going.
@@ -100,9 +66,9 @@ export const PRESENT_NOT_SUPPORTED = "Your browser can't show your present in 3D
 export const PRESENT_NOT_LOADED =
   "Your present couldn't be shown in 3D. Check your connection and try again. If it still doesn't work, reload the page.";
 
-/** Downloaded files are named after the seed actually used (BR-18). The drawer and the sheet are named by the
+/** Downloaded files are named after the kind of maze and the seed actually used (BR-18). The drawer and the sheet are named by the
  * contexts that make them; Maker Session names what it puts together. */
-export const bundleFileName = (seed: number): string => `Gift_Card_Slide_and_Seek_seed${seed}.zip`;
+export const bundleFileName = (seed: number, mazeKind: MazeKind): string => `Gift_Card_Slide_and_Seek_${mazeKind}_seed${seed}.zip`;
 /** The same for every seed: the notes depend only on the base and the bow. */
 export const PRINT_NOTES_FILE = 'Print_notes.txt';
 
@@ -120,10 +86,6 @@ export function describeOutcome(outcome: RunOutcome): OutcomeMessage {
             ? `Seed ${outcome.seedUsed}'s drawer failed the fit test '${outcome.drawer.failedTest}', so it can't be downloaded. Please try another seed.`
             : null,
       };
-    case 'no-seed-fits':
-      return { alert: noFitText(outcome) };
-    case 'invalid-difficulty':
-      return { alert: MOVES_TOO_FEW };
     case 'invalid-seed':
       return { alert: INVALID_SEED_MESSAGE };
     default:
@@ -131,13 +93,12 @@ export function describeOutcome(outcome: RunOutcome): OutcomeMessage {
   }
 }
 
-/** How serious an outcome's message is: a request that can't run is a notice; no seed or a failed run is a problem. */
+/** How serious an outcome's message is: a request that can't run is a notice; a failed run is a problem. */
 export function outcomeTone(outcome: RunOutcome): OutcomeTone {
   switch (outcome.kind) {
     case 'accepted':
       // A maze that passed has nothing to warn about, unless its drawer then failed a fit test.
       return outcome.drawer && !outcome.drawer.released ? 'problem' : null;
-    case 'invalid-difficulty':
     case 'invalid-seed':
       return 'notice';
     default:

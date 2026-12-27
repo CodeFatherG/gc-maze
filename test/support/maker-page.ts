@@ -2,7 +2,8 @@
 // so changing one on the page means changing one line here. What a control should say or do stays in the test.
 import { expect, type Locator, type Page } from '@playwright/test';
 
-export type Preset = 'Easy' | 'Normal' | 'Hard';
+export type MazeKind = 'Sparse' | 'Dense';
+export type Preset = 'Easy' | 'Normal' | 'Hard' | 'Expert';
 export const LABEL_STYLES = ['Binary dots', 'Hex', 'Decimal'] as const;
 export type LabelStyle = (typeof LABEL_STYLES)[number];
 export const DRAWER_TURNS = ['Turn left', 'Turn right', 'Tilt up', 'Tilt down', 'Zoom in', 'Zoom out'] as const;
@@ -27,10 +28,13 @@ export const BUTTON = {
 export function makerPage(within: Page | Locator) {
   const button = (name: string) => within.getByRole('button', { name, exact: true });
   const textbox = (name: string) => within.getByRole('textbox', { name, exact: true });
+  const mazeKinds = within.getByRole('group', { name: 'Maze', exact: true });
   const difficulty = within.getByRole('group', { name: 'Difficulty' });
   const labelStyles = within.getByRole('group', { name: 'Seed label' });
   const map = within.getByRole('img', { name: /^Maze map for seed/ });
   const steps = within.getByRole('navigation', { name: 'Steps' });
+  const occasions = within.getByRole('group', { name: "What's the occasion?" });
+  const askFavourite = within.getByRole('dialog', { name: 'Their favourite colour' });
   const bases = within.getByRole('group', { name: 'Choose a base' });
   const bows = within.getByRole('group', { name: 'Choose a bow' });
   const fixedParts = within.getByRole('region', { name: 'Fixed parts' });
@@ -41,17 +45,23 @@ export function makerPage(within: Page | Locator) {
     stepLinks: steps.getByRole('link'),
 
     // Step 1: choose the maze.
+    mazeKinds,
+    kind: (name: MazeKind) => mazeKinds.getByRole('button', { name, exact: true }),
     difficulty,
     preset: (name: Preset) => difficulty.getByRole('button', { name, exact: true }),
-    meaning: (name: 'Close to' | 'At least') => difficulty.getByRole('button', { name, exact: true }),
-    moves: textbox('Moves'),
     seed: textbox('Seed'),
+    /** What the page says about the difficulty of the seed typed. */
+    seedDifficulty: within.getByTestId('seed-difficulty'),
     generate: button(BUTTON.generate),
+    /** On a phone, what Generate will use, repeated beside it. */
+    echo: within.locator('.generate-bar > span[aria-hidden="true"]'),
 
     // Step 2: the maze that was made.
     status: within.getByRole('status'),
     alert: within.getByRole('alert'),
     result: within.getByTestId('result'),
+    /** Says whether the maze made is sparse or dense. */
+    kindMade: within.getByTestId('maze-kind'),
     seedUsed: within.getByTestId('seed-used'),
     seedNote: within.getByTestId('seed-note'),
     stat: (name: string) => within.getByTestId(`stat-${name}`),
@@ -80,6 +90,16 @@ export function makerPage(within: Page | Locator) {
     // Step 3: the box and the bow.
     /** The button that opens and closes a section on a phone. */
     sectionToggle: button,
+    colours: within.getByRole('region', { name: 'Colours', exact: true }),
+    occasions,
+    occasion: (name: string) => occasions.getByRole('radio', { name, exact: true }),
+    /** Each opens the device's colour picker, and is described by the name and code of its colour. */
+    boxColour: within.getByLabel('Box colour', { exact: true }),
+    ribbonColour: within.getByLabel('Ribbon and bow colour', { exact: true }),
+    /** The popup that a birthday opens. */
+    askFavourite,
+    favouriteColour: askFavourite.getByLabel('Their favourite colour', { exact: true }).and(within.locator('input')),
+    favouriteDone: askFavourite.getByRole('button', { name: 'Done', exact: true }),
     bases,
     base: (name: RegExp) => bases.getByRole('radio', { name }),
     fixedParts,
@@ -134,6 +154,17 @@ export async function makeMaze(page: Page, seed: number): Promise<MakerPage> {
   const u = await generateSeed(page, seed);
   await expect(u.seedUsed).toHaveText(String(seed));
   return u;
+}
+
+/** Have everything there is to choose a colour with on the page at once: a birthday, with three colours of the Maker's own. */
+export async function chooseOwnColours(page: Page): Promise<void> {
+  const u = makerPage(page);
+  await u.occasion('Birthday').check();
+  await u.favouriteColour.fill('#9a3bd5');
+  await u.boxColour.fill('#3a7bd5');
+  await u.ribbonColour.fill('#d5a43a');
+  await u.occasion('Birthday').click(); // the popup closed when the Maker went on to the box
+  await expect(u.askFavourite).toBeVisible();
 }
 
 /** Open the 3D view of the drawer just made, on a phone. Anywhere else it shows by itself. */

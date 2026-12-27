@@ -10,7 +10,7 @@ import {
   bundleFileName, GETTING_FILES, giftBoxContents, PARTS_NOT_LOADED, whyNoDownload, type RunState,
 } from '../../domain/maker-session/index.ts';
 import type { GiftBoxState } from '../hooks/useGiftBox.ts';
-import type { Base, Bow } from '../../domain/print-kit/index.ts';
+import type { Base, Bow, PresentColours } from '../../domain/print-kit/index.ts';
 
 const button = {
   minHeight: 56, px: '1.5rem', border: '2px solid', borderColor: 'primary.main', borderRadius: '12px',
@@ -23,15 +23,15 @@ const off = { bgcolor: c('pine.sunken'), color: c('pine.text2'), border: '2px da
 const REASON = 'download-reason';
 
 export default function DownloadStep({
-  run, bow, base, drawer, state, onDownload,
-}: { run: RunState; bow: Bow; base: Base; drawer: ArrayBuffer | null; state: GiftBoxState; onDownload: () => void }) {
+  run, bow, base, colours, drawer, state, onDownload,
+}: { run: RunState; bow: Bow; base: Base; colours: PresentColours; drawer: ArrayBuffer | null; state: GiftBoxState; onDownload: () => void }) {
   const reason = whyNoDownload(run);
   const { result } = run;
   return (
     <Card component="section" id="step-download" aria-labelledby="step-download-title"
       sx={{ ...card, mt: '1.5rem', border: '2px solid', borderColor: 'primary.main', scrollMarginTop: '1rem',
         [PHONE]: { ...card[PHONE], mt: '1rem', scrollMarginTop: '0.5rem' } }}>
-      <StepHeading id="step-download-title" n="4" sx={{ fontSize: '1.5rem', mb: '0.75rem', [PHONE]: { fontSize: '1.25rem' } }}>
+      <StepHeading id="step-download-title" n="4" sx={{ fontSize: '1.5rem', mb: '0.75rem', [PHONE]: { fontSize: 'min(1.25rem, 11vw)' } }}>
         Download your gift box
       </StepHeading>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', [PHONE]: { gap: '1rem' } }}>
@@ -43,11 +43,11 @@ export default function DownloadStep({
                 {giftBoxContents(result.seedUsed, result.labelStyle, bow, base).map(({ name, detail }) => (
                   <Box component="li" key={name} sx={{ display: 'flex', gap: '0.5rem' }}>
                     <Box component="span" aria-hidden="true" sx={{ color: 'primary.main', fontWeight: 700 }}>✓</Box>
-                    <span><strong>{name}</strong>{` · ${detail}`}</span>
+                    <Box component="span" sx={{ overflowWrap: 'anywhere' }}><strong>{name}</strong>{` · ${detail}`}</Box>
                   </Box>
                 ))}
               </Box>
-              <Box component="p" sx={{ ...hint, m: '0.75rem 0 0', overflowWrap: 'anywhere' }}>{bundleFileName(result.seedUsed)}</Box>
+              <Box component="p" sx={{ ...hint, m: '0.75rem 0 0', overflowWrap: 'anywhere' }}>{bundleFileName(result.seedUsed, result.mazeKind)}</Box>
             </>
           ) : (
             <Box component="p" id={REASON} sx={{ m: 0, color: c('pine.text2') }}>{reason}</Box>
@@ -65,7 +65,7 @@ export default function DownloadStep({
             )}
           </Box>
         </Box>
-        <PresentView seed={result?.seedUsed ?? 0} drawer={drawer} bow={bow} base={base} />
+        <PresentView seed={result?.seedUsed ?? 0} drawer={drawer} bow={bow} base={base} colours={colours} />
       </Box>
     </Card>
   );

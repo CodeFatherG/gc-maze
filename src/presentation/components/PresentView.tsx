@@ -1,17 +1,15 @@
 // Step 4: the whole present put together in 3D, with the Maker's own drawer and the base and bow they picked. It needs files
 // that only it and the full download use, so it waits until it is on screen, or on a phone until the Maker opens it.
-import { useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode, type RefObject } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Slider from '@mui/material/Slider';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import ScenePicture, { sceneButton, scenePanel, type SceneNames } from './ScenePicture.tsx';
 import { TONES, hint, label as labelStyle, message } from './styles.ts';
-import { TOKENS } from '../theme/tokens.ts';
 import { usePresentParts, type PresentFiles } from '../hooks/usePresentParts.ts';
 import { useSceneCode, type SceneModule } from '../hooks/useSceneCode.ts';
 import { PRESENT_LOADING, PRESENT_NOT_LOADED, PRESENT_NOT_SUPPORTED, apartName, presentName } from '../../domain/maker-session/index.ts';
-import type { Base, Bow } from '../../domain/print-kit/index.ts';
+import { colourOf, type Base, type Bow, type PartColour, type PresentColours } from '../../domain/print-kit/index.ts';
 import type { PartColours, PresentScene } from '../drawer-scene.ts';
 
 const NAMES: SceneNames = {
@@ -20,9 +18,11 @@ const NAMES: SceneNames = {
   close: 'Close present view',
 };
 
-const coloursOf = ({ primary, ribbon, snow }: (typeof TOKENS)['light' | 'dark']): PartColours => ({ green: primary, red: ribbon, white: snow });
-const LIGHT = coloursOf(TOKENS.light);
-const DARK = coloursOf(TOKENS.dark);
+/** The plastic is the same colour whether the page is light or dark. */
+function coloursOf(present: PresentColours): PartColours {
+  const code = (part: PartColour) => colourOf(part, present).code;
+  return { box: code('box'), ribbon: code('ribbon'), white: code('white'), green: code('green'), red: code('red') };
+}
 
 /** The slider goes from 0 to this, and each of the five parts has a fifth of it to come off in. */
 const ALL_APART = 100;
@@ -53,14 +53,14 @@ function after(state: PictureState, progress: Progress): PictureState {
   }
 }
 
-/** The picture, which changes its bow and base in place, so the Maker keeps the angle they turned it to. */
-function Picture({ seed, drawer, bow, base, scenes, files, attempt, hidden, onProgress, group, onUnsupported, onClose }: {
-  seed: number; drawer: ArrayBuffer; bow: Bow; base: Base; scenes: SceneModule; files: PresentFiles;
+/** The picture, which changes its bow, base and colours in place, so the Maker keeps the angle they turned it to. */
+function Picture({ seed, drawer, bow, base, colours: chosen, scenes, files, attempt, hidden, onProgress, group, onUnsupported, onClose }: {
+  seed: number; drawer: ArrayBuffer; bow: Bow; base: Base; colours: PresentColours; scenes: SceneModule; files: PresentFiles;
   /** Goes up by one each time the Maker asks to try again. */
   attempt: number; hidden: boolean; onProgress: (progress: Progress) => void;
   group: RefObject<HTMLDivElement | null>; onUnsupported: () => void; onClose: (() => void) | null;
 }) {
-  const colours = useMediaQuery('(prefers-color-scheme: dark)', { noSsr: true }) ? DARK : LIGHT;
+  const colours = useMemo(() => coloursOf(chosen), [chosen]);
   const firstColours = useRef(colours);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<PresentScene | null>(null);
@@ -120,7 +120,9 @@ function Picture({ seed, drawer, bow, base, scenes, files, attempt, hidden, onPr
 }
 
 /** drawer: the released drawer's file, or null while there is none; there is then nothing to show. */
-export default function PresentView({ seed, drawer, bow, base }: { seed: number; drawer: ArrayBuffer | null; bow: Bow; base: Base }) {
+export default function PresentView({ seed, drawer, bow, base, colours }: {
+  seed: number; drawer: ArrayBuffer | null; bow: Bow; base: Base; colours: PresentColours;
+}) {
   const panel = useRef<HTMLDivElement>(null);
   const [onScreen, setOnScreen] = useState(false);
   const [{ loading, drawn, failed }, onProgress] = useReducer(after, NO_PICTURE);
@@ -169,7 +171,7 @@ export default function PresentView({ seed, drawer, bow, base }: { seed: number;
   return (
     <Box ref={panel} sx={{ ...scenePanel, flex: '1 1 22rem' }}>
       {wanted && code.is === 'ready' && (
-        <Picture seed={seed} drawer={drawer} bow={bow} base={base} scenes={code.scenes} files={files} attempt={attempt}
+        <Picture seed={seed} drawer={drawer} bow={bow} base={base} colours={colours} scenes={code.scenes} files={files} attempt={attempt}
           hidden={!pictureShown} onProgress={progressed} group={group} onUnsupported={onUnsupported} onClose={byHand ? close : null} />
       )}
       {!(wanted && pictureShown) && (byHand || loadAgain) && (

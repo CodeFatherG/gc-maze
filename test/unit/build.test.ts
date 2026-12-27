@@ -22,14 +22,18 @@ test("the built worker loads the site's own copy of the geometry kernel", async 
   }
 });
 
-test('only the worker carries the code that counts routes', async () => {
-  // Building the route tables takes long enough to freeze the page, so the page must have no way to do it.
-  const bytesOf = async (options: esbuild.BuildOptions) => {
+test('only the worker carries the code that grows and measures mazes', async () => {
+  // Some seeds take thousands of tries, long enough to freeze the page, so the page must have no way to make a maze.
+  const inputsOf = async (options: esbuild.BuildOptions) => {
     const { metafile } = await esbuild.build({ ...options, write: false, metafile: true, logLevel: 'silent' });
-    return Object.values(metafile!.outputs).reduce((n, out) => n + (out.inputs['src/domain/maze-design/routes.ts']?.bytesInOutput ?? 0), 0);
+    return Object.values(metafile!.outputs).flatMap((out) =>
+      Object.entries(out.inputs).filter(([, { bytesInOutput }]) => bytesInOutput > 0).map(([input]) => input));
   };
-  assert.ok((await bytesOf(workerOptions)) > 0, 'the worker has it');
-  assert.equal(await bytesOf(pageOptions), 0, 'the page does not');
+  const [worker, page] = [await inputsOf(workerOptions), await inputsOf(pageOptions)];
+  for (const file of ['src/domain/maze-design/grow.ts', 'src/domain/maze-design/measure.ts']) {
+    assert.ok(worker.includes(file), `the worker has ${file}`);
+    assert.ok(!page.includes(file), `the page does not have ${file}`);
+  }
 });
 
 test('the script every Maker loads has no 3D code', async () => {

@@ -10,5 +10,5 @@ export async function makeSolutionSheet(
   maze: MazeForSheet, label: EngravedLabel, licence: string, paint: SheetPainter = sheetPng,
 ): Promise<SolutionSheetReady> {
   const png = await paint(sheetLayout(maze, label, licence));
-  return { seed: maze.seed, fileName: sheetFileName(maze.seed), png };
+  return { seed: maze.seed, fileName: sheetFileName(maze.seed, maze.mazeKind), png };
 }

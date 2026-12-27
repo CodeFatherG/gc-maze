@@ -1,5 +1,6 @@
 // Maker Session: the finished present, as the parts the Maker prints and where each one goes, so the page can show it built.
 import { DRAWER_IN_BOX } from '../drawer-production/index.ts';
+import { seedInWords } from './session.ts';
 import { boxParts, type Base, type Bow, type PartColour, type Place, type WayOff } from '../print-kit/index.ts';
 
 export interface PresentPart {
@@ -11,7 +12,7 @@ export interface PresentPart {
 }
 
 const DRAWER: PresentPart = Object.freeze({
-  file: null, colour: 'green', place: Object.freeze({ tipped: 0, at: DRAWER_IN_BOX }),
+  file: null, colour: 'box', place: Object.freeze({ tipped: 0, at: DRAWER_IN_BOX }),
   // Straight out, right through the base's pin: a real one has to follow its maze.
   off: Object.freeze<WayOff>({ during: [0, 0.2], by: [0, -100, 0], turned: 0 }),
 });
@@ -36,4 +37,4 @@ export function apartName(apart: number): string {
 
 /** The present in words, for Makers who can't see the picture. */
 export const presentName = (seed: number, bow: Bow, base: Base): string =>
-  `3D view of your present for seed ${seed}: ${bow.name.toLowerCase()} bow, ${base.name.toLowerCase()} base`;
+  `3D view of your present for seed ${seedInWords(seed, base.boxKind)}: ${bow.name.toLowerCase()} bow, ${base.name.toLowerCase()} base`;

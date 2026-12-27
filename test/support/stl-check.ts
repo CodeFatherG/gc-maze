@@ -32,8 +32,20 @@ export const DRAWER_EXTENTS = [97.0, 99.5, 5.0];
 export const DRAWER_MIN: Vec3 = [-W / 2, -4.0, 0.0];
 export const LOWER_MIN: Vec3 = [-W / 2, 0, 0];
 export const UPPER_MIN: Vec3 = [-W / 2 - RIM, -RIM, SLOT_TOP];
-export const colX = (c: number): number => -(c - 2) * PITCH;
-export const rowY = (r: number): number => PIN_Y + r * PITCH;
+
+/** The grid of grooves under a drawer: its size, how far apart its positions are, its start and how deep it is cut. */
+export interface GrooveGrid {
+  cols: number;
+  rows: number;
+  pitch: number;
+  start: readonly [col: number, row: number];
+  depth: number;
+}
+export const SPARSE: GrooveGrid = { cols: COLS, rows: ROWS, pitch: PITCH, start: [2, 0], depth: GROOVE_D };
+export const DENSE: GrooveGrid = { cols: 7, rows: 22, pitch: 4.0, start: [3, 0], depth: 1.6 };
+
+export const colX = (c: number, { pitch, start }: GrooveGrid = SPARSE): number => -(c - start[0]) * pitch;
+export const rowY = (r: number, { pitch }: GrooveGrid = SPARSE): number => PIN_Y + r * pitch;
 
 let engine: ManifoldToplevel | null = null;
 /** The geometry kernel (manifold-3d), loaded once. */
@@ -172,6 +184,75 @@ export async function stampIn(drawer: Manifold): Promise<Manifold> {
 /** What the stamp takes from a drawer (mm³). */
 export const STAMP_VOLUME = 56.0;
 
+// ---- what holds the card, drawer in the box frame (see DRAWER_MIN): measured on the drawer that fitted well in print
+/** How far each ear runs along both walls of its pocket corner. */
+const EAR_LEG = 5.5;
+/** The ears' underside. They end level with the top of the drawer. */
+export const EAR_Z = 4.4;
+const NOTCH = { r: 9, x: BODY_W / 2, y: PANEL_T + BODY_L / 2 };
+
+/** What holding the card takes from a plain drawer (mm³): the second finger notch, less the four ears. */
+export const HOLD_VOLUME = 46.64;
+
+/** The four ears as they should be: right-angled triangles, one in each corner of the card pocket. */
+export async function cardEars(): Promise<Manifold> {
+  const M = await manifold();
+  const { x0, x1, y0, y1 } = POCKET;
+  const corners = [[x0, y0, 1, 1], [x1, y0, -1, 1], [x1, y1, -1, -1], [x0, y1, 1, -1]] as const;
+  return M.Manifold.union(corners.map(([x, y, dx, dy]) => {
+    const triangle: Array<[number, number]> = [[x, y], [x + dx * EAR_LEG, y], [x, y + dy * EAR_LEG]];
+    if (dx * dy < 0) triangle.reverse(); // counter-clockwise, or it counts as a hole
+    return M.Manifold.extrude([triangle], BODY_T - EAR_Z).translate([0, 0, EAR_Z]);
+  }));
+}
+
+/** A finger notch as it should be, in the long wall on the left (-1) or right (1), from the pocket floor up. */
+async function notchAt(side: -1 | 1): Promise<Manifold> {
+  const M = await manifold();
+  return M.Manifold.cylinder(BODY_T, NOTCH.r, NOTCH.r, 48).translate([side * NOTCH.x, NOTCH.y, POCKET.floor]);
+}
+
+/** A plain drawer, with its one notch on the right and no ears, made to hold the card. */
+export async function withCardHold(plain: Manifold): Promise<Manifold> {
+  return plain.subtract(await notchAt(-1)).add(await cardEars());
+}
+
+/** Everything solid in the card pocket, above its floor. */
+export async function inPocket(drawer: Manifold): Promise<Manifold> {
+  const M = await manifold();
+  const { x0, x1, y0, y1, floor } = POCKET;
+  const bottom = floor + 1e-3; // the file rounds to 32-bit numbers, so the floor may be a hair higher
+  return drawer.intersect(M.Manifold.cube([x1 - x0, y1 - y0, BODY_T - bottom]).translate([x0, y0, bottom]));
+}
+
+/** How far (mm³) the opening in each long wall, beside the pocket, is from a finger notch; and what is missing below it. */
+export async function notchFaults(drawer: Manifold): Promise<{ left: number; right: number; missingBelow: number }> {
+  const M = await manifold();
+  const { x1, y0, y1, floor } = POCKET;
+  const wall = (side: -1 | 1, z0: number, z1: number) =>
+    M.Manifold.cube([BODY_W / 2 - x1, y1 - y0, z1 - z0]).translate([side < 0 ? -BODY_W / 2 : x1, y0, z0]);
+  const fault = async (side: -1 | 1) => {
+    const above = wall(side, floor, BODY_T);
+    return shapeDifference(above.subtract(drawer), above.intersect(await notchAt(side)));
+  };
+  const below = ([-1, 1] as const).map((side) => wall(side, GROOVE_D + 1e-3, floor).subtract(drawer).volume());
+  return { left: await fault(-1), right: await fault(1), missingBelow: below[0] + below[1] };
+}
+
+/** The area facing down at each height of the file (mm² by Z, to 0.01 mm): what a printer needs the bed or a bridge for. */
+export function facingDown({ positions, count }: Pick<StlData, 'positions' | 'count'>): Map<number, number> {
+  const areas = new Map<number, number>();
+  for (let t = 0; t < count; t++) {
+    const p = positions.subarray(t * 9, t * 9 + 9);
+    const [ux, uy, uz, vx, vy, vz] = [p[3] - p[0], p[4] - p[1], p[5] - p[2], p[6] - p[0], p[7] - p[1], p[8] - p[2]];
+    const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    if (nz > -1e-3 * Math.hypot(nx, ny, nz)) continue;
+    const z = Math.round(Math.max(p[2], p[5], p[8]) * 100) / 100;
+    areas.set(z, (areas.get(z) ?? 0) + Math.hypot(nx, ny, nz) / 2);
+  }
+  return areas;
+}
+
 // ---- seed label, drawer in the box frame (see DRAWER_MIN)
 const DOT_X = (() => {
   const xs = Array.from({ length: 16 }, (_, i) => i * 3.0 + Math.floor(i / 4) * 2.0);
@@ -307,17 +388,18 @@ function cover(boxTop: Manifold): CrossSection {
 }
 
 /**
- * Label visibility. `drawer` and `boxTop` are in the box frame (drawer closed).
+ * Label visibility. `drawer` and `boxTop` are in the box frame (drawer closed); `pull` is how far the first pull goes, in mm.
  * → { labelArea, visibleWhenClosed, coveredAfterFirstPull } (mm²)
  */
 export async function labelVisibility(
   drawer: Manifold,
   boxTop: Manifold,
+  pull = PITCH,
 ): Promise<{ labelArea: number; visibleWhenClosed: number; coveredAfterFirstPull: number }> {
   const foot = await labelFootprint(drawer);
   const cov = cover(boxTop);
   const shown = foot.subtract(cov);
-  const pulled = foot.translate([0, -PITCH]);
+  const pulled = foot.translate([0, -pull]);
   const hidden = pulled.intersect(cov);
   const out = {
     labelArea: foot.area(),
@@ -349,27 +431,27 @@ export function readZip(path: string): { ok: boolean; names: string[]; entries: 
 
 // ---- the maze, read back from the grooves under the drawer (drawer in the box frame, see DRAWER_MIN), as the
 // suite's decode_maze, solve and maze_stats do: a groove centre or a gap between two positions with no material is open.
-const START_CELL: readonly [number, number] = [2, 0];
 const key = (a: readonly [number, number], b: readonly [number, number]): string =>
   [a.join(','), b.join(',')].sort().join('|');
 
 /** The open steps between neighbouring positions ("c,r|c,r"), and the columns whose last row opens out the back. */
-export async function readMaze(drawer: Manifold): Promise<{ open: Set<string>; exits: number[] }> {
-  const z = GROOVE_D / 2;
+export async function readMaze(drawer: Manifold, grid = SPARSE): Promise<{ open: Set<string>; exits: number[] }> {
+  const { cols, rows, depth } = grid;
+  const z = depth / 2;
   const open = new Set<string>();
-  for (let c = 0; c < COLS; c++) {
-    for (let r = 0; r < ROWS; r++) {
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r < rows; r++) {
       for (const [dc, dr] of [[1, 0], [0, 1]]) {
         const n: [number, number] = [c + dc, r + dr];
-        if (n[0] >= COLS || n[1] >= ROWS) continue;
-        const x = (colX(c) + colX(n[0])) / 2;
-        const y = (rowY(r) + rowY(n[1])) / 2;
+        if (n[0] >= cols || n[1] >= rows) continue;
+        const x = (colX(c, grid) + colX(n[0], grid)) / 2;
+        const y = (rowY(r, grid) + rowY(n[1], grid)) / 2;
         if (!(await solidAt(drawer, x, y, z))) open.add(key([c, r], n));
       }
     }
   }
   const exits: number[] = [];
-  for (let c = 0; c < COLS; c++) if (!(await solidAt(drawer, colX(c), PANEL_T + BODY_L - 0.3, z))) exits.push(c);
+  for (let c = 0; c < cols; c++) if (!(await solidAt(drawer, colX(c, grid), PANEL_T + BODY_L - 0.3, z))) exits.push(c);
   return { open, exits };
 }
 
@@ -377,11 +459,11 @@ export async function readMaze(drawer: Manifold): Promise<{ open: Set<string>; e
 export const isOpenIn = (open: Set<string>, a: readonly [number, number], b: readonly [number, number]): boolean =>
   open.has(key(a, b));
 
-/** Moves and push-backs on the route from the start to the exit in the last row (breadth-first, like the suite). */
-export function routeStats(open: Set<string>, exitCol: number): { moves: number; pushes: number } {
-  const goal = `${exitCol},${ROWS - 1}`;
-  const prev = new Map<string, string | null>([[START_CELL.join(','), null]]);
-  const queue: Array<[number, number]> = [[START_CELL[0], START_CELL[1]]];
+/** The positions on the route from the start to the exit in the last row (breadth-first, like the suite). */
+export function routeIn(open: Set<string>, exitCol: number, { rows, start }: GrooveGrid = SPARSE): Array<[number, number]> {
+  const goal = `${exitCol},${rows - 1}`;
+  const prev = new Map<string, string | null>([[start.join(','), null]]);
+  const queue: Array<[number, number]> = [[start[0], start[1]]];
   while (queue.length) {
     const [c, r] = queue.shift()!; // the loop runs only while the queue has items
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -397,6 +479,12 @@ export function routeStats(open: Set<string>, exitCol: number): { moves: number;
     const [c, r] = at.split(',').map(Number);
     path.unshift([c, r]);
   }
+  return path;
+}
+
+/** Moves and push-backs on that route. */
+export function routeStats(open: Set<string>, exitCol: number, grid: GrooveGrid = SPARSE): { moves: number; pushes: number } {
+  const path = routeIn(open, exitCol, grid);
   let moves = 0;
   let pushes = 0;
   let last = '';

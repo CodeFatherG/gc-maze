@@ -17,7 +17,7 @@ interface SavedFile {
 
 const TYPES: Record<FileKind, string> = { stl: 'model/stl', png: 'image/png' };
 
-/** A random seed 0..65535 to start a pick by difficulty from. */
+/** A random seed 0..65535 to start a pick by level from. */
 const randomStart = (): number => crypto.getRandomValues(new Uint16Array(1))[0];
 
 /**
@@ -128,7 +128,7 @@ export function useMazeRun(): [
     const { result } = state;
     if (running.current || !result) return;
     if (result.released && result.labelStyle === labelStyle) return;
-    start({ by: 'seed', seed: result.seedUsed }, labelStyle, { type: 'restyle' });
+    start({ by: 'seed', seed: result.seedUsed, mazeKind: result.mazeKind }, labelStyle, { type: 'restyle' });
   };
 
   /** Save one of the latest run's files. */

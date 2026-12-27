@@ -10,19 +10,27 @@ import StepHeading from './StepHeading.tsx';
 import LabelStyleChoice from './LabelStyleChoice.tsx';
 import MazeMap from './MazeMap.tsx';
 import DrawerView from './DrawerView.tsx';
+import type { PrintColour } from '../../domain/print-kit/index.ts';
 import ShareLink from './ShareLink.tsx';
-import { PHONE, TONES, c, card, hint, message, outlined, visuallyHidden } from './styles.ts';
+import { PHONE, TIGHT_PHONE, TONES, c, card, hint, message, outlined, visuallyHidden } from './styles.ts';
 import {
-  SEED_NOTE, stepLists, type Cell, type FileKind, type LabelStyle, type MazeStats, type RunState,
+  DEFAULT_KIND, MAZE_KIND_NAMES, SEED_NOTE, difficultyName, seedInWords, stepLists, type Cell, type FileKind, type LabelStyle,
+  type RunResult, type RunState,
 } from '../../domain/maker-session/index.ts';
 
 const label = { m: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'text.secondary', lineHeight: 1.45 };
 
-const STATS: ReadonlyArray<readonly [name: string, id: string, key: keyof MazeStats]> = [
-  ['Moves', 'moves', 'moves'],
-  ['Push-backs', 'pushes', 'pushes'],
-  ['Places to go wrong', 'wrong-turns', 'wrongTurns'],
-  ['Dead ends', 'dead-ends', 'deadEnds'],
+const statsOf = ({ difficulty, stats }: RunResult): Record<string, string> => ({
+  difficulty: difficultyName(difficulty),
+  moves: String(stats.moves),
+  pushes: String(stats.pushes),
+  'wrong-slides': String(stats.wrongSlides),
+});
+const STATS: ReadonlyArray<readonly [name: string, id: string]> = [
+  ['Difficulty', 'difficulty'],
+  ['Moves', 'moves'],
+  ['Push-backs', 'pushes'],
+  ['Wrong slides past a turn', 'wrong-slides'],
 ];
 
 /**
@@ -57,10 +65,10 @@ function SolutionSteps({ route }: { route: Cell[] }) {
 }
 
 export default function CheckStep({
-  ref, run, labelStyle, onStyle, onSave, sheetUrl, onToggleRoute, drawer,
+  ref, run, labelStyle, onStyle, onSave, sheetUrl, onToggleRoute, drawer, drawerColour,
 }: {
   ref: Ref<HTMLDivElement>; run: RunState; labelStyle: LabelStyle; onStyle: (style: LabelStyle) => void;
-  onSave: (kind: FileKind) => void; sheetUrl: string | null; onToggleRoute: () => void; drawer: ArrayBuffer | null;
+  onSave: (kind: FileKind) => void; sheetUrl: string | null; onToggleRoute: () => void; drawer: ArrayBuffer | null; drawerColour: PrintColour;
 }) {
   const { status, alert, result, started } = run;
   // Browsers keep every image a page has loaded, so the sheet is loaded only when the Maker prints it. It then stays
@@ -109,28 +117,32 @@ export default function CheckStep({
         <Box component="p" sx={{ m: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
           <Box component="span" sx={label}>Seed used</Box>{' '}
           <Box component="span" data-testid="seed-used"
-            sx={{ fontSize: '2.75rem', fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
+            sx={{ fontSize: 'min(2.75rem, 20vw)', fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
             {result ? String(result.seedUsed) : ''}
+          </Box>
+          <Box component="span" data-testid="maze-kind" sx={{ fontSize: '1.0625rem', fontWeight: 700 }}>
+            {result ? `${MAZE_KIND_NAMES[result.mazeKind]} maze` : ''}
           </Box>
         </Box>
         <Box component="p" data-testid="seed-note" hidden={!result} sx={{ ...hint, m: 0, fontSize: '0.875rem' }}>
           {SEED_NOTE}
         </Box>
-        {result && <ShareLink seed={result.seedUsed} labelStyle={result.labelStyle} />}
-        <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.625rem', m: 0 }}>
-          {STATS.map(([name, id, key]) => (
+        {result && <ShareLink seed={result.seedUsed} labelStyle={result.labelStyle} mazeKind={result.mazeKind} />}
+        <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.625rem', m: 0,
+          [TIGHT_PHONE]: { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
+          {STATS.map(([name, id]) => (
             <Box key={id} sx={{ bgcolor: c('pine.sunken'), borderRadius: '10px', p: '0.75rem' }}>
               <Box component="dt" sx={{ fontSize: '0.8125rem', color: 'text.secondary' }}>{name}</Box>
               <Box component="dd" data-testid={`stat-${id}`}
                 sx={{ m: '0.125rem 0 0', fontSize: '1.5rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                {result ? String(result.stats[key]) : ''}
+                {result ? statsOf(result)[id] : ''}
               </Box>
             </Box>
           ))}
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
-          <DrawerView seed={result?.seedUsed ?? 0} drawer={drawer} />
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <DrawerView seed={result?.seedUsed ?? 0} mazeKind={result?.mazeKind ?? DEFAULT_KIND} drawer={drawer} colour={drawerColour} />
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: '100%' }}>
             <Box component="p" sx={{ m: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
               <Box component="span" sx={label}>{result?.labelStyle === 'binary' ? 'Seed label (big dot = 1)' : 'Seed label'}</Box>{' '}
               <Box component="span" data-testid="seed-label"
@@ -141,7 +153,7 @@ export default function CheckStep({
             </Box>
             <Box hidden={!result?.map}
               sx={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
-              {result?.map && <MazeMap map={result.map} seed={result.seedUsed} routeShown={result.routeShown} />}
+              {result?.map && <MazeMap map={result.map} seed={result.seedUsed} mazeKind={result.mazeKind} routeShown={result.routeShown} />}
               {result?.map && result.routeShown && <SolutionSteps route={result.map.route} />}
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxWidth: '16rem' }}>
                 <Button variant="outlined" onClick={onToggleRoute}
@@ -183,7 +195,7 @@ export default function CheckStep({
       {createPortal(
         <img className="print-sheet" data-testid="print-sheet" ref={printImage} onLoad={printSheet} onError={() => setSheetAsked(null)}
           src={(sheetAsked === sheetUrl && sheetUrl) || undefined}
-          alt={result ? `Solution sheet for seed ${result.seedUsed}` : 'Solution sheet'} />,
+          alt={result ? `Solution sheet for seed ${seedInWords(result.seedUsed, result.mazeKind)}` : 'Solution sheet'} />,
         document.body,
       )}
     </Card>

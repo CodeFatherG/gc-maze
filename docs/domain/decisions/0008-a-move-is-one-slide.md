@@ -1,5 +1,5 @@
 # 0008. A move is one slide, and harder mazes have more corners
-Date: 2026-12-23 · Status: accepted (changes BR-2, BR-5 to BR-9 and BR-19; amends 0005 and 0006)
+Date: 2026-12-23 · Status: accepted (changes BR-2, BR-5 to BR-9 and BR-19; amends 0005 and 0006); the levels, the exit rule, the limits and the stats changed by 0010
 ## Context
 Every step of one position counted as a move, so a maze with a few long straights was rated hard. Seed 19080 had 67 moves, but the player slid the drawer only 24 times.
 ## Decision
