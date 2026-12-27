@@ -1,5 +1,8 @@
 #!/bin/sh
-# Every commit must be reviewed: if the reviewer cannot run, the commit stops.
+# People commit freely. A commit made by Claude Code (it sets CLAUDECODE=1) stops unless its files and message have passed
+# review, even when a script makes the commit.
+[ "$CLAUDECODE" = 1 ] || exit 0
+
 reviewer="$HOME/.claude/skills/commit-review/scripts/review.mjs"
 if [ ! -f "$reviewer" ] || ! command -v node >/dev/null; then
   echo "commit-review: reviewer not installed (needs node and $reviewer), commit stopped" >&2
