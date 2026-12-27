@@ -3,6 +3,8 @@
 import { LICENCE, LICENCE_FILE } from './licence.ts';
 import type { PresentColours } from './colours.ts';
 import { boxParts, capital, colourOf, partNote, type Base, type Bow } from './print-kit.ts';
+import { PRINT_SETTINGS } from './print-settings.ts';
+import type { Printer } from './printers.ts';
 
 export interface PrintNotes {
   readonly setup: readonly string[];
@@ -11,13 +13,14 @@ export interface PrintNotes {
   readonly assembly: readonly string[];
 }
 
+const { layerHeight, walls, topLayers, bottomLayers, infill, infillPattern, wallGenerator } = PRINT_SETTINGS;
+
 const NOTES: Omit<PrintNotes, 'colours'> = Object.freeze({
   setup: Object.freeze([
-    'A1 mini or any printer with a 180 mm bed or bigger, a 0.4 mm nozzle and PLA.',
-    '0.20 mm layers, 2 walls, 5 top and 3 bottom layers, 10% gyroid infill and Arachne walls.',
-    'No supports and no AMS.',
-    'Automatic brim (5 mm) on every part except the drawer. ' +
-      'Give the drawer no brim: a leftover edge can catch in the slot.',
+    'Any printer with a bed of at least 120 × 120 mm, such as the A1 mini, a 0.4 mm nozzle and PLA.',
+    `${layerHeight.toFixed(2)} mm layers, ${walls} walls, ${topLayers} top and ${bottomLayers} bottom layers, ${infill}% ${infillPattern} infill ` +
+      `and ${wallGenerator} walls, with avoid crossing walls turned on.`,
+    'No supports, no brim and no AMS.',
     'Print every part at 100% size, in the orientation it loads in. ' +
       'The drawer prints with its maze grooves down, and every bow with its hub on the bed.',
     'The three bases differ only in the window in the floor. Print one; each fits the same box.',
@@ -79,12 +82,25 @@ function bowLines(bow: Bow, colours: PresentColours): string[] {
   return [...item(`${bow.label} bow, ${parts.length} files:`), ...parts.flatMap((part) => wrap(part, '  - ', '    '))];
 }
 
-/** The print notes for a gift box with this base and bow in these colours, as UTF-8-ready text with CRLF line endings. */
-export function printNotesText(bow: Bow, base: Base, chosen: PresentColours): string {
+/** What the print project is and how to open it. A slicer finds a printer only once its owner has set it up. */
+const projectLines = (file: string, { name, slicer }: Printer): string[] => [
+  'PRINT PROJECT',
+  ...item(`${file} opens in ${slicer} with the plates and settings ready for the ${name}. It holds every part listed below.`),
+  ...item(`Set up your printer in ${slicer} first, so it knows the printer's own settings.`),
+  ...item('Slice every plate and check the preview before you print. For any other printer, use the separate files.'),
+  '',
+];
+
+/**
+ * The print notes for a gift box with this base and bow in these colours, as UTF-8-ready text with CRLF line endings; with a print
+ * project, how to use it.
+ */
+export function printNotesText(bow: Bow, base: Base, chosen: PresentColours, project?: { file: string; printer: Printer }): string {
   const { setup, colours, assembly } = printNotes(chosen);
   const lines = [
     'GIFT CARD SLIDE & SEEK: PRINT NOTES',
     '',
+    ...(project ? projectLines(project.file, project.printer) : []),
     'PRINTER SETUP',
     ...setup.flatMap(item),
     '',
