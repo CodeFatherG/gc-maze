@@ -71,7 +71,7 @@ test('Normal is chosen when the page opens, and there is no number of moves to s
   await expect(u.preset('Easy')).toHaveAttribute('aria-pressed', 'false');
   await expect(u.preset('Hard')).toHaveAttribute('aria-pressed', 'false');
   await expect(u.seed).toHaveValue('');
-  await expect(page.getByRole('textbox')).toHaveCount(1);
+  await expect(page.locator('input[type="text"]'), 'only the seed').toHaveCount(1);
   await expect(page.getByRole('button', { name: /close to|at least/i })).toHaveCount(0);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
 });

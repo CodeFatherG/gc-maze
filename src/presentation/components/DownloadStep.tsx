@@ -10,7 +10,7 @@ import {
   bundleFileName, GETTING_FILES, giftBoxContents, PARTS_NOT_LOADED, whyNoDownload, type RunState,
 } from '../../domain/maker-session/index.ts';
 import type { GiftBoxState } from '../hooks/useGiftBox.ts';
-import type { Base, Bow } from '../../domain/print-kit/index.ts';
+import type { Base, Bow, PresentColours } from '../../domain/print-kit/index.ts';
 
 const button = {
   minHeight: 56, px: '1.5rem', border: '2px solid', borderColor: 'primary.main', borderRadius: '12px',
@@ -23,8 +23,8 @@ const off = { bgcolor: c('pine.sunken'), color: c('pine.text2'), border: '2px da
 const REASON = 'download-reason';
 
 export default function DownloadStep({
-  run, bow, base, drawer, state, onDownload,
-}: { run: RunState; bow: Bow; base: Base; drawer: ArrayBuffer | null; state: GiftBoxState; onDownload: () => void }) {
+  run, bow, base, colours, drawer, state, onDownload,
+}: { run: RunState; bow: Bow; base: Base; colours: PresentColours; drawer: ArrayBuffer | null; state: GiftBoxState; onDownload: () => void }) {
   const reason = whyNoDownload(run);
   const { result } = run;
   return (
@@ -65,7 +65,7 @@ export default function DownloadStep({
             )}
           </Box>
         </Box>
-        <PresentView seed={result?.seedUsed ?? 0} drawer={drawer} bow={bow} base={base} />
+        <PresentView seed={result?.seedUsed ?? 0} drawer={drawer} bow={bow} base={base} colours={colours} />
       </Box>
     </Card>
   );

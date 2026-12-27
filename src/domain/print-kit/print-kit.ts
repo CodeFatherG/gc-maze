@@ -1,6 +1,15 @@
 // Print Kit: the box parts, the three bases for each kind of drawer and the ten bow options. Only the drawer changes between mazes
 // of a kind; these never do (BR-14, BR-23, BR-27).
-export type PartColour = 'green' | 'red' | 'white';
+import { named, type PresentColours, type PrintColour } from './colours.ts';
+
+/** What a part is printed in: one of the present's two colours, or always this one, for a bow that only looks right in its own. */
+export type PartColour = keyof PresentColours | 'white' | 'green' | 'red';
+
+/** The colour a part takes in a present of these colours. */
+export const colourOf = (part: PartColour, colours: PresentColours): PrintColour =>
+  (part === 'box' || part === 'ribbon' ? colours[part] : named(part));
+
+export const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
 
 /**
  * Where a part goes in the finished box. Its file lies as it prints, so tip it about its own x axis (degrees), then move
@@ -30,6 +39,8 @@ export interface FixedPart {
   readonly file: string;
   readonly name: string;
   readonly colour: PartColour;
+  /** Said straight after the colour, such as when another would do too. */
+  readonly colourNote: string;
   /** What it is and how it lies on the bed. */
   readonly what: string;
   readonly place: Place;
@@ -69,13 +80,14 @@ export interface Bow {
   readonly id: string;
   readonly name: string;
   readonly label: string;
-  readonly colour: string;
+  /** Its colours in words when it keeps its own, or null when it takes the ribbon's. */
+  readonly ownColour: string | null;
   readonly thumbnail: string;
   readonly files: readonly BowFile[];
 }
 
 interface BowSpec {
-  colour?: string;
+  ownColour?: string;
   files: ReadonlyArray<{
     file: string;
     colour?: PartColour;
@@ -121,9 +133,13 @@ const PIN_Y = 50;
 /** The top of the ribbon's cross, which every bow sits on. */
 const RIBBON_TOP = 37;
 
-function part(file: string, name: string, colour: PartColour, what: string, where: Place, off: WayOff | null): FixedPart {
-  return Object.freeze({ file, name, colour, what, place: where, off });
+function part(file: string, name: string, colour: PartColour, what: string, where: Place, off: WayOff | null, colourNote = ''): FixedPart {
+  return Object.freeze({ file, name, colour, colourNote, what, place: where, off });
 }
+
+/** A part in a line or two: its colour, what it is and how it lies on the bed. */
+export const partNote = ({ colour, colourNote, what }: FixedPart, colours: PresentColours): string =>
+  `${capital(colourOf(colour, colours).name)}${colourNote}. ${what}`;
 
 /** `shows` in the middle of a sentence. */
 const then = (shows: string): string => shows.charAt(0).toLowerCase() + shows.slice(1);
@@ -136,8 +152,8 @@ function base(boxKind: BoxKind, id: BaseId, name: string, shows: string, file: s
     name,
     shows,
     picture: `${PARTS_DIR}thumbs/${picture}.png`,
-    part: part(`${fileName}.stl`, 'Box base', 'green',
-      `Green. For ${boxKind} drawers only. The drawer slides into it. ${name}: ${then(shows)} Prints upright, pegs up.`,
+    part: part(`${fileName}.stl`, 'Box base', 'box',
+      `For ${boxKind} drawers only. The drawer slides into it. ${name}: ${then(shows)} Prints upright, pegs up.`,
       place(0, -48.5, 0, 0), null),
   });
 }
@@ -158,14 +174,15 @@ export function baseById(id: string, boxKind: BoxKind = 'sparse'): Base | undefi
   return BASES[boxKind].find((b) => b.id === id);
 }
 
-const BOX_TOP = part('1_Box_top.stl', 'Box top', 'green', 'Green. Presses onto the base. Prints with its open side on the bed.',
+const BOX_TOP = part('1_Box_top.stl', 'Box top', 'box', 'Presses onto the base. Prints with its open side on the bed.',
   place(0, -49.5, -1, 7.8), up(0.8, 1, 14));
-const RIBBON = part('4_Ribbon_print_upside_down.stl', 'Ribbon', 'red',
-  'Red. One piece that runs over the top and down all four sides. Prints upside down: the cross on the bed, legs up.', place(180, 0, PIN_Y, RIBBON_TOP),
+const RIBBON = part('4_Ribbon_print_upside_down.stl', 'Ribbon', 'ribbon',
+  'One piece that runs over the top and down all four sides. Prints upside down: the cross on the bed, legs up.', place(180, 0, PIN_Y, RIBBON_TOP),
   up(0.4, 0.6, 52));
-const TWIST_PIN = part('5_Twist_pin_print_lying_flat.stl', 'Twist pin', 'green',
-  'Green, or any colour, as the bow hides it. Locks into the top and holds the ribbon and bow. ' +
-    'Prints lying on a flat side; it is small, so a spare is handy.', place(-90, 0, PIN_Y - 2, 35.2), up(0.6, 0.8, 28, 90));
+const TWIST_PIN = part('5_Twist_pin_print_lying_flat.stl', 'Twist pin', 'box',
+  'Locks into the top and holds the ribbon and bow. ' +
+    'Prints lying on a flat side; it is small, so a spare is handy.', place(-90, 0, PIN_Y - 2, 35.2), up(0.6, 0.8, 28, 90),
+  ', or any colour, as the bow hides it');
 
 /**
  * The box parts to print, with the chosen base and no other. One of each makes the box. Every part pushes together, so
@@ -175,14 +192,14 @@ export const boxParts = (chosen: Base): readonly FixedPart[] => [BOX_TOP, chosen
 
 const BOW_OFF = up(0.2, 0.4, 62);
 
-function bow(id: string, name: string, { colour = 'red', files, best = '' }: BowSpec): Bow {
+function bow(id: string, name: string, { ownColour, files, best = '' }: BowSpec): Bow {
   return Object.freeze({
     id,
     name,
     label: `${name}${best ? ` (${best})` : ''}`,
-    colour,
+    ownColour: ownColour ?? null,
     thumbnail: `${PARTS_DIR}thumbs/bow-${id}.png`,
-    files: Object.freeze(files.map(({ file, colour: own = 'red', what = `${name} bow`, pinHole: [x, y] = [0, 0], height = RIBBON_TOP, off = BOW_OFF }) =>
+    files: Object.freeze(files.map(({ file, colour: own = 'ribbon', what = `${name} bow`, pinHole: [x, y] = [0, 0], height = RIBBON_TOP, off = BOW_OFF }) =>
       Object.freeze({ file, colour: own, what, place: place(0, 0 - x, PIN_Y - y, height), off }))),
   });
 }
@@ -196,15 +213,18 @@ export const BOWS: readonly Bow[] = Object.freeze([
   bow('star', 'Star', { files: [{ file: '6_Bow_star.stl' }] }),
   bow('big-floppy', 'Big floppy', { files: [{ file: '6_Bow_big_floppy.stl', pinHole: [-0.02, 0] }] }),
   bow('twisted-loops', 'Twisted loops', { files: [{ file: '6_Bow_twisted_loops.stl', pinHole: [0.72, 0.03] }] }),
-  bow('snowflake', 'Snowflake', { colour: 'white', best: 'best in white', files: [{ file: '6_Bow_snowflake.stl', colour: 'white' }] }),
+  bow('snowflake', 'Snowflake', { ownColour: 'white', best: 'best in white', files: [{ file: '6_Bow_snowflake.stl', colour: 'white' }] }),
   bow('holly', 'Holly', {
-    colour: 'green leaves and a red berry cap',
+    ownColour: 'green leaves and a red berry cap',
     files: [
       { file: '6_Bow_holly_leaves.stl', colour: 'green', what: 'Holly leaves', off: up(0.3, 0.4, 62) },
       { file: '6_Bow_holly_berry_cap.stl', colour: 'red', what: 'Holly berry cap', height: RIBBON_TOP + 4.5, off: up(0.2, 0.3, 74) },
     ],
   }),
 ]);
+
+/** A bow's colours in words, in a present of these colours. */
+export const bowColour = (of: Bow, colours: PresentColours): string => of.ownColour ?? colours.ribbon.name;
 
 /** 'rosette', 'classic' and so on → the bow, or undefined. */
 export function bowById(id: string): Bow | undefined {

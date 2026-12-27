@@ -8,17 +8,19 @@ export interface Pixels {
   at(x: number, y: number): [red: number, green: number, blue: number];
 }
 
-/** The pixels of an `img`, at the size of its file, whatever size the page shows it at. */
+/** The pixels of an `img` as the page shows it, colours and all, at the size of its file. */
 export async function picturePixels(img: Locator): Promise<Pixels> {
-  await img.scrollIntoViewIfNeeded();
-  const { width, height, data } = await img.evaluate(async (el: HTMLImageElement) => {
-    await el.decode();
+  await img.evaluate((el: HTMLImageElement) => el.decode());
+  const png = (await img.screenshot()).toString('base64');
+  const { width, height, data } = await img.evaluate(async (el: HTMLImageElement, base64) => {
+    const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+    const shown = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
     const canvas = document.createElement('canvas');
     [canvas.width, canvas.height] = [el.naturalWidth, el.naturalHeight];
     const ctx = canvas.getContext('2d')!; // a new canvas always gives a 2D context
-    ctx.drawImage(el, 0, 0);
+    ctx.drawImage(shown, 0, 0, canvas.width, canvas.height);
     return { width: canvas.width, height: canvas.height, data: [...ctx.getImageData(0, 0, canvas.width, canvas.height).data] };
-  });
+  }, png);
   return {
     width,
     height,

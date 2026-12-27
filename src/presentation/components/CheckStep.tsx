@@ -10,6 +10,7 @@ import StepHeading from './StepHeading.tsx';
 import LabelStyleChoice from './LabelStyleChoice.tsx';
 import MazeMap from './MazeMap.tsx';
 import DrawerView from './DrawerView.tsx';
+import type { PrintColour } from '../../domain/print-kit/index.ts';
 import ShareLink from './ShareLink.tsx';
 import { PHONE, TIGHT_PHONE, TONES, c, card, hint, message, outlined, visuallyHidden } from './styles.ts';
 import {
@@ -64,10 +65,10 @@ function SolutionSteps({ route }: { route: Cell[] }) {
 }
 
 export default function CheckStep({
-  ref, run, labelStyle, onStyle, onSave, sheetUrl, onToggleRoute, drawer,
+  ref, run, labelStyle, onStyle, onSave, sheetUrl, onToggleRoute, drawer, drawerColour,
 }: {
   ref: Ref<HTMLDivElement>; run: RunState; labelStyle: LabelStyle; onStyle: (style: LabelStyle) => void;
-  onSave: (kind: FileKind) => void; sheetUrl: string | null; onToggleRoute: () => void; drawer: ArrayBuffer | null;
+  onSave: (kind: FileKind) => void; sheetUrl: string | null; onToggleRoute: () => void; drawer: ArrayBuffer | null; drawerColour: PrintColour;
 }) {
   const { status, alert, result, started } = run;
   // Browsers keep every image a page has loaded, so the sheet is loaded only when the Maker prints it. It then stays
@@ -140,7 +141,7 @@ export default function CheckStep({
           ))}
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
-          <DrawerView seed={result?.seedUsed ?? 0} mazeKind={result?.mazeKind ?? DEFAULT_KIND} drawer={drawer} />
+          <DrawerView seed={result?.seedUsed ?? 0} mazeKind={result?.mazeKind ?? DEFAULT_KIND} drawer={drawer} colour={drawerColour} />
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: '100%' }}>
             <Box component="p" sx={{ m: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
               <Box component="span" sx={label}>{result?.labelStyle === 'binary' ? 'Seed label (big dot = 1)' : 'Seed label'}</Box>{' '}

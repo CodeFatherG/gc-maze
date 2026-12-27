@@ -1,4 +1,5 @@
-// Pine & Ribbon: the agreed colours (wireframes, Theme artboard). The one place they are defined.
+// Pine & Ribbon: the agreed colours (wireframes, Theme artboard). The one place they are defined,
+// apart from the colours to print in (domain/print-kit/colours.ts).
 // Light is the default; dark follows the device.
 export const TOKENS = Object.freeze({
   light: Object.freeze({
@@ -21,8 +22,6 @@ export const TOKENS = Object.freeze({
     noticeBg: '#FDF5E1',
     noticeText: '#6E4F06',
     noticeBorder: '#F2DFA9',
-    ribbon: '#B8322A', // red parts only
-    snow: '#FFFFFF', // white parts only
     shadow: 'rgba(30, 27, 22, 0.08)',
   }),
   dark: Object.freeze({
@@ -45,8 +44,6 @@ export const TOKENS = Object.freeze({
     noticeBg: '#33290F',
     noticeText: '#E6B941',
     noticeBorder: '#8E6609',
-    ribbon: '#D6453A',
-    snow: '#F3EFE6',
     shadow: 'rgba(0, 0, 0, 0.4)',
   }),
 });

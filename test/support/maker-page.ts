@@ -33,6 +33,8 @@ export function makerPage(within: Page | Locator) {
   const labelStyles = within.getByRole('group', { name: 'Seed label' });
   const map = within.getByRole('img', { name: /^Maze map for seed/ });
   const steps = within.getByRole('navigation', { name: 'Steps' });
+  const occasions = within.getByRole('group', { name: "What's the occasion?" });
+  const askFavourite = within.getByRole('dialog', { name: 'Their favourite colour' });
   const bases = within.getByRole('group', { name: 'Choose a base' });
   const bows = within.getByRole('group', { name: 'Choose a bow' });
   const fixedParts = within.getByRole('region', { name: 'Fixed parts' });
@@ -88,6 +90,16 @@ export function makerPage(within: Page | Locator) {
     // Step 3: the box and the bow.
     /** The button that opens and closes a section on a phone. */
     sectionToggle: button,
+    colours: within.getByRole('region', { name: 'Colours', exact: true }),
+    occasions,
+    occasion: (name: string) => occasions.getByRole('radio', { name, exact: true }),
+    /** Each opens the device's colour picker, and is described by the name and code of its colour. */
+    boxColour: within.getByLabel('Box colour', { exact: true }),
+    ribbonColour: within.getByLabel('Ribbon and bow colour', { exact: true }),
+    /** The popup that a birthday opens. */
+    askFavourite,
+    favouriteColour: askFavourite.getByLabel('Their favourite colour', { exact: true }).and(within.locator('input')),
+    favouriteDone: askFavourite.getByRole('button', { name: 'Done', exact: true }),
     bases,
     base: (name: RegExp) => bases.getByRole('radio', { name }),
     fixedParts,
@@ -135,6 +147,17 @@ export async function makeMaze(page: Page, seed: number): Promise<MakerPage> {
   const u = await generateSeed(page, seed);
   await expect(u.seedUsed).toHaveText(String(seed));
   return u;
+}
+
+/** Have everything there is to choose a colour with on the page at once: a birthday, with three colours of the Maker's own. */
+export async function chooseOwnColours(page: Page): Promise<void> {
+  const u = makerPage(page);
+  await u.occasion('Birthday').check();
+  await u.favouriteColour.fill('#9a3bd5');
+  await u.boxColour.fill('#3a7bd5');
+  await u.ribbonColour.fill('#d5a43a');
+  await u.occasion('Birthday').click(); // the popup closed when the Maker went on to the box
+  await expect(u.askFavourite).toBeVisible();
 }
 
 /** Open the 3D view of the drawer just made, on a phone. Anywhere else it shows by itself. */

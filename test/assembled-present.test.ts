@@ -158,7 +158,7 @@ test('the twist pin turns a quarter turn anticlockwise, seen from above, and onl
   assert.equal(before, 90);
 });
 
-/** Every bow is red but these. */
+/** Every bow takes the ribbon colour but these, which only look right in their own. */
 const BOW_COLOURS: Record<string, Record<string, string>> = {
   Snowflake: { bow: 'white' },
   Holly: { bow: 'green', cap: 'red' },
@@ -169,8 +169,8 @@ test('every part of the present has the colour the print notes give it', () => {
     for (const bow of BOWS) {
       const colours = Object.fromEntries(presentParts(bow, base).map((part) => [nameOf(part), part.colour]));
       assert.deepEqual(colours, {
-        drawer: 'green', top: 'green', base: 'green', pin: 'green', ribbon: 'red',
-        ...(BOW_COLOURS[bow.name] ?? { bow: 'red' }),
+        drawer: 'box', top: 'box', base: 'box', pin: 'box', ribbon: 'ribbon',
+        ...(BOW_COLOURS[bow.name] ?? { bow: 'ribbon' }),
       }, `${bow.name} bow`);
     }
   }
