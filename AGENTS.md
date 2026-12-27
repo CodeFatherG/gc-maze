@@ -7,7 +7,7 @@ solution sheet. See `docs/development.md` for the layout and `docs/domain/` for 
 - All of the site's own code is strict TypeScript (`src/`, `test/`, `tools/`). Don't add `.js`, `.jsx` or `.mjs`
   files; `npm run lint` fails if you do.
 - `site/` is the published folder: static files only. `npm run build` writes `site/build/app.js`,
-  `site/build/drawer-scene.js` and `site/maze-worker.js` (all git-ignored).
+  `site/build/drawer-scene.js`, `site/maze-worker.js` and `site/print-project-worker.js` (all git-ignored).
 - three.js is big, so only `src/presentation/drawer-scene.ts` uses it, and the page loads that file only once
   there is a drawer to show.
 - Leave `site/vendor/` (third-party) and `test/fixtures/` (recorded data) as they are.
@@ -25,7 +25,7 @@ solution sheet. See `docs/development.md` for the layout and `docs/domain/` for 
 ## Checks
 | Command | What it runs |
 |---|---|
-| `npm run typecheck` | `tsc` in strict mode, three checks: all of `src/` without Node (page), the maze worker and what it imports without Node or page-only features (worker), and `test/`, `tools/` and the Playwright config with Node |
+| `npm run typecheck` | `tsc` in strict mode, three checks: all of `src/` without Node (page), the two workers and what they import without Node or page-only features (worker), and `test/`, `tools/` and the Playwright config with Node |
 | `npm run lint` | Oxlint (`.oxlintrc.json`, with our own rules in `tools/lint-rules.ts`): no retries in browser tests, worker messages only through the typed functions, React hook rules. Then `tools/check-file-types.ts`: no JavaScript in the site's own code |
 | `npm run check:layers` | the layer check (`tools/check-layers.ts`): every import keeps to its DDD layer and domain context (see `docs/development.md`) |
 | `npm run test:unit` | Node tests (`test/**/*.test.ts`) |

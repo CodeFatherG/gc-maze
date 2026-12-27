@@ -1,8 +1,8 @@
-// What the full download holds: the drawer and sheet for the seed used, the box parts with the chosen base, the chosen bow, the print notes and the licence.
+// What the full download holds: the print project if a printer is picked, the drawer and sheet for the seed used, the box parts with the chosen base, the chosen bow, the print notes and the licence.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { giftBoxContents, partFiles } from '../../src/domain/maker-session/gift-box.ts';
-import { baseById, bowById, type Base, type BoxKind, type Bow } from '../../src/domain/print-kit/print-kit.ts';
+import { baseById, bowById, findPrinters, type Base, type BoxKind, type Bow } from '../../src/domain/print-kit/index.ts';
 
 const bow = (id: string): Bow => {
   const found = bowById(id);
@@ -23,7 +23,7 @@ test('the parts are the four box parts with only the chosen base, then every fil
   assert.deepEqual(partFiles(bow('rosette'), base('window', 'dense')), [...boxWith('2_Box_base_cutout_peek_dense.stl'), '6_Bow_rosette.stl']);
 });
 
-test('the contents name the kind of maze, the seed, the label style, every box part, which base, the bow, the print notes and the licence', () => {
+test('the contents name the print project for a printer, the kind of maze, the seed, the label style, every box part, which base, the bow, the print notes and the licence', () => {
   assert.deepEqual(giftBoxContents(70, 'binary', bow('snowflake'), base('window')), [
     { name: 'Card drawer', detail: 'sparse maze, seed 70, binary dots' },
     { name: 'Solution sheet', detail: 'sparse maze, seed 70' },
@@ -35,6 +35,13 @@ test('the contents name the kind of maze, the seed, the label style, every box p
   assert.deepEqual(giftBoxContents(70, 'binary', bow('snowflake'), base('window', 'dense')).slice(0, 3).map(({ detail }) => detail), [
     'dense maze, seed 70, binary dots', 'dense maze, seed 70', 'box top, dense box base (small window), ribbon, twist pin',
   ]);
+  const [mini] = findPrinters('A1 mini');
+  const [prusa] = findPrinters('MK4S');
+  const without = giftBoxContents(70, 'binary', bow('holly'), base('open'));
+  assert.deepEqual(giftBoxContents(70, 'binary', bow('holly'), base('open'), mini), [
+    { name: 'Print project (3MF)', detail: 'Bambu Lab A1 mini, for Bambu Studio' }, ...without,
+  ]);
+  assert.deepEqual(giftBoxContents(70, 'binary', bow('holly'), base('open'), prusa)[0], { name: 'Print project (3MF)', detail: 'Prusa MK4S, for OrcaSlicer' });
   assert.equal(giftBoxContents(11893, 'hex', bow('rosette'), base('hidden'))[0].detail, 'sparse maze, seed 11893, hex');
   assert.equal(giftBoxContents(11893, 'decimal', bow('rosette'), base('hidden'))[0].detail, 'sparse maze, seed 11893, decimal');
   for (const [id, named] of [['hidden', 'box base (hidden floor)'], ['open', 'box base (open floor)']]) {

@@ -166,9 +166,10 @@ playwright-report/
 # Timings of each browser test run (test/support/timings-reporter.ts)
 /timings/
 
-# Built page bundle and maze worker (npm run build)
+# Built page bundle and workers (npm run build)
 site/build/
 site/maze-worker.js
+site/print-project-worker.js
 
 # Cloudflare deploy tool
 .wrangler/

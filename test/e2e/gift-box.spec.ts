@@ -5,9 +5,10 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { download, savedFiles } from '../support/downloads.ts';
 import { CREDIT, LICENCE_URL } from '../support/licence.ts';
-import { makeMaze, makerPage, pressGenerate, showPresent, waitForRun } from '../support/maker-page.ts';
+import { makeMaze, makerPage, pickPrinter, pressGenerate, showPresent, waitForRun } from '../support/maker-page.ts';
 import { readZip } from '../support/stl-check.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
+import { MEASUREMENTS, recordTimings } from '../support/timing.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 import { runs, watchRuns } from '../support/worker-runs.ts';
 
@@ -293,6 +294,22 @@ test('pressing again while the files load saves one zip', async ({ page }) => {
   // A second zip would have been saved before this file.
   await download(page, u.part('Box top'));
   expect(saved).toEqual(['Gift_Card_Slide_and_Seek_sparse_seed70.zip', '1_Box_top.stl']);
+});
+
+test('a download with a print project finishes every time, and its speed is recorded', async ({ page }) => {
+  await page.goto('/');
+  await make(page, 70);
+  await pickPrinter(page, 'Bambu Lab A1 mini');
+  const took: number[] = [];
+  try {
+    for (let i = 0; i < MEASUREMENTS; i++) {
+      const pressed = Date.now();
+      await downloadBox(page);
+      took.push(Date.now() - pressed);
+    }
+  } finally {
+    recordTimings('download with a print project', took);
+  }
 });
 
 test('the print notes in the download say what the page says', async ({ page }) => {

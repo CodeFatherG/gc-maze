@@ -2,7 +2,7 @@
 // in light and dark.
 import { test, expect, type Locator, type Page, type ViewportSize } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { LABEL_STYLES, chooseOwnColours, generateSeed, makeMaze, makerPage, openDrawerView, openPresentView, waitForRun, type Preset } from '../support/maker-page.ts';
+import { LABEL_STYLES, chooseOwnColours, generateSeed, makeMaze, makerPage, openDrawerView, openPresentView, pickPrinter, printersOffered, showPresent, waitForRun, type Preset } from '../support/maker-page.ts';
 import { DESKTOP, PHONE, SMALL_PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 
@@ -376,6 +376,7 @@ test('every part of the page fits a phone with text at double size', async ({ pa
     await openDrawerView(page);
     await openPresentView(page);
     await chooseOwnColours(page);
+    await pickPrinter(page, 'Flashforge Adventurer 4 Series'); // a long name, with more to say about its slicer
     await expectFits('with everything open');
   }
 });
@@ -404,6 +405,15 @@ test('every control is at least 44 by 44 on a phone', async ({ page }) => {
   await openDrawerView(page);
   await openPresentView(page);
   await expect(page.getByRole('slider'), 'one of the controls measured').toHaveCount(1);
+  const { printer, clearPrinter } = makerPage(page);
+  await printer.fill('Creality');
+  await expect(printersOffered(page).first()).toBeVisible();
+  for (const option of (await printersOffered(page).all()).slice(0, 5)) {
+    expect((await option.boundingBox())!.height, await option.innerText()).toBeGreaterThanOrEqual(43.5);
+  }
+  await pickPrinter(page, 'Bambu Lab A1 mini');
+  await expect(printer, 'one of the controls measured').toBeVisible();
+  await expect(clearPrinter, 'one of the controls measured').toBeVisible();
   await chooseOwnColours(page);
   for (const colour of ['favouriteColour', 'boxColour', 'ribbonColour'] as const) {
     await expect(makerPage(page)[colour], 'one of the controls measured').toBeVisible();
@@ -658,8 +668,11 @@ for (const mode of MODE_NAMES) {
   for (const [where, viewport] of Object.entries(VIEWPORTS)) {
     test(`every control is reachable by Tab with a visible focus ring (${mode}, ${where})`, async ({ page }) => {
       await open(page, viewport);
+      await makeMaze(page, 70); // more controls show once there is a drawer
       await useMode(page, mode);
       if (where === 'phone') await openAllSections(page);
+      else await showPresent(page); // it loads once it is on screen
+      await expect(page.getByRole('slider')).toHaveCount(where === 'phone' ? 0 : 1);
       await chooseOwnColours(page);
       const expected = await page.evaluate(() => {
         const names: string[] = [];
@@ -681,6 +694,7 @@ for (const mode of MODE_NAMES) {
       });
       expect(expected.length).toBeGreaterThan(3);
       expect(expected.filter((name) => /^input "(Their favourite|Box|Ribbon and bow) colour"$/.test(name)), 'the three colours').toHaveLength(3);
+      expect(expected, 'the printer').toContain('input "Your printer (optional)"');
 
       const seen = new Set<string>();
       const failures: string[] = [];
@@ -690,7 +704,9 @@ for (const mode of MODE_NAMES) {
           const el = document.activeElement as HTMLInputElement | null; // label and value read where it has them
           if (!el || el === document.body) return null;
           const { parse, ratio, bgOf, visible } = window.__wc;
-          const candidates = [el, el.closest('label')].filter((c): c is HTMLInputElement | HTMLLabelElement => c !== null);
+          // A slider's input is hidden inside its knob, so only the knob can show a ring.
+          const knob = el.closest<HTMLElement>('.MuiSlider-thumb');
+          const candidates = (knob ? [knob] : [el, el.closest('label')]).filter((c): c is HTMLElement => c !== null);
           // A ring only counts where it can be seen, so an invisible input must ring its label.
           const ringed = candidates.find((c) => {
             const s = getComputedStyle(c);

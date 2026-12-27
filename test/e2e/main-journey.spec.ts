@@ -6,8 +6,9 @@ import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts
 import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { download } from '../support/downloads.ts';
-import { makeMaze } from '../support/maker-page.ts';
+import { makeMaze, pickPrinter } from '../support/maker-page.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
+import { howItLies, readPrintProject } from '../support/print-project.ts';
 import { readZip } from '../support/stl-check.ts';
 
 test('a Maker makes a maze, saves the drawer, the sheet and the gift box, and prints the sheet', async ({ page, context, baseURL }) => {
@@ -37,6 +38,13 @@ test('a Maker makes a maze, saves the drawer, the sheet and the gift box, and pr
   expect(zip.ok).toBe(true);
   expect(zip.entries[drawer.name]?.equals(drawer.bytes), 'the gift box holds the drawer').toBe(true);
   expect(zip.entries[sheet.name]?.equals(sheet.bytes), 'the gift box holds the sheet').toBe(true);
+
+  await pickPrinter(page, 'Bambu Lab A1 mini');
+  const withProject = readZip((await download(page, u.everything)).path);
+  const project = readPrintProject(withProject.entries['Print_project_sparse_seed70_Bambu_Lab_A1_mini.3mf'], [180, 180]);
+  expect(project.plates).toHaveLength(4);
+  const inProject = project.plates.flatMap(({ parts }) => parts).find(({ name }) => name === 'Card drawer')!;
+  expect(howItLies(inProject, drawer.bytes), 'the print project holds the drawer').not.toBeNull();
 
   expect(await printSource(page), 'no sheet is loaded until the Maker prints').toBeNull();
   await u.print.click();

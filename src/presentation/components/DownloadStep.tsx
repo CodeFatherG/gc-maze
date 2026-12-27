@@ -1,16 +1,17 @@
-// Step 4: the whole gift box in one download, with a list of what it holds and a picture of it put together, or why there is
-// nothing to download yet.
+// Step 4: the whole gift box in one download, with a printer to pick if the Maker wants a print project, a list of what it holds and
+// a picture of it put together, or why there is nothing to download yet.
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import StepHeading from './StepHeading.tsx';
 import PresentView from './PresentView.tsx';
+import PrinterPicker from './PrinterPicker.tsx';
 import { PHONE, TONES, c, card, hint, message } from './styles.ts';
 import {
-  bundleFileName, GETTING_FILES, giftBoxContents, PARTS_NOT_LOADED, whyNoDownload, type RunState,
+  bundleFileName, GETTING_FILES, giftBoxContents, PARTS_NOT_LOADED, PROJECT_NOT_MADE, whyNoDownload, type RunState,
 } from '../../domain/maker-session/index.ts';
 import type { GiftBoxState } from '../hooks/useGiftBox.ts';
-import type { Base, Bow, PresentColours } from '../../domain/print-kit/index.ts';
+import type { Base, Bow, PresentColours, Printer } from '../../domain/print-kit/index.ts';
 
 const button = {
   minHeight: 56, px: '1.5rem', border: '2px solid', borderColor: 'primary.main', borderRadius: '12px',
@@ -23,8 +24,12 @@ const off = { bgcolor: c('pine.sunken'), color: c('pine.text2'), border: '2px da
 const REASON = 'download-reason';
 
 export default function DownloadStep({
-  run, bow, base, colours, drawer, state, onDownload,
-}: { run: RunState; bow: Bow; base: Base; colours: PresentColours; drawer: ArrayBuffer | null; state: GiftBoxState; onDownload: () => void }) {
+  run, bow, base, colours, printer, onChoosePrinter, drawer, state, onDownload,
+}: {
+  run: RunState; bow: Bow; base: Base; colours: PresentColours;
+  printer: Printer | null; onChoosePrinter: (printer: Printer | null) => void;
+  drawer: ArrayBuffer | null; state: GiftBoxState; onDownload: () => void;
+}) {
   const reason = whyNoDownload(run);
   const { result } = run;
   return (
@@ -38,9 +43,10 @@ export default function DownloadStep({
         <Box sx={{ flex: '1 1 20rem', minWidth: 0 }}>
           {reason === null && result ? (
             <>
+              <PrinterPicker printer={printer} onChoose={onChoosePrinter} />
               <Box component="ul" aria-label="In this download"
                 sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '0.625rem', fontSize: '0.9375rem' }}>
-                {giftBoxContents(result.seedUsed, result.labelStyle, bow, base).map(({ name, detail }) => (
+                {giftBoxContents(result.seedUsed, result.labelStyle, bow, base, printer).map(({ name, detail }) => (
                   <Box component="li" key={name} sx={{ display: 'flex', gap: '0.5rem' }}>
                     <Box component="span" aria-hidden="true" sx={{ color: 'primary.main', fontWeight: 700 }}>✓</Box>
                     <Box component="span" sx={{ overflowWrap: 'anywhere' }}><strong>{name}</strong>{` · ${detail}`}</Box>
@@ -60,8 +66,10 @@ export default function DownloadStep({
           </Button>
           <Box aria-live="polite">
             {state === 'loading' && <Box component="p" sx={{ ...hint, m: '0.75rem 0 0' }}>{GETTING_FILES}</Box>}
-            {state === 'failed' && (
-              <Box component="p" sx={{ ...message, ...TONES.problem, mt: '0.75rem' }}>{PARTS_NOT_LOADED}</Box>
+            {(state === 'failed' || state === 'project failed') && (
+              <Box component="p" sx={{ ...message, ...TONES.problem, mt: '0.75rem' }}>
+                {state === 'failed' ? PARTS_NOT_LOADED : PROJECT_NOT_MADE}
+              </Box>
             )}
           </Box>
         </Box>

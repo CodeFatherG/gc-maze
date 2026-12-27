@@ -43,5 +43,9 @@ The words the site, the code and these docs use. *Not to be confused with* names
 | Bow option | One of ten bows, known by name. Print only one | Print Kit | Holly (two files) | |
 | Print colour | One of the present's two colours: the box colour, or the ribbon colour, which the bow shares | Print Kit | Lilac box, yellow ribbon and bow | The page's own colours |
 | Occasion | What the present is for. It sets both print colours, and the Maker can then change either | Print Kit | Wedding, white and silver | |
+| Printer | A printer the Maker can pick, with its bed and the names of its slicer's presets | Print Kit | Bambu Lab A1 mini | |
+| Slicer | The program that turns parts into instructions for a printer: Bambu Studio or OrcaSlicer | External | | Printer |
+| Print project | One 3MF file that opens in the slicer with every part of the present laid out and the settings made. Only for the printer picked | Maker Session | `Print_project_sparse_seed70_Prusa_MK4S.3mf` | The full download (the zip it comes in) |
+| Plate | What prints in one go: parts of one colour, laid out on the bed | Print Kit | Green: drawer and box base | Bed (the printer's own surface) |
 | Reference generator | The Python program that decides how the drawer, box and solution sheet should be. It no longer decides the mazes | External | | |
 | Acceptance suite | External tests that check downloaded drawers from their geometry | External | | Fit test |

@@ -22,7 +22,7 @@ static files.
 | --- | --- |
 | `domain/` | The rules, with no page and no files |
 | `application/` | Puts the rules to work: runs a request, releases a drawer, builds the download |
-| `infrastructure/` | Deals with the outside: the geometry kernel, the canvas, the maze worker, zip and files |
+| `infrastructure/` | Deals with the outside: the geometry kernel, the canvas, the two workers, zip, 3MF and files |
 | `presentation/` | The page |
 
 Inside the first three layers, each folder is a context, one part of the product. The [context map](domain/context-map.md)
@@ -43,9 +43,10 @@ shows how they connect. A context's page lists its files:
 
 A few more things to know:
 
-- **Mazes and drawers are made in a web worker** (`src/infrastructure/maker-session/worker/`), so the page never freezes.
+- **Mazes and drawers are made in a web worker, and print projects in another** (`src/infrastructure/maker-session/worker/`), so the
+  page never freezes.
 - **three.js is big**, so only `drawer-scene.ts` uses it, and the page loads that file only once there is a drawer to show.
-- **Importing a module must do nothing**, except for the two entry points (`presentation/main.tsx` and the maze worker).
+- **Importing a module must do nothing**, except for the three entry points (`presentation/main.tsx` and the two workers).
   `package.json` marks the code free of side effects so that the bundler can drop what the page doesn't use.
 - **The page's colours** are defined in one place, `src/presentation/theme/tokens.ts`. The colours to print in are in
   `src/domain/print-kit/colours.ts`.
@@ -104,7 +105,7 @@ several worktrees can run them at once. If the port is taken, the run stops and 
 ### Looking for a slowdown
 
 No test fails for being slow. Each browser test run saves its timings as a JSON file in `timings/` (git-ignored): how long
-each test took, five first runs and the longest time each kept the page busy, with the commit and the machine. Compare
+each test took, five first runs and the longest time each kept the page busy, five downloads with a print project, with the commit and the machine. Compare
 files from the same kind of machine at a similar load. CI attaches the file to each run (`timings-...`) and keeps it for
 90 days. Passing `--reporter` to Playwright turns this off for that run.
 

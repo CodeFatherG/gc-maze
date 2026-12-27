@@ -1,7 +1,8 @@
 # Print Kit
 
 Holds everything that doesn't change from one maze to the next: the box top, the bases, the ribbon, the twist pin, the ten
-bows, the print and assembly notes, and the licence. It also holds the colours to print them in and the occasions that suggest them.
+bows, the print and assembly notes, and the licence. It also holds the colours to print them in, the occasions that suggest them,
+and the printers they can be laid out for.
 
 The rules are under [Box parts](../business-rules.md#box-parts).
 
@@ -19,6 +20,16 @@ The rules are under [Box parts](../business-rules.md#box-parts).
   which only look right in their own.
 - The pictures of the bases and bows hold no colours either, only how light each spot is. The page colours them. Holly and the
   snowflake are drawn in their own colours.
+- The print settings are kept once, in `print-settings.ts`. The print notes are written from them, and the print project asks for
+  them.
+- The printers come from the profiles that Bambu Studio 2.9.2 and OrcaSlicer 2.5.4 are published with. A slicer looks a preset up by
+  its exact name, so if a later version renames one, change it in `printer-list.ts`. Printers with two or changeable nozzles aren't
+  listed yet ([#118](https://github.com/CodeFatherG/gc-maze/issues/118)).
+- Parts are laid out by their outline seen from above, on a 2 mm grid. The biggest goes first, each in the first place it fits.
+  That isn't always the tightest layout there is.
+- `fillHollows` lets a part lie in another's hollow, which can save a plate. It is on for Bambu Studio and off for OrcaSlicer, which
+  warns about such parts though they don't touch ([its issue 18156](https://github.com/OrcaSlicer/OrcaSlicer/issues/18156)). If
+  that is fixed, turn it on in `printers.ts`.
 
 ## In the code
 
@@ -30,4 +41,7 @@ The rules are under [Box parts](../business-rules.md#box-parts).
 | `colours.ts` | The named colours, a colour the Maker picked, and which colour goes with a favourite |
 | `occasions.ts` | The occasions, and what the Maker has chosen |
 | `print-notes.ts` | The print notes, and the text file made from them |
+| `print-settings.ts` | How every part prints |
+| `printers.ts`, `printer-list.ts` | The printers, and how the Maker finds theirs |
+| `plates.ts` | Lays parts out on plates |
 | `licence.ts` | The licence, the credit and the licence file |
