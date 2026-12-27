@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BOWS, DEFAULT_BASE, DEFAULT_BOW, PARTS_DIR, baseById, basesFor, bowById, boxParts,
-} from '../../src/domain/print-kit/print-kit.ts';
+  BOWS, DEFAULT_BASE, DEFAULT_BOW, PARTS_DIR, baseById, basesFor, bowById, bowColour, boxParts, colourOf, ownColour,
+} from '../../src/domain/print-kit/index.ts';
+import { named, pair } from '../support/print-colours.ts';
 import { SUPPLIED } from '../support/supplied-parts.ts';
 
 const [SPARSE, DENSE] = [basesFor('sparse'), basesFor('dense')];
@@ -70,23 +71,36 @@ test('every bow file is a supplied part, and every supplied bow is offered once'
   assert.deepEqual([...files].sort(), Object.keys(SUPPLIED).filter((f) => f.startsWith('6_Bow_')).sort());
 });
 
-test('holly is green leaves and a red berry cap; every other bow is one file', () => {
+/** Christmas's colours, and a pair without green or red. */
+const PAIRS = [pair('green', 'red'), { box: named('orange'), ribbon: ownColour('#3A7BD5') }];
+
+test('holly is always green leaves and a red berry cap; every other bow is one file', () => {
   for (const bow of BOWS) {
     if (bow.id === 'holly') {
       assert.deepEqual(bow.files.map((f) => [f.file, f.colour]), [
         ['6_Bow_holly_leaves.stl', 'green'],
         ['6_Bow_holly_berry_cap.stl', 'red'],
       ]);
-      assert.equal(bow.colour, 'green leaves and a red berry cap');
+      for (const colours of PAIRS) {
+        assert.equal(bowColour(bow, colours), 'green leaves and a red berry cap');
+        assert.deepEqual(bow.files.map((f) => colourOf(f.colour, colours).name), ['green', 'red']);
+      }
     } else {
       assert.equal(bow.files.length, 1, bow.label);
     }
   }
 });
 
-test('colours: every one-file bow is red, except the white snowflake', () => {
-  for (const bow of BOWS.slice(0, 8)) assert.equal(bow.colour, 'red', bow.label);
-  assert.equal(bowById('snowflake')?.colour, 'white');
+test('colours: every one-file bow takes the ribbon colour, except the snowflake, which is always white', () => {
+  for (const colours of PAIRS) {
+    for (const bow of BOWS.slice(0, 8)) {
+      assert.equal(bowColour(bow, colours), colours.ribbon.name, bow.label);
+      assert.deepEqual(bow.files.map((f) => colourOf(f.colour, colours)), [colours.ribbon], bow.label);
+    }
+    const snowflake = bowById('snowflake')!;
+    assert.equal(bowColour(snowflake, colours), 'white');
+    assert.deepEqual(snowflake.files.map((f) => colourOf(f.colour, colours).name), ['white']);
+  }
 });
 
 test('thumbnails are the rendered bow pictures', () => {

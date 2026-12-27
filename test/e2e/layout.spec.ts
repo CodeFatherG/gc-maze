@@ -2,14 +2,14 @@
 // in light and dark.
 import { test, expect, type Locator, type Page, type ViewportSize } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { LABEL_STYLES, generateSeed, makeMaze, makerPage, openDrawerView, openPresentView, type Preset } from '../support/maker-page.ts';
+import { LABEL_STYLES, chooseOwnColours, generateSeed, makeMaze, makerPage, openDrawerView, openPresentView, type Preset } from '../support/maker-page.ts';
 import { DESKTOP, PHONE, SMALL_PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 
 const VIEWPORTS = { desktop: DESKTOP, phone: PHONE };
 
 const STEPS = ['1 Your maze', '2 Check your maze', '3 Box & bow', '4 Download your gift box'];
-const SECTIONS = ['Base', 'Fixed parts', 'Bow', 'Print notes'];
+const SECTIONS = ['Colours', 'Base', 'Fixed parts', 'Bow', 'Print notes'];
 
 // Pine & Ribbon tokens from the agreed wireframes (Theme artboard).
 type Mode = 'light' | 'dark';
@@ -190,13 +190,18 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(makerPage(page).bases.getByRole('radio')).toHaveCount(3);
   await expect(makerPage(page).bows.getByRole('radio')).toHaveCount(10);
-  await expect(page.getByRole('radio')).toHaveCount(13);
+  await expect(makerPage(page).occasions.getByRole('radio')).toHaveCount(8);
+  for (const colours of [makerPage(page).boxColours, makerPage(page).ribbonColours]) {
+    await expect(colours.getByRole('radio'), 'sixteen named colours and one of their own').toHaveCount(17);
+  }
+  await expect(makerPage(page).favouriteColours, 'asked for a birthday only').toHaveCount(0);
+  await expect(page.getByRole('radio')).toHaveCount(55);
 });
 
 test('the only controls are the ones that work (phone)', async ({ page }) => {
   await open(page, PHONE);
   expect((await page.getByRole('button').allInnerTexts()).map((t) => t.trim()).sort()).toEqual(
-    ['Base', 'Binary dots', 'Bow', 'Decimal', 'Dense', 'Download everything (.zip)', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Hex', 'Normal', 'Print notes', 'Sparse'],
+    ['Base', 'Binary dots', 'Bow', 'Colours', 'Decimal', 'Dense', 'Download everything (.zip)', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Hex', 'Normal', 'Print notes', 'Sparse'],
   );
   await expect(page.getByRole('link')).toHaveCount(5);
   await expect(makerPage(page).stepLinks).toHaveCount(4);
@@ -370,6 +375,7 @@ test('every part of the page fits a phone with text at double size', async ({ pa
     await expectFits('with a dense maze');
     await u.showSolution.click();
     await openAllSections(page);
+    await chooseOwnColours(page);
     await openDrawerView(page);
     await openPresentView(page);
     await expectFits('with everything open');
@@ -394,6 +400,10 @@ test('the reminder beside Generate shows only where it can be read', async ({ pa
 test('every control is at least 44 by 44 on a phone', async ({ page }) => {
   await open(page, PHONE);
   await openAllSections(page);
+  await chooseOwnColours(page);
+  for (const whose of ['favourite', 'box', 'ribbon and bow'] as const) {
+    await expect(makerPage(page).ownColour(whose), 'one of the controls measured').toBeVisible();
+  }
   await makerPage(page).kind('Dense').click(); // the kind with the most levels, side by side
   await generateSeed(page, 70);
   await expect(makerPage(page).seedUsed).toHaveText('70');
@@ -404,7 +414,7 @@ test('every control is at least 44 by 44 on a phone', async ({ page }) => {
     const out: string[] = [];
     // Inputs, buttons and links: label and value are read where the control has them.
     const controls = document.querySelectorAll<HTMLInputElement>(
-      'button, a[href], input[type="text"], input:not([type]), input[type="checkbox"], input[type="radio"], input[type="range"]',
+      'button, a[href], input[type="text"], input:not([type]), input[type="checkbox"], input[type="radio"], input[type="range"], input[type="color"]',
     );
     for (const el of controls) {
       // A slider can be pressed anywhere along its track.
@@ -472,6 +482,7 @@ test('a phone can generate, download a part and pick a bow by keyboard', async (
 });
 
 const sectionContent: Record<string, (page: Page) => Locator> = {
+  Colours: (page) => makerPage(page).occasions,
   Base: (page) => makerPage(page).bases,
   'Fixed parts': (page) => makerPage(page).part('Box top'),
   Bow: (page) => makerPage(page).bows,
@@ -520,6 +531,7 @@ test('the page ends just below its last line on a phone, whichever sections are 
     const closedHeight = await sectionHeight();
     await toggle.click();
     await expect(sectionContent[name](page)).toBeVisible();
+    if (name === 'Colours') await chooseOwnColours(page); // the most it ever shows
     await expect.poll(pastFoot, { message: `${name} open` }).toBeLessThanOrEqual(1);
     const shown = (await sectionHeight()) - closedHeight;
     expect(shown, `${name} shows something`).toBeGreaterThan(0);
@@ -640,6 +652,7 @@ for (const mode of MODE_NAMES) {
     await open(page, PHONE);
     await useMode(page, mode);
     await openAllSections(page);
+    await chooseOwnColours(page);
     expect(await lowContrast(page)).toEqual([]);
   });
 
@@ -648,6 +661,7 @@ for (const mode of MODE_NAMES) {
       await open(page, viewport);
       await useMode(page, mode);
       if (where === 'phone') await openAllSections(page);
+      await chooseOwnColours(page);
       const expected = await page.evaluate(() => {
         const names: string[] = [];
         // Label, value and checked are read where the control has them.
@@ -667,6 +681,7 @@ for (const mode of MODE_NAMES) {
         return names;
       });
       expect(expected.length).toBeGreaterThan(3);
+      expect(expected.filter((name) => /Your own .+ colour/.test(name) && !/Your own colour/.test(name)), 'the three colours of their own').toHaveLength(3);
 
       const seen = new Set<string>();
       const failures: string[] = [];
@@ -698,7 +713,9 @@ for (const mode of MODE_NAMES) {
     });
   }
 
-  for (const [choice, picker] of [['base', 'bases'], ['bow', 'bows']] as const) test(`the chosen ${choice} is shown by more than colour (${mode})`, async ({ page }) => {
+  for (const [choice, picker] of [
+    ['occasion', 'occasions'], ['box colour', 'boxColours'], ['base', 'bases'], ['bow', 'bows'],
+  ] as const) test(`the chosen ${choice} is shown by more than colour (${mode})`, async ({ page }) => {
     await open(page);
     await useMode(page, mode);
     const chosen = makerPage(page)[picker].getByRole('radio', { checked: true });
@@ -729,7 +746,7 @@ for (const mode of MODE_NAMES) {
           return b.w < 1 || b.h < 1 || !b.on;
         });
       }
-      const card = el.closest('label')!; // every base and bow radio has its card
+      const card = el.closest('label')!; // every radio has its card
       const border = parse(getComputedStyle(card).borderTopColor);
       return {
         markVisible,

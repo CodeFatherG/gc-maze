@@ -33,6 +33,10 @@ export function makerPage(within: Page | Locator) {
   const labelStyles = within.getByRole('group', { name: 'Seed label' });
   const map = within.getByRole('img', { name: /^Maze map for seed/ });
   const steps = within.getByRole('navigation', { name: 'Steps' });
+  const occasions = within.getByRole('group', { name: "What's the occasion?" });
+  const boxColours = within.getByRole('group', { name: 'Box colour', exact: true });
+  const ribbonColours = within.getByRole('group', { name: 'Ribbon and bow colour', exact: true });
+  const favouriteColours = within.getByRole('group', { name: 'Their favourite colour', exact: true });
   const bases = within.getByRole('group', { name: 'Choose a base' });
   const bows = within.getByRole('group', { name: 'Choose a bow' });
   const fixedParts = within.getByRole('region', { name: 'Fixed parts' });
@@ -88,6 +92,18 @@ export function makerPage(within: Page | Locator) {
     // Step 3: the box and the bow.
     /** The button that opens and closes a section on a phone. */
     sectionToggle: button,
+    colours: within.getByRole('region', { name: 'Colours', exact: true }),
+    occasions,
+    occasion: (name: string) => occasions.getByRole('radio', { name, exact: true }),
+    boxColours,
+    boxColour: (name: string) => boxColours.getByRole('radio', { name, exact: true }),
+    ribbonColours,
+    ribbonColour: (name: string) => ribbonColours.getByRole('radio', { name, exact: true }),
+    /** Asked for a birthday only. */
+    favouriteColours,
+    favouriteColour: (name: string) => favouriteColours.getByRole('radio', { name, exact: true }),
+    /** Where the Maker picks any colour, once they have chosen OWN_COLOUR. */
+    ownColour: (of: 'favourite' | 'box' | 'ribbon and bow') => within.getByLabel(`Your own ${of} colour`, { exact: true }),
     bases,
     base: (name: RegExp) => bases.getByRole('radio', { name }),
     fixedParts,
@@ -135,6 +151,23 @@ export async function makeMaze(page: Page, seed: number): Promise<MakerPage> {
   const u = await generateSeed(page, seed);
   await expect(u.seedUsed).toHaveText(String(seed));
   return u;
+}
+
+/** The choice after the named colours: any colour of the Maker's own. */
+export const OWN_COLOUR = 'Your own colour';
+
+/** Have everything there is to choose a colour with on the page at once: a birthday, with three colours of the Maker's own. */
+export async function chooseOwnColours(page: Page): Promise<void> {
+  const u = makerPage(page);
+  await u.occasion('Birthday').check();
+  for (const [radio, of, code] of [
+    [u.favouriteColour(OWN_COLOUR), 'favourite', '#9a3bd5'],
+    [u.boxColour(OWN_COLOUR), 'box', '#3a7bd5'],
+    [u.ribbonColour(OWN_COLOUR), 'ribbon and bow', '#d5a43a'],
+  ] as const) {
+    await radio.check();
+    await u.ownColour(of).fill(code);
+  }
 }
 
 /** Open the 3D view of the drawer just made, on a phone. Anywhere else it shows by itself. */

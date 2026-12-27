@@ -246,7 +246,7 @@ test('starting another run drops a download still being put together', async ({ 
   expect(saved).toEqual(['1_Box_top.stl', 'Gift_Card_Slide_and_Seek_sparse_seed72.zip']);
 });
 
-test('the zip keeps the base and bow chosen when the button was pressed', async ({ page }) => {
+test('the zip keeps the base, bow and colours chosen when the button was pressed', async ({ page }) => {
   await page.goto('/');
   const u = giftBoxPage(page);
   await make(page, 70);
@@ -257,6 +257,7 @@ test('the zip keeps the base and bow chosen when the button was pressed', async 
   await expect.poll(part.asked).toBe(1);
   await u.bow(/^Classic/).check();
   await u.base(/^Open floor/).check();
+  await u.occasion('Birthday').check();
   await expect(u.contents.nth(3)).toHaveText(/Bow · classic$/);
   await expect(u.contents.nth(2)).toContainText('open floor');
   await part.letGo();
@@ -267,6 +268,12 @@ test('the zip keeps the base and bow chosen when the button was pressed', async 
   expect(notes, 'the notes describe the bow chosen when the button was pressed').toContain('6_Bow_rosette.stl');
   expect(notes).not.toContain('6_Bow_classic.stl');
   expect(notes).not.toContain('2_Box_base_cutout_open.stl');
+  expect(notes, 'and the colours').toContain('Rosette bow: 6_Bow_rosette.stl, print 1. Red.');
+  expect(notes).not.toMatch(/\b(blue|gold)\b/i);
+
+  const next = flat(notesIn(await downloadBox(page)));
+  expect(next, 'the next zip has the new choices').toContain('Classic bow: 6_Bow_classic.stl, print 1. Gold.');
+  expect(next).toContain('Card drawer: print 1. Blue.');
 });
 
 test('pressing again while the files load saves one zip', async ({ page }) => {

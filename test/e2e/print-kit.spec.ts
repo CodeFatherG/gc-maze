@@ -21,45 +21,45 @@ const BASES = [
 const BOWS = [
   {
     name: /^Rosette/, files: ['6_Bow_rosette.stl'], colour: /colour: red/i,
-    label: 'Rosette', links: ['Rosette bow (red)'],
+    label: 'Rosette', links: ['Rosette bow, red'],
   },
   {
     name: /^Classic/, files: ['6_Bow_classic.stl'], colour: /colour: red/i,
-    label: 'Classic', links: ['Classic bow (red)'],
+    label: 'Classic', links: ['Classic bow, red'],
   },
   {
     name: /^Pom-pom/, files: ['6_Bow_pompom.stl'], colour: /colour: red/i,
-    label: 'Pom-pom', links: ['Pom-pom bow (red)'],
+    label: 'Pom-pom', links: ['Pom-pom bow, red'],
   },
   {
     name: /^Flat/, files: ['6_Bow_flat.stl'], colour: /colour: red/i,
-    label: 'Flat', links: ['Flat bow (red)'],
+    label: 'Flat', links: ['Flat bow, red'],
   },
   {
     name: /^Curling ribbon/, files: ['6_Bow_curling_ribbon.stl'], colour: /colour: red/i,
-    label: 'Curling ribbon', links: ['Curling ribbon bow (red)'],
+    label: 'Curling ribbon', links: ['Curling ribbon bow, red'],
   },
   {
     name: /^Star/, files: ['6_Bow_star.stl'], colour: /colour: red/i,
-    label: 'Star', links: ['Star bow (red)'],
+    label: 'Star', links: ['Star bow, red'],
   },
   {
     name: /^Big floppy/, files: ['6_Bow_big_floppy.stl'], colour: /colour: red/i,
-    label: 'Big floppy', links: ['Big floppy bow (red)'],
+    label: 'Big floppy', links: ['Big floppy bow, red'],
   },
   {
     name: /^Twisted loops/, files: ['6_Bow_twisted_loops.stl'], colour: /colour: red/i,
-    label: 'Twisted loops', links: ['Twisted loops bow (red)'],
+    label: 'Twisted loops', links: ['Twisted loops bow, red'],
   },
   {
     name: /^Snowflake.*best in white/i, files: ['6_Bow_snowflake.stl'], colour: /colour: white/i,
-    label: 'Snowflake (best in white)', links: ['Snowflake bow (white)'],
+    label: 'Snowflake (best in white)', links: ['Snowflake bow, white'],
   },
   {
     name: /^Holly/,
     files: ['6_Bow_holly_leaves.stl', '6_Bow_holly_berry_cap.stl'],
     colour: /green leaves and a red berry cap/i,
-    label: 'Holly', links: ['Holly leaves (green)', 'Holly berry cap (red)'],
+    label: 'Holly', links: ['Holly leaves, green', 'Holly berry cap, red'],
   },
 ];
 
