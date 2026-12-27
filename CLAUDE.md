@@ -17,14 +17,9 @@ solution sheet. See `docs/development.md` for the layout and `docs/domain/` for 
 - Node: the version in `.node-version` (22.19 or later; it runs the `.ts` build and tests directly).
 
 ## References
-- `reference/` holds source material that seeded this repo: the reference generator, the acceptance suite, the spec and
-  the original parts. It is git-ignored, it is not a deliverable, and it will be deleted once it is no longer needed.
-  It may be missing (a fresh clone, a worktree, CI): work from what the repo already holds.
-- Treat it as read-only. Don't edit it, fix it, test it or file tickets against it.
-- No committed file names it: not its folder, paths or file names, nor the product name it uses. Refer to it only by
-  concept ("the reference generator", "the acceptance suite", "the reference spec").
-- When the project needs something from it, copy that piece into the project layout (data under `test/fixtures/`) and
-  say in plain words what it came from.
+- The source material that seeded this repo is no longer kept here. Work from what the repo already holds.
+- Refer to that material only by concept ("the reference generator", "the acceptance suite", "the reference spec"),
+  never by its file names or the product name it used.
 - The product is Gift Card Slide & Seek.
 
 ## Checks
@@ -61,6 +56,21 @@ solution sheet. See `docs/development.md` for the layout and `docs/domain/` for 
   (`test/support/held-worker.ts`) and use the page.
 - The time limits in `playwright.config.ts` only stop a stuck test. Don't lower them or set shorter ones in a test.
 - Each browser test run saves its timings in `timings/` (git-ignored; CI keeps them for 90 days). See `docs/development.md`.
+
+### Testing note on visual PRs
+When a PR changes something people can see (the page, the 3D view, the drawer or the solution sheet), post a testing
+note on it as a PR comment, with screenshots from the running site or the files it makes.
+- Show what matters in the change: colours, new or changed UI (such as a button or pop-up) and how it behaves. For
+  behaviour, show each state, such as before and after a click, or attach a short video.
+- Under each image, say what it shows and what was checked. Add a "before" image when an existing look changes.
+- Include phone width, and any other size or theme the change affects.
+- Attach the files with `gh pr comment <n> --attach`; never commit them. Check each one for private details first.
+- If a later push changes how it looks, post a new note with fresh screenshots.
+- A PR with nothing to see needs no note.
+- Clean up what you made to present testing or to answer a user's request (screenshots, videos, sample files, copies put
+  in the repo folder for the user to see) as soon as it is no longer needed: once it shows on the PR, or the user has
+  answered. Once the PR is ready to merge, always clean up whatever is left. Delete only what you made, and stop any
+  server you started for it.
 
 ### Intermittent tests
 A test that fails once and passes when run again is intermittent. Don't get held up by it:
