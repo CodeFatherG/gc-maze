@@ -47,7 +47,8 @@ A few more things to know:
 - **three.js is big**, so only `drawer-scene.ts` uses it, and the page loads that file only once there is a drawer to show.
 - **Importing a module must do nothing**, except for the two entry points (`presentation/main.tsx` and the maze worker).
   `package.json` marks the code free of side effects so that the bundler can drop what the page doesn't use.
-- **Colours** are defined in one place, `src/presentation/theme/tokens.ts`.
+- **The page's colours** are defined in one place, `src/presentation/theme/tokens.ts`. The colours to print in are in
+  `src/domain/print-kit/colours.ts`.
 - **When a base or bow changes**, redraw its picture with `tools/render_base_pictures.py` or
   `tools/render_bow_thumbnails.py` (Python, numpy and Pillow) and commit the PNGs.
 

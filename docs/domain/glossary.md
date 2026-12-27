@@ -41,5 +41,7 @@ The words the site, the code and these docs use. *Not to be confused with* names
 | Fixed part | Box top, base, ribbon and twist pin, the same for every maze of a kind. Only the base differs between kinds | Print Kit | | Drawer |
 | Base option | One of three bases for the maze's kind: hidden floor, small window or open floor. Each shows more of the maze from below; the maze and drawer stay the same. All have the PapaG logo engraved underneath. Print only one | Print Kit | Small window | Difficulty (a different maze) |
 | Bow option | One of ten bows, known by name. Print only one | Print Kit | Holly (two files) | |
+| Print colour | One of the present's two colours: the box colour, or the ribbon colour, which the bow shares | Print Kit | Lilac box, yellow ribbon and bow | The page's own colours |
+| Occasion | What the present is for. It sets both print colours, and the Maker can then change either | Print Kit | Wedding, white and silver | |
 | Reference generator | The Python program that decides how the drawer, box and solution sheet should be. It no longer decides the mazes | External | | |
 | Acceptance suite | External tests that check downloaded drawers from their geometry | External | | Fit test |

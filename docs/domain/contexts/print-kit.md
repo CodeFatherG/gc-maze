@@ -1,7 +1,7 @@
 # Print Kit
 
 Holds everything that doesn't change from one maze to the next: the box top, the bases, the ribbon, the twist pin, the ten
-bows, the print and assembly notes, and the licence.
+bows, the print and assembly notes, and the licence. It also holds the colours to print them in and the occasions that suggest them.
 
 The rules are under [Box parts](../business-rules.md#box-parts).
 
@@ -15,6 +15,10 @@ The rules are under [Box parts](../business-rules.md#box-parts).
   present. Both were measured from the part files, and `test/assembled-present.test.ts` checks that no part floats or goes
   through another.
 - The page and the text file in the download show the same print notes.
+- A part doesn't have a fixed colour. It says which of the present's two colours it takes, except holly and the snowflake,
+  which only look right in their own.
+- The pictures of the bases and bows hold no colours either, only how light each spot is. The page colours them. Holly and the
+  snowflake are drawn in their own colours.
 
 ## In the code
 
@@ -23,5 +27,7 @@ The rules are under [Box parts](../business-rules.md#box-parts).
 | File | What it does |
 | --- | --- |
 | `print-kit.ts` | The box parts, the bases and the bows |
+| `colours.ts` | The named colours, a colour of the Maker's own, and which colour goes with a favourite |
+| `occasions.ts` | The occasions, and what the Maker has chosen |
 | `print-notes.ts` | The print notes, and the text file made from them |
 | `licence.ts` | The licence, the credit and the licence file |
