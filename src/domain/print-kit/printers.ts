@@ -12,10 +12,17 @@ export interface PrinterBed {
   readonly keepOut: ReadonlyArray<readonly [x0: number, y0: number, x1: number, y1: number]>;
 }
 
+/**
+ * Whether a part may lie in another's hollow, such as a bow in a corner of the ribbon. It can save a plate, but OrcaSlicer fills
+ * hollows in when it checks the space between parts, so it warns that they may collide.
+ */
+const FILL_HOLLOWS: Readonly<Record<Slicer, boolean>> = { 'Bambu Studio': true, OrcaSlicer: false };
+
 export interface Printer {
   readonly name: string;
   readonly brand: string;
   readonly slicer: Slicer;
+  readonly fillHollows: boolean;
   readonly bed: PrinterBed;
   /** The slicer's own presets, by name. */
   readonly presets: { readonly printer: string; readonly print: string; readonly filament: string };
@@ -23,10 +30,12 @@ export interface Printer {
 
 function printerFrom(brand: string, [model, width, depth, print, filament, unlike = {}]: PrinterRow): Printer {
   const name = `${brand} ${model}`;
+  const slicer = brand === 'Bambu Lab' ? 'Bambu Studio' : 'OrcaSlicer';
   return {
     name,
     brand,
-    slicer: brand === 'Bambu Lab' ? 'Bambu Studio' : 'OrcaSlicer',
+    slicer,
+    fillHollows: FILL_HOLLOWS[slicer],
     bed: { corner: unlike.corner ?? [0, 0], size: [width, depth], keepOut: unlike.keepOut ?? [] },
     presets: { printer: unlike.preset ?? `${name} 0.4 nozzle`, print, filament },
   };

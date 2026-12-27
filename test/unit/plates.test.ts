@@ -1,14 +1,16 @@
 // Laying simple shapes out, where the right answer is easy to see. The present's own parts are measured in print-project.test.ts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { layOut, outlineOf, type PrinterBed } from '../../src/domain/print-kit/index.ts';
+import { layOut, outlineOf, type Printer, type PrinterBed } from '../../src/domain/print-kit/index.ts';
 
 type Box = readonly [x0: number, y0: number, x1: number, y1: number];
 /** Flat rectangles, as triangles. */
 const outline = (...boxes: Box[]) =>
   outlineOf(boxes.flatMap(([x0, y0, x1, y1]) => [x0, y0, 0, x1, y0, 0, x1, y1, 0, x0, y0, 0, x1, y1, 0, x0, y1, 0]));
 const red = (name: string, ...boxes: Box[]) => ({ name, colour: '#C0282D', outline: outline(...boxes) });
-const bed = (width: number, depth: number, keepOut: PrinterBed['keepOut'] = []): PrinterBed => ({ corner: [0, 0], size: [width, depth], keepOut });
+type On = Pick<Printer, 'bed' | 'fillHollows'>;
+const bed = (width: number, depth: number, keepOut: PrinterBed['keepOut'] = []): On =>
+  ({ bed: { corner: [0, 0], size: [width, depth], keepOut }, fillHollows: true });
 
 test('a part that fits no plate is refused, never left out or hung over the edge', () => {
   const plate = red('plate', [0, 0, 100, 50]);
@@ -30,13 +32,16 @@ test('a part keeps 2 mm from an area the printer keeps clear, in whichever corne
   }
 });
 
-test("parts use the room inside another's outline", () => {
+test("parts use the room in another's hollows, unless the printer's slicer would warn about it", () => {
   // Two L shapes hook round each other, and a small square lies in a frame's hole. Side by side, neither pair would fit.
   const l = red('l', [0, 0, 80, 20], [0, 0, 20, 80]);
   const hooked = red('hooked', [60, 0, 80, 80], [0, 60, 80, 80]);
   assert.equal(layOut([l, hooked], bed(110, 110)).length, 1);
+  assert.equal(layOut([l, hooked], { ...bed(110, 110), fillHollows: false }).length, 2);
   const frame = red('frame', [0, 0, 60, 10], [0, 50, 60, 60], [0, 0, 10, 60], [50, 0, 60, 60]);
-  assert.equal(layOut([frame, red('square', [0, 0, 30, 30])], bed(64, 64)).length, 1);
+  const square = red('square', [0, 0, 30, 30]);
+  assert.equal(layOut([frame, square], bed(64, 64)).length, 1);
+  assert.equal(layOut([frame, square], { ...bed(64, 64), fillHollows: false }).length, 2);
 });
 
 test('a slanted wall takes only the room it stands on', () => {
@@ -60,6 +65,6 @@ test('a part is turned when that saves a plate, and the parts are put in the mid
   const [plate, ...others] = layOut([red('wide', [0, 0, 90, 40]), red('tall', [0, 0, 40, 90])], bed(100, 100));
   assert.equal(others.length, 0);
   assert.equal(plate.parts.filter(({ turned }) => turned).length, 1);
-  const [{ parts: [{ at }] }] = layOut([red('square', [5, 5, 25, 25])], { corner: [-50, -50], size: [100, 100], keepOut: [] });
+  const [{ parts: [{ at }] }] = layOut([red('square', [5, 5, 25, 25])], { ...bed(100, 100), bed: { corner: [-50, -50], size: [100, 100], keepOut: [] } });
   assert.deepEqual(at, [-15, -15], 'its middle, 15 from its own corner, is at the middle of a bed that starts at -50');
 });

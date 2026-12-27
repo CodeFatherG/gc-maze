@@ -5,25 +5,15 @@ import type { PrintProjectRequest } from '../../domain/maker-session/index.ts';
 import { readStl } from '../../infrastructure/maker-session/read-stl.ts';
 import { writeThreeMf } from '../../infrastructure/maker-session/three-mf.ts';
 
-const { layerHeight, walls, topLayers, bottomLayers, infill, infillPattern, wallGenerator, supports, brim, avoidCrossingWalls } = PRINT_SETTINGS;
-const onOrOff = (on: boolean) => (on ? '1' : '0');
+const { infill, infillPattern, wallGenerator, avoidCrossingWalls, brim } = PRINT_SETTINGS;
 /** The print notes' settings, by the names both slicers use. */
 const CHANGES = {
-  layer_height: String(layerHeight),
-  wall_loops: String(walls),
-  wall_generator: wallGenerator.toLowerCase(),
-  top_shell_layers: String(topLayers),
-  bottom_shell_layers: String(bottomLayers),
-  // Or a preset with a least thickness would print more layers than that.
-  top_shell_thickness: '0',
-  bottom_shell_thickness: '0',
   sparse_infill_density: `${infill}%`,
   sparse_infill_pattern: infillPattern,
-  enable_support: onOrOff(supports),
+  wall_generator: wallGenerator.toLowerCase(),
+  reduce_crossing_wall: avoidCrossingWalls ? '1' : '0',
+  // Some presets add one, and the layout leaves no room for it at the edge of the bed.
   brim_type: brim ? 'outer_only' : 'no_brim',
-  // A preset's skirt goes round the whole plate, so it could leave the bed.
-  skirt_loops: '0',
-  reduce_crossing_wall: onOrOff(avoidCrossingWalls),
 };
 
 /** The project for this printer, as the bytes of a .3mf file. Throws when a part can't be read or doesn't fit. */
@@ -32,7 +22,7 @@ export function makePrintProject({ seed, printer, colours, parts }: PrintProject
     const triangles = readStl(stl);
     return { name, triangles, outline: outlineOf(triangles), print: colourOf(colour, colours), colour: colourOf(colour, colours).code };
   });
-  const plates = layOut(toPlace, printer.bed);
+  const plates = layOut(toPlace, printer);
   const filaments = [...new Set(plates.map(({ colour }) => colour))];
   return writeThreeMf({
     title: `Gift Card Slide & Seek, seed ${seed}`,

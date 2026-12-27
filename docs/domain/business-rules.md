@@ -56,7 +56,7 @@ Owned by [Print Kit](contexts/print-kit.md). Background: decision [0007](decisio
 
 | Rule | | Example |
 | --- | --- | --- |
-| BR-38 | Every part prints with 0.20 mm layers, 2 walls, 5 top and 3 bottom layers, 10% gyroid infill, Arachne walls and avoid crossing walls, with no supports and no brim. Any printer with a bed of at least 120 × 120 mm, a 0.4 mm nozzle and PLA can print them all. The print notes and the print project say the same. | |
+| BR-38 | Every part prints with 10% gyroid infill, Arachne walls, avoid crossing walls and no brim. Everything else comes from the slicer's own 0.20 mm preset for the printer. No part needs supports. Any printer with a bed of at least 120 × 120 mm, a 0.4 mm nozzle and PLA can print them all. The print notes and the print project say the same. | |
 | BR-14 | Only the drawer changes between mazes of a kind. A base takes only drawers of its own kind, sparse or dense. The box top, ribbon, twist pin and bows suit every maze. | |
 | BR-23 | There are ten bows, and the Maker prints one. Every bow pushes onto the twist pin without glue and can be swapped. | Holly is two files: the leaves and the berry cap |
 | BR-27 | There are three bases for each kind, and the Maker prints one: hidden floor (the default), small window or open floor. They differ only in the window, and never change the maze or the drawer. | |
@@ -77,8 +77,8 @@ Owned by [Maker Session](contexts/maker-session.md).
 | BR-26 | Downloads belong to the latest run only. A failed fit test blocks them all. Starting another run withdraws them until a new drawer passes, also a zip still being put together. While there is nothing to download, the page says why. | |
 | BR-34 | The Maker can pick their printer in step 4, once there is a drawer. It is optional, starts empty and lasts for the visit. The list holds printers of 11 well-known brands with one 0.4 mm nozzle and a rectangular bed. A project for a Bambu Lab printer is for Bambu Studio, and any other is for OrcaSlicer. | "ender 3 se" finds the Creality Ender-3 V3 SE |
 | BR-35 | With a printer picked, the full download also holds one print project with every part of the present in it once. Each plate holds one colour, so no plate needs a colour change, and there are as few plates as the layout finds. | Green and red with a rosette takes 4 plates on an A1 mini and 2 on a P1S |
-| BR-36 | In a print project, every part is unchanged and lies as its own file does, or turned a quarter on the bed. Parts are at least 4 mm apart, and at least 2 mm from the bed's edge and from any area where the printer can't print. | |
-| BR-37 | A print project names the slicer's own presets for the printer, a 0.20 mm print and plain PLA, and changes only the settings in BR-38. It also turns the skirt off, which could leave the bed, and any least thickness, which could add layers. It holds no G-code, so the Maker slices it. | |
+| BR-36 | In a print project, every part is unchanged and lies as its own file does, or turned a quarter on the bed. Parts are at least 4 mm apart, and at least 2 mm from the bed's edge and from any area where the printer can't print. A part may lie in another's hollow only in a project for Bambu Studio, as OrcaSlicer warns that such parts may collide. | |
+| BR-37 | A print project names the slicer's own presets for the printer, a 0.20 mm print and plain PLA, and changes only the settings in BR-38. It holds no G-code, so the Maker slices it. | |
 
 ## The whole site
 

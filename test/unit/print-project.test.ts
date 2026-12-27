@@ -50,11 +50,11 @@ function projectOf(on: Printer, chosen: Bow, base = HIDDEN, colours: PresentColo
 
 const outlines = new Map<Buffer, ReturnType<typeof outlineOf>>();
 /** Only the layout, without the file: far quicker. */
-function platesFor(bed: Printer['bed'], chosen: Bow, colours: PresentColours = CHRISTMAS) {
+function platesFor(on: Printer, chosen: Bow, colours: PresentColours = CHRISTMAS) {
   return layOut(partsOf(chosen, HIDDEN).map((part) => {
     if (!outlines.has(part.stl)) outlines.set(part.stl, outlineOf(readBinaryStl(part.stl).positions));
     return { ...part, outline: outlines.get(part.stl)!, colour: colourOf(part.colour, colours).code };
-  }), bed);
+  }), on);
 }
 
 test("every part is on a plate once, flat, unchanged and in one colour, clear of the others, the bed's edge and where the printer can't print", async () => {
@@ -89,16 +89,18 @@ test("every part is on a plate once, flat, unchanged and in one colour, clear of
   assert.ok(anyTurned, 'a turned part was measured too');
 });
 
-test('every bow fits every bed listed', async () => {
-  const beds = new Map(PRINTERS.map((p) => [JSON.stringify(p.bed), p]));
-  for (const { name, bed } of beds.values()) {
+test('every bow fits every bed listed, and OrcaSlicer never finds parts too close', async () => {
+  const beds = new Map(PRINTERS.map((p) => [JSON.stringify([p.bed, p.slicer]), p]));
+  for (const on of beds.values()) {
+    const { name, bed, slicer } = on;
     for (const chosen of BOWS) {
-      const plates = platesFor(bed, chosen);
+      const plates = platesFor(on, chosen);
       assert.equal(plates.flatMap((plate) => plate.parts).length, partsOf(chosen, HIDDEN).length, `${name}, ${chosen.name}`);
       for (const plate of plates) {
         assert.equal(new Set(plate.parts.map(({ part }) => part.colour)).size, 1, `${name}, ${chosen.name}: one colour on a plate`);
         const lying = plate.parts.map(({ part, turned, at }) => ({ name: part.name, stl: part.stl, turned, at }));
-        assert.deepEqual(await plateFaults(bed, lying), [], `${name}, ${chosen.name}`);
+        // OrcaSlicer warns about a part in another's hollow, though they don't touch. Bambu Studio doesn't.
+        assert.deepEqual(await plateFaults(bed, lying, slicer === 'OrcaSlicer'), [], `${name}, ${chosen.name}`);
       }
     }
   }
@@ -121,21 +123,21 @@ test('a present takes as few plates as its bed and colours allow', () => {
     'Bambu Lab A1 mini': [[4, 5, 4], [4, 5, 6], [3, 4, 4]],
     'Bambu Lab P1S': [[2, 3, 2], [2, 3, 4], [2, 3, 3]],
     'Bambu Lab A1': [[2, 3, 2], [2, 3, 4], [1, 2, 2]],
-    'Voron 0.1': [[4, 5, 5], [4, 5, 6], [4, 5, 5]],
+    // Its slicer is OrcaSlicer, so the bow isn't put in the ribbon's hollow.
+    'Voron 0.1': [[5, 5, 5], [5, 5, 6], [5, 5, 5]],
   };
   for (const [name, rows] of Object.entries(expected)) {
     const plates = [CHRISTMAS, pair('blue', 'gold'), pair('red', 'red')].map((colours) =>
-      ['rosette', 'snowflake', 'holly'].map((id) => platesFor(printer(name).bed, bow(id), colours).length));
+      ['rosette', 'snowflake', 'holly'].map((id) => platesFor(printer(name), bow(id), colours).length));
     assert.deepEqual(plates, rows, name);
   }
 });
 
 test("the project asks for the settings in the print notes and leaves the rest to the slicer's presets", () => {
   const fromNotes = {
-    layer_height: '0.2', wall_loops: '2', wall_generator: 'arachne', top_shell_layers: '5', bottom_shell_layers: '3',
-    sparse_infill_density: '10%', sparse_infill_pattern: 'gyroid', enable_support: '0', brim_type: 'no_brim', reduce_crossing_wall: '1',
-    // Or a preset could draw round the layout, off the bed, or print more solid layers than the notes say.
-    skirt_loops: '0', top_shell_thickness: '0', bottom_shell_thickness: '0',
+    sparse_infill_density: '10%', sparse_infill_pattern: 'gyroid', wall_generator: 'arachne', reduce_crossing_wall: '1',
+    // Or OrcaSlicer's presets add one, which can reach past the edge of the bed.
+    brim_type: 'no_brim',
   };
   for (const [name, tag] of [['Bambu Lab A1 mini', undefined], ['Prusa MK4S', '2.3.2']] as const) {
     const on = printer(name);

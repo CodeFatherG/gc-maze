@@ -4,8 +4,8 @@ Date: 2026-12-27 · Status: accepted (adds BR-34 to BR-38, changes BR-18 and BR-
 The Maker had to load up to seven files, arrange them on plates and type the settings in from the notes. One missed setting spoils a print.
 ## Decision
 The Maker can pick a printer, and the full download then holds one 3MF project for it, made in the browser: every part laid out by colour, with the settings made. Without a printer, nothing changes.
-Bambu Lab printers get a project for Bambu Studio. Ten other well-known brands get one for OrcaSlicer, which reads the same kind of file. The project names the slicer's own presets and changes only what the print notes ask for, so the speeds and temperatures are the slicer's.
-No part gets a brim: the test prints were made without one. The parts fit a 120 mm bed, so the notes no longer ask for 180 mm. Avoid crossing walls is on, in the project and in the notes: the nozzle then goes round the walls instead of over them, which leaves fewer strings and marks.
+Bambu Lab printers get a project for Bambu Studio. Ten other well-known brands get one for OrcaSlicer, which reads the same kind of file. The project names the slicer's own presets and changes only the infill, the wall type, avoid crossing walls and the brim. Layers, walls, speeds, temperatures and the rest are the slicer's.
+No part needs a brim: the test prints were made without one. The project turns it off, as some of OrcaSlicer's presets add one that can reach past the edge of the bed. The parts fit a 120 mm bed, so the notes no longer ask for 180 mm. Avoid crossing walls is on, in the project and in the notes: the nozzle then goes round the walls instead of over them, which leaves fewer strings and marks.
 ## Consequences
 There is no published standard for a slicer's project, so a later version of either slicer could read it differently or rename a preset. The file is marked as version 2.0.0, and as OrcaSlicer 2.3.2 for that slicer, so that newer versions should open it without a warning.
 Tests read each project back and measure every part, but no slicer runs in them. Opening one in a slicer is checked by hand.

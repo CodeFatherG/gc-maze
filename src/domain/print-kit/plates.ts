@@ -1,6 +1,6 @@
-// Print Kit: lays the parts out on as few plates as a printer's bed allows, one colour on each (BR-35, BR-36). Each part's real outline
-// is drawn on a grid, so parts can reach into each other's gaps, and the biggest part is placed first.
-import type { PrinterBed } from './printers.ts';
+// Print Kit: lays the parts out on as few plates as a printer's bed allows, one colour on each (BR-35, BR-36). Each part's outline
+// is drawn on a grid, with its hollows open or filled in, and the biggest part is placed first.
+import type { Printer, PrinterBed } from './printers.ts';
 
 /** mm. A finer grid is slower and saves no plate. */
 const CELL = 2;
@@ -16,9 +16,15 @@ interface Shape {
   /** From the file's own origin to the shape's front left corner, in mm. */
   readonly shift: readonly [x: number, y: number];
 }
-export interface Outline {
+interface BothWays {
   readonly asFiled: Shape;
   readonly turned: Shape;
+}
+export interface Outline {
+  /** Its real outline, so another part can lie in its hollows. */
+  readonly open: BothWays;
+  /** With its hollows filled in, as if a band were pulled tight round it. */
+  readonly filledIn: BothWays;
 }
 
 /** What to place: its outline, and the code of its colour. */
@@ -91,12 +97,36 @@ function shapeOf(points: ArrayLike<number>, turned: boolean): Shape {
   return { squares, columns, rows, shift };
 }
 
+/** The convex hull of these points seen from above, as triangles. */
+function filledIn(points: ArrayLike<number>): number[] {
+  type Point = readonly [x: number, y: number];
+  const sorted = Array.from({ length: points.length / 3 }, (_, i): Point => [points[i * 3], points[i * 3 + 1]])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const turnsLeft = (a: Point, b: Point, c: Point) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0;
+  /** One side of the hull, without its last point, which starts the other side. */
+  const side = (along: readonly Point[]): Point[] => {
+    const kept: Point[] = [];
+    for (const point of along) {
+      while (kept.length > 1 && !turnsLeft(kept[kept.length - 2], kept[kept.length - 1], point)) kept.pop();
+      kept.push(point);
+    }
+    return kept.slice(0, -1);
+  };
+  const [first, ...others] = [...side(sorted), ...side(sorted.reverse())];
+  return others.slice(1).flatMap((point, i) => [first, others[i], point].flatMap(([x, y]) => [x, y, 0]));
+}
+
+const bothWays = (triangles: ArrayLike<number>): BothWays => ({ asFiled: shapeOf(triangles, false), turned: shapeOf(triangles, true) });
 /** A part's outline from its triangles, 9 coordinates each, lying as it prints. */
-export const outlineOf = (triangles: ArrayLike<number>): Outline => ({ asFiled: shapeOf(triangles, false), turned: shapeOf(triangles, true) });
+export const outlineOf = (triangles: ArrayLike<number>): Outline => ({ open: bothWays(triangles), filledIn: bothWays(filledIn(triangles)) });
+
+/** What the layout needs to know of the printer. */
+type On = Pick<Printer, 'bed' | 'fillHollows'>;
 
 interface OnGrid<P> {
   part: P;
   shape: Shape;
+  turned: boolean;
   column: number;
   row: number;
 }
@@ -108,11 +138,13 @@ const blocked = ({ keepOut }: PrinterBed, column: number, row: number, by: reado
 };
 
 /** The parts of one colour on as few plates as they are found to fit on. */
-function platesOf<P extends PartToPlace>(parts: readonly P[], bed: PrinterBed): Array<Array<OnGrid<P>>> {
+function platesOf<P extends PartToPlace>(parts: readonly P[], { bed, fillHollows }: On): Array<Array<OnGrid<P>>> {
+  const waysOf = ({ outline }: P) => (fillHollows ? outline.open : outline.filledIn);
   const [columns, rows] = bed.size.map((mm) => Math.floor(mm / CELL));
   const plates: Array<{ taken: Uint8Array; on: Array<OnGrid<P>> }> = [];
   const place = ({ taken, on }: (typeof plates)[number], part: P): boolean => {
-    for (const shape of [part.outline.asFiled, part.outline.turned]) {
+    const { asFiled, turned } = waysOf(part);
+    for (const shape of [asFiled, turned]) {
       const { squares } = shape;
       for (let row = 0; row + shape.rows <= rows; row++) {
         for (let column = 0; column + shape.columns <= columns; column++) {
@@ -120,14 +152,14 @@ function platesOf<P extends PartToPlace>(parts: readonly P[], bed: PrinterBed): 
           for (let i = 0; free && i < squares.length; i += 2) free = !taken[(row + squares[i + 1]) * columns + column + squares[i]];
           if (!free) continue;
           for (let i = 0; i < squares.length; i += 2) taken[(row + squares[i + 1]) * columns + column + squares[i]] = 1;
-          on.push({ part, shape, column, row });
+          on.push({ part, shape, turned: shape === turned, column, row });
           return true;
         }
       }
     }
     return false;
   };
-  for (const part of [...parts].sort((a, b) => b.outline.asFiled.squares.length - a.outline.asFiled.squares.length)) {
+  for (const part of [...parts].sort((a, b) => waysOf(b).asFiled.squares.length - waysOf(a).asFiled.squares.length)) {
     if (plates.some((plate) => place(plate, part))) continue;
     const taken = Uint8Array.from({ length: columns * rows }, (_, i) => Number(blocked(bed, i % columns, Math.floor(i / columns))));
     const plate = { taken, on: [] };
@@ -154,16 +186,17 @@ function toTheMiddle<P>(on: ReadonlyArray<OnGrid<P>>, bed: PrinterBed): readonly
 }
 
 /** Lay the parts out, those of one colour together. Throws when a part doesn't fit the bed. */
-export function layOut<P extends PartToPlace>(parts: readonly P[], bed: PrinterBed): Array<Plate<P>> {
+export function layOut<P extends PartToPlace>(parts: readonly P[], printer: On): Array<Plate<P>> {
+  const { bed } = printer;
   const colours = [...new Set(parts.map(({ colour }) => colour))];
   return colours.flatMap((colour) =>
-    platesOf(parts.filter((part) => part.colour === colour), bed).map((on) => {
+    platesOf(parts.filter((part) => part.colour === colour), printer).map((on) => {
       const by = toTheMiddle(on, bed);
       return {
         colour,
-        parts: on.map(({ part, shape, column, row }) => ({
+        parts: on.map(({ part, shape, turned, column, row }) => ({
           part,
-          turned: shape === part.outline.turned,
+          turned,
           at: [bed.corner[0] + column * CELL + shape.shift[0] + by[0], bed.corner[1] + row * CELL + shape.shift[1] + by[1]] as const,
         })),
       };

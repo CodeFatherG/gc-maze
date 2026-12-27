@@ -158,25 +158,32 @@ const GAP = 4;
 const EDGE = 2;
 /** Room for rounding in the files and in the shapes grown here. */
 const SLACK = 0.02;
-const grown = new WeakMap<Uint8Array, Map<boolean, CrossSection>>();
+const grown = new WeakMap<Uint8Array, Map<string, CrossSection>>();
 
-/** A part seen from above, grown by half the gap to its neighbours. Kept, as working it out is slow. */
-async function grownFootprint(stl: Uint8Array, turned: boolean): Promise<CrossSection> {
-  const known = grown.get(stl) ?? new Map<boolean, CrossSection>();
+/** A part seen from above, with its hollows filled in or not, grown by half the gap to its neighbours. Kept, as working it out is slow. */
+async function grownFootprint(stl: Uint8Array, turned: boolean, filledIn: boolean): Promise<CrossSection> {
+  const known = grown.get(stl) ?? new Map<string, CrossSection>();
+  const key = `${turned} ${filledIn}`;
   grown.set(stl, known);
-  if (!known.has(turned)) {
+  if (!known.has(key)) {
     const solid = await stlToManifold(stl);
-    known.set(turned, solid.project().offset(GAP / 2 - SLACK, 'Round').rotate(turned ? 90 : 0));
+    const seen = solid.project();
+    known.set(key, (filledIn ? seen.hull() : seen).offset(GAP / 2 - SLACK, 'Round').rotate(turned ? 90 : 0));
   }
-  return known.get(turned)!;
+  return known.get(key)!;
 }
 
-/** What is wrong with a plate: parts less than 4 mm apart, or less than 2 mm from the bed's edge or from where it can't print. */
-export async function plateFaults(bed: Bed, parts: ReadonlyArray<Lying & { name: string; stl: Uint8Array }>): Promise<string[]> {
+/**
+ * What is wrong with a plate: parts less than 4 mm apart, or less than 2 mm from the bed's edge or from where it can't print.
+ * `hollowsFilledIn` measures each part as OrcaSlicer does, by the shape a band pulled tight round it would make.
+ */
+export async function plateFaults(
+  bed: Bed, parts: ReadonlyArray<Lying & { name: string; stl: Uint8Array }>, hollowsFilledIn = false,
+): Promise<string[]> {
   const M = await manifold();
   const faults: string[] = [];
   const [left, front] = bed.corner;
-  const shapes = await Promise.all(parts.map(async ({ stl, turned, at }) => (await grownFootprint(stl, turned)).translate([...at])));
+  const shapes = await Promise.all(parts.map(async ({ stl, turned, at }) => (await grownFootprint(stl, turned, hollowsFilledIn)).translate([...at])));
   shapes.forEach((shape, i) => {
     const { min, max } = shape.bounds();
     const over = Math.max(left - min[0], front - min[1], max[0] - left - bed.size[0], max[1] - front - bed.size[1]);

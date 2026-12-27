@@ -216,7 +216,7 @@ test('the print notes cover printer, settings, colours and assembly order', asyn
     /bed of at least 120 × 120 mm, such as the A1 mini/i,
     /0\.4 mm nozzle/i,
     /PLA/,
-    /0\.20 mm layers, 2 walls, 5 top and 3 bottom layers, 10% gyroid infill and Arachne walls/i,
+    /your slicer's own 0\.20 mm preset for your printer, with 10% gyroid infill and Arachne walls/i,
     /avoid crossing walls turned on/i,
     /no supports/i,
     /no brim/i,

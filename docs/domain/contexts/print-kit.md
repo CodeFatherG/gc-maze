@@ -25,8 +25,11 @@ The rules are under [Box parts](../business-rules.md#box-parts).
 - The printers come from the profiles that Bambu Studio 2.9.2 and OrcaSlicer 2.5.4 are published with. A slicer looks a preset up by
   its exact name, so if a later version renames one, change it in `printer-list.ts`. Printers with two or changeable nozzles aren't
   listed yet ([#118](https://github.com/CodeFatherG/gc-maze/issues/118)).
-- Parts are laid out by their real outline seen from above, on a 2 mm grid, so one can lie in the gap of another. The biggest goes
-  first, each in the first place it fits. That isn't always the tightest layout there is.
+- Parts are laid out by their outline seen from above, on a 2 mm grid. The biggest goes first, each in the first place it fits.
+  That isn't always the tightest layout there is.
+- `fillHollows` lets a part lie in another's hollow, which can save a plate. It is on for Bambu Studio and off for OrcaSlicer, which
+  warns about such parts though they don't touch ([its issue 18156](https://github.com/OrcaSlicer/OrcaSlicer/issues/18156)). If
+  that is fixed, turn it on in `printers.ts`.
 
 ## In the code
 
