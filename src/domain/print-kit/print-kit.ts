@@ -1,8 +1,11 @@
-// Print Kit: the box parts, the three bases for each kind of drawer and the ten bow options. Only the drawer changes between mazes
-// of a kind; these never do (BR-14, BR-23, BR-27).
+// Print Kit: the box parts, the three bases for each kind of drawer, the ten bow options and the gift tag. Only the drawer changes
+// between mazes of a kind; these never do (BR-14, BR-23, BR-27, BR-39).
 import { named, type PresentColours, type PrintColour } from './colours.ts';
 
-/** What a part is printed in: one of the present's two colours, or always this one, for a bow that only looks right in its own. */
+/**
+ * What a part is printed in: one of the present's two colours, or always this one, for a bow that only looks right in its own and
+ * for the gift tag, which a pen must show up on.
+ */
 export type PartColour = keyof PresentColours | 'white' | 'green' | 'red';
 
 /** The colour a part takes in a present of these colours. */
@@ -76,6 +79,17 @@ export interface BowFile {
   readonly off: WayOff;
 }
 
+export type TagId = 'none' | 'under-bow';
+
+/** What goes between the ribbon and the bow: a gift tag, or without one a plain disc, as something must fill the room there. */
+export interface Tag {
+  readonly id: TagId;
+  readonly name: string;
+  readonly detail: string;
+  readonly picture: string;
+  readonly part: FixedPart;
+}
+
 export interface Bow {
   readonly id: string;
   readonly name: string;
@@ -94,7 +108,7 @@ interface BowSpec {
     what?: string;
     /** The middle of the hole for the twist pin, in the file; bows are not all drawn around it. The file's origin if not given. */
     pinHole?: readonly [x: number, y: number];
-    /** Its height in the finished box; on the disc if not given. */
+    /** Its height in the finished box; on the disc or tag if not given. */
     height?: number;
     /** How it comes off; straight up in the bow's stretch if not given. */
     off?: WayOff;
@@ -105,6 +119,7 @@ interface BowSpec {
 export const PARTS_DIR = 'fixed_parts/';
 export const DEFAULT_BOW = 'rosette';
 export const DEFAULT_BASE: BaseId = 'hidden';
+export const DEFAULT_TAG: TagId = 'none';
 
 function place(tipped: Place['tipped'], ...at: [x: number, y: number, z: number]): Place {
   return Object.freeze({ tipped, at: Object.freeze(at) });
@@ -130,10 +145,10 @@ export function movedOff(off: WayOff | null, apart: number): { turned: number; b
 // Measured from the files: each part rests on the one below without going into it (test/assembled-present.test.ts).
 /** The middle of the box, front to back, where the pin stands. */
 const PIN_Y = 50;
-/** The top of the ribbon's cross, which the disc lies on. */
+/** The top of the ribbon's cross, which the disc or tag lies on. */
 const RIBBON_TOP = 37;
-/** The top of the disc, which every bow sits on. The twist pin leaves room for exactly this much under a bow. */
-const DISC_TOP = RIBBON_TOP + 1.2;
+/** The top of the disc or tag, which every bow sits on. The twist pin leaves room for exactly this much under a bow. */
+const UNDER_BOW_TOP = RIBBON_TOP + 1.2;
 
 function part(file: string, name: string, colour: PartColour, what: string, where: Place, off: WayOff | null, colourNote = ''): FixedPart {
   return Object.freeze({ file, name, colour, colourNote, what, place: where, off });
@@ -185,15 +200,34 @@ const TWIST_PIN = part('5_Twist_pin_print_lying_flat.stl', 'Twist pin', 'box',
   'Locks into the top and holds the ribbon and bow. ' +
     'Prints lying on a flat side; it is small, so a spare is handy.', place(-90, -3.6, PIN_Y - 2, 43.4), up(4 / 6, 5 / 6, 28, 90),
   ', or any colour, as the bow hides it');
+/** The disc and the tag come off in the same way. */
+const UNDER_BOW_OFF = up(2 / 6, 3 / 6, 60);
 const DISC = part('5_Disc_print_flat.stl', 'Disc', 'ribbon',
   'Goes over the twist pin, between the ribbon and the bow, so the bow sits firmly. Prints flat.',
-  place(0, -8, PIN_Y - 8, RIBBON_TOP), up(2 / 6, 3 / 6, 60));
+  place(0, -8, PIN_Y - 8, RIBBON_TOP), UNDER_BOW_OFF);
+const GIFT_TAG = part('5_Gift_tag_print_face_down.stl', 'Gift tag', 'white',
+  'Blank, to write a name on with a pen. Goes over the twist pin, between the ribbon and the bow, in place of the disc. Prints face down.',
+  place(180, -8, PIN_Y + 8, UNDER_BOW_TOP), UNDER_BOW_OFF);
+
+const tag = (id: TagId, name: string, detail: string, fills: FixedPart): Tag =>
+  Object.freeze({ id, name, detail, picture: `${PARTS_DIR}thumbs/tag-${id}.png`, part: fills });
+
+export const TAGS: readonly Tag[] = Object.freeze([
+  tag('none', 'No tag', 'A plain disc goes under the bow instead.', DISC),
+  tag('under-bow', 'Tag under the bow', 'Blank and white, to write a name on with a pen.', GIFT_TAG),
+]);
+
+/** 'none' or 'under-bow' → the choice of tag, or undefined. */
+export function tagById(id: string): Tag | undefined {
+  return TAGS.find((t) => t.id === id);
+}
 
 /**
- * The box parts to print, with the chosen base and no other. One of each makes the box. Every part pushes together, so
- * nothing is glued.
+ * The box parts to print, with the chosen base and no other, and the chosen tag or the disc. One of each makes the box. Every part
+ * pushes together, so nothing is glued.
  */
-export const boxParts = (chosen: Base): readonly FixedPart[] => [BOX_TOP, chosen.part, RIBBON, TWIST_PIN, DISC];
+export const boxParts = (chosen: Base, { part: underBow }: Tag): readonly FixedPart[] =>
+  [BOX_TOP, chosen.part, RIBBON, TWIST_PIN, underBow];
 
 const BOW_OFF = up(1 / 6, 2 / 6, 68);
 
@@ -204,7 +238,7 @@ function bow(id: string, name: string, { ownColour, files, best = '' }: BowSpec)
     label: `${name}${best ? ` (${best})` : ''}`,
     ownColour: ownColour ?? null,
     thumbnail: `${PARTS_DIR}thumbs/bow-${id}.png`,
-    files: Object.freeze(files.map(({ file, colour: own = 'ribbon', what = `${name} bow`, pinHole: [x, y] = [0, 0], height = DISC_TOP, off = BOW_OFF }) =>
+    files: Object.freeze(files.map(({ file, colour: own = 'ribbon', what = `${name} bow`, pinHole: [x, y] = [0, 0], height = UNDER_BOW_TOP, off = BOW_OFF }) =>
       Object.freeze({ file, colour: own, what, place: place(0, 0 - x, PIN_Y - y, height), off }))),
   });
 }
@@ -223,7 +257,7 @@ export const BOWS: readonly Bow[] = Object.freeze([
     ownColour: 'green leaves and a red berry cap',
     files: [
       { file: '6_Bow_holly_leaves.stl', colour: 'green', what: 'Holly leaves', off: up(1.5 / 6, 2 / 6, 68) },
-      { file: '6_Bow_holly_berry_cap.stl', colour: 'red', what: 'Holly berry cap', height: DISC_TOP + 4.5, off: up(1 / 6, 1.5 / 6, 80) },
+      { file: '6_Bow_holly_berry_cap.stl', colour: 'red', what: 'Holly berry cap', height: UNDER_BOW_TOP + 4.5, off: up(1 / 6, 1.5 / 6, 80) },
     ],
   }),
 ]);

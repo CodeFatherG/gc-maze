@@ -16,3 +16,4 @@ No part needs a brim, so the brim rule is gone (0011).
 ## Amendment (2026-12-28)
 The twist pin is 1.2 mm taller, which leaves room for a name tag under the bow. A disc of that thickness fills the room, or the bow would rest on the pin's tip and could rock. So every box now has five parts beside the drawer and the bow. One pin for boxes with and without a tag means a tag can be added, swapped or taken off later without touching the ribbon.
 Bows didn't change, so they still fit a box with the shorter pin, but such a box takes no disc. The print notes say so.
+A Maker can now pick a blank gift tag, which takes the place of the disc. The two are one choice, as both fill the same room and a box never needs both. The tag is always white: a pen has to show up on it, whatever colours the present has.

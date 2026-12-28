@@ -1,6 +1,7 @@
-// Colours the pictures of the bases and bows as the page shows them, so they follow the Maker's colours without loading
-// anything. In the files, each colour channel says how light one thing is (tools/render_base_pictures.py and
-// render_bow_thumbnails.py): red is the box, green the sample drawer or the bow, and blue the white ground.
+// Colours the pictures of the bases, bows and tags as the page shows them, so they follow the Maker's colours without loading
+// anything. In the files, each colour channel says how light one thing is (tools/render_base_pictures.py,
+// render_bow_thumbnails.py and render_tag_pictures.py): red is the box, green the sample drawer, or the ribbon and bow, and blue
+// whatever is white: the ground and the gift tag.
 import { useId, type ReactNode } from 'react';
 import type { PrintColour } from '../../domain/print-kit/index.ts';
 

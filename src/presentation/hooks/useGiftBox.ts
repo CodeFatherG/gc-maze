@@ -1,7 +1,7 @@
 // The full download, as the page drives it: Maker Session puts the zip together (all parts or nothing); this keeps the
 // download's state, drops it when the drawer is withdrawn, and saves the zip.
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { Base, Bow, PresentColours, Printer } from '../../domain/print-kit/index.ts';
+import type { Base, Bow, PresentColours, Printer, Tag } from '../../domain/print-kit/index.ts';
 import { assembleGiftBox, ProjectNotMade } from '../../application/maker-session/index.ts';
 import { fetchFile, makeProject, saveFile, type ZipEntry } from '../../infrastructure/maker-session/index.ts';
 
@@ -9,7 +9,7 @@ export type GiftBoxState = 'idle' | 'loading' | 'failed' | 'project failed';
 
 /**
  * [state, download()]. `files` gives the latest released drawer and sheet; `seed` is the seed they were made from. A
- * download holds the files, the base, the bow, the colours and the printer as they were when it was asked for, and is dropped when
+ * download holds the files, the base, the bow, the tag, the colours and the printer as they were when it was asked for, and is dropped when
  * another is asked for or the drawer is withdrawn.
  */
 export function useGiftBox(
@@ -18,6 +18,7 @@ export function useGiftBox(
   files: () => readonly ZipEntry[],
   bow: Bow,
   base: Base,
+  tag: Tag,
   colours: PresentColours,
   printer: Printer | null,
 ): [state: GiftBoxState, download: () => void] {
@@ -33,9 +34,9 @@ export function useGiftBox(
     };
   }, [released]);
 
-  // A failure told before another base, bow or printer was picked says nothing about the new one's files.
+  // A failure told before another base, bow, tag or printer was picked says nothing about the new one's files.
   // One that comes later is still told.
-  useLayoutEffect(() => setState((s) => (s === 'loading' ? s : 'idle')), [bow, base, printer]);
+  useLayoutEffect(() => setState((s) => (s === 'loading' ? s : 'idle')), [bow, base, tag, printer]);
 
   const download = async () => {
     if (!released || seed === null) return;
@@ -47,7 +48,7 @@ export function useGiftBox(
     const project = printer ? { printer, make: makeProject } : undefined;
     setState('loading');
     try {
-      const box = await assembleGiftBox({ seed, bow, base, colours, own, fetchFile, signal, project });
+      const box = await assembleGiftBox({ seed, bow, base, tag, colours, own, fetchFile, signal, project });
       if (signal.aborted) return;
       saveFile(box.name, box.bytes, 'application/zip');
       setState('idle');
