@@ -14,7 +14,7 @@ const base = (id: string, kind: BoxKind = 'sparse'): Base => {
   assert.ok(found);
   return found;
 };
-const [NO_TAG, UNDER_BOW] = TAGS;
+const [NO_TAG, UNDER_BOW, HANGING] = TAGS;
 const boxWith = (baseFile: string) => ['1_Box_top.stl', baseFile, '4_Ribbon_print_upside_down.stl', '5_Twist_pin_print_lying_flat.stl', '5_Disc_print_flat.stl'];
 
 test('the parts are the five box parts with only the chosen base, then every file of the chosen bow and no other', () => {
@@ -51,13 +51,18 @@ test('the contents name the print project for a printer, the kind of maze, the s
 });
 
 test('a gift tag takes the place of the disc in the files and in the list, and nothing else changes', () => {
-  const swapped = (was: string) => was.replace('5_Disc_print_flat.stl', '5_Gift_tag_print_face_down.stl').replace(/, disc$/, ', gift tag');
-  for (const [id, on] of [['rosette', base('hidden')], ['holly', base('open', 'dense')]] as const) {
-    const files = partFiles(bow(id), on, UNDER_BOW);
-    assert.ok(files.includes('5_Gift_tag_print_face_down.stl'));
-    assert.deepEqual(files, partFiles(bow(id), on, NO_TAG).map(swapped));
-    const list = giftBoxContents(70, 'binary', bow(id), on, UNDER_BOW);
-    assert.match(list[2].detail, /, twist pin, gift tag$/);
-    assert.deepEqual(list, giftBoxContents(70, 'binary', bow(id), on, NO_TAG).map(({ name, detail }) => ({ name, detail: swapped(detail) })));
+  for (const [tag, itsFiles, inWords] of [
+    [UNDER_BOW, ['5_Gift_tag_print_face_down.stl'], 'gift tag'],
+    [HANGING, ['5_Tag_strap_print_lugs_up.stl', '5_Hanging_tag_print_face_down.stl'], 'tag strap, hanging tag'],
+  ] as const) {
+    for (const [id, on] of [['rosette', base('hidden')], ['holly', base('open', 'dense')]] as const) {
+      const without = partFiles(bow(id), on, NO_TAG);
+      assert.ok(without.includes('5_Disc_print_flat.stl'));
+      assert.deepEqual(partFiles(bow(id), on, tag), without.flatMap((file) => (file === '5_Disc_print_flat.stl' ? itsFiles : [file])));
+      const list = giftBoxContents(70, 'binary', bow(id), on, tag);
+      assert.ok(list[2].detail.endsWith(`, twist pin, ${inWords}`), list[2].detail);
+      assert.deepEqual(list, giftBoxContents(70, 'binary', bow(id), on, NO_TAG)
+        .map(({ name, detail }) => ({ name, detail: detail.replace(/, disc$/, `, ${inWords}`) })));
+    }
   }
 });

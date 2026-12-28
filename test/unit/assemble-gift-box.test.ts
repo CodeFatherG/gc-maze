@@ -13,7 +13,7 @@ import { readZip } from '../support/stl-check.ts';
 
 const bow = bowById('rosette')!;
 const base = baseById('window')!;
-const [tag, UNDER_BOW] = TAGS; // no tag, unless a test says so
+const [tag, UNDER_BOW, HANGING] = TAGS; // no tag, unless a test says so
 const colours = pair('green', 'red');
 const own = [{ name: '3_Card_drawer_sparse_seed70.stl', bytes: new Uint8Array([1]) }];
 
@@ -54,27 +54,38 @@ test('a dense present is named dense and holds the dense base', async () => {
   assert.deepEqual(asked.filter((url) => url.includes('Box_base')), [`${PARTS_DIR}2_Box_base_cutout_peek_dense.stl`]);
 });
 
-test('a present with a gift tag holds it in place of the disc, and the print notes and the print project have it too', async (t) => {
+for (const [tagged, parts] of [
+  [UNDER_BOW, [{ name: 'Gift tag', file: '5_Gift_tag_print_face_down.stl', colour: 'white', said: 'White' }]],
+  [HANGING, [
+    { name: 'Tag strap', file: '5_Tag_strap_print_lugs_up.stl', colour: 'ribbon', said: 'Red' },
+    { name: 'Hanging tag', file: '5_Hanging_tag_print_face_down.stl', colour: 'white', said: 'White' },
+  ]],
+] as const) test(`a present with a ${parts.map(({ name }) => name.toLowerCase()).join(' and ')} holds them in place of the disc, and the print notes and the print project have them too`, async (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'gift-box-'));
   t.after(() => fs.rmSync(folder, { recursive: true }));
   const [printer] = findPrinters('A1 mini');
   let printed: ReadonlyArray<{ name: string; colour: string }> = [];
-  const make = async ({ parts }: { parts: ReadonlyArray<{ name: string; colour: string }> }) => {
-    printed = parts;
+  const make = async ({ parts: all }: { parts: ReadonlyArray<{ name: string; colour: string }> }) => {
+    printed = all;
     return new Uint8Array([3]);
   };
   const fetchFile = async () => new Uint8Array([2]);
   const { bytes } = await assembleGiftBox({
-    seed: 70, bow, base, tag: UNDER_BOW, colours, own, fetchFile, signal: new AbortController().signal, project: { printer, make },
+    seed: 70, bow, base, tag: tagged, colours, own, fetchFile, signal: new AbortController().signal, project: { printer, make },
   });
   const file = path.join(folder, 'box.zip');
   fs.writeFileSync(file, bytes);
   const { names, entries } = readZip(file);
-  assert.equal(names.filter((name) => name === '5_Gift_tag_print_face_down.stl').length, 1);
   assert.ok(!names.includes('5_Disc_print_flat.stl'));
-  assert.match(entries['Print_notes.txt'].toString(), /- Gift tag: 5_Gift_tag_print_face_down\.stl, print 1\. White\./);
-  assert.deepEqual(printed.map(({ name }) => name), ['Card drawer', 'Box top', 'Box base', 'Ribbon', 'Twist pin', 'Gift tag', 'Rosette bow']);
-  assert.equal(printed.find(({ name }) => name === 'Gift tag')?.colour, 'white');
+  const notes = entries['Print_notes.txt'].toString().replace(/\s+/g, ' ');
+  for (const part of parts) {
+    assert.equal(names.filter((name) => name === part.file).length, 1, part.file);
+    assert.ok(notes.includes(`- ${part.name}: ${part.file}, print 1. ${part.said}.`), part.name);
+    assert.equal(printed.find(({ name }) => name === part.name)?.colour, part.colour);
+  }
+  assert.deepEqual(printed.map(({ name }) => name), [
+    'Card drawer', 'Box top', 'Box base', 'Ribbon', 'Twist pin', ...parts.map(({ name }) => name), 'Rosette bow',
+  ]);
 });
 
 test('a part that does not load means no zip at all', async () => {

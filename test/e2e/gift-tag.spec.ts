@@ -1,5 +1,6 @@
-// A Maker who wants to show who the present is for adds a blank white tag, which comes out from under the bow, and writes the
-// name on it. It takes the place of the disc everywhere, and a Maker who doesn't want one gets the box as it was.
+// A Maker who wants to show who the present is for adds a blank white tag and writes the name on it. It comes out from under the
+// bow, or hangs down the side of the box from a strap. It takes the place of the disc everywhere, and a Maker who doesn't want
+// one gets the box as it was.
 import { test, expect, type Page } from '@playwright/test';
 import { download, downloadBox, holdAPart } from '../support/downloads.ts';
 import { makeMaze, makerPage, pickPrinter, showPresent } from '../support/maker-page.ts';
@@ -12,7 +13,9 @@ import { runs, watchRuns } from '../support/worker-runs.ts';
 
 const TAG_FILE = '5_Gift_tag_print_face_down.stl';
 const DISC_FILE = '5_Disc_print_flat.stl';
-const [NO_TAG, UNDER_BOW] = [/^No tag/, /^Tag under the bow/];
+const STRAP_FILE = '5_Tag_strap_print_lugs_up.stl';
+const HANGING_FILE = '5_Hanging_tag_print_face_down.stl';
+const [NO_TAG, UNDER_BOW, HANGING] = [/^No tag/, /^Tag under the bow/, /^Hanging tag/];
 
 const tagPage = (page: Page) => ({
   ...makerPage(page),
@@ -51,16 +54,51 @@ test('the Maker adds a tag and takes it away again, by mouse or keyboard, and th
   await expectDisc();
 });
 
+test('the Maker picks the hanging tag, by mouse or keyboard, and gets it and its strap in place of the disc, without making the maze again', async ({ page }) => {
+  await watchRuns(page);
+  await page.goto('/');
+  const u = tagPage(page);
+  await makeMaze(page, 70);
+  const without = await downloadBox(page);
+  await u.tag(HANGING).check();
+  await expect(u.tag(HANGING)).toBeChecked();
+  await expect(u.announcement).toHaveText('Hanging tag chosen. Blank and white. It hangs down the right side of the box from a strap in the ribbon colour.');
+  await expect(u.part('Disc')).toHaveCount(0);
+  for (const [name, file, says] of [['Tag strap', STRAP_FILE, 'Red. Goes over the twist pin'], ['Hanging tag', HANGING_FILE, 'White. Blank, to write a name on with a pen.']]) {
+    await expect(u.fixedParts.getByRole('listitem').filter({ has: page.getByRole('link', { name, exact: true }) })).toContainText(says);
+    const saved = await download(page, u.part(name));
+    expect(saved.name).toBe(file);
+    expect(sha256(saved.bytes)).toBe(SUPPLIED[file]);
+  }
+  await expect(u.assemblyOrder.getByRole('listitem')).toHaveCount(7);
+  await expect(u.assemblyOrder.getByRole('listitem').nth(3)).toContainText('lugs down and hook to the right');
+  await expect(u.assemblyOrder.getByRole('listitem').nth(5)).toContainText('put its loop over the hook');
+
+  await expect(u.boxPartsInDownload).toHaveText(/twist pin, tag strap, hanging tag$/);
+  const { names, entries } = await downloadBox(page);
+  expect([...names].sort()).toEqual(without.names.flatMap((name) => (name === DISC_FILE ? [STRAP_FILE, HANGING_FILE] : [name])).sort());
+  for (const file of [STRAP_FILE, HANGING_FILE]) expect(sha256(entries[file])).toBe(SUPPLIED[file]);
+  expect(entries['Print_notes.txt'].toString()).toContain('7. Slide the card');
+  expect(await runs(page), 'mazes made').toHaveLength(1);
+
+  await u.tag(HANGING).focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(u.tag(UNDER_BOW)).toBeChecked();
+  await page.keyboard.press('ArrowRight');
+  await expect(u.tag(HANGING)).toBeChecked();
+  await expect(u.part('Tag strap')).toBeVisible();
+});
+
 test('the pictures of the choice show the tag, white on a present of any colours', async ({ page }) => {
   await page.goto('/');
   const u = tagPage(page);
   await u.occasion('Birthday').check(); // blue and gold
-  const [without, tagged] = await Promise.all([NO_TAG, UNDER_BOW].map(async (name) => {
+  const [without, tagged, hanging] = await Promise.all([NO_TAG, UNDER_BOW, HANGING].map(async (name) => {
     const picture = u.tags.locator('label', { has: page.getByRole('radio', { name }) }).locator('img');
     await picture.evaluate((el: HTMLImageElement) => el.decode());
     return colourShares(picture);
   }));
-  for (const { blue, yellow, green, red } of [without, tagged]) {
+  for (const { blue, yellow, green, red } of [without, tagged, hanging]) {
     expect(blue, 'a blue box').toBeGreaterThan(0.1);
     expect(yellow, 'a gold ribbon and bow').toBeGreaterThan(0.02);
     expect(green + red).toBeLessThan(0.005);
@@ -168,4 +206,27 @@ test('the 3D view shows the tag at the angle and as far apart as the Maker left 
   await u.tag(UNDER_BOW).check();
   await expect(u.presentPicture).toHaveAccessibleName(`${present}, tag under the bow`);
   await expectSame(u.presentPicture, tagged, 'the tag again');
+});
+
+test('the 3D view shows the hanging tag once the present is turned to its right side, and names it as it comes off', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' }); // white can't be told from the page in light mode
+  await page.goto('/');
+  const u = tagPage(page);
+  const present = '3D view of your present for seed 70: rosette bow, hidden floor base';
+  await makeMaze(page, 70);
+  await showPresent(page);
+  await expect(u.presentPicture).toHaveAccessibleName(present);
+  const without = await u.presentPicture.screenshot();
+
+  await u.tag(HANGING).check();
+  await expect(u.presentPicture).toHaveAccessibleName(`${present}, hanging tag`);
+  await expectSame(u.presentPicture, without, 'it still opens from the front left, where the box hides the tag');
+  for (let turns = 0; turns < 6; turns++) await u.turnPresent('Turn present left').click();
+  await expect.poll(async () => (await colourShares(u.presentPicture)).white, 'a white tag').toBeGreaterThan(0.005);
+
+  await u.presentSlider.focus();
+  for (const part of ['Drawer', 'Bow', 'Hanging tag', 'Ribbon']) {
+    await page.keyboard.press('PageUp');
+    await expect(u.presentSlider).toHaveAttribute('aria-valuetext', part);
+  }
 });

@@ -191,11 +191,11 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(makerPage(page).bases.getByRole('radio')).toHaveCount(3);
   await expect(makerPage(page).bows.getByRole('radio')).toHaveCount(10);
-  await expect(makerPage(page).tags.getByRole('radio')).toHaveCount(2);
+  await expect(makerPage(page).tags.getByRole('radio')).toHaveCount(3);
   await expect(makerPage(page).occasions.getByRole('radio')).toHaveCount(8);
   await expect(page.locator('input[type="color"]'), 'one for the box, and one for the ribbon and bow').toHaveCount(2);
   await expect(makerPage(page).askFavourite, 'asked for a birthday only').toHaveCount(0);
-  await expect(page.getByRole('radio')).toHaveCount(23);
+  await expect(page.getByRole('radio')).toHaveCount(24);
 });
 
 test('the only controls are the ones that work (phone)', async ({ page }) => {
