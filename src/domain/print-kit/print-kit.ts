@@ -94,7 +94,7 @@ interface BowSpec {
     what?: string;
     /** The middle of the hole for the twist pin, in the file; bows are not all drawn around it. The file's origin if not given. */
     pinHole?: readonly [x: number, y: number];
-    /** Its height in the finished box; on the ribbon if not given. */
+    /** Its height in the finished box; on the disc if not given. */
     height?: number;
     /** How it comes off; straight up in the bow's stretch if not given. */
     off?: WayOff;
@@ -130,8 +130,10 @@ export function movedOff(off: WayOff | null, apart: number): { turned: number; b
 // Measured from the files: each part rests on the one below without going into it (test/assembled-present.test.ts).
 /** The middle of the box, front to back, where the pin stands. */
 const PIN_Y = 50;
-/** The top of the ribbon's cross, which every bow sits on. */
+/** The top of the ribbon's cross, which the disc lies on. */
 const RIBBON_TOP = 37;
+/** The top of the disc, which every bow sits on. The twist pin leaves room for exactly this much under a bow. */
+const DISC_TOP = RIBBON_TOP + 1.2;
 
 function part(file: string, name: string, colour: PartColour, what: string, where: Place, off: WayOff | null, colourNote = ''): FixedPart {
   return Object.freeze({ file, name, colour, colourNote, what, place: where, off });
@@ -175,22 +177,25 @@ export function baseById(id: string, boxKind: BoxKind = 'sparse'): Base | undefi
 }
 
 const BOX_TOP = part('1_Box_top.stl', 'Box top', 'box', 'Presses onto the base. Prints with its open side on the bed.',
-  place(0, -49.5, -1, 7.8), up(0.8, 1, 14));
+  place(0, -49.5, -1, 7.8), up(5 / 6, 1, 14));
 const RIBBON = part('4_Ribbon_print_upside_down.stl', 'Ribbon', 'ribbon',
   'One piece that runs over the top and down all four sides. Prints upside down: the cross on the bed, legs up.', place(180, 0, PIN_Y, RIBBON_TOP),
-  up(0.4, 0.6, 52));
+  up(3 / 6, 4 / 6, 52));
 const TWIST_PIN = part('5_Twist_pin_print_lying_flat.stl', 'Twist pin', 'box',
   'Locks into the top and holds the ribbon and bow. ' +
-    'Prints lying on a flat side; it is small, so a spare is handy.', place(-90, 0, PIN_Y - 2, 35.2), up(0.6, 0.8, 28, 90),
+    'Prints lying on a flat side; it is small, so a spare is handy.', place(-90, -3.6, PIN_Y - 2, 43.4), up(4 / 6, 5 / 6, 28, 90),
   ', or any colour, as the bow hides it');
+const DISC = part('5_Disc_print_flat.stl', 'Disc', 'ribbon',
+  'Goes over the twist pin, between the ribbon and the bow, so the bow sits firmly. Prints flat.',
+  place(0, -8, PIN_Y - 8, RIBBON_TOP), up(2 / 6, 3 / 6, 60));
 
 /**
  * The box parts to print, with the chosen base and no other. One of each makes the box. Every part pushes together, so
  * nothing is glued.
  */
-export const boxParts = (chosen: Base): readonly FixedPart[] => [BOX_TOP, chosen.part, RIBBON, TWIST_PIN];
+export const boxParts = (chosen: Base): readonly FixedPart[] => [BOX_TOP, chosen.part, RIBBON, TWIST_PIN, DISC];
 
-const BOW_OFF = up(0.2, 0.4, 62);
+const BOW_OFF = up(1 / 6, 2 / 6, 68);
 
 function bow(id: string, name: string, { ownColour, files, best = '' }: BowSpec): Bow {
   return Object.freeze({
@@ -199,7 +204,7 @@ function bow(id: string, name: string, { ownColour, files, best = '' }: BowSpec)
     label: `${name}${best ? ` (${best})` : ''}`,
     ownColour: ownColour ?? null,
     thumbnail: `${PARTS_DIR}thumbs/bow-${id}.png`,
-    files: Object.freeze(files.map(({ file, colour: own = 'ribbon', what = `${name} bow`, pinHole: [x, y] = [0, 0], height = RIBBON_TOP, off = BOW_OFF }) =>
+    files: Object.freeze(files.map(({ file, colour: own = 'ribbon', what = `${name} bow`, pinHole: [x, y] = [0, 0], height = DISC_TOP, off = BOW_OFF }) =>
       Object.freeze({ file, colour: own, what, place: place(0, 0 - x, PIN_Y - y, height), off }))),
   });
 }
@@ -217,8 +222,8 @@ export const BOWS: readonly Bow[] = Object.freeze([
   bow('holly', 'Holly', {
     ownColour: 'green leaves and a red berry cap',
     files: [
-      { file: '6_Bow_holly_leaves.stl', colour: 'green', what: 'Holly leaves', off: up(0.3, 0.4, 62) },
-      { file: '6_Bow_holly_berry_cap.stl', colour: 'red', what: 'Holly berry cap', height: RIBBON_TOP + 4.5, off: up(0.2, 0.3, 74) },
+      { file: '6_Bow_holly_leaves.stl', colour: 'green', what: 'Holly leaves', off: up(1.5 / 6, 2 / 6, 68) },
+      { file: '6_Bow_holly_berry_cap.stl', colour: 'red', what: 'Holly berry cap', height: DISC_TOP + 4.5, off: up(1 / 6, 1.5 / 6, 80) },
     ],
   }),
 ]);

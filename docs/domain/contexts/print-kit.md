@@ -1,8 +1,8 @@
 # Print Kit
 
-Holds everything that doesn't change from one maze to the next: the box top, the bases, the ribbon, the twist pin, the ten
-bows, the print and assembly notes, and the licence. It also holds the colours to print them in, the occasions that suggest them,
-and the printers they can be laid out for.
+Holds everything that doesn't change from one maze to the next: the box top, the bases, the ribbon, the twist pin, the
+disc, the ten bows, the print and assembly notes, and the licence. It also holds the colours to print them in, the occasions
+that suggest them, and the printers they can be laid out for.
 
 The rules are under [Box parts](../business-rules.md#box-parts).
 
@@ -15,6 +15,8 @@ The rules are under [Box parts](../business-rules.md#box-parts).
 - Each part knows where it goes in the finished box (`Place`) and how it comes off (`WayOff`), for the 3D view of the
   present. Both were measured from the part files, and `test/assembled-present.test.ts` checks that no part floats or goes
   through another.
+- The twist pin leaves 1.2 mm between the ribbon and the bow, and the disc fills it. Boxes printed with the older pin, 14 mm long,
+  have no such room, so they take no disc. The bows fit both.
 - The page and the text file in the download show the same print notes.
 - A part doesn't have a fixed colour. It says which of the present's two colours it takes, except holly and the snowflake,
   which only look right in their own.

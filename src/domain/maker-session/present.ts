@@ -14,7 +14,7 @@ export interface PresentPart {
 const DRAWER: PresentPart = Object.freeze({
   file: null, colour: 'box', place: Object.freeze({ tipped: 0, at: DRAWER_IN_BOX }),
   // Straight out, right through the base's pin: a real one has to follow its maze.
-  off: Object.freeze<WayOff>({ during: [0, 0.2], by: [0, -100, 0], turned: 0 }),
+  off: Object.freeze<WayOff>({ during: [0, 1 / 6], by: [0, -100, 0], turned: 0 }),
 });
 
 /** Every part of the present with this bow and base: the drawer, closed in its box, then the box parts and the bow. */
@@ -26,7 +26,7 @@ export const presentParts = (bow: Bow, base: Base): readonly PresentPart[] =>
  * the end of each part's own stretch (WayOff.during): change them together.
  */
 const OFF_BY: ReadonlyArray<readonly [name: string, apart: number]> = [
-  ['Drawer', 0.2], ['Bow', 0.4], ['Ribbon', 0.6], ['Twist pin', 0.8], ['Box top', 1],
+  ['Drawer', 1 / 6], ['Bow', 2 / 6], ['Disc', 3 / 6], ['Ribbon', 4 / 6], ['Twist pin', 5 / 6], ['Box top', 1],
 ];
 
 /** How far apart the present is, in words: the part that is on its way, or the last one off. */

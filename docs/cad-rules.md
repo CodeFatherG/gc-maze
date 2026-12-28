@@ -31,6 +31,7 @@ Fits are proven on the owner's Bambu Lab A1 mini, with a 0.4 mm nozzle and PLA.
 | Base | Upright, pegs up |
 | Ribbon | Upside down |
 | Twist pin | Lying flat |
+| Disc | Flat, the wide end of its slot on the bed |
 | Bows | Hub down |
 
 Keep test prints cheap and quick: print a small piece with only the feature in question, not a whole part.
@@ -41,8 +42,10 @@ Keep test prints cheap and quick: print a small piece with only the feature in q
   bases are the exception: they show the maze on purpose (BR-27). The joints between base and top never show from outside.
 - **The stamp stays subtle.** Don't enlarge the PapaG logo unless asked, and never use the wordmark.
 - **Sparse and dense don't mix.** A drawer fits only a base of its own kind (BR-14).
-- **Shared parts stay byte-identical** unless the change is about them: the box top, ribbon, twist pin and bows suit both
-  kinds.
+- **Shared parts stay byte-identical** unless the change is about them: the box top, ribbon, twist pin, disc and bows suit
+  both kinds.
+- **1.2 mm under the bow.** The twist pin leaves exactly this much between the ribbon and a bow, and the disc fills it. Anything
+  that takes the disc's place must be 1.2 mm thick too, or the bow rocks or doesn't click on.
 
 ## Fixed box sizes
 
@@ -111,8 +114,8 @@ maze rules, not geometry.
 ## Checking a change
 
 **Designing a part** means making a new one, or changing the shape or size of the drawer, the box top, a base, the ribbon,
-the twist pin or a bow. It is done only when every check below that covers the part has passed, the slice and virtual print
-included. Say which checks ran, and their results. If one can't run, say so, and don't call the part done.
+the twist pin, the disc or a bow. It is done only when every check below that covers the part has passed, the slice and virtual
+print included. Say which checks ran, and their results. If one can't run, say so, and don't call the part done.
 
 Any other change needs only the project's normal [checks and tests](development.md#checks-and-tests).
 

@@ -38,10 +38,11 @@ The words the site, the code and these docs use. *Not to be confused with* names
 | Shared link | The page address after a maze is made. It holds the seed used, the label style and, for a dense maze, its kind, and opening it restores them without generating. The Maker can copy or share it while the maze is shown | Maker Session | `?seed=70&label=hex` | |
 | Re-engrave | Remake the drawer of the maze shown in another label style. The seed and maze stay the same | Maker Session | Binary dots → Hex | Generate (asks for a maze) |
 | Run | One press of Generate, or one re-engraving, through to release or failure | Maker Session | | |
-| Fixed part | Box top, base, ribbon and twist pin, the same for every maze of a kind. Only the base differs between kinds | Print Kit | | Drawer |
+| Disc | The thin ring that goes over the twist pin, between the ribbon and the bow. It fills the 1.2 mm the pin leaves there, so the bow sits firmly | Print Kit | | Base option |
+| Fixed part | Box top, base, ribbon, twist pin and disc, the same for every maze of a kind. Only the base differs between kinds | Print Kit | | Drawer |
 | Base option | One of three bases for the maze's kind: hidden floor, small window or open floor. Each shows more of the maze from below; the maze and drawer stay the same. All have the PapaG logo engraved underneath. Print only one | Print Kit | Small window | Difficulty (a different maze) |
 | Bow option | One of ten bows, known by name. Print only one | Print Kit | Holly (two files) | |
-| Print colour | One of the present's two colours: the box colour, or the ribbon colour, which the bow shares | Print Kit | Lilac box, yellow ribbon and bow | The page's own colours |
+| Print colour | One of the present's two colours: the box colour, or the ribbon colour, which the disc and the bow share | Print Kit | Lilac box, yellow ribbon and bow | The page's own colours |
 | Occasion | What the present is for. It sets both print colours, and the Maker can then change either | Print Kit | Wedding, white and silver | |
 | Printer | A printer the Maker can pick, with its bed and the names of its slicer's presets | Print Kit | Bambu Lab A1 mini | |
 | Slicer | The program that turns parts into instructions for a printer: Bambu Studio or OrcaSlicer | External | | Printer |
