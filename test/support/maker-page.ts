@@ -37,6 +37,7 @@ export function makerPage(within: Page | Locator) {
   const askFavourite = within.getByRole('dialog', { name: 'Their favourite colour' });
   const bases = within.getByRole('group', { name: 'Choose a base' });
   const bows = within.getByRole('group', { name: 'Choose a bow' });
+  const tags = within.getByRole('group', { name: 'Choose a gift tag' });
   const fixedParts = within.getByRole('region', { name: 'Fixed parts' });
   const printNotes = within.getByRole('region', { name: 'Print notes' });
   return {
@@ -107,6 +108,8 @@ export function makerPage(within: Page | Locator) {
     bows,
     bow: (name: RegExp) => bows.getByRole('radio', { name }),
     bowFiles: within.getByTestId('bow-files'),
+    tags,
+    tag: (name: RegExp) => tags.getByRole('radio', { name }),
     printNotes,
     assemblyOrder: printNotes.getByRole('list', { name: 'Assembly order' }),
 

@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BOWS, DEFAULT_BASE, DEFAULT_BOW, PARTS_DIR, baseById, basesFor, bowById, bowColour, boxParts, colourOf, named, ownColour,
+  BOWS, DEFAULT_BASE, DEFAULT_BOW, DEFAULT_TAG, PARTS_DIR, TAGS, baseById, basesFor, bowById, bowColour, boxParts, colourOf, named, ownColour, tagById,
 } from '../../src/domain/print-kit/index.ts';
 import { pair } from '../support/print-colours.ts';
 import { SUPPLIED } from '../support/supplied-parts.ts';
 
 const [SPARSE, DENSE] = [basesFor('sparse'), basesFor('dense')];
 const ALL_BASES = [...SPARSE, ...DENSE];
+const [NO_TAG, UNDER_BOW] = TAGS;
 
 test('ten bows, in order, with their picker labels', () => {
   assert.deepEqual(BOWS.map((b) => b.id), [
@@ -48,7 +49,7 @@ test('baseById finds a base or gives undefined; the floor is hidden until the Ma
 
 test('a box has five parts, with only the chosen base, each with how it lies on the bed', () => {
   for (const base of ALL_BASES) {
-    const parts = boxParts(base);
+    const parts = boxParts(base, NO_TAG);
     assert.deepEqual(parts.map((p) => [p.name, p.file]), [
       ['Box top', '1_Box_top.stl'],
       ['Box base', base.part.file],
@@ -62,8 +63,28 @@ test('a box has five parts, with only the chosen base, each with how it lies on 
   }
 });
 
-test('every supplied part that is not a bow is offered with one of the bases', () => {
-  const offered = new Set(ALL_BASES.flatMap((base) => boxParts(base).map((p) => p.file)));
+test('there is no gift tag until the Maker picks one, which then takes the place of the disc', () => {
+  assert.deepEqual(TAGS.map((t) => [t.id, t.name, t.detail]), [
+    ['none', 'No tag', 'A plain disc goes under the bow instead.'],
+    ['under-bow', 'Tag under the bow', 'Blank and white, to write a name on with a pen.'],
+  ]);
+  assert.equal(tagById(DEFAULT_TAG), NO_TAG);
+  assert.equal(tagById('under-bow'), UNDER_BOW);
+  assert.equal(tagById('hanging'), undefined);
+  for (const base of ALL_BASES) {
+    const [without, tagged] = [boxParts(base, NO_TAG), boxParts(base, UNDER_BOW)];
+    assert.deepEqual(tagged.slice(0, 4), without.slice(0, 4), 'every other part stays');
+    assert.deepEqual(tagged.slice(4).map((p) => [p.name, p.file]), [['Gift tag', '5_Gift_tag_print_face_down.stl']]);
+  }
+  assert.match(UNDER_BOW.part.what, /prints face down/i);
+});
+
+test('the gift tag is white, whatever colours the present has', () => {
+  for (const colours of PAIRS) assert.equal(colourOf(UNDER_BOW.part.colour, colours).name, 'white');
+});
+
+test('every supplied part that is not a bow is offered with one of the bases, with or without a tag', () => {
+  const offered = new Set(ALL_BASES.flatMap((base) => TAGS.flatMap((tag) => boxParts(base, tag).map((p) => p.file))));
   assert.deepEqual([...offered].sort(), Object.keys(SUPPLIED).filter((f) => !f.startsWith('6_Bow_')).sort());
 });
 
@@ -118,7 +139,8 @@ test('the catalogue cannot be changed by the page', () => {
   assert.ok(Object.isFrozen(BOWS));
   assert.ok(Object.isFrozen(SPARSE) && Object.isFrozen(DENSE));
   assert.ok(ALL_BASES.every((b) => Object.isFrozen(b)));
-  assert.ok(boxParts(SPARSE[0]).every((p) => Object.isFrozen(p)));
+  assert.ok(Object.isFrozen(TAGS) && TAGS.every((t) => Object.isFrozen(t)));
+  for (const tag of TAGS) assert.ok(boxParts(SPARSE[0], tag).every((p) => Object.isFrozen(p)));
   for (const bow of BOWS) {
     assert.ok(Object.isFrozen(bow) && Object.isFrozen(bow.files), bow.label);
     for (const f of bow.files) assert.ok(Object.isFrozen(f));

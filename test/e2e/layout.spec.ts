@@ -9,7 +9,7 @@ import { failNextRun } from '../support/worker-failures.ts';
 const VIEWPORTS = { desktop: DESKTOP, phone: PHONE };
 
 const STEPS = ['1 Your maze', '2 Check your maze', '3 Box & bow', '4 Download your gift box'];
-const SECTIONS = ['Colours', 'Base', 'Fixed parts', 'Bow', 'Print notes'];
+const SECTIONS = ['Colours', 'Base', 'Fixed parts', 'Bow', 'Gift tag', 'Print notes'];
 
 // Pine & Ribbon tokens from the agreed wireframes (Theme artboard).
 type Mode = 'light' | 'dark';
@@ -160,6 +160,7 @@ test('each step holds what works today', async ({ page }) => {
   await expect(box.bases).toBeVisible();
   await expect(box.fixedParts).toBeVisible();
   await expect(box.bows).toBeVisible();
+  await expect(box.tags).toBeVisible();
   await expect(box.printNotes).toBeVisible();
 
   const { everything } = makerPage(step(page, 3));
@@ -190,16 +191,17 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(makerPage(page).bases.getByRole('radio')).toHaveCount(3);
   await expect(makerPage(page).bows.getByRole('radio')).toHaveCount(10);
+  await expect(makerPage(page).tags.getByRole('radio')).toHaveCount(2);
   await expect(makerPage(page).occasions.getByRole('radio')).toHaveCount(8);
   await expect(page.locator('input[type="color"]'), 'one for the box, and one for the ribbon and bow').toHaveCount(2);
   await expect(makerPage(page).askFavourite, 'asked for a birthday only').toHaveCount(0);
-  await expect(page.getByRole('radio')).toHaveCount(21);
+  await expect(page.getByRole('radio')).toHaveCount(23);
 });
 
 test('the only controls are the ones that work (phone)', async ({ page }) => {
   await open(page, PHONE);
   expect((await page.getByRole('button').allInnerTexts()).map((t) => t.trim()).sort()).toEqual(
-    ['Base', 'Binary dots', 'Bow', 'Colours', 'Decimal', 'Dense', 'Download everything (.zip)', 'Easy', 'Fixed parts', 'Generate maze', 'Hard', 'Hex', 'Normal', 'Print notes', 'Sparse'],
+    ['Base', 'Binary dots', 'Bow', 'Colours', 'Decimal', 'Dense', 'Download everything (.zip)', 'Easy', 'Fixed parts', 'Generate maze', 'Gift tag', 'Hard', 'Hex', 'Normal', 'Print notes', 'Sparse'],
   );
   await expect(page.getByRole('link')).toHaveCount(5);
   await expect(makerPage(page).stepLinks).toHaveCount(4);
@@ -495,6 +497,7 @@ const sectionContent: Record<string, (page: Page) => Locator> = {
   Base: (page) => makerPage(page).bases,
   'Fixed parts': (page) => makerPage(page).part('Box top'),
   Bow: (page) => makerPage(page).bows,
+  'Gift tag': (page) => makerPage(page).tags,
   'Print notes': (page) => makerPage(page).assemblyOrder,
 };
 
@@ -729,7 +732,7 @@ for (const mode of MODE_NAMES) {
   }
 
   for (const [choice, picker] of [
-    ['occasion', 'occasions'], ['base', 'bases'], ['bow', 'bows'],
+    ['occasion', 'occasions'], ['base', 'bases'], ['bow', 'bows'], ['gift tag', 'tags'],
   ] as const) test(`the chosen ${choice} is shown by more than colour (${mode})`, async ({ page }) => {
     await open(page);
     await useMode(page, mode);
