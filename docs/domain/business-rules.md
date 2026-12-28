@@ -18,7 +18,7 @@ Owned by [Maze Design](contexts/maze-design.md). Background: decisions
 
 | Rule | | Example |
 | --- | --- | --- |
-| BR-1 | A seed is a whole number from 0 to 65535: 16 bits, so it fits the engraved label. | 70 is fine, 70000 is refused |
+| BR-1 | A seed is a whole number from 0 to 65535: 16 bits, so it fits the engraved label. The Maker can type it in any label style: sixteen ones and zeros, with or without spaces, are binary; a number that starts or ends with `h`, or starts with `0x`, is hex; any other is decimal. | 70 is fine, 70000 is refused. `0010 1110 0111 0101`, `2E75h` and `0x2E75` are 11893, `2E75` is refused |
 | BR-2 | Every seed gives one sparse and one dense maze. The same seed and kind always give the same maze, exit, stats and drawer. The mazes are the site's own, not the reference generator's. | Sparse seed 12345 is Normal: 10 moves, 1 push-back, 16 wrong slides past a turn |
 | BR-3 | Every position can be reached, and there is exactly one route between any two. | Sparse, 5 × 15: 74 openings, 56 walls. Dense, 7 × 22: 153 and 126 |
 | BR-4 | The route starts with the drawer closed, in the centre column. | (2,0), or (3,0) when dense |
@@ -71,7 +71,7 @@ Owned by [Maker Session](contexts/maker-session.md).
 
 | Rule | | Example |
 | --- | --- | --- |
-| BR-17 | The page's link holds the seed used, the label style and, if dense, the kind of the last maze made. Opening it fills them in, but makes nothing until the Maker presses Generate. A good seed is always accepted, with binary dots if the style is unknown. A bad seed gets a notice and the defaults. | `?seed=70&label=hex&maze=dense` |
+| BR-17 | The page's link holds the seed used, always in decimal, the label style and, if dense, the kind of the last maze made. Opening it fills them in, but makes nothing until the Maker presses Generate. A good seed is always accepted, with binary dots if the style is unknown. A bad seed gets a notice and the defaults. | `?seed=70&label=hex&maze=dense` |
 | BR-18 | Downloads that depend on the maze are named after its kind and the seed used, and a print project after its printer too. | `3_Card_drawer_sparse_seed70.stl`, `Print_project_dense_seed70_Prusa_MK4S.3mf` |
 | BR-25 | One zip holds everything for the present: the drawer, the solution sheet, the five box parts with the chosen base, the chosen bow, the print notes and the licence, and a print project if the Maker picked a printer. If a part doesn't load or the project can't be made, nothing is saved. The drawer and the sheet can also be downloaded on their own. | `Gift_Card_Slide_and_Seek_sparse_seed70.zip` holds 10 files, 11 with holly, and one more with a print project |
 | BR-26 | Downloads belong to the latest run only. A failed fit test blocks them all. Starting another run withdraws them until a new drawer passes, also a zip still being put together. While there is nothing to download, the page says why. | |

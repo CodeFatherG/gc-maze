@@ -8,8 +8,8 @@ The rules are under [Links and downloads](../business-rules.md#links-and-downloa
 ## How it behaves
 
 **Asking for a maze.** The Maker picks a kind, sparse at first, then a level or a seed. Choosing one clears the other. With
-neither, Generate asks for one. Only one run goes on at a time. On a phone, pressing Generate brings step 2 on screen, so
-the Maker sees the progress and then the result.
+neither, Generate asks for one. The seed can be typed as any drawer shows it: in binary, hex or decimal. Only one run goes on
+at a time. On a phone, pressing Generate brings step 2 on screen, so the Maker sees the progress and then the result.
 
 **Changing the label style.** Choosing another style while a maze is shown makes that maze's drawer again. The maze stays on
 screen, and the downloads are withdrawn until the new drawer passes. If something breaks, the maze stays, to try again.
@@ -37,7 +37,7 @@ files. OrcaSlicer knows only the printers its owner has set up, so the page says
 
 | Folder or file | What it does |
 | --- | --- |
-| `src/domain/maker-session/session.ts` | Reads the typed seed, and holds the page's messages |
+| `src/domain/maker-session/session.ts` | Reads the typed seed in any of its three formats, and holds the page's messages |
 | `…/link.ts` | Writes and reads the shared link |
 | `…/run-state.ts` | What the page shows during and after a run |
 | `…/gift-box.ts` | What the full download holds |

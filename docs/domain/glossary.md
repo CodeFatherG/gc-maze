@@ -8,7 +8,7 @@ The words the site, the code and these docs use. *Not to be confused with* names
 | Recipient | The person who solves the box by feel. Never uses the site | All | | Maker |
 | Maze kind | *Sparse* (5 × 15 positions) or *dense* (7 × 22, about twice as many). Chosen before the level. Both go in a box of the same size, but a drawer fits only a base of its own kind | Maze Design | Dense, seed 70 | Difficulty |
 | Seed | A whole number from 0 to 65535. It decides one sparse and one dense maze | Maze Design | 11893 | Seed label (its engraving) |
-| Seed entered / Seed used | What the Maker typed vs the seed the maze was made from | Maker Session | Hard picked, 42 used | |
+| Seed entered / Seed used | What the Maker typed, in binary, hex or decimal, vs the seed the maze was made from | Maker Session | Hard picked, 42 used; `2E75h` entered, 11893 used | |
 | Position | Drawer place: column (slid sideways 0–4, dense 0–6) × row (pulled out 0–14, dense 0–21) | Maze Design | (2,0) = Start, dense (3,0) | |
 | Start | The closed position, centre column, row 0 | Maze Design | | Exit |
 | Exit | Last-row position whose groove leads out the back. Never the centre column | Maze Design | column 3 | |
