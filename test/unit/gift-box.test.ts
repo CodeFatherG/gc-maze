@@ -14,9 +14,9 @@ const base = (id: string, kind: BoxKind = 'sparse'): Base => {
   assert.ok(found);
   return found;
 };
-const boxWith = (baseFile: string) => ['1_Box_top.stl', baseFile, '4_Ribbon_print_upside_down.stl', '5_Twist_pin_print_lying_flat.stl'];
+const boxWith = (baseFile: string) => ['1_Box_top.stl', baseFile, '4_Ribbon_print_upside_down.stl', '5_Twist_pin_print_lying_flat.stl', '5_Disc_print_flat.stl'];
 
-test('the parts are the four box parts with only the chosen base, then every file of the chosen bow and no other', () => {
+test('the parts are the five box parts with only the chosen base, then every file of the chosen bow and no other', () => {
   assert.deepEqual(partFiles(bow('rosette'), base('hidden')), [...boxWith('2_Box_base.stl'), '6_Bow_rosette.stl']);
   assert.deepEqual(partFiles(bow('rosette'), base('window')), [...boxWith('2_Box_base_cutout_peek.stl'), '6_Bow_rosette.stl']);
   assert.deepEqual(partFiles(bow('holly'), base('open')), [...boxWith('2_Box_base_cutout_open.stl'), '6_Bow_holly_leaves.stl', '6_Bow_holly_berry_cap.stl']);
@@ -27,13 +27,13 @@ test('the contents name the print project for a printer, the kind of maze, the s
   assert.deepEqual(giftBoxContents(70, 'binary', bow('snowflake'), base('window')), [
     { name: 'Card drawer', detail: 'sparse maze, seed 70, binary dots' },
     { name: 'Solution sheet', detail: 'sparse maze, seed 70' },
-    { name: 'Box parts', detail: 'box top, sparse box base (small window), ribbon, twist pin' },
+    { name: 'Box parts', detail: 'box top, sparse box base (small window), ribbon, twist pin, disc' },
     { name: 'Bow', detail: 'snowflake (best in white)' },
     { name: 'Print notes', detail: 'Print_notes.txt' },
     { name: 'Licence', detail: 'LICENSE.txt' },
   ]);
   assert.deepEqual(giftBoxContents(70, 'binary', bow('snowflake'), base('window', 'dense')).slice(0, 3).map(({ detail }) => detail), [
-    'dense maze, seed 70, binary dots', 'dense maze, seed 70', 'box top, dense box base (small window), ribbon, twist pin',
+    'dense maze, seed 70, binary dots', 'dense maze, seed 70', 'box top, dense box base (small window), ribbon, twist pin, disc',
   ]);
   const [mini] = findPrinters('A1 mini');
   const [prusa] = findPrinters('MK4S');

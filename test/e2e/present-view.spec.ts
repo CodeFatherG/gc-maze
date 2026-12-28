@@ -102,19 +102,20 @@ test('another bow or base shows in the present at the angle and as far apart as 
   await u.turnPresent('Turn present left').click();
   await expectSame(u.presentPicture, turned, 'put together again, at the same angle');
   await u.presentSlider.focus();
-  for (let i = 0; i < 3; i++) await page.keyboard.press('PageUp');
-  await expect(u.presentSlider).toHaveValue('60');
-  const apart = await expectChanged(u.presentPicture, turned, 'the drawer, the bow and the ribbon are off');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('PageUp');
+  await expect(u.presentSlider).toHaveValue('80');
+  for (let i = 0; i < 3; i++) await u.turnPresent('Zoom out from present').click(); // or the bow is above the picture
+  const apart = await expectChanged(u.presentPicture, turned, 'the drawer, the bow, the disc and the ribbon are off');
   await u.bow(/^Big floppy/).check();
   await expect(u.presentPicture).toHaveAccessibleName(present(70, 'big floppy'));
   await expectChanged(u.presentPicture, apart, 'another bow');
-  await expect(u.presentSlider).toHaveValue('60');
+  await expect(u.presentSlider).toHaveValue('80');
   await u.bow(/^Rosette/).check();
   await expect(u.presentPicture).toHaveAccessibleName(present(70));
   await expectSame(u.presentPicture, apart, 'the first bow again, as far apart');
   await u.base(/^Open floor/).check();
   await expect(u.presentPicture).toHaveAccessibleName(present(70, 'rosette', 'open floor'));
-  await expect(u.presentSlider).toHaveValue('60');
+  await expect(u.presentSlider).toHaveValue('80');
   await expectChanged(u.presentPicture, turned, 'another base leaves the parts apart');
 });
 
@@ -234,26 +235,28 @@ test('the Maker takes the present apart and puts it back together from the keybo
   await said('Put together');
 
   let last = start;
-  for (const part of ['Drawer', 'Bow', 'Ribbon']) {
+  for (const part of ['Drawer', 'Bow']) {
     await page.keyboard.press('PageUp');
     await said(part);
     last = await expectChanged(u.presentPicture, last, `${part} is off`);
   }
-  // The pin is so small that only a closer look shows it move.
-  for (let i = 0; i < 4; i++) await u.turnPresent('Zoom in on present').click();
-  const close = await expectChanged(u.presentPicture, last, 'closer');
+  // The disc and the pin are so small that only a closer look shows them move.
+  for (let i = 0; i < 7; i++) await u.turnPresent('Zoom in on present').click();
+  let close = await expectChanged(u.presentPicture, last, 'closer');
   await u.presentSlider.focus();
-  await page.keyboard.press('PageUp');
-  await said('Twist pin');
-  await expectChanged(u.presentPicture, close, 'Twist pin is off');
-  for (let i = 0; i < 4; i++) await u.turnPresent('Zoom out from present').click();
+  for (const part of ['Disc', 'Ribbon', 'Twist pin']) {
+    await page.keyboard.press('PageUp');
+    await said(part);
+    close = await expectChanged(u.presentPicture, close, `${part} is off`);
+  }
+  for (let i = 0; i < 7; i++) await u.turnPresent('Zoom out from present').click();
   await u.presentSlider.focus();
   await page.keyboard.press('ArrowRight');
   await said('Box top');
   await page.keyboard.press('PageUp');
   await said('All apart');
   await expectChanged(u.presentPicture, last, 'the box top is off');
-  await expect(u.presentView, 'the part is only said, not shown').not.toContainText(/Put together|Drawer|Bow|Ribbon|Twist pin|Box top|All apart/i);
+  await expect(u.presentView, 'the part is only said, not shown').not.toContainText(/Put together|Drawer|Bow|Disc|Ribbon|Twist pin|Box top|All apart/i);
 
   await page.keyboard.press('PageDown');
   await said('Twist pin');
@@ -389,7 +392,7 @@ test('re-engraving takes the present away until the new drawer passes, and it co
   await showPresent(page);
   await u.presentSlider.focus();
   await page.keyboard.press('End');
-  await expect(u.presentSlider).toHaveValue('100');
+  await expect(u.presentSlider).toHaveValue('120');
 
   await u.style('Hex').click();
   await expect(u.presentPicture).toHaveCount(0);

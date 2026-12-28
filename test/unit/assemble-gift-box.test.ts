@@ -110,7 +110,7 @@ test('a printer adds its project to the zip, made from the same parts, and only 
 
   assert.equal(asked.length, 1);
   assert.deepEqual([asked[0].seed, asked[0].printer], [70, printer]);
-  assert.deepEqual(asked[0].names, ['Card drawer', 'Box top', 'Box base', 'Ribbon', 'Twist pin', 'Rosette bow']);
+  assert.deepEqual(asked[0].names, ['Card drawer', 'Box top', 'Box base', 'Ribbon', 'Twist pin', 'Disc', 'Rosette bow']);
   assert.deepEqual(asked[0].stl, ['\u0001', ...partFiles(bow, base).map((name) => PARTS_DIR + name)], 'the drawer just made, then the parts');
 });
 

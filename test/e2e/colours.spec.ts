@@ -28,10 +28,10 @@ async function expectColours(page: Page, box: string, ribbon: string) {
   const note = (part: string) => u.fixedParts.getByRole('listitem').filter({ has: page.getByRole('link', { name: part, exact: true }) });
   for (const part of ['Box top', 'Box base']) await expect(note(part)).toContainText(`${capital(box)}. `);
   await expect(note('Twist pin')).toContainText(`${capital(box)}, or any colour, as the bow hides it.`);
-  await expect(note('Ribbon')).toContainText(`${capital(ribbon)}. `);
+  for (const part of ['Ribbon', 'Disc']) await expect(note(part)).toContainText(`${capital(ribbon)}. `);
   await expect(u.bowFiles).toContainText(`Your bow: Rosette. Colour: ${ribbon}.`);
   await expect(u.bowFiles.getByRole('link')).toHaveText([`Rosette bow, ${ribbon}`]);
-  await expect(u.printNotes).toContainText(`Colours: ${box} for the box top, box base and drawer; ${ribbon} for the ribbon and the bow`);
+  await expect(u.printNotes).toContainText(`Colours: ${box} for the box top, box base and drawer; ${ribbon} for the ribbon, disc and bow`);
 }
 
 test('the page opens with Christmas chosen: a green box with a red ribbon and bow', async ({ page }) => {

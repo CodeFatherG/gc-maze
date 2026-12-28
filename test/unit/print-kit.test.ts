@@ -46,7 +46,7 @@ test('baseById finds a base or gives undefined; the floor is hidden until the Ma
   assert.equal(baseById(DEFAULT_BASE)?.name, 'Hidden floor');
 });
 
-test('a box has four parts, with only the chosen base, each with how it lies on the bed', () => {
+test('a box has five parts, with only the chosen base, each with how it lies on the bed', () => {
   for (const base of ALL_BASES) {
     const parts = boxParts(base);
     assert.deepEqual(parts.map((p) => [p.name, p.file]), [
@@ -54,9 +54,10 @@ test('a box has four parts, with only the chosen base, each with how it lies on 
       ['Box base', base.part.file],
       ['Ribbon', '4_Ribbon_print_upside_down.stl'],
       ['Twist pin', '5_Twist_pin_print_lying_flat.stl'],
+      ['Disc', '5_Disc_print_flat.stl'],
     ]);
     for (const [i, orientation] of [
-      /prints with its open side on the bed/i, /prints upright, pegs up/i, /prints upside down/i, /prints lying on a flat side/i,
+      /prints with its open side on the bed/i, /prints upright, pegs up/i, /prints upside down/i, /prints lying on a flat side/i, /prints flat/i,
     ].entries()) assert.match(parts[i].what, orientation);
   }
 });

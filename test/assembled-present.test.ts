@@ -29,9 +29,10 @@ const nameOf = ({ file }: PresentPart): string => {
   if (/_Box_base/.test(file)) return 'base';
   if (/_Ribbon_/.test(file)) return 'ribbon';
   if (/_Twist_pin_/.test(file)) return 'pin';
+  if (/_Disc_/.test(file)) return 'disc';
   return /_berry_cap/.test(file) ? 'cap' : 'bow';
 };
-const RESTS_ON: Record<string, string> = { drawer: 'base', top: 'base', ribbon: 'top', pin: 'top', bow: 'ribbon', cap: 'bow' };
+const RESTS_ON: Record<string, string> = { drawer: 'base', top: 'base', ribbon: 'top', pin: 'top', disc: 'ribbon', bow: 'disc', cap: 'bow' };
 
 async function assemble(bow: Bow, base: Base): Promise<Map<string, Manifold>> {
   const placed = new Map<string, Manifold>();
@@ -56,7 +57,7 @@ const presents = [...BASES.map((base) => [ROSETTE, base] as const), ...BOWS.slic
 for (const [bow, base] of presents) {
   test(`with the ${bow.name.toLowerCase()} bow and the ${base.name.toLowerCase()} base, every part rests in its place and none overlap`, async () => {
     const parts = await assemble(bow, base);
-    const expected = ['base', 'bow', 'drawer', 'pin', 'ribbon', 'top'];
+    const expected = ['base', 'bow', 'disc', 'drawer', 'pin', 'ribbon', 'top'];
     assert.deepEqual([...parts.keys()].sort(), bow.files.length > 1 ? [...expected, 'cap'].sort() : expected);
 
     const names = [...parts.keys()];
@@ -81,10 +82,30 @@ for (const [bow, base] of presents) {
   });
 }
 
-/** How many looks to take while the present goes from put together to all apart. */
-const LOOKS = 50;
+/** How far (mm) to pull a part up to feel what holds it, and how much of it (mm³) must then be in the way. */
+const PULL = 1;
+/** Measured from the box that was printed and holds together. A pin of another height misses the clip in the bow. */
+const HOLDS = { topOnPin: 2.8, pinOnRibbon: 0.5, pinOnBow: 1.2 };
+
+test('the twist pin locks into the top, and holds the ribbon and every bow over the disc', async () => {
+  for (const bow of BOWS) {
+    const parts = await assemble(bow, HIDDEN);
+    const held = (part: string, by: string) => parts.get(part)!.translate([0, 0, PULL]).intersect(parts.get(by)!).volume(); // every present has them
+    assert.ok(held('bow', 'disc') === 0 && parts.get('disc')!.translate([0, 0, PULL]).intersect(parts.get('bow')!).volume() > 1, `${bow.name}: the disc fills the room under the bow`);
+    for (const move of [[-2, 0, 0], [2, 0, 0], [0, -1, 0], [0, 1, 0]] as const) {
+      assert.ok(biggestOverlap(parts.get('disc')!, parts.get('pin')!, [...move]) > 1, `${bow.name}: the disc is around the pin, so it can't slide by ${move.join(', ')}`);
+    }
+    for (const [part, by, least] of [['pin', 'top', HOLDS.topOnPin], ['ribbon', 'pin', HOLDS.pinOnRibbon], ['bow', 'pin', HOLDS.pinOnBow]] as const) {
+      const inTheWay = held(part, by);
+      assert.ok(inTheWay >= least, `${bow.name}: the ${by} holds the ${part} by ${inTheWay.toFixed(2)} mm³, not ${least}`);
+    }
+  }
+});
+
+/** How many looks to take while the present goes from put together to all apart: each part's stretch starts and ends on one. */
+const LOOKS = 60;
 /** Holly's berry cap is on its leaves, so it is off before them. */
-const COMES_OFF = ['drawer', 'cap', 'bow', 'ribbon', 'pin', 'top'];
+const COMES_OFF = ['drawer', 'cap', 'bow', 'disc', 'ribbon', 'pin', 'top'];
 
 /** Whether a part with this way off has not moved at all yet. */
 function inItsPlace(off: WayOff | null, apart: number): boolean {
@@ -169,7 +190,7 @@ test('every part of the present has the colour the print notes give it', () => {
     for (const bow of BOWS) {
       const colours = Object.fromEntries(presentParts(bow, base).map((part) => [nameOf(part), part.colour]));
       assert.deepEqual(colours, {
-        drawer: 'box', top: 'box', base: 'box', pin: 'box', ribbon: 'ribbon',
+        drawer: 'box', top: 'box', base: 'box', pin: 'box', ribbon: 'ribbon', disc: 'ribbon',
         ...(BOW_COLOURS[bow.name] ?? { bow: 'ribbon' }),
       }, `${bow.name} bow`);
     }

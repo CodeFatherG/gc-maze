@@ -10,6 +10,7 @@ const FIXED_PARTS = [
   { link: 'Box base', file: '2_Box_base.stl' },
   { link: 'Ribbon', file: '4_Ribbon_print_upside_down.stl' },
   { link: 'Twist pin', file: '5_Twist_pin_print_lying_flat.stl' },
+  { link: 'Disc', file: '5_Disc_print_flat.stl' },
 ];
 
 const BASES = [
@@ -81,7 +82,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('the four fixed parts are offered without generating a maze', async ({ page }) => {
+test('the five fixed parts are offered without generating a maze', async ({ page }) => {
   const u = makerPage(page);
   await expect(u.fixedParts).toBeVisible();
   for (const { link } of FIXED_PARTS) {
@@ -226,8 +227,9 @@ test('the print notes cover printer, settings, colours and assembly order', asyn
     /orientation it loads in/i,
     /green for the box top, box base and drawer/i,
     /drawer prints with its maze grooves down, and every bow with its hub on the bed/i,
-    /red for the ribbon and the bow/i,
+    /red for the ribbon, disc and bow/i,
     /any bow fits/i,
+    /older twist pin, 14 mm long, leave the disc out, or print the new pin too/i,
     /for a new maze in the same box, make one of the same kind \(sparse or dense\) from another seed and print only its drawer/i,
     /sparse and dense drawers and bases can't be mixed: print the base that came with the drawer/i,
     /the three bases differ only in the window in the floor/i,
@@ -236,12 +238,13 @@ test('the print notes cover printer, settings, colours and assembly order', asyn
     await expect(notes).toContainText(phrase);
   }
   const steps = assemblyOrder.getByRole('listitem');
-  await expect(steps).toHaveCount(5);
+  await expect(steps).toHaveCount(6);
   await expect(steps.nth(0)).toContainText(/press the top straight down onto the base until all four joints click/i);
   await expect(steps.nth(1)).toContainText(/twist pin.*flat sides facing left and right.*90° clockwise until it stops/i);
   await expect(steps.nth(2)).toContainText(/lower the ribbon straight down over the pin.*sits flat/i);
-  await expect(steps.nth(3)).toContainText(/push the bow straight down onto the pin.*until it clicks.*holly.*berry cap/i);
-  await expect(steps.nth(4)).toContainText(/card's front end.*under the drawer's two front ears.*press its back end down until it clicks.*solution sheet.*to close/i);
+  await expect(steps.nth(3)).toContainText(/lower the disc over the pin.*lies flat on the ribbon/i);
+  await expect(steps.nth(4)).toContainText(/push the bow straight down onto the pin.*until it clicks.*holly.*berry cap/i);
+  await expect(steps.nth(5)).toContainText(/card's front end.*under the drawer's two front ears.*press its back end down until it clicks.*solution sheet.*to close/i);
   await expect(page.locator('body')).not.toContainText(/glu(e|ing)/i);
 });
 

@@ -124,6 +124,7 @@ test.describe('released drawers', () => {
       '2_Box_base.stl',
       '4_Ribbon_print_upside_down.stl',
       '5_Twist_pin_print_lying_flat.stl',
+      '5_Disc_print_flat.stl',
       '6_Bow_rosette.stl', // the bow chosen until the Maker picks another
     ];
     expect([...contents.names].sort()).toEqual(
