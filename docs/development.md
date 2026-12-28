@@ -12,7 +12,7 @@ static files.
 | `site/fixed_parts/` | The box, ribbon, twist pin and bow files, and their pictures in `thumbs/` |
 | `site/vendor/manifold/` | The geometry kernel, manifold-3d 4.0.0 (Apache-2.0) |
 | `test/` | Node tests (`*.test.ts`), browser tests (`e2e/*.spec.ts`), shared helpers (`support/`) and [recorded data](../test/fixtures/README.md) (`fixtures/`) |
-| `tools/` | The build, the code checks and the scripts that draw the part pictures |
+| `tools/` | The build, the code checks, the scripts that draw the part pictures and the [virtual print check](#checking-how-a-part-prints) |
 | `.github/` | CI, and the Staging and Release workflows |
 | `docs/` | These pages |
 
@@ -113,6 +113,36 @@ files from the same kind of machine at a similar load. CI attaches the file to e
 
 CI runs once for each commit in a pull request, and a newer push stops the older run. A branch has no CI until it has a
 pull request, nor while the pull request has merge conflicts.
+
+## Checking how a part prints
+
+`tools/virtual_print.py` slices a part and measures the result, so a fit that is too tight or a wall that won't print shows
+up before anyone prints it. The [CAD rules](cad-rules.md#virtual-print) list the limits.
+The [Claude sandbox](#claude-sandbox) has everything it needs.
+
+```
+python3 tools/virtual_print.py site/fixed_parts/6_Bow_star.stl      # one part, or several
+python3 tools/virtual_print.py new.stl --as dense-drawer            # when the file's name doesn't say what it is
+python3 tools/virtual_print.py --faults                             # checks that every limit notices a broken part
+```
+
+It lists each limit as passed or failed, with the measured value. The exit status is 0 when every limit passed, 1 when one
+failed and 2 when a part couldn't be checked.
+
+| Limit | Drawer | Base | Any other part |
+| --- | --- | --- | --- |
+| Clearance between the grooves and the pin | Yes | Yes | |
+| Maze walls, grooves and the roof over them | Yes | | |
+| The pin's size and shape | | Yes | |
+| Bridges, ledges, slopes and thin details | Yes | Yes | Yes |
+
+- **A pass doesn't replace a test print.** PrusaSlicer stands in for the owner's slicer, with the line widths of a Bambu Lab
+  A1 mini.
+- **It can't tell whether a drawer has the right maze**, only that its grooves make one. The site's fit tests check the maze.
+- **If you change the grooves or the pin** in `drawer.ts`, change the sizes at the top of the tool too. The tool measures
+  against a base and a sample drawer for each kind of maze, named in `MAZES`. Put a new sample drawer in `tools/samples/` and
+  point `MAZES` at it, leaving `test/fixtures/` as it is. Then run `--faults`.
+- `npm test` and CI don't run it, so they need no slicer.
 
 ## SHA-256 commit IDs
 
