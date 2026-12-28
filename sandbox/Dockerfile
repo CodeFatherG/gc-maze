@@ -3,6 +3,7 @@
 # Toolchains:
 #   - Python 3 venv with the CAD stack (trimesh, manifold3d, shapely, pillow, pytest)
 #   - Node 22 LTS + TypeScript + Wrangler for the Cloudflare-deployed site/worker
+#   - PrusaSlicer, for the virtual print check (tools/virtual_print.py)
 #   - Claude Code CLI
 #
 # Built and launched by ../compose.yaml, which mounts the repo and selected
@@ -32,6 +33,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         fonts-dejavu-core \
         libspatialindex-dev \
     && ln -s /usr/bin/fdfind /usr/local/bin/fd \
+    && rm -rf /var/lib/apt/lists/*
+
+# Slicer for tools/virtual_print.py, which checks how a part prints. It needs no display. About 390 MB with its libraries.
+RUN apt-get update && apt-get install -y --no-install-recommends prusa-slicer \
     && rm -rf /var/lib/apt/lists/*
 
 # GitHub CLI from GitHub's own apt repository: Debian's package is years behind.

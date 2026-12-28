@@ -122,7 +122,7 @@ required.
 | Check | What the tests cover | What to measure yourself | Parts |
 | --- | --- | --- | --- |
 | One closed, sound mesh | The drawer: the *Closed mesh* fit test and `test/drawer.ears.test.ts` | Any other part | All |
-| Prints without supports | Where a sparse drawer has faces looking down: `test/drawer.ears.test.ts` | The longest bridge on any part. Overhangs on dense drawers and every other part | All |
+| Prints without supports | Where a sparse drawer has faces looking down: `test/drawer.ears.test.ts` | Any part: the virtual print below measures bridges, ledges and slopes | All |
 | Fits and moves: the route and exit are clear, every wall blocks, and there is no other way out, up or past closed | The fit tests, and `test/downloaded-box.test.ts` with the real box top and hidden-floor bases | The false paths, at 0, ¼, ½, ¾ and 1 of each step. The other bases, if they change | Drawer, box top, bases |
 | The first pull shows the seed label | `test/downloaded-box.test.ts` and `test/drawer.reference.test.ts`, without the lid's 1 mm rim | The label with the rim | Drawer, box top |
 | The ears hold the card | Sparse drawers: `test/drawer.ears.test.ts` | Dense drawers | Drawer |
@@ -133,17 +133,20 @@ required.
 
 ### Virtual print
 
-Slice the part, then measure the plastic in the slicer's output. Use PrusaSlicer's command line with Arachne walls, the A1
-mini's line widths and 0.2 mm layers. Take 0.10 mm off each edge of the first layer. The Claude sandbox has no slicer yet
-([#122](https://github.com/CodeFatherG/gc-maze/issues/122)).
+Run `python3 tools/virtual_print.py PART.stl` in the Claude sandbox. It slices the part with PrusaSlicer and measures every
+limit below that applies, taking 0.10 mm off each edge of the first layer. [How to use it](development.md#checking-how-a-part-prints).
 
 | What to measure | Passes at |
 | --- | --- |
 | Clearance: the widest square that goes through the printed grooves, less the printed pin | At least 0.38 mm |
 | Maze walls printed | At least 99% |
 | Groove area filled in, above the first layer | Under 0.5% |
-| Pin area printed, on each layer | At least 95%, and its size within 0.05 mm |
-| Groove roof | The first roof layer is z 1.6 to 1.8 when dense and 2.2 to 2.4 when sparse (worked out from the groove's depth), and the next one is complete |
+| Pin area printed, on each layer | At least 95%, with its width within 0.05 mm and its top at the right height |
+| Groove roof | The first roof layer is z 1.6 to 1.8 when dense and 2.2 to 2.4 when sparse (worked out from the groove's depth), and the next one is complete: at least 99.9%, with no gap wider than 0.2 mm |
+| Bridges, on any part | At most 12 mm |
+| Ledges held on one side only, on any part | At most 0.7 mm |
+| Slopes, on any part | None more than 45° from vertical |
+| Thin details, on any part | None under 0.8 mm wide through 3 layers in a row, apart from sharp corners under 0.5 mm² |
 
 ## Working habits
 
