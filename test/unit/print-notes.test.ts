@@ -74,7 +74,7 @@ test('a long item wraps between words, under its own indent', () => {
   assert.match(lines[ribbon + 1], /^ {2}\S/, 'wrapped text is indented two spaces');
   assert.ok(!lines[ribbon].endsWith(' '), 'no space left at the end of a line');
   const assembly = lines.slice(lines.indexOf('ASSEMBLY ORDER') + 1);
-  assert.deepEqual(assembly.filter((l) => /^\d\. /.test(l)).map((l) => l[0]), ['1', '2', '3', '4', '5']);
+  assert.deepEqual(assembly.filter((l) => /^\d\. /.test(l)).map((l) => l[0]), ['1', '2', '3', '4', '5', '6']);
 });
 
 test('the parts to print say whether the drawer and the base are sparse or dense', () => {
@@ -95,6 +95,10 @@ test('the notes warn that sparse and dense parts cannot be mixed', () => {
   assert.ok(PAGE_NOTES.setup.includes("Sparse and dense drawers and bases can't be mixed: print the base that came with the drawer."));
 });
 
+test('a Maker whose box has the shorter twist pin is told to leave the disc out, or the bow would not click on', () => {
+  assert.ok(PAGE_NOTES.colours.includes('If your box has the older twist pin, 14 mm long, leave the disc out, or print the new pin too.'));
+});
+
 test('a new maze comes from another seed of the same kind, not from reprinting the same drawer', () => {
   assert.ok(PAGE_NOTES.setup.includes('For a new maze in the same box, make one of the same kind (sparse or dense) from another seed and print only its drawer.'));
   assert.doesNotMatch(PAGE_NOTES.setup.join(' '), /reprinting only the drawer/i);
@@ -112,18 +116,20 @@ test('the parts to print are the box parts and the drawer, one of each', () => {
   assert.ok(text.includes('- Box base: 2_Box_base.stl, print 1. Green.'));
   assert.ok(text.includes('- Ribbon: 4_Ribbon_print_upside_down.stl, print 1. Red.'));
   assert.ok(text.includes('- Twist pin: 5_Twist_pin_print_lying_flat.stl, print 1. Green, or any colour'));
+  assert.ok(text.includes('- Disc: 5_Disc_print_flat.stl, print 1. Red.'));
   assert.ok(text.includes('- Card drawer: print 1. Green.'));
 });
 
 test('the notes name the chosen colours and no other', () => {
   const text = flat(printNotesText(bow('rosette'), HIDDEN, { box: ownColour('#3A7BD5'), ribbon: pair('green', 'gold').ribbon }));
   for (const said of [
-    'Colours: your own colour (#3A7BD5) for the box top, box base and drawer; gold for the ribbon and the bow',
+    'Colours: your own colour (#3A7BD5) for the box top, box base and drawer; gold for the ribbon, disc and bow',
     '- Card drawer: print 1. Your own colour (#3A7BD5).',
     '- Box top: 1_Box_top.stl, print 1. Your own colour (#3A7BD5).',
     '- Box base: 2_Box_base.stl, print 1. Your own colour (#3A7BD5).',
     '- Ribbon: 4_Ribbon_print_upside_down.stl, print 1. Gold.',
     '- Twist pin: 5_Twist_pin_print_lying_flat.stl, print 1. Your own colour (#3A7BD5), or any colour',
+    '- Disc: 5_Disc_print_flat.stl, print 1. Gold.',
     '- Rosette bow: 6_Bow_rosette.stl, print 1. Gold.',
   ]) assert.ok(text.includes(said), said);
   const besidesHolly = text.replace('holly is green leaves and a red berry cap', '');

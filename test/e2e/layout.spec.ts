@@ -180,10 +180,10 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
   expect(await page.getByRole('button').allInnerTexts()).toEqual(
     ['Sparse', 'Dense', 'Easy', 'Normal', 'Hard', 'Generate maze', 'Binary dots', 'Hex', 'Decimal', 'Download everything (.zip)'],
   );
-  await expect(page.getByRole('link')).toHaveCount(10);
+  await expect(page.getByRole('link')).toHaveCount(11);
   await expect(makerPage(page).stepLinks).toHaveCount(4);
   await expect(page.getByRole('contentinfo').getByRole('link')).toHaveCount(1);
-  await expect(makerPage(page).fixedParts.getByRole('link')).toHaveCount(4);
+  await expect(makerPage(page).fixedParts.getByRole('link')).toHaveCount(5);
   await expect(makerPage(page).bowFiles.getByRole('link')).toHaveCount(1);
   await expect(page.getByRole('textbox'), 'the seed and the two colours, which Playwright counts too').toHaveCount(3);
   await expect(makerPage(page).seed).toHaveCount(1);

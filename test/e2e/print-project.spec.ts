@@ -102,14 +102,14 @@ test('the download for a printer holds a project with the drawer just made', asy
   const { names, entries } = readZip((await download(page, u.everything)).path);
   const file = 'Print_project_dense_seed70_Bambu_Lab_A1_mini.3mf';
   expect(names).toContain(file);
-  expect(names, 'and every separate file: drawer, sheet, four box parts, the bow, the notes and the licence').toHaveLength(10);
+  expect(names, 'and every separate file: drawer, sheet, five box parts, the bow, the notes and the licence').toHaveLength(11);
   expect(entries['Print_notes.txt'].toString()).toContain(file);
 
   const project = readPrintProject(entries[file], [180, 180]);
   expect(project.plates).toHaveLength(4);
   const parts = project.plates.flatMap((plate) => plate.parts);
   expect(parts.map(({ name }) => name).sort()).toEqual([
-    'Box base', 'Box top', 'Card drawer', 'Ribbon', 'Rosette bow', 'Twist pin',
+    'Box base', 'Box top', 'Card drawer', 'Disc', 'Ribbon', 'Rosette bow', 'Twist pin',
   ]);
   const colours = [named('red').code, named('gold').code];
   expect([...project.settings.filament_colour].sort(), 'the colours picked').toEqual(colours.sort());

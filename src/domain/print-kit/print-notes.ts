@@ -32,6 +32,7 @@ const NOTES: Omit<PrintNotes, 'colours'> = Object.freeze({
     'Drop the twist pin into the hole in the top, flat sides facing left and right, ' +
       'and turn it 90° clockwise until it stops.',
     'Lower the ribbon straight down over the pin and into the grooves, then press its centre until the cross sits flat.',
+    'Lower the disc over the pin, its slot in line with the pin, until it lies flat on the ribbon.',
     'Push the bow straight down onto the pin, loops pointing left and right, until it clicks. ' +
       'For holly, then press the berry cap onto the leaves.',
     "Slide the card's front end (nearest the pull tab) under the drawer's two front ears, " +
@@ -44,10 +45,11 @@ const NOTES: Omit<PrintNotes, 'colours'> = Object.freeze({
 export const printNotes = ({ box, ribbon }: PresentColours): PrintNotes => ({
   ...NOTES,
   colours: [
-    `Colours: ${box.name} for the box top, box base and drawer; ${ribbon.name} for the ribbon and the bow ` +
+    `Colours: ${box.name} for the box top, box base and drawer; ${ribbon.name} for the ribbon, disc and bow ` +
       '(white for the snowflake; holly is green leaves and a red berry cap). The twist pin can be any colour.',
     'A drawer in a contrasting colour makes the grooves easier to read from below.',
     'Every bow pushes onto the same pin, so any bow fits. To swap it, pull it straight up and push on another.',
+    'If your box has the older twist pin, 14 mm long, leave the disc out, or print the new pin too.',
   ],
 });
 

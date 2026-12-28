@@ -82,7 +82,7 @@ test('the list says what the download holds and follows the base and the bow', a
   await expect(u.contents.nth(0)).toContainText('seed 11893, hex');
   await expect(u.contents.nth(1)).toContainText('Solution sheet');
   await expect(u.contents.nth(2)).toContainText('Box parts');
-  for (const part of ['box top', 'box base (hidden floor)', 'ribbon', 'twist pin']) {
+  for (const part of ['box top', 'box base (hidden floor)', 'ribbon', 'twist pin', 'disc']) {
     await expect(u.contents.nth(2)).toContainText(part);
   }
   await expect(u.contents.nth(3)).toHaveText(/Bow · rosette$/);
@@ -111,7 +111,7 @@ test('picking another bow changes the next download, without making the maze aga
   ] as const) {
     await u.bow(bow).check();
     const { names, entries } = await downloadBox(page);
-    expect(names).toHaveLength(8 + files.length); // drawer, sheet, four box parts, the bow, the print notes and the licence
+    expect(names).toHaveLength(9 + files.length); // drawer, sheet, five box parts, the bow, the print notes and the licence
     expect(names).toContain(NOTES);
     expect(bowsIn(names)).toEqual(files);
     for (const file of files) expect(sha256(entries[file]), `${file} is the supplied part`).toBe(SUPPLIED[file]);
@@ -131,7 +131,7 @@ test('picking another base changes the next download, without making the maze ag
   ] as const) {
     await u.base(base).check();
     const contents = await downloadBox(page);
-    expect(contents.names).toHaveLength(9); // drawer, sheet, four box parts, the bow, the print notes and the licence
+    expect(contents.names).toHaveLength(10); // drawer, sheet, five box parts, the bow, the print notes and the licence
     expect(basesIn(contents.names)).toEqual([file]);
     expect(sha256(contents.entries[file]), `${file} is the supplied part`).toBe(SUPPLIED[file]);
     expect(notesIn(contents).match(/2_Box_base\w*\.stl/g), 'the notes list only the chosen base').toEqual([file]);
@@ -214,7 +214,7 @@ test("a box or bow file that won't load stops the download until it can load", a
     await page.unroute(file);
     const { ok, names } = await downloadBox(page);
     expect(ok, what).toBe(true);
-    expect(names, what).toHaveLength(9);
+    expect(names, what).toHaveLength(10);
     await expect(u.step.getByText(NOT_LOADED), what).toHaveCount(0);
   }
   expect(saved, 'one whole gift box for each time it could load').toEqual(
@@ -322,7 +322,7 @@ test('the print notes in the download say what the page says', async ({ page }) 
   expect(items.length, 'the page has print notes to compare with').toBeGreaterThan(0);
   for (const item of items) expect(notes).toContain(flat(item));
   const steps = await u.assemblyOrder.getByRole('listitem').allTextContents();
-  expect(steps).toHaveLength(5);
+  expect(steps).toHaveLength(6);
   expect(notes, 'the assembly steps are numbered in the page\'s order').toContain(
     steps.map((step, i) => `${i + 1}. ${flat(step)}`).join(' '),
   );
@@ -347,6 +347,7 @@ test('the print notes list every part with how many to print', async ({ page }) 
     ['Box base', '2_Box_base.stl'],
     ['Ribbon', '4_Ribbon_print_upside_down.stl'],
     ['Twist pin', '5_Twist_pin_print_lying_flat.stl'],
+    ['Disc', '5_Disc_print_flat.stl'],
   ] as const) {
     // The part's note as the page shows it, under its link.
     const item = u.fixedParts.getByRole('listitem').filter({ has: page.getByRole('link', { name, exact: true }) });

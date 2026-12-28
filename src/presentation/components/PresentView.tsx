@@ -24,9 +24,9 @@ function coloursOf(present: PresentColours): PartColours {
   return { box: code('box'), ribbon: code('ribbon'), white: code('white'), green: code('green'), red: code('red') };
 }
 
-/** The slider goes from 0 to this, and each of the five parts has a fifth of it to come off in. */
-const ALL_APART = 100;
-const ONE_PART = ALL_APART / 5;
+/** Each of the six parts has this much of the slider to come off in. */
+const ONE_PART = 20;
+const ALL_APART = 6 * ONE_PART;
 
 const slider = {
   // 44 high to press, with the ends of the track in from the edge so that the thumb stays inside.

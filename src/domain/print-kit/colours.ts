@@ -9,7 +9,7 @@ export interface PrintColour {
 export interface PresentColours {
   /** The box top, base, twist pin and drawer. */
   readonly box: PrintColour;
-  /** The ribbon and the bow. */
+  /** The ribbon, the disc and the bow. */
   readonly ribbon: PrintColour;
 }
 
