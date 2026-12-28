@@ -33,7 +33,7 @@ Code lives in `src/<layer>/<context>/`, and the page in `src/presentation/`. Eac
 | Mazes, levels, difficulty | `src/domain/maze-design/` | [How a seed becomes a maze](docs/maze-algorithm.md), and *Mazes* below |
 | The drawer's shape (grooves, card pocket, ears, finger notches), seed label, stamp or fit tests | `src/domain/drawer-production/` | [Drawer Production](docs/domain/contexts/drawer-production.md) and the [CAD rules](docs/cad-rules.md) |
 | The solution sheet, or the steps to open and close | `src/domain/solution-guide/`; painted in `src/infrastructure/solution-guide/` | [Solution Guide](docs/domain/contexts/solution-guide.md) |
-| Box parts, bows, gift tag, print notes and settings, print colours, printers, plates | `src/domain/print-kit/`; part files in `site/fixed_parts/` | [Print Kit](docs/domain/contexts/print-kit.md); [CAD rules](docs/cad-rules.md) for a part's shape |
+| Box parts, bows, gift tags, print notes and settings, print colours, printers, plates | `src/domain/print-kit/`; part files in `site/fixed_parts/` | [Print Kit](docs/domain/contexts/print-kit.md); [CAD rules](docs/cad-rules.md) for a part's shape |
 | Requests, messages, the link, what the downloads hold | `src/domain/maker-session/`, `src/application/maker-session/` | [Maker Session](docs/domain/contexts/maker-session.md) |
 | Workers, zip, 3MF, saving files | `src/infrastructure/maker-session/` | [Maker Session](docs/domain/contexts/maker-session.md) |
 | What the page looks like | `src/presentation/` (React and MUI; its colours are in `src/presentation/theme/tokens.ts`) | [Working on the code](docs/development.md) |

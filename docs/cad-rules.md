@@ -32,7 +32,9 @@ Fits are proven on the owner's Bambu Lab A1 mini, with a 0.4 mm nozzle and PLA.
 | Ribbon | Upside down |
 | Twist pin | Lying flat |
 | Disc | Flat, the wide end of its slot on the bed |
-| Gift tag | Face down, the wide end of its slot on the bed |
+| Gift tag under the bow | Face down, the wide end of its slot on the bed |
+| Tag strap | Flat, lugs up, the wide end of its slot on the bed |
+| Hanging tag | Face down |
 | Bows | Hub down |
 
 Keep test prints cheap and quick: print a small piece with only the feature in question, not a whole part.
@@ -41,14 +43,18 @@ Keep test prints cheap and quick: print a small piece with only the feature in q
 
 - **Nothing gives the box away.** On the closed box, nothing shows the maze, the seed or a joint. The window and open-floor
   bases are the exception: they show the maze on purpose (BR-27). The joints between base and top never show from outside.
+  The small hook that a hanging tag hangs from may show.
 - **The stamp stays subtle.** Don't enlarge the PapaG logo unless asked, and never use the wordmark.
 - **Sparse and dense don't mix.** A drawer fits only a base of its own kind (BR-14).
-- **Shared parts stay byte-identical** unless the change is about them: the box top, ribbon, twist pin, disc, gift tag and
-  bows suit both kinds.
-- **1.2 mm under the bow.** The twist pin leaves exactly this much between the ribbon and a bow, and the disc or the gift
-  tag fills it. Anything else that goes there must be 1.2 mm thick too, or the bow rocks or doesn't click on.
-- **The gift tag stays inside the lid**, even pushed and turned as far as its slot allows. A lug under it, in the corner
+- **Shared parts stay byte-identical** unless the change is about them: the box top, ribbon, twist pin, disc, gift tags,
+  tag strap and bows suit both kinds.
+- **1.2 mm under the bow.** The twist pin leaves exactly this much between the ribbon and a bow, and the disc, the gift
+  tag or the tag strap fills it. Anything else that goes there must be 1.2 mm thick too, or the bow rocks or doesn't click on.
+- **The gift tag under the bow stays inside the lid**, even pushed and turned as far as its slot allows. A lug under it, in the corner
   between two arms of the ribbon, keeps it from turning more than about 3°.
+- **The hanging tag balances at its slant.** Its weight is right below the hook, so it rests at 20° by itself. Moving or
+  resizing anything on it moves its weight: measure it again. The tag goes on and comes off the hook only when turned well past 45°.
+- **The tag strap can't swing.** A lug on each side of the ribbon keeps it from turning more than 3°.
 
 ## Fixed box sizes
 
@@ -117,7 +123,7 @@ maze rules, not geometry.
 ## Checking a change
 
 **Designing a part** means making a new one, or changing the shape or size of the drawer, the box top, a base, the ribbon,
-the twist pin, the disc, the gift tag or a bow. It is done only when every check below that covers the part has passed, the
+the twist pin, the disc, a gift tag, the tag strap or a bow. It is done only when every check below that covers the part has passed, the
 slice and virtual print included. Say which checks ran, and their results. If one can't run, say so, and don't call the part
 done.
 
@@ -162,5 +168,5 @@ limit below that applies, taking 0.10 mm off each edge of the first layer. [How 
 - **Same input, same file.** The same seed and options always give a byte-identical drawer.
 - **Replacing a box part** needs the owner's approval. It keeps its file name, and its hash in
   `test/fixtures/fixed-parts.sha256.json` is updated with it. So is every [picture](development.md#layout) that shows the part:
-  its own for a base or bow, and the gift tag's for the box top, ribbon, disc, gift tag or rosette bow. Git keeps the old version.
+  its own for a base or bow, and the gift tags' for the box top, ribbon, disc, tag strap, a gift tag or the rosette bow. Git keeps the old version.
 - **Ask first** before you change a fixed box size, mix sparse and dense, make a part harder to print or let a joint show.

@@ -221,7 +221,7 @@ test('the 3D view shows the hanging tag once the present is turned to its right 
   await u.tag(HANGING).check();
   await expect(u.presentPicture).toHaveAccessibleName(`${present}, hanging tag`);
   await expectSame(u.presentPicture, without, 'it still opens from the front left, where the box hides the tag');
-  for (let turns = 0; turns < 6; turns++) await u.turnPresent('Turn present left').click();
+  for (let turns = 0; turns < 8; turns++) await u.turnPresent('Turn present left').click();
   await expect.poll(async () => (await colourShares(u.presentPicture)).white, 'a white tag').toBeGreaterThan(0.005);
 
   await u.presentSlider.focus();
