@@ -45,6 +45,7 @@ Merging to `main` doesn't change the live site. The owner releases from GitHub's
 | To find out | Read |
 | --- | --- |
 | How the code is laid out, tested and checked | [Working on the code](docs/development.md) |
+| What a printed part has to meet | [CAD rules](docs/cad-rules.md) |
 | How a seed becomes a maze | [How a seed becomes a maze](docs/maze-algorithm.md) |
 | What the site must do | [Business rules](docs/domain/business-rules.md) |
 | What a word means here | [Glossary](docs/domain/glossary.md) |
