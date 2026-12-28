@@ -76,9 +76,11 @@ MAX_SLOPE = 45.5  # degrees from vertical: 45, and half a degree for rounding
 MAX_STEEP_AREA = 0.05
 MIN_DETAIL = 0.8
 DETAIL_LAYERS = 3
-MAX_THIN_CORNER = 0.5  # mm2: a sharp corner leaves a remnant this small
+MAX_THIN_CORNER = 0.5  # mm2: a sharp corner leaves a remnant this small,
+MAX_CORNER_FILL = 0.5  # and as it comes to a point, it fills less than this share of the rectangle round it; a fin fills it all
 
 SMALLEST_PATCH = 0.1
+SMALLEST_DETAIL = 0.04  # mm2: about a 0.2 mm square, which is less than a printed line, so nobody would miss it
 SLIVER = 0.03  # mm: remnants thinner than this come from rounding curves, not from the part
 ROUNDING = 1e-3
 NOTHING = Polygon()
@@ -267,6 +269,7 @@ class Grooves:
             return (part.size[0] / 2 - (col - maze.cols // 2) * maze.pitch, PULL_TAB + PIN_Y + row * maze.pitch)
 
         self.steps, self.walls = [], []
+        open_to = defaultdict(list)  # position -> the positions beside it that a groove leads to
         for col in range(maze.cols):
             for row in range(maze.rows):
                 a = spot(col, row)
@@ -281,6 +284,9 @@ class Grooves:
                         self.walls.append(wall)
                     else:
                         self.steps.append((a, b))
+                        here, beside = (col, row), (col + d_col, row + d_row)
+                        open_to[here].append(beside)
+                        open_to[beside].append(here)
         exits = []
         for col in range(maze.cols):
             a = spot(col, maze.rows - 1)
@@ -290,6 +296,14 @@ class Grooves:
         want = maze.cols * maze.rows - 1
         if len(self.steps) != want or len(exits) != 1:
             raise CantCheck(f"its grooves don't make a maze of this kind: {len(self.steps)} open steps and {len(exits)} exits, not {want} and 1")
+        reached, waiting = {(0, 0)}, [(0, 0)]
+        while waiting:
+            for spot_beside in open_to[waiting.pop()]:
+                if spot_beside not in reached:
+                    reached.add(spot_beside)
+                    waiting.append(spot_beside)
+        if len(reached) != maze.cols * maze.rows:
+            raise CantCheck("its grooves don't make a maze: some positions can't be reached from the others")
         self.steps += exits
         # Only as far as the drawer goes: past its back edge there is nothing to print.
         self.area = shapely.union_all([self.swept(step, maze.groove / 2) for step in self.steps]).intersection(
@@ -334,7 +348,7 @@ class Pin:
         last_layer = math.floor(top / LAYER + 0.5 + ROUNDING) * LAYER  # a top halfway through a layer still prints it
         self.right_height = abs(self.top - last_layer) < ROUNDING
         for z in printed.heights:
-            if FLOOR + ROUNDING < z <= top + ROUNDING:
+            if FLOOR + ROUNDING < z <= last_layer + ROUNDING:
                 plastic = printed.layer(z, near=around).intersection(box(*around))
                 x0, y0, x1, y1 = plastic.bounds if not plastic.is_empty else (0, 0, 0, 0)
                 self.sizes += [(x1 - x0, z), (y1 - y0, z)]
@@ -492,6 +506,12 @@ def slope_result(part):
     return Result("Slopes", area <= MAX_STEEP_AREA, f"{area:.2f} mm2 past 45 degrees from vertical", f"at most {MAX_STEEP_AREA} mm2", spot)
 
 
+def can_ignore(piece):
+    """Whether a thin remnant can be ignored: it is the tip of a corner, or too small to matter whatever its shape."""
+    fill = piece.area / piece.minimum_rotated_rectangle.area
+    return piece.area <= SMALLEST_DETAIL or (piece.area <= MAX_THIN_CORNER and fill <= MAX_CORNER_FILL)
+
+
 def thin_result(part):
     """Details narrower than a printed wall, through enough layers in a row to be more than engraving."""
     reach = MIN_DETAIL / 2 - 0.005
@@ -502,10 +522,10 @@ def thin_result(part):
         core = solid.buffer(-reach)
         shapely.prepare(core)
         rest = solid.difference(core.buffer(reach + 0.005, quad_segs=16))
-        thin.append([p for p in polygons(rest) if not p.buffer(-SLIVER / 2).is_empty])
+        thin.append([p for p in polygons(rest) if not p.buffer(-SLIVER / 2).is_empty and not can_ignore(p)])
         alone.append([p for p in polygons(solid) if not p.intersects(core)])
     worst = (0.0, 0.0, "")
-    for layers, smallest in ((thin, MAX_THIN_CORNER), (alone, 0.0)):
+    for layers in (thin, alone):
         # Follow each piece up through the layers. It may lean, so it only has to be near itself in the next one.
         chains = []  # for each layer, its pieces with the smallest area of the last few layers they go through
         for i, pieces in enumerate(layers):
@@ -515,7 +535,7 @@ def thin_result(part):
                 runs = [[*areas[1 - DETAIL_LAYERS:], piece.area] for areas in below] or [[piece.area]]
                 run = max(runs, key=lambda areas: (len(areas), min(areas)))
                 chains[i].append((piece, run))
-                if len(run) == DETAIL_LAYERS and min(run) > max(smallest, worst[0]):
+                if len(run) == DETAIL_LAYERS and min(run) > worst[0]:
                     worst = (min(run), widest(piece), at_shape(piece, heights[i]))
     area, width, spot = worst
     return Result("Thin details", area == 0, f"one {width:.2f} mm wide" if area else "none", f"none under {MIN_DETAIL} mm wide", spot)
@@ -612,6 +632,18 @@ def cut(part, *tools):
     return trimesh.boolean.difference([part, *tools], engine="manifold")
 
 
+def cut_off(drawer, grooves):
+    """A drawer with as many open steps as a maze has, but one position closed in: a dead end's groove filled, a wall opened."""
+    maze = grooves.maze
+    ends = [end for step in grooves.steps for end in step]
+    a, b = next(step for step in grooves.steps[:-1] if ends.count(step[0]) == 1 or ends.count(step[1]) == 1)
+    dead_end = a if ends.count(a) == 1 else b
+    x, y, half = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, maze.groove / 2
+    far = [wall for wall in grooves.walls if wall.distance(Point(dead_end)) > maze.pitch]
+    return cut(add(drawer, block(x - half, y - half, 0, x + half, y + half, maze.depth + 0.1)),
+               *[block(*far[0].bounds[:2], -1, *far[0].bounds[2:], maze.depth)])
+
+
 def faulty_parts():
     """-> (what is wrong, the shape, what to check it as, the limit that must fail) for each fault"""
     for name, maze in MAZES.items():
@@ -627,6 +659,7 @@ def faulty_parts():
         yield f"{name} pin 0.2 mm too thin", cut(base, ring), f"{name}-base", "Pin size"
         yield f"{name} pin 0.6 mm too tall", add(base, block(x - 0.5, y - 0.5, FLOOR, x + 0.5, y + 0.5, top + 0.6)), f"{name}-base", "Pin size"
         yield f"{name} pin 0.2 mm too short", cut(base, block(x - 3, y - 3, top - 0.2, x + 3, y + 3, top + 1)), f"{name}-base", "Pin size"
+        yield f"{name} pin with a 0.4 mm wider last layer", add(base, block(x - half - 0.2, y - half - 0.2, top - 0.15, x + half + 0.2, y + half + 0.2, top)), f"{name}-base", "Pin size"
         yield f"{name} pin with a slot in it", cut(base, block(x - 0.25, y - 5, FLOOR + 0.4, x + 0.25, y + 5, top + 1)), f"{name}-base", "Pin area printed"
 
         middles = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in grooves.steps[:-1]]
@@ -638,6 +671,7 @@ def faulty_parts():
         yield f"{name} drawer with a slot through the middle of a wall", cut(drawer.mesh, block(wall.x - 0.25, wall.y - 2.5, -1, wall.x + 0.25, wall.y + 2.5, maze.depth)), f"{name}-drawer", "Maze walls printed"
         cx, cy = middles[len(middles) // 2]
         yield f"{name} drawer with a 1 mm hole in a groove's roof", cut(drawer.mesh, block(cx - 0.5, cy - 0.5, -1, cx + 0.5, cy + 0.5, 9)), f"{name}-drawer", "Groove roof"
+        yield f"{name} drawer with one position cut off and a wall opened", cut_off(drawer.mesh, grooves), f"{name}-drawer", "can't check"
         raised = shapely.get_parts(grooves.area.buffer(-0.01))
         yield f"{name} drawer with its grooves 0.2 mm too deep", cut(drawer.mesh, *[trimesh.creation.extrude_polygon(p, maze.depth + 0.21) for p in raised]), f"{name}-drawer", "Groove roof"
 
@@ -650,6 +684,7 @@ def faulty_parts():
     yield "a slope 50 degrees from vertical", add(slab, wedge), "other", "Slopes"
     yield "a 0.6 mm wall", add(slab, block(5, 9.7, 1.9, 25, 10.3, 6)), "other", "Thin details"
     yield "a 0.2 mm fin on the side of a block", add(block(0, 0, 0, 20, 10, 8), block(2, 9.9, 0, 2.2, 25, 6)), "other", "Thin details"
+    yield "a 0.2 mm fin only 1 mm long", add(block(0, 0, 0, 20, 10, 8), block(2, 9.9, 0, 2.2, 11, 6)), "other", "Thin details"
     fin = trimesh.convex.convex_hull([[px, py, pz] for py in (5, 15) for px, pz in ((8, 1.9), (8.4, 1.9), (12.1, 6), (12.5, 6))])
     yield "a 0.4 mm fin leaning 45 degrees", add(slab, fin), "other", "Thin details"
     post = trimesh.creation.cylinder(0.35, 4.1, sections=48)
