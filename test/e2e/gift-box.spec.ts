@@ -3,7 +3,7 @@
 // carries the print notes, so the Maker can print and build the box later without the page, and the licence, so anyone
 // the files reach knows who to credit and what they may do with them.
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { download, savedFiles } from '../support/downloads.ts';
+import { download, downloadBox, holdAPart, savedFiles } from '../support/downloads.ts';
 import { CREDIT, LICENCE_URL } from '../support/licence.ts';
 import { makeMaze, makerPage, pickPrinter, pressGenerate, showPresent, waitForRun } from '../support/maker-page.ts';
 import { readZip } from '../support/stl-check.ts';
@@ -47,29 +47,6 @@ const flat = (text: string) => text.replace(/\s+/g, ' ').trim();
 function notesIn({ names, entries }: ReturnType<typeof readZip>): string {
   expect(names, 'the download holds the print notes').toContain(NOTES);
   return new TextDecoder('utf-8', { fatal: true }).decode(entries[NOTES]);
-}
-
-/** Download the whole gift box and give what the zip holds. */
-const downloadBox = async (page: Page) => readZip((await download(page, giftBoxPage(page).everything)).path);
-
-/** Hold back the ribbon, which every gift box needs. The files asked for so far, and a way to let them go. */
-async function holdAPart(page: Page): Promise<{ asked: () => number; letGo: () => Promise<void> }> {
-  const held: Route[] = [];
-  let open = false;
-  let asked = 0;
-  await page.route('**/4_Ribbon_print_upside_down.stl', async (route) => {
-    asked++;
-    if (open) await route.continue();
-    else held.push(route);
-  });
-  return {
-    asked: () => asked,
-    letGo: async () => {
-      open = true;
-      // A request the page has given up on can no longer be answered.
-      await Promise.all(held.map((route) => route.continue().catch(() => {})));
-    },
-  };
 }
 
 test('the list says what the download holds and follows the base and the bow', async ({ page }) => {

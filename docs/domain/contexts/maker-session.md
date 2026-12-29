@@ -21,10 +21,10 @@ mazes still open.
 **The drawer in 3D (step 2).** It shows by itself, except on a phone. There the Maker opens it, and it stays open for later
 drawers until closed. It shows the underside, where the maze is, so it is a mirror image of the map.
 
-**The whole present in 3D (step 4).** The drawer in its box, with the chosen base and bow. It loads when step 4 comes on
-screen, or on a phone when the Maker opens it. A slider takes it apart in this order: drawer, bow, disc, ribbon, twist
-pin, box top. The drawer comes straight out, through the pin, where a real one has to follow its maze. Choosing another base
-or bow keeps the angle and how far apart it is. Reset, or a new drawer, puts it back together.
+**The whole present in 3D (step 4).** The drawer in its box, with the chosen base, bow and gift tag. It loads when step 4
+comes on screen, or on a phone when the Maker opens it. A slider takes it apart in this order: drawer, bow, disc or gift
+tag, ribbon, twist pin, box top. The drawer comes straight out, through the pin, where a real one has to follow its maze.
+Choosing another base, bow or tag keeps the angle and how far apart it is. Reset, or a new drawer, puts it back together.
 
 **The print project (step 4).** Picking a printer adds one file to the full download, which opens in the Maker's slicer with the
 plates and settings ready. Once the box and bow files have loaded, a worker of its own starts, lays out the parts the zip holds,

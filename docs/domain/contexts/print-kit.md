@@ -1,7 +1,7 @@
 # Print Kit
 
 Holds everything that doesn't change from one maze to the next: the box top, the bases, the ribbon, the twist pin, the
-disc, the ten bows, the print and assembly notes, and the licence. It also holds the colours to print them in, the occasions
+disc, the gift tag, the ten bows, the print and assembly notes, and the licence. It also holds the colours to print them in, the occasions
 that suggest them, and the printers they can be laid out for.
 
 The rules are under [Box parts](../business-rules.md#box-parts).
@@ -15,12 +15,14 @@ The rules are under [Box parts](../business-rules.md#box-parts).
 - Each part knows where it goes in the finished box (`Place`) and how it comes off (`WayOff`), for the 3D view of the
   present. Both were measured from the part files, and `test/assembled-present.test.ts` checks that no part floats or goes
   through another.
-- The twist pin leaves 1.2 mm between the ribbon and the bow, and the disc fills it. Boxes printed with the older pin, 14 mm long,
-  have no such room, so they take no disc. The bows fit both.
+- The twist pin leaves 1.2 mm between the ribbon and the bow, and the disc or the gift tag fills it. Boxes printed with the older pin,
+  14 mm long, have no such room, so they take neither. The bows fit both.
+- Each choice of tag (`Tag`) holds the part that fills that room: "No tag" holds the disc. So whatever lists the box parts follows
+  the choice.
 - The page and the text file in the download show the same print notes.
 - A part doesn't have a fixed colour. It says which of the present's two colours it takes, except holly and the snowflake,
-  which only look right in their own.
-- The pictures of the bases and bows hold no colours either, only how light each spot is. The page colours them. Holly and the
+  which only look right in their own, and the gift tag, which is white so that a pen shows up on it.
+- The pictures of the bases, bows and tags hold no colours either, only how light each spot is. The page colours them. Holly and the
   snowflake are drawn in their own colours.
 - The print settings are kept once, in `print-settings.ts`. The print notes are written from them, and the print project asks for
   them.
@@ -39,7 +41,7 @@ The rules are under [Box parts](../business-rules.md#box-parts).
 
 | File | What it does |
 | --- | --- |
-| `print-kit.ts` | The box parts, the bases and the bows |
+| `print-kit.ts` | The box parts, the bases, the bows and the gift tag |
 | `colours.ts` | The named colours, a colour the Maker picked, and which colour goes with a favourite |
 | `occasions.ts` | The occasions, and what the Maker has chosen |
 | `print-notes.ts` | The print notes, and the text file made from them |

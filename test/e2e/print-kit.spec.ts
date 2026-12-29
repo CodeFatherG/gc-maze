@@ -230,6 +230,7 @@ test('the print notes cover printer, settings, colours and assembly order', asyn
     /red for the ribbon, disc and bow/i,
     /any bow fits/i,
     /older twist pin, 14 mm long, leave the disc out, or print the new pin too/i,
+    /to add a gift tag later, pull the bow off, swap the disc for the tag and push the bow back on\. a box with the older twist pin needs the new pin first/i,
     /for a new maze in the same box, make one of the same kind \(sparse or dense\) from another seed and print only its drawer/i,
     /sparse and dense drawers and bases can't be mixed: print the base that came with the drawer/i,
     /the three bases differ only in the window in the floor/i,

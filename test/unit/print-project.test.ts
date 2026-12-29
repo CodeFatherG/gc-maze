@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makePrintProject } from '../../src/application/maker-session/print-project.ts';
 import {
-  basesFor, bowById, BOWS, boxParts, colourOf, layOut, outlineOf, PRINTERS, type Base, type Bow, type PartColour, type PresentColours, type Printer,
+  basesFor, bowById, BOWS, boxParts, colourOf, layOut, outlineOf, PRINTERS, TAGS, type Base, type Bow, type PartColour, type PresentColours, type Printer, type Tag,
 } from '../../src/domain/print-kit/index.ts';
 import { howItLies, plateFaults, readPrintProject } from '../support/print-project.ts';
 import { pair } from '../support/print-colours.ts';
@@ -13,6 +13,7 @@ import { readBinaryStl } from '../support/stl-check.ts';
 
 const CHRISTMAS = pair('green', 'red');
 const [HIDDEN] = basesFor('sparse');
+const [NO_TAG, UNDER_BOW] = TAGS;
 const printer = (name: string): Printer => {
   const found = PRINTERS.find((p) => p.name === name);
   assert.ok(found, name);
@@ -37,21 +38,21 @@ interface Part {
   stl: Buffer;
 }
 /** Everything to print for this present, from the files the Maker gets. */
-const partsOf = (chosen: Bow, base: Base): Part[] => [
+const partsOf = (chosen: Bow, base: Base, tag = NO_TAG): Part[] => [
   { name: 'Card drawer', colour: 'box', stl: read(DRAWERS[base.boxKind]) },
-  ...boxParts(base).map(({ name, colour, file }) => ({ name, colour, stl: read(`site/fixed_parts/${file}`) })),
+  ...boxParts(base, tag).map(({ name, colour, file }) => ({ name, colour, stl: read(`site/fixed_parts/${file}`) })),
   ...chosen.files.map(({ what, colour, file }) => ({ name: what, colour, stl: read(`site/fixed_parts/${file}`) })),
 ];
 
-function projectOf(on: Printer, chosen: Bow, base = HIDDEN, colours: PresentColours = CHRISTMAS) {
-  const parts = partsOf(chosen, base);
+function projectOf(on: Printer, chosen: Bow, base = HIDDEN, colours: PresentColours = CHRISTMAS, tag: Tag = NO_TAG) {
+  const parts = partsOf(chosen, base, tag);
   return { parts, project: readPrintProject(makePrintProject({ seed: 70, printer: on, colours, parts }), on.bed.size) };
 }
 
 const outlines = new Map<Buffer, ReturnType<typeof outlineOf>>();
 /** Only the layout, without the file: far quicker. */
-function platesFor(on: Printer, chosen: Bow, colours: PresentColours = CHRISTMAS) {
-  return layOut(partsOf(chosen, HIDDEN).map((part) => {
+function platesFor(on: Printer, chosen: Bow, colours: PresentColours = CHRISTMAS, tag: Tag = NO_TAG) {
+  return layOut(partsOf(chosen, HIDDEN, tag).map((part) => {
     if (!outlines.has(part.stl)) outlines.set(part.stl, outlineOf(readBinaryStl(part.stl).positions));
     return { ...part, outline: outlines.get(part.stl)!, colour: colourOf(part.colour, colours).code };
   }), on);
@@ -60,17 +61,18 @@ function platesFor(on: Printer, chosen: Bow, colours: PresentColours = CHRISTMAS
 test("every part is on a plate once, flat, unchanged and in one colour, clear of the others, the bed's edge and where the printer can't print", async () => {
   const presents = [
     ...['Bambu Lab A1 mini', 'Bambu Lab P1S'].flatMap((name) => [
-      ...BOWS.map((chosen) => [name, chosen, HIDDEN] as const),
-      ...[...basesFor('sparse'), ...basesFor('dense')].map((base) => [name, bow('holly'), base] as const),
+      ...BOWS.map((chosen) => [name, chosen, HIDDEN, NO_TAG] as const),
+      ...['rosette', 'snowflake', 'holly'].map((id) => [name, bow(id), HIDDEN, UNDER_BOW] as const),
+      ...[...basesFor('sparse'), ...basesFor('dense')].map((base) => [name, bow('holly'), base, NO_TAG] as const),
     ]),
-    ['Flashforge Adventurer 5M', bow('big-floppy'), HIDDEN] as const, // its bed starts at -110, -110
-    ['Qidi X-Plus', bow('rosette'), HIDDEN] as const, // its bed is shallow, so the drawer is turned
+    ['Flashforge Adventurer 5M', bow('big-floppy'), HIDDEN, NO_TAG] as const, // its bed starts at -110, -110
+    ['Qidi X-Plus', bow('rosette'), HIDDEN, UNDER_BOW] as const, // its bed is shallow, so the drawer is turned
   ];
   let anyTurned = false;
-  for (const [name, chosen, base] of presents) {
+  for (const [name, chosen, base, tag] of presents) {
     const on = printer(name);
-    const what = `${name}, ${chosen.name}, ${base.part.file}`;
-    const { parts, project } = projectOf(on, chosen, base);
+    const what = `${name}, ${chosen.name}, ${base.part.file}, ${tag.name}`;
+    const { parts, project } = projectOf(on, chosen, base, CHRISTMAS, tag);
     assert.deepEqual(project.plates.flatMap((plate) => plate.parts.map((part) => part.name)).sort(), parts.map((part) => part.name).sort(), what);
     for (const plate of project.plates) {
       const lying = plate.parts.map((part) => {
@@ -129,6 +131,18 @@ test('a present takes as few plates as its bed and colours allow', () => {
   for (const [name, rows] of Object.entries(expected)) {
     const plates = [CHRISTMAS, pair('blue', 'gold'), pair('red', 'red')].map((colours) =>
       ['rosette', 'snowflake', 'holly'].map((id) => platesFor(printer(name), bow(id), colours).length));
+    assert.deepEqual(plates, rows, name);
+  }
+});
+
+test('a gift tag adds one white plate, unless something else is white too', () => {
+  const expected = {
+    'Bambu Lab A1 mini': [[5, 5, 5], [4, 4, 6]],
+    'Bambu Lab P1S': [[3, 3, 3], [2, 2, 4]],
+  };
+  for (const [name, rows] of Object.entries(expected)) {
+    const plates = [CHRISTMAS, pair('white', 'silver')].map((colours) =>
+      ['rosette', 'snowflake', 'holly'].map((id) => platesFor(printer(name), bow(id), colours, UNDER_BOW).length));
     assert.deepEqual(plates, rows, name);
   }
 });
