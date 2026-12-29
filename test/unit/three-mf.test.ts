@@ -10,7 +10,7 @@ test('names with characters XML keeps for itself come through whole', () => {
   const triangles = new Float32Array([0, 0, 0, 10, 0, 0, 0, 10, 0]);
   const project = readPrintProject(writeThreeMf({
     title: name, credit: name, licence: name, forOrca: true, bed: [100, 100], presets: { printer: name, print: name, filament: name },
-    changes: {}, filaments: ['#FFFFFF'], plates: [{ name, filament: 0, parts: [{ name, triangles, turned: false, at: [1, 2] }] }],
+    changes: {}, filaments: ['#FFFFFF'], plates: [{ name, filament: 0, parts: [{ name, triangles, ears: [], turned: false, at: [1, 2] }] }],
   }), [100, 100]);
   assert.deepEqual([project.about.Title, project.settings.printer_settings_id], [name, name]);
   assert.deepEqual(project.plates.map((plate) => [plate.name, plate.parts[0].name]), [[name, name]]);
@@ -18,7 +18,7 @@ test('names with characters XML keeps for itself come through whole', () => {
 
 test('plates are as far apart as the slicer puts them, which counts a bed in whole mm', () => {
   const triangles = new Float32Array([0, 0, 0, 10, 0, 0, 0, 10, 0]);
-  const plate = { name: 'Red', filament: 0, parts: [{ name: 'part', triangles, turned: false, at: [5, 5] as const }] };
+  const plate = { name: 'Red', filament: 0, parts: [{ name: 'part', triangles, ears: [], turned: false, at: [5, 5] as const }] };
   const file = writeThreeMf({
     title: '', credit: '', licence: '', forOrca: true, bed: [152.4, 152.4], presets: { printer: '', print: '', filament: '' },
     changes: {}, filaments: ['#C0282D'], plates: [plate, plate, plate],
