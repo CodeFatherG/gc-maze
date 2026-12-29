@@ -9,7 +9,7 @@ static files.
 | --- | --- |
 | `src/` | The site's code, by layer and then by context (below) |
 | `site/` | What gets published. `npm run build` adds the bundles, which git ignores |
-| `site/fixed_parts/` | The box, ribbon, twist pin, disc, gift tag and bow files, and their pictures in `thumbs/` |
+| `site/fixed_parts/` | The box, ribbon, twist pin, disc, gift tag (one with a strap) and bow files, and their pictures in `thumbs/` |
 | `site/vendor/manifold/` | The geometry kernel, manifold-3d 4.0.0 (Apache-2.0) |
 | `test/` | Node tests (`*.test.ts`), browser tests (`e2e/*.spec.ts`), shared helpers (`support/`) and [recorded data](../test/fixtures/README.md) (`fixtures/`) |
 | `tools/` | The build, the code checks, the scripts that draw the part pictures and the [virtual print check](#checking-how-a-part-prints) |
@@ -52,7 +52,7 @@ A few more things to know:
   `src/domain/print-kit/colours.ts`.
 - **When a base or bow changes**, redraw its picture with `tools/render_base_pictures.py` or
   `tools/render_bow_thumbnails.py` (Python, numpy and Pillow) and commit the PNGs. The gift tag's pictures also show the box top,
-  ribbon, disc and rosette bow: when one of those or the tag changes, run `tools/render_tag_pictures.py`.
+  ribbon, disc and rosette bow: when one of those, a tag or the strap changes, run `tools/render_tag_pictures.py`.
 
 ## Checks and tests
 

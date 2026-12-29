@@ -1,4 +1,4 @@
-// The five box parts, with the chosen base, and the chosen tag or the disc; the same for every maze of a kind.
+// The box parts, with the chosen base, and the chosen tag or the disc; the same for every maze of a kind.
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import { PARTS_DIR, boxParts, colourOf, partNote, type Base, type PresentColours, type Tag } from '../../domain/print-kit/index.ts';

@@ -11,7 +11,7 @@ const bow = (id: string): Bow => {
 };
 const BASES = [...basesFor('sparse'), ...basesFor('dense')];
 const [HIDDEN] = BASES;
-const [NO_TAG, UNDER_BOW] = TAGS;
+const [NO_TAG, UNDER_BOW, HANGING] = TAGS;
 const GREEN_AND_RED = pair('green', 'red');
 /** What the page shows for them. */
 const PAGE_NOTES = printNotes(GREEN_AND_RED, NO_TAG);
@@ -205,5 +205,27 @@ test('with a gift tag, the notes say how to print it, write on it, put it on and
 
   const text = flat(printNotesText(bow('rosette'), HIDDEN, UNDER_BOW, GREEN_AND_RED));
   assert.ok(text.includes('- Gift tag: 5_Gift_tag_print_face_down.stl, print 1. White.'));
+  assert.doesNotMatch(text, /5_Disc_print_flat/, 'there is no disc to print');
+});
+
+test('with a hanging tag, the notes say how to print it and its strap, put them on and take them off, and that an older box needs the new pin', () => {
+  const { setup, colours, assembly } = printNotes(GREEN_AND_RED, HANGING);
+  assert.ok(setup.some((note) => note.includes('every bow with its hub on the bed, the hanging tag face down and its strap with the lugs up.')));
+  assert.match(colours[0], /red for the ribbon, tag strap and bow .* The hanging tag is white, so a pen shows up on it\.$/);
+  assert.ok(colours.includes("If your box has the older twist pin, 14 mm long, print the new pin too, or the bow won't click on over the tag strap."));
+  const off = 'To take the hanging tag off later, pull the bow off, swap the strap for the disc (pick "No tag" on the site to get it) and push the bow back on. ' +
+    'To change only the tag, turn it sideways, pull it off the hook and hang a new one.';
+  assert.equal(colours.at(-1), off);
+
+  assert.equal(assembly.length, 7);
+  assert.equal(assembly[3], 'Write the name on the hanging tag. With the pull tab facing you, lower the strap over the pin, lugs down and hook to the right, ' +
+    'until it lies flat on the ribbon with a lug on each side.');
+  assert.match(assembly[4], /^Push the bow/);
+  assert.equal(assembly[5], 'Turn the hanging tag sideways, put its loop over the hook, then let it hang with the name facing out. It rests at a slant.');
+  assert.deepEqual([...assembly.slice(0, 3), assembly[4], assembly[6]], PAGE_NOTES.assembly.filter((_, i) => i !== 3), 'every other step is the same');
+
+  const text = flat(printNotesText(bow('rosette'), HIDDEN, HANGING, GREEN_AND_RED));
+  assert.ok(text.includes('- Tag strap: 5_Tag_strap_print_lugs_up.stl, print 1. Red.'));
+  assert.ok(text.includes('- Hanging tag: 5_Hanging_tag_print_face_down.stl, print 1. White.'));
   assert.doesNotMatch(text, /5_Disc_print_flat/, 'there is no disc to print');
 });

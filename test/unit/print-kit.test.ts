@@ -8,7 +8,7 @@ import { SUPPLIED } from '../support/supplied-parts.ts';
 
 const [SPARSE, DENSE] = [basesFor('sparse'), basesFor('dense')];
 const ALL_BASES = [...SPARSE, ...DENSE];
-const [NO_TAG, UNDER_BOW] = TAGS;
+const [NO_TAG, UNDER_BOW, HANGING] = TAGS;
 
 test('ten bows, in order, with their picker labels', () => {
   assert.deepEqual(BOWS.map((b) => b.id), [
@@ -63,24 +63,36 @@ test('a box has five parts, with only the chosen base, each with how it lies on 
   }
 });
 
-test('there is no gift tag until the Maker picks one, which then takes the place of the disc', () => {
+test('there is no gift tag until the Maker picks one of two, which then takes the place of the disc', () => {
   assert.deepEqual(TAGS.map((t) => [t.id, t.name, t.detail]), [
     ['none', 'No tag', 'A plain disc goes under the bow instead.'],
     ['under-bow', 'Tag under the bow', 'Blank and white, to write a name on with a pen.'],
+    ['hanging', 'Hanging tag', 'Blank and white. It hangs down the right side of the box from a strap in the ribbon colour.'],
   ]);
   assert.equal(tagById(DEFAULT_TAG), NO_TAG);
   assert.equal(tagById('under-bow'), UNDER_BOW);
-  assert.equal(tagById('hanging'), undefined);
+  assert.equal(tagById('hanging'), HANGING);
+  assert.equal(tagById('sideways'), undefined);
   for (const base of ALL_BASES) {
-    const [without, tagged] = [boxParts(base, NO_TAG), boxParts(base, UNDER_BOW)];
-    assert.deepEqual(tagged.slice(0, 4), without.slice(0, 4), 'every other part stays');
-    assert.deepEqual(tagged.slice(4).map((p) => [p.name, p.file]), [['Gift tag', '5_Gift_tag_print_face_down.stl']]);
+    for (const [tag, parts] of [
+      [UNDER_BOW, [['Gift tag', '5_Gift_tag_print_face_down.stl']]],
+      [HANGING, [['Tag strap', '5_Tag_strap_print_lugs_up.stl'], ['Hanging tag', '5_Hanging_tag_print_face_down.stl']]],
+    ] as const) {
+      const [without, tagged] = [boxParts(base, NO_TAG), boxParts(base, tag)];
+      assert.deepEqual(tagged.slice(0, 4), without.slice(0, 4), 'every other part stays');
+      assert.deepEqual(tagged.slice(4).map((p) => [p.name, p.file]), parts);
+    }
   }
-  assert.match(UNDER_BOW.part.what, /prints face down/i);
+  assert.match(UNDER_BOW.parts[0].what, /prints face down/i);
+  assert.match(HANGING.parts[0].what, /prints flat, lugs up/i);
+  assert.match(HANGING.parts[1].what, /prints face down/i);
 });
 
-test('the gift tag is white, whatever colours the present has', () => {
-  for (const colours of PAIRS) assert.equal(colourOf(UNDER_BOW.part.colour, colours).name, 'white');
+test('a gift tag is white, whatever colours the present has, and hangs from a strap in the ribbon colour', () => {
+  for (const colours of PAIRS) {
+    assert.deepEqual(UNDER_BOW.parts.map((p) => colourOf(p.colour, colours).name), ['white']);
+    assert.deepEqual(HANGING.parts.map((p) => colourOf(p.colour, colours).name), [colours.ribbon.name, 'white']);
+  }
 });
 
 test('every supplied part that is not a bow is offered with one of the bases, with or without a tag', () => {
@@ -139,7 +151,7 @@ test('the catalogue cannot be changed by the page', () => {
   assert.ok(Object.isFrozen(BOWS));
   assert.ok(Object.isFrozen(SPARSE) && Object.isFrozen(DENSE));
   assert.ok(ALL_BASES.every((b) => Object.isFrozen(b)));
-  assert.ok(Object.isFrozen(TAGS) && TAGS.every((t) => Object.isFrozen(t)));
+  assert.ok(Object.isFrozen(TAGS) && TAGS.every((t) => Object.isFrozen(t) && Object.isFrozen(t.parts)));
   for (const tag of TAGS) assert.ok(boxParts(SPARSE[0], tag).every((p) => Object.isFrozen(p)));
   for (const bow of BOWS) {
     assert.ok(Object.isFrozen(bow) && Object.isFrozen(bow.files), bow.label);

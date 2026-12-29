@@ -12,7 +12,7 @@ export interface PresentPart {
 }
 
 const DRAWER: PresentPart = Object.freeze({
-  file: null, colour: 'box', place: Object.freeze({ tipped: 0, at: DRAWER_IN_BOX }),
+  file: null, colour: 'box', place: Object.freeze({ tipped: 0, turned: 0, at: DRAWER_IN_BOX }),
   // Straight out, right through the base's pin: a real one has to follow its maze.
   off: Object.freeze<WayOff>({ during: [0, 1 / 6], by: [0, -100, 0], turned: 0 }),
 });
@@ -25,8 +25,9 @@ export const presentParts = (bow: Bow, base: Base, tag: Tag): readonly PresentPa
  * The parts in the order they come off, and where on the way from put together (0) to all apart (1) each is off. The same as
  * the end of each part's own stretch (WayOff.during): change them together.
  */
-const offBy = ({ part: underBow }: Tag): ReadonlyArray<readonly [name: string, apart: number]> => [
-  ['Drawer', 1 / 6], ['Bow', 2 / 6], [underBow.name, 3 / 6], ['Ribbon', 4 / 6], ['Twist pin', 5 / 6], ['Box top', 1],
+const offBy = ({ parts }: Tag): ReadonlyArray<readonly [name: string, apart: number]> => [
+  // The hanging tag comes off with its strap, and the Maker looks for the tag.
+  ['Drawer', 1 / 6], ['Bow', 2 / 6], [parts[parts.length - 1].name, 3 / 6], ['Ribbon', 4 / 6], ['Twist pin', 5 / 6], ['Box top', 1],
 ];
 
 /** How far apart the present is, in words: the part that is on its way, or the last one off. */

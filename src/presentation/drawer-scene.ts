@@ -203,11 +203,12 @@ const PRESENT_MIDDLE = [0, 50, 34] as const;
 const PRESENT_RADIUS = 82;
 
 /** The part where it goes in the finished present, which stands around the origin with its front to the viewer. */
-function inPlace({ stl, place: { tipped, at } }: ScenePart): BufferGeometry {
+function inPlace({ stl, place: { tipped, turned, at } }: ScenePart): BufferGeometry {
   const shape = new STLLoader().parse(stl);
   if (!shape.getAttribute('position')?.count) throw new Error('not a part file');
   const [x, y, z] = at.map((to, axis) => to - PRESENT_MIDDLE[axis]);
   shape.rotateX(MathUtils.degToRad(tipped));
+  shape.rotateZ(MathUtils.degToRad(turned));
   shape.translate(x, y, z);
   shape.rotateX(-Math.PI / 2); // up is z in the box's frame, and y here
   return shape;

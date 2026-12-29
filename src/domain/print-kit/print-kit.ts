@@ -1,4 +1,4 @@
-// Print Kit: the box parts, the three bases for each kind of drawer, the ten bow options and the gift tag. Only the drawer changes
+// Print Kit: the box parts, the three bases for each kind of drawer, the ten bow options and the gift tags. Only the drawer changes
 // between mazes of a kind; these never do (BR-14, BR-23, BR-27, BR-39).
 import { named, type PresentColours, type PrintColour } from './colours.ts';
 
@@ -15,18 +15,19 @@ export const colourOf = (part: PartColour, colours: PresentColours): PrintColour
 export const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
 
 /**
- * Where a part goes in the finished box. Its file lies as it prints, so tip it about its own x axis (degrees), then move
- * it, into the box's frame: in mm, x to the right, y into the box from its front, z up, from the middle of the front's
- * bottom edge.
+ * Where a part goes in the finished box. Its file lies as it prints, so tip it about its own x axis (degrees), turn it about
+ * its upright one (degrees anticlockwise from above), then move it, into the box's frame: in mm, x to the right, y into the box
+ * from its front, z up, from the middle of the front's bottom edge.
  */
 export interface Place {
   readonly tipped: -90 | 0 | 180;
+  readonly turned: 0 | 90;
   readonly at: readonly [x: number, y: number, z: number];
 }
 
 /**
  * How a part comes off the finished box. Parts come off one at a time, the last one on first, so each has a stretch of the
- * whole taking apart to itself: from 0, put together, to 1, all apart.
+ * whole taking apart to itself: from 0, put together, to 1, all apart. The hanging tag shares its strap's, as it stays on the hook.
  */
 export interface WayOff {
   /** Its stretch. Maker Session's apartName says the part's name for the same stretch: change them together. */
@@ -79,15 +80,19 @@ export interface BowFile {
   readonly off: WayOff;
 }
 
-export type TagId = 'none' | 'under-bow';
+export type TagId = 'none' | 'under-bow' | 'hanging';
 
-/** What goes between the ribbon and the bow: a gift tag, or without one a plain disc, as something must fill the room there. */
+/**
+ * What goes between the ribbon and the bow: a gift tag, the strap one hangs from, or without a tag a plain disc, as something must
+ * fill the room there.
+ */
 export interface Tag {
   readonly id: TagId;
   readonly name: string;
   readonly detail: string;
   readonly picture: string;
-  readonly part: FixedPart;
+  /** In the order they go on. */
+  readonly parts: readonly FixedPart[];
 }
 
 export interface Bow {
@@ -108,7 +113,7 @@ interface BowSpec {
     what?: string;
     /** The middle of the hole for the twist pin, in the file; bows are not all drawn around it. The file's origin if not given. */
     pinHole?: readonly [x: number, y: number];
-    /** Its height in the finished box; on the disc or tag if not given. */
+    /** Its height in the finished box; on the disc, tag or strap if not given. */
     height?: number;
     /** How it comes off; straight up in the bow's stretch if not given. */
     off?: WayOff;
@@ -122,7 +127,7 @@ export const DEFAULT_BASE: BaseId = 'hidden';
 export const DEFAULT_TAG: TagId = 'none';
 
 function place(tipped: Place['tipped'], ...at: [x: number, y: number, z: number]): Place {
-  return Object.freeze({ tipped, at: Object.freeze(at) });
+  return Object.freeze({ tipped, turned: 0, at: Object.freeze(at) });
 }
 
 /** The way off for a part that goes straight up. */
@@ -145,9 +150,9 @@ export function movedOff(off: WayOff | null, apart: number): { turned: number; b
 // Measured from the files: each part rests on the one below without going into it (test/assembled-present.test.ts).
 /** The middle of the box, front to back, where the pin stands. */
 const PIN_Y = 50;
-/** The top of the ribbon's cross, which the disc or tag lies on. */
+/** The top of the ribbon's cross, which the disc, tag or strap lies on. */
 const RIBBON_TOP = 37;
-/** The top of the disc or tag, which every bow sits on. The twist pin leaves room for exactly this much under a bow. */
+/** The top of the disc, tag or strap, which every bow sits on. The twist pin leaves room for exactly this much under a bow. */
 const UNDER_BOW_TOP = RIBBON_TOP + 1.2;
 
 function part(file: string, name: string, colour: PartColour, what: string, where: Place, off: WayOff | null, colourNote = ''): FixedPart {
@@ -200,7 +205,7 @@ const TWIST_PIN = part('5_Twist_pin_print_lying_flat.stl', 'Twist pin', 'box',
   'Locks into the top and holds the ribbon and bow. ' +
     'Prints lying on a flat side; it is small, so a spare is handy.', place(-90, -3.6, PIN_Y - 2, 43.4), up(4 / 6, 5 / 6, 28, 90),
   ', or any colour, as the bow hides it');
-/** The disc and the tag come off in the same way. */
+/** The disc and the tags come off in the same way. */
 const UNDER_BOW_OFF = up(2 / 6, 3 / 6, 60);
 const DISC = part('5_Disc_print_flat.stl', 'Disc', 'ribbon',
   'Goes over the twist pin, between the ribbon and the bow, so the bow sits firmly. Prints flat.',
@@ -209,25 +214,35 @@ const GIFT_TAG = part('5_Gift_tag_print_face_down.stl', 'Gift tag', 'white',
   'Blank, to write a name on with a pen. Goes over the twist pin, between the ribbon and the bow, in place of the disc. Prints face down.',
   place(180, -8, PIN_Y + 8, UNDER_BOW_TOP), UNDER_BOW_OFF);
 
-const tag = (id: TagId, name: string, detail: string, fills: FixedPart): Tag =>
-  Object.freeze({ id, name, detail, picture: `${PARTS_DIR}thumbs/tag-${id}.png`, part: fills });
+const TAG_STRAP = part('5_Tag_strap_print_lugs_up.stl', 'Tag strap', 'ribbon',
+  'Goes over the twist pin, between the ribbon and the bow, in place of the disc. The gift tag hangs from its hook. Prints flat, lugs up.',
+  place(180, 0, PIN_Y, UNDER_BOW_TOP), UNDER_BOW_OFF);
+/** The side of the hanging tag that the name goes on. Its back is just clear of the lid. */
+const HANGING_X = 51.4;
+const HANGING_TAG = part('5_Hanging_tag_print_face_down.stl', 'Hanging tag', 'white',
+  'Blank, to write a name on with a pen. Hangs from the hook on the strap. Prints face down.',
+  Object.freeze({ ...place(-90, HANGING_X, PIN_Y, UNDER_BOW_TOP), turned: 90 }), UNDER_BOW_OFF);
+
+const tag = (id: TagId, name: string, detail: string, ...parts: FixedPart[]): Tag =>
+  Object.freeze({ id, name, detail, picture: `${PARTS_DIR}thumbs/tag-${id}.png`, parts: Object.freeze(parts) });
 
 export const TAGS: readonly Tag[] = Object.freeze([
   tag('none', 'No tag', 'A plain disc goes under the bow instead.', DISC),
   tag('under-bow', 'Tag under the bow', 'Blank and white, to write a name on with a pen.', GIFT_TAG),
+  tag('hanging', 'Hanging tag', 'Blank and white. It hangs down the right side of the box from a strap in the ribbon colour.', TAG_STRAP, HANGING_TAG),
 ]);
 
-/** 'none' or 'under-bow' → the choice of tag, or undefined. */
+/** 'none', 'under-bow' or 'hanging' → the choice of tag, or undefined. */
 export function tagById(id: string): Tag | undefined {
   return TAGS.find((t) => t.id === id);
 }
 
 /**
- * The box parts to print, with the chosen base and no other, and the chosen tag or the disc. One of each makes the box. Every part
+ * The box parts to print, with the chosen base and no other, and the chosen tag's parts or the disc. One of each makes the box. Every part
  * pushes together, so nothing is glued.
  */
-export const boxParts = (chosen: Base, { part: underBow }: Tag): readonly FixedPart[] =>
-  [BOX_TOP, chosen.part, RIBBON, TWIST_PIN, underBow];
+export const boxParts = (chosen: Base, { parts }: Tag): readonly FixedPart[] =>
+  [BOX_TOP, chosen.part, RIBBON, TWIST_PIN, ...parts];
 
 const BOW_OFF = up(1 / 6, 2 / 6, 68);
 

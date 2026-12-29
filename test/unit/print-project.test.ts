@@ -13,7 +13,7 @@ import { readBinaryStl } from '../support/stl-check.ts';
 
 const CHRISTMAS = pair('green', 'red');
 const [HIDDEN] = basesFor('sparse');
-const [NO_TAG, UNDER_BOW] = TAGS;
+const [NO_TAG, UNDER_BOW, HANGING] = TAGS;
 const printer = (name: string): Printer => {
   const found = PRINTERS.find((p) => p.name === name);
   assert.ok(found, name);
@@ -62,11 +62,11 @@ test("every part is on a plate once, flat, unchanged and in one colour, clear of
   const presents = [
     ...['Bambu Lab A1 mini', 'Bambu Lab P1S'].flatMap((name) => [
       ...BOWS.map((chosen) => [name, chosen, HIDDEN, NO_TAG] as const),
-      ...['rosette', 'snowflake', 'holly'].map((id) => [name, bow(id), HIDDEN, UNDER_BOW] as const),
+      ...['rosette', 'snowflake', 'holly'].flatMap((id) => [UNDER_BOW, HANGING].map((tag) => [name, bow(id), HIDDEN, tag] as const)),
       ...[...basesFor('sparse'), ...basesFor('dense')].map((base) => [name, bow('holly'), base, NO_TAG] as const),
     ]),
     ['Flashforge Adventurer 5M', bow('big-floppy'), HIDDEN, NO_TAG] as const, // its bed starts at -110, -110
-    ['Qidi X-Plus', bow('rosette'), HIDDEN, UNDER_BOW] as const, // its bed is shallow, so the drawer is turned
+    ...[UNDER_BOW, HANGING].map((tag) => ['Qidi X-Plus', bow('rosette'), HIDDEN, tag] as const), // its bed is shallow, so the drawer is turned
   ];
   let anyTurned = false;
   for (const [name, chosen, base, tag] of presents) {
@@ -141,9 +141,11 @@ test('a gift tag adds one white plate, unless something else is white too', () =
     'Bambu Lab P1S': [[3, 3, 3], [2, 2, 4]],
   };
   for (const [name, rows] of Object.entries(expected)) {
-    const plates = [CHRISTMAS, pair('white', 'silver')].map((colours) =>
-      ['rosette', 'snowflake', 'holly'].map((id) => platesFor(printer(name), bow(id), colours, UNDER_BOW).length));
-    assert.deepEqual(plates, rows, name);
+    for (const [tag, which] of [[UNDER_BOW, 'under the bow'], [HANGING, 'hanging']] as const) {
+      const plates = [CHRISTMAS, pair('white', 'silver')].map((colours) =>
+        ['rosette', 'snowflake', 'holly'].map((id) => platesFor(printer(name), bow(id), colours, tag).length));
+      assert.deepEqual(plates, rows, `${name}, tag ${which}`);
+    }
   }
 });
 
