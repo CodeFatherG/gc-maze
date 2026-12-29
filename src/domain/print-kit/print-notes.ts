@@ -75,7 +75,10 @@ const setup = ({ lying }: TagWords): string[] => [
   'Any printer with a bed of at least 120 × 120 mm, such as the A1 mini, a 0.4 mm nozzle and PLA.',
   `Your slicer's own 0.20 mm preset for your printer, with ${infill}% ${infillPattern} infill ` +
     `and ${wallGenerator} walls, with avoid crossing walls turned ${avoidCrossingWalls ? 'on' : 'off'}.`,
-  `No supports, ${brim ? 'a brim' : 'no brim'}, ${skirt ? 'a skirt' : 'no skirt'} and no AMS.`,
+  `No supports, ${skirt ? 'a skirt' : 'no skirt'} and no AMS. ` +
+    (brim ? 'Print with a brim.' : 'No brim, apart from small brim ears on the corners of the box top, box base and drawer.'),
+  'Brim ears are thin discs that help the corners stay flat. The separate files have none, so add your own if a corner lifts: ' +
+    'in Bambu Studio or OrcaSlicer, use the Brim Ears tool on the outer corners of those three parts, 10 mm across and clear of grooves and holes.',
   'Print every part at 100% size, in the orientation it loads in. The drawer prints with its maze grooves down' + lying,
   'The three bases differ only in the window in the floor. Print one; each fits the same box.',
   "Sparse and dense drawers and bases can't be mixed: print the base that came with the drawer.",
@@ -91,7 +94,7 @@ const colourNotes = ({ box, ribbon }: PresentColours, { ribbonColoured, white, l
 ];
 
 const assembly = ({ beforeBow, afterBow }: TagWords): string[] => [
-  'Press the top straight down onto the base until all four joints click.',
+  'Snap any brim ears off the outer corners, then press the top straight down onto the base until all four joints click.',
   'Drop the twist pin into the hole in the top, flat sides facing left and right, ' +
     'and turn it 90° clockwise until it stops.',
   'Lower the ribbon straight down over the pin and into the grooves, then press its centre until the cross sits flat.',
@@ -145,6 +148,7 @@ function bowLines(bow: Bow, colours: PresentColours): string[] {
 const projectLines = (file: string, { name, slicer }: Printer): string[] => [
   'PRINT PROJECT',
   ...item(`${file} opens in ${slicer} with the plates and settings ready for the ${name}. It holds every part listed below.`),
+  ...item('The box top, box base and drawer already have their brim ears.'),
   ...item(`Set up your printer in ${slicer} first, so it knows the printer's own settings.`),
   ...item('Slice every plate and check the preview before you print. For any other printer, use the separate files.'),
   '',

@@ -1,5 +1,6 @@
 // Print Kit: lays the parts out on as few plates as a printer's bed allows, one colour on each (BR-35, BR-36). Each part's outline
 // is drawn on a grid, with its hollows open or filled in, and the biggest part is placed first.
+import { EAR_RADIUS, type EarCentre } from './brim-ears.ts';
 import type { Printer, PrinterBed } from './printers.ts';
 
 /** mm. A finer grid is slower and saves no plate. */
@@ -117,8 +118,33 @@ function filledIn(points: ArrayLike<number>): number[] {
 }
 
 const bothWays = (triangles: ArrayLike<number>): BothWays => ({ asFiled: shapeOf(triangles, false), turned: shapeOf(triangles, true) });
-/** A part's outline from its triangles, 9 coordinates each, lying as it prints. */
-export const outlineOf = (triangles: ArrayLike<number>): Outline => ({ open: bothWays(triangles), filledIn: bothWays(filledIn(triangles)) });
+
+/** Sides of the shape drawn round an ear. */
+const EAR_SIDES = 24;
+
+/** Brim ears as triangles. Each is a many-sided shape just outside the ear's circle, so an ear never has less room than it needs. */
+function discs(triangles: ArrayLike<number>, ears: readonly EarCentre[]): number[] {
+  const middle = [0, 1].map((axis) => {
+    let [low, high] = [Infinity, -Infinity];
+    for (let i = axis; i < triangles.length; i += 3) [low, high] = [Math.min(low, triangles[i]), Math.max(high, triangles[i])];
+    return (low + high) / 2;
+  });
+  const reach = EAR_RADIUS / Math.cos(Math.PI / EAR_SIDES);
+  return ears.flatMap((ear) => {
+    const [x, y] = [middle[0] + ear[0], middle[1] + ear[1]];
+    const corner = (i: number) => {
+      const angle = (2 * Math.PI * i) / EAR_SIDES;
+      return [x + reach * Math.cos(angle), y + reach * Math.sin(angle), 0];
+    };
+    return Array.from({ length: EAR_SIDES }, (_, i) => [x, y, 0, ...corner(i), ...corner(i + 1)]).flat();
+  });
+}
+
+/** The outline of a part and its brim ears together, from its triangles, 9 coordinates each, lying as it prints. */
+export function outlineOf(triangles: ArrayLike<number>, ears: readonly EarCentre[] = []): Outline {
+  const all = ears.length ? [...Array.from(triangles), ...discs(triangles, ears)] : triangles;
+  return { open: bothWays(all), filledIn: bothWays(filledIn(all)) };
+}
 
 /** What the layout needs to know of the printer. */
 type On = Pick<Printer, 'bed' | 'fillHollows'>;

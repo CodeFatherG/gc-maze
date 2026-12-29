@@ -4,7 +4,7 @@
 // project that can't be made, means no zip at all (BR-25).
 import { bundleFileName, partFiles, PRINT_NOTES_FILE, projectFileName, type PrintProjectRequest } from '../../domain/maker-session/index.ts';
 import {
-  boxParts, LICENCE_FILE, licenceText, PARTS_DIR, printNotesText, type Base, type Bow, type PresentColours, type Printer, type Tag,
+  boxParts, DRAWER, LICENCE_FILE, licenceText, PARTS_DIR, printNotesText, type Base, type Bow, type PresentColours, type Printer, type Tag,
 } from '../../domain/print-kit/index.ts';
 import { zipFiles, type ZipEntry } from '../../infrastructure/maker-session/index.ts';
 
@@ -40,10 +40,10 @@ async function makeProject(make: MakeProject, request: PrintProjectRequest, sign
 
 /** Every part of the present, named as in the print notes. The drawer is the one part that isn't in the catalogue. */
 function partsToPrint(bow: Bow, base: Base, tag: Tag, files: readonly ZipEntry[]): PrintProjectRequest['parts'] {
-  const catalogue = [...boxParts(base, tag), ...bow.files.map(({ what, colour, file }) => ({ name: what, colour, file }))];
+  const catalogue = [...boxParts(base, tag), ...bow.files.map(({ what, colour, file }) => ({ name: what, colour, file, ears: [] }))];
   return files.filter(({ name }) => name.endsWith('.stl')).map(({ name: file, bytes }) => {
-    const { name, colour } = catalogue.find((part) => part.file === file) ?? { name: 'Card drawer', colour: 'box' as const };
-    return { name, colour, stl: bytes };
+    const { name, colour, ears } = catalogue.find((part) => part.file === file) ?? DRAWER;
+    return { name, colour, ears, stl: bytes };
   });
 }
 

@@ -1,5 +1,6 @@
 // Print Kit: the box parts, the three bases for each kind of drawer, the ten bow options and the gift tags. Only the drawer changes
 // between mazes of a kind; these never do (BR-14, BR-23, BR-27, BR-39).
+import { BOX_EARS, DRAWER_EARS, type EarCentre } from './brim-ears.ts';
 import { named, type PresentColours, type PrintColour } from './colours.ts';
 
 /**
@@ -47,6 +48,8 @@ export interface FixedPart {
   readonly colourNote: string;
   /** What it is and how it lies on the bed. */
   readonly what: string;
+  /** Its brim ears in the print project; most parts have none. */
+  readonly ears: readonly EarCentre[];
   readonly place: Place;
   /** Null for the base, which stays. */
   readonly off: WayOff | null;
@@ -155,9 +158,14 @@ const RIBBON_TOP = 37;
 /** The top of the disc, tag or strap, which every bow sits on. The twist pin leaves room for exactly this much under a bow. */
 const UNDER_BOW_TOP = RIBBON_TOP + 1.2;
 
-function part(file: string, name: string, colour: PartColour, what: string, where: Place, off: WayOff | null, colourNote = ''): FixedPart {
-  return Object.freeze({ file, name, colour, colourNote, what, place: where, off });
+function part(
+  file: string, name: string, colour: PartColour, what: string, where: Place, off: WayOff | null, colourNote = '', ears: readonly EarCentre[] = [],
+): FixedPart {
+  return Object.freeze({ file, name, colour, colourNote, what, ears, place: where, off });
 }
+
+/** The drawer as a part to print. Its file is made for each maze, so it isn't one of the fixed parts. */
+export const DRAWER = Object.freeze({ name: 'Card drawer', colour: 'box', ears: DRAWER_EARS } as const);
 
 /** A part in a line or two: its colour, what it is and how it lies on the bed. */
 export const partNote = ({ colour, colourNote, what }: FixedPart, colours: PresentColours): string =>
@@ -176,7 +184,7 @@ function base(boxKind: BoxKind, id: BaseId, name: string, shows: string, file: s
     picture: `${PARTS_DIR}thumbs/${picture}.png`,
     part: part(`${fileName}.stl`, 'Box base', 'box',
       `For ${boxKind} drawers only. The drawer slides into it. ${name}: ${then(shows)} Prints upright, pegs up.`,
-      place(0, -48.5, 0, 0), null),
+      place(0, -48.5, 0, 0), null, '', BOX_EARS),
   });
 }
 
@@ -197,7 +205,7 @@ export function baseById(id: string, boxKind: BoxKind = 'sparse'): Base | undefi
 }
 
 const BOX_TOP = part('1_Box_top.stl', 'Box top', 'box', 'Presses onto the base. Prints with its open side on the bed.',
-  place(0, -49.5, -1, 7.8), up(5 / 6, 1, 14));
+  place(0, -49.5, -1, 7.8), up(5 / 6, 1, 14), '', BOX_EARS);
 const RIBBON = part('4_Ribbon_print_upside_down.stl', 'Ribbon', 'ribbon',
   'One piece that runs over the top and down all four sides. Prints upside down: the cross on the bed, legs up.', place(180, 0, PIN_Y, RIBBON_TOP),
   up(3 / 6, 4 / 6, 52));
