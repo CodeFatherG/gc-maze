@@ -139,7 +139,10 @@ export default function MazeStep({
             fullWidth
             value={seed}
             onChange={(e) => typeSeed(e.target.value)}
-            slotProps={{ input: { inputMode: 'numeric', autoComplete: 'off', 'aria-describedby': 'seed-difficulty seed-hint' } }}
+            slotProps={{ input: {
+              inputMode: 'text', autoComplete: 'off', autoCorrect: 'off', autoCapitalize: 'none', spellCheck: false,
+              'aria-describedby': 'seed-difficulty seed-hint',
+            } }}
             sx={field}
           />
           <Box component="p" id="seed-difficulty" data-testid="seed-difficulty" aria-live="polite"
@@ -147,7 +150,8 @@ export default function MazeStep({
             {seedDifficulty(seed, mazeKind)}
           </Box>
           <Box component="p" id="seed-hint" sx={hint}>
-            Any whole number from 0 to 65535. The same seed always gives the same sparse maze and the same dense maze.
+            A number from 0 to 65535, sixteen ones and zeros, or hex marked with an h: 11893, 0010 1110 0111 0101 or 2E75h. The
+            same seed always gives the same sparse maze and the same dense maze.
           </Box>
         </div>
 

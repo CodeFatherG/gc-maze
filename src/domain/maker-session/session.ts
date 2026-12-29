@@ -25,9 +25,25 @@ export const NO_MIXING = "Sparse and dense drawers and bases can't be mixed.";
 /** A seed in the names of pictures: '70', or '70 (dense)', as the same seed makes one maze of each kind. */
 export const seedInWords = (seed: number, mazeKind: MazeKind): string => `${seed}${mazeKind === 'dense' ? ' (dense)' : ''}`;
 
-/** Text typed by the Maker → integer 0..65535, or null. Digits only (leading zeros ok). */
+/**
+ * Text typed by the Maker → integer 0..65535, or null. Reads a seed in each style a drawer can show it in. Binary comes first:
+ * its sixteen digits could also be a decimal number.
+ */
 export function parseSeed(text: string): number | null {
   if (typeof text !== 'string') return null;
+  const t = text.trim();
+  if (/^(?:[01]\s*){16}$/.test(t)) return parseInt(t.replace(/\s/g, ''), 2);
+  const hex = /^(?:0x([0-9a-f]+)|h([0-9a-f]+)|([0-9a-f]+)h)$/i.exec(t);
+  if (hex) {
+    // Any number of leading zeros, as in decimal. A huge number loses precision, but is still too big.
+    const n = parseInt(hex[1] ?? hex[2] ?? hex[3]!, 16);
+    return n <= MAX_SEED ? n : null;
+  }
+  return parseDecimalSeed(t);
+}
+
+/** A seed in decimal only, as links hold it → integer 0..65535, or null. Leading zeros are fine. */
+export function parseDecimalSeed(text: string): number | null {
   const t = text.trim();
   if (!/^[0-9]+$/.test(t)) return null;
   // Leading zeros are allowed in any number; compare the significant digits so a long but

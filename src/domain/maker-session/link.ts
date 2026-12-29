@@ -2,7 +2,7 @@
 // which is all it takes to make the same maze and drawer again.
 import { DEFAULT_LABEL_STYLE, LABEL_STYLES, type LabelStyle } from '../drawer-production/index.ts';
 import { DEFAULT_KIND, MAZE_KINDS, type MazeKind } from '../maze-design/index.ts';
-import { parseSeed } from './session.ts';
+import { parseDecimalSeed } from './session.ts';
 
 /** What the page was opened with: no link to a maze, a maze, or a link whose maze can't be told. */
 export type OpenedLink =
@@ -26,7 +26,7 @@ export function readLink(search: string): OpenedLink {
   const seedText = values.get('seed');
   const label = values.get('label');
   if (seedText === null && label === null) return { kind: 'none' };
-  const seed = parseSeed(seedText ?? '');
+  const seed = parseDecimalSeed(seedText ?? '');
   if (seed === null) return { kind: 'unusable' };
   return {
     kind: 'maze',

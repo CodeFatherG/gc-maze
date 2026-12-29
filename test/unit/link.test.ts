@@ -35,6 +35,13 @@ test('a missing or bad seed makes the link unusable', () => {
   }
 });
 
+test('a link holds its seed in decimal only, whatever the seed box also reads', () => {
+  for (const query of ['?seed=2E75h', '?seed=h2E75', '?seed=0x2E75', '?seed=0010+1110+0111+0101', '?seed=0010%201110%200111%200101']) {
+    assert.deepEqual(readLink(query), { kind: 'unusable' }, query);
+  }
+  assert.deepEqual(readLink('?seed=0000000000001010'), { kind: 'maze', seed: 1010, labelStyle: 'binary', mazeKind: 'sparse' });
+});
+
 test('an address without a seed or a style is not a link to a maze', () => {
   for (const query of ['', '?', '?utm_source=chat']) assert.deepEqual(readLink(query), { kind: 'none' }, query);
 });
