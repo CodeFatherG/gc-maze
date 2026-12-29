@@ -111,6 +111,10 @@ test('the download for a printer holds a project with the drawer just made', asy
   expect(parts.map(({ name }) => name).sort()).toEqual([
     'Box base', 'Box top', 'Card drawer', 'Disc', 'Ribbon', 'Rosette bow', 'Twist pin',
   ]);
+  const ears = Object.fromEntries(parts.map((part) => [part.name, part.ears.length]));
+  expect(ears, 'brim ears on the three parts whose corners could lift').toEqual({
+    'Box base': 4, 'Box top': 4, 'Card drawer': 6, 'Disc': 0, 'Ribbon': 0, 'Rosette bow': 0, 'Twist pin': 0,
+  });
   const colours = [named('red').code, named('gold').code];
   expect([...project.settings.filament_colour].sort(), 'the colours picked').toEqual(colours.sort());
   expect(howItLies(parts.find(({ name }) => name === 'Card drawer')!, drawer.bytes), 'the very drawer made').not.toBeNull();

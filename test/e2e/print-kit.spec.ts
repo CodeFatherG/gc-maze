@@ -184,7 +184,7 @@ for (const { name, files } of BOWS) {
   }
 }
 
-test('no bow asks for a brim, as no part needs one', async ({ page }) => {
+test('no bow asks for a brim', async ({ page }) => {
   for (const { name } of BOWS) {
     await chooseBow(page, name);
     await expect(makerPage(page).bowFiles).not.toContainText(/brim|delicate/i);
@@ -220,7 +220,8 @@ test('the print notes cover printer, settings, colours and assembly order', asyn
     /your slicer's own 0\.20 mm preset for your printer, with 10% gyroid infill and Arachne walls/i,
     /avoid crossing walls turned on/i,
     /no supports/i,
-    /no brim/i,
+    /no brim, apart from small brim ears on the corners of the box top, box base and drawer/i,
+    /the separate files have none, so add your own if a corner lifts: in Bambu Studio or OrcaSlicer, use the Brim Ears tool/i,
     /no skirt/i,
     /100% size/i,
     /no AMS/i,
@@ -240,7 +241,7 @@ test('the print notes cover printer, settings, colours and assembly order', asyn
   }
   const steps = assemblyOrder.getByRole('listitem');
   await expect(steps).toHaveCount(6);
-  await expect(steps.nth(0)).toContainText(/press the top straight down onto the base until all four joints click/i);
+  await expect(steps.nth(0)).toContainText(/snap any brim ears off the outer corners, then press the top straight down onto the base until all four joints click/i);
   await expect(steps.nth(1)).toContainText(/twist pin.*flat sides facing left and right.*90° clockwise until it stops/i);
   await expect(steps.nth(2)).toContainText(/lower the ribbon straight down over the pin.*sits flat/i);
   await expect(steps.nth(3)).toContainText(/lower the disc over the pin.*lies flat on the ribbon/i);

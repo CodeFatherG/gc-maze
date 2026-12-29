@@ -151,11 +151,18 @@ test('holly is two parts in their own colours, whatever the others are, listed u
   ]);
 });
 
-test('no part needs a brim, and no bow has advice of its own', () => {
+test('only the box top, base and drawer have brim ears, and no bow has advice of its own', () => {
+  const said = [
+    '- No supports, no skirt and no AMS. No brim, apart from small brim ears on the corners of the box top, box base and drawer.',
+    '- Brim ears are thin discs that help the corners stay flat. The separate files have none, so add your own if a corner lifts: ' +
+      'in Bambu Studio or OrcaSlicer, use the Brim Ears tool on the outer corners of those three parts, 10 mm across and clear of grooves and holes.',
+    '1. Snap any brim ears off the outer corners, then press the top straight down onto the base until all four joints click.',
+  ];
   for (const chosen of BOWS) {
     const text = flat(printNotesText(chosen, HIDDEN, NO_TAG, GREEN_AND_RED));
-    assert.deepEqual(text.match(/[^ ]+ brim/gi), ['no brim'], `${chosen.name}: said once`);
-    assert.doesNotMatch(text, /delicate/i, chosen.name);
+    for (const words of said) assert.ok(text.includes(words), `${chosen.name}: ${words}`);
+    const others = said.reduce((left, words) => left.replace(words, ''), text);
+    assert.doesNotMatch(others, /brim|delicate/i, chosen.name);
   }
 });
 
@@ -170,9 +177,10 @@ test('with a print project, the notes say what the file is and how to open it', 
     for (const words of [file, printer.name, slicer]) assert.ok(said.includes(words), words);
     assert.match(said, new RegExp(`set up your printer in ${slicer} first`, 'i'));
     assert.match(said, /check the preview/i);
+    assert.ok(said.includes('The box top, box base and drawer already have their brim ears.'), said);
     for (const line of lines) assert.ok(line.length <= 80, line);
   }
-  assert.doesNotMatch(printNotesText(bow('rosette'), HIDDEN, NO_TAG, GREEN_AND_RED), /print project/i);
+  assert.doesNotMatch(flat(printNotesText(bow('rosette'), HIDDEN, NO_TAG, GREEN_AND_RED)), /print project|already have their brim ears/i);
 });
 
 test('nothing in the box is glued, whichever bow is chosen', () => {

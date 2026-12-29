@@ -68,3 +68,29 @@ test('a part is turned when that saves a plate, and the parts are put in the mid
   const [{ parts: [{ at }] }] = layOut([red('square', [5, 5, 25, 25])], { ...bed(100, 100), bed: { corner: [-50, -50], size: [100, 100], keepOut: [] } });
   assert.deepEqual(at, [-15, -15], 'its middle, 15 from its own corner, is at the middle of a bed that starts at -50');
 });
+
+test('a brim ear takes room beyond its part, at the edge of the bed and beside another part, however the part lies', () => {
+  // An ear 5 mm in radius at the middle of the right end reaches 5 mm past it.
+  const flat = [10, 10, 0, 90, 10, 0, 90, 50, 0, 10, 10, 0, 90, 50, 0, 10, 50, 0];
+  const eared = (name: string) => ({ name, colour: '#C0282D', outline: outlineOf(flat, [[40, 0]]) });
+  const plain = red('plain', [10, 10, 90, 50]);
+  for (const fillHollows of [true, false]) {
+    const on = (width: number, depth: number): On => ({ ...bed(width, depth), fillHollows });
+    for (const [long, short] of [[on(84, 44), on(88, 44)], [on(44, 84), on(44, 88)]]) {
+      assert.equal(layOut([plain], long).length, 1);
+      assert.throws(() => layOut([eared('eared')], long), /does not fit/);
+      assert.throws(() => layOut([eared('eared')], short), /does not fit/);
+    }
+    for (const [width, depth] of [[90, 44], [44, 90]]) {
+      const [{ parts: [{ turned, at: [x, y] }] }] = layOut([eared('eared')], on(width, depth));
+      assert.equal(turned, width < depth);
+      // The tip of the ear, 95 along and 30 across in the part's own file.
+      const tip = turned ? depth - (y + 95) : width - (x + 95);
+      assert.ok(tip >= 2, `${width} × ${depth}: the ear is ${tip} mm from the edge`);
+    }
+    // Two in a row need 80 + 5 + 4 + 80 mm and 2 mm at each end, and the second one's own ear.
+    assert.equal(layOut([plain, { ...plain }], on(168, 44)).length, 1);
+    assert.equal(layOut([eared('one'), eared('two')], on(172, 44)).length, 2);
+    assert.equal(layOut([eared('one'), eared('two')], on(180, 44)).length, 1);
+  }
+});

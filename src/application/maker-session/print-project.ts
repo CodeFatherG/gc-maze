@@ -1,6 +1,6 @@
 // Maker Session: makes a print project from the present's own files. It takes too long for the page's main thread, so only the project
 // worker runs it (worker/print-project-worker.ts).
-import { capital, colourOf, layOut, LICENCE, licenceLine, outlineOf, PRINT_SETTINGS } from '../../domain/print-kit/index.ts';
+import { capital, colourOf, EAR_RADIUS, layOut, LICENCE, licenceLine, outlineOf, PRINT_SETTINGS } from '../../domain/print-kit/index.ts';
 import type { PrintProjectRequest } from '../../domain/maker-session/index.ts';
 import { readStl } from '../../infrastructure/maker-session/read-stl.ts';
 import { writeThreeMf } from '../../infrastructure/maker-session/three-mf.ts';
@@ -12,16 +12,17 @@ const CHANGES = {
   sparse_infill_pattern: infillPattern,
   wall_generator: wallGenerator.toLowerCase(),
   reduce_crossing_wall: avoidCrossingWalls ? '1' : '0',
-  // Some presets add a brim or a skirt, and the layout leaves no room for them at the edge of the bed.
+  // Some presets add a brim or a skirt, and at the edge of the bed the layout leaves room only for the brim ears.
   brim_type: brim ? 'outer_only' : 'no_brim',
   skirt_loops: skirt ? '1' : '0',
 };
 
 /** The project for this printer, as the bytes of a .3mf file. Throws when a part can't be read or doesn't fit. */
 export function makePrintProject({ seed, printer, colours, parts }: PrintProjectRequest): Uint8Array<ArrayBuffer> {
-  const toPlace = parts.map(({ name, colour, stl }) => {
+  const toPlace = parts.map(({ name, colour, ears, stl }) => {
     const triangles = readStl(stl);
-    return { name, triangles, outline: outlineOf(triangles), print: colourOf(colour, colours), colour: colourOf(colour, colours).code };
+    const print = colourOf(colour, colours);
+    return { name, triangles, ears, outline: outlineOf(triangles, ears), print, colour: print.code };
   });
   const plates = layOut(toPlace, printer);
   const filaments = [...new Set(plates.map(({ colour }) => colour))];
@@ -37,7 +38,9 @@ export function makePrintProject({ seed, printer, colours, parts }: PrintProject
     plates: plates.map(({ colour, parts: on }) => ({
       name: capital(on[0].part.print.name),
       filament: filaments.indexOf(colour),
-      parts: on.map(({ part, turned, at }) => ({ name: part.name, triangles: part.triangles, turned, at })),
+      parts: on.map(({ part, turned, at }) => ({
+        name: part.name, triangles: part.triangles, ears: part.ears.map(([x, y]) => [x, y, EAR_RADIUS] as const), turned, at,
+      })),
     })),
   });
 }

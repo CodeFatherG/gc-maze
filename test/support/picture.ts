@@ -12,12 +12,21 @@ async function shareDiffering(page: Page, a: Buffer, b: Buffer): Promise<number>
       return ctx.getImageData(0, 0, bitmap.width, bitmap.height);
     }));
     if (one.width !== two.width || one.height !== two.height) return 1;
-    let differing = 0;
-    for (let i = 0; i < one.data.length; i += 4) {
-      const by = [0, 1, 2].reduce((sum, k) => sum + Math.abs(one.data[i + k] - two.data[i + k]), 0);
-      if (by > 48) differing++; // smaller differences are only smoothed edges
-    }
-    return differing / (one.width * one.height);
+    const { width, height } = one;
+    /** With the second picture moved down by this many pixels. */
+    const differingWhenMoved = (down: number): number => {
+      let differing = 0;
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 0; x < width; x++) {
+          const [i, j] = [4 * (y * width + x), 4 * ((y - down) * width + x)];
+          const by = [0, 1, 2].reduce((sum, k) => sum + Math.abs(one.data[i + k] - two.data[j + k]), 0);
+          if (by > 48) differing++; // smaller differences are only smoothed edges
+        }
+      }
+      return differing / (width * height);
+    };
+    // The picture may start partway down a screen pixel, so when text above it changes, a screenshot can hold it one pixel higher or lower.
+    return Math.min(...[-1, 0, 1].map(differingWhenMoved));
   }, [a.toString('base64'), b.toString('base64')]);
 }
 

@@ -120,9 +120,9 @@ test('a printer adds its project to the zip, made from the same parts, and only 
   t.after(() => fs.rmSync(folder, { recursive: true }));
   const [printer] = findPrinters('Ender-3 V3 SE');
   const fetchFile = async (url: string) => new TextEncoder().encode(url);
-  const asked: Array<{ seed: number; printer: unknown; names: string[]; stl: string[] }> = [];
-  const make = async ({ seed, printer: on, parts }: { seed: number; printer: unknown; parts: ReadonlyArray<{ name: string; stl: Uint8Array }> }) => {
-    asked.push({ seed, printer: on, names: parts.map(({ name }) => name), stl: parts.map(({ stl }) => new TextDecoder().decode(stl)) });
+  const asked: Array<{ seed: number; printer: unknown; names: string[]; stl: string[]; ears: unknown[] }> = [];
+  const make = async ({ seed, printer: on, parts }: { seed: number; printer: unknown; parts: ReadonlyArray<{ name: string; stl: Uint8Array; ears: unknown }> }) => {
+    asked.push({ seed, printer: on, names: parts.map(({ name }) => name), stl: parts.map(({ stl }) => new TextDecoder().decode(stl)), ears: parts.map(({ ears }) => ears) });
     return new TextEncoder().encode('the project');
   };
   const sheet = { name: 'Solution_sheet_sparse_seed70.png', bytes: new Uint8Array([3]) };
@@ -147,6 +147,9 @@ test('a printer adds its project to the zip, made from the same parts, and only 
   assert.deepEqual([asked[0].seed, asked[0].printer], [70, printer]);
   assert.deepEqual(asked[0].names, ['Card drawer', 'Box top', 'Box base', 'Ribbon', 'Twist pin', 'Disc', 'Rosette bow']);
   assert.deepEqual(asked[0].stl, ['\u0001', ...partFiles(bow, base, tag).map((name) => PARTS_DIR + name)], 'the drawer just made, then the parts');
+  const boxCorners = [[-48.5, -50], [48.5, -50], [48.5, 50], [-48.5, 50]];
+  const drawerCorners = [[-30.5, 49.7], [30.5, 49.7], [-48.5, -45.6], [48.5, -45.6], [-9, -49.7], [9, -49.7]];
+  assert.deepEqual(asked[0].ears, [drawerCorners, boxCorners, boxCorners, [], [], [], []], 'brim ears for the drawer, top and base only');
 });
 
 test("a project that can't be made means no zip at all, and is told apart from a part that did not load", async () => {
