@@ -5,8 +5,8 @@ recipient has solved a hidden maze by feel.
 
 **Live site:** https://gc-maze.papag.workers.dev/
 
-The person giving the gift picks a level or types a seed, a number from 0 to 65535. The site turns it into a maze and
-gives them:
+The person giving the gift picks a level or types a seed, a number from 0 to 65535 in binary, hex or
+decimal. The site turns it into a maze and gives them:
 
 - a drawer to print, offered only after it has passed every fit test in a model of the box
 - a solution sheet, for loading and testing the box
