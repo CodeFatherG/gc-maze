@@ -245,13 +245,18 @@ test('a gift tag adds one white plate, unless something else is white too', () =
   }
 });
 
-test("the cash cover goes on a plate of the box's colour, flat, whole and clear of the other parts, and adds no plate", async () => {
-  for (const name of ['Bambu Lab A1 mini', 'Bambu Lab P1S']) {
-    for (const id of ['rosette', 'holly']) {
+test("the cash cover goes on a plate of the box's colour, flat, whole and clear of the other parts, and adds a plate only where a small bed has no room left", async () => {
+  const added = {
+    'Bambu Lab A1 mini': { rosette: 0, holly: 0 },
+    'Bambu Lab P1S': { rosette: 0, holly: 0 },
+    'Voron 0.1': { rosette: 1, holly: 0 },
+  };
+  for (const [name, bows] of Object.entries(added)) {
+    for (const [id, more] of Object.entries(bows)) {
       const on = printer(name);
       const what = `${name}, ${id}`;
       const { parts, project } = projectOf(on, bow(id), HIDDEN, CHRISTMAS, NO_TAG, EXTRAS);
-      assert.equal(project.plates.length, projectOf(on, bow(id)).project.plates.length, `${what}: plates`);
+      assert.equal(project.plates.length, projectOf(on, bow(id)).project.plates.length + more, `${what}: plates`);
       const plates = project.plates.filter((plate) => plate.parts.some((part) => part.name === 'Cash cover'));
       assert.equal(plates.length, 1, `${what}: on one plate`);
       assert.equal(plates[0].parts.filter((part) => part.name === 'Cash cover').length, 1, `${what}: once`);
