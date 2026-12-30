@@ -1,5 +1,5 @@
 // Crossing the phone breakpoint (rotating, zooming) must not leave
-// keyboard focus on something that was just hidden or removed.
+// keyboard focus on something that was just hidden or removed. Closed, the sections look alike.
 import { test, expect } from '@playwright/test';
 import { makerPage } from '../support/maker-page.ts';
 import { DESKTOP, PHONE } from '../support/screens.ts';
@@ -30,4 +30,13 @@ test('a focused toggle hands focus to its heading when sections unfold', async (
   });
   expect(ring.style).not.toBe('none');
   expect(ring.width).toBeGreaterThanOrEqual(2);
+});
+
+test('closed sections are all as low as each other on a phone', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto('/');
+  const sections = page.getByRole('region', { name: '3 Box & bow', exact: true }).getByRole('region');
+  await expect(sections).toHaveCount(7);
+  const heights = await sections.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height));
+  expect(Math.max(...heights) - Math.min(...heights), `heights ${heights}`).toBeLessThan(1);
 });
