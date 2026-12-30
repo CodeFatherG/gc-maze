@@ -21,5 +21,6 @@ serveRuns(async (request) => {
 /** The files' bytes, moved to the page rather than copied. */
 function filesOf(outcome: RunOutcome): ArrayBuffer[] {
   if (outcome.kind !== 'accepted') return [];
-  return [outcome.drawer?.released ? outcome.drawer.file.bytes : null, outcome.sheet?.file.bytes ?? null].filter((b) => b !== null);
+  const { drawer, sheet } = outcome;
+  return [drawer?.released ? drawer.file : undefined, sheet?.file, sheet?.cashFile].filter((f) => f !== undefined).map(({ bytes }) => bytes);
 }

@@ -1,5 +1,5 @@
-// Print Kit: the box parts, the three bases for each kind of drawer, the ten bow options and the gift tags. Only the drawer changes
-// between mazes of a kind; these never do (BR-14, BR-23, BR-27, BR-39).
+// Print Kit: the box parts, the three bases for each kind of drawer, the ten bow options, the gift tags and the extras. Only the
+// drawer changes between mazes of a kind; these never do (BR-14, BR-23, BR-27, BR-39, BR-40).
 import { BOX_EARS, DRAWER_EARS, type EarCentre } from './brim-ears.ts';
 import { named, type PresentColours, type PrintColour } from './colours.ts';
 
@@ -98,6 +98,14 @@ export interface Tag {
   readonly parts: readonly FixedPart[];
 }
 
+export type ExtraId = 'cash-cover';
+
+/** An optional part. The Maker picks each on its own. */
+export interface Extra {
+  readonly id: ExtraId;
+  readonly part: FixedPart;
+}
+
 export interface Bow {
   readonly id: string;
   readonly name: string;
@@ -136,6 +144,9 @@ function place(tipped: Place['tipped'], ...at: [x: number, y: number, z: number]
 /** The way off for a part that goes straight up. */
 const up = (from: number, to: number, mm: number, turned: WayOff['turned'] = 0): WayOff =>
   Object.freeze({ during: Object.freeze([from, to] as const), by: Object.freeze([0, 0, mm] as const), turned });
+
+/** The way off for the drawer and what lies in it: straight out, right through the base's pin. A real one has to follow its maze. */
+export const DRAWER_OFF: WayOff = Object.freeze({ during: Object.freeze([0, 1 / 6] as const), by: Object.freeze([0, -100, 0] as const), turned: 0 });
 
 /** How much of its stretch a part that turns spends turning. */
 const TURNING = 1 / 3;
@@ -251,6 +262,16 @@ export function tagById(id: string): Tag | undefined {
  */
 export const boxParts = (chosen: Base, { parts }: Tag): readonly FixedPart[] =>
   [BOX_TOP, chosen.part, RIBBON, TWIST_PIN, ...parts];
+
+/** The size of a gift card, but stiff, so the ears that hold a card hold it, with one folded banknote under it. */
+export const CASH_COVER: Extra = Object.freeze({
+  id: 'cash-cover',
+  part: part('3_Cash_cover_print_flat.stl', 'Cash cover', 'box', 'Holds one folded banknote in the drawer, in place of a gift card. Prints flat.',
+    // In the middle of the drawer's pocket, 0.33 mm above its floor, where a folded note lifts it.
+    place(0, -26.99, 6.45, 5.93), DRAWER_OFF),
+});
+
+export const EXTRAS: readonly Extra[] = Object.freeze([CASH_COVER]);
 
 const BOW_OFF = up(1 / 6, 2 / 6, 68);
 

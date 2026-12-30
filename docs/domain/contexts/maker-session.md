@@ -21,10 +21,13 @@ mazes still open.
 **The drawer in 3D (step 2).** It shows by itself, except on a phone. There the Maker opens it, and it stays open for later
 drawers until closed. It shows the underside, where the maze is, so it is a mirror image of the map.
 
-**The whole present in 3D (step 4).** The drawer in its box, with the chosen base, bow and gift tag. It loads when step 4
+**The whole present in 3D (step 4).** The drawer in its box, with the chosen base, bow, gift tag and extras. It loads when step 4
 comes on screen, or on a phone when the Maker opens it. A slider takes it apart in this order: drawer, bow, disc or gift
 tag (a hanging tag with its strap), ribbon, twist pin, box top. The drawer comes straight out, through the pin, where a real one has to follow its maze.
-Choosing another base, bow or tag keeps the angle and how far apart it is. Reset, or a new drawer, puts it back together.
+The cash cover lies in the drawer and comes out with it. Choosing another base, bow, tag or extra keeps the angle and how far apart it is. Reset, or a new drawer, puts it back together.
+
+**Extras (step 3).** Ticking the cash cover changes the print notes, the solution sheet, the 3D view and what the full download holds.
+The maze and drawer stay as they are: each run already made a sheet for a card and one for cash.
 
 **The print project (step 4).** Picking a printer adds one file to the full download, which opens in the Maker's slicer with the
 plates and settings ready. Once the box and bow files have loaded, a worker of its own starts, lays out the parts the zip holds,
@@ -44,7 +47,7 @@ files. OrcaSlicer knows only the printers its owner has set up, so the page says
 | `…/print-project.ts` | What a print project is made from, its file name and the words about it |
 | `…/present.ts` | The parts of the 3D present, and the order they come off |
 | `…/views.ts` | The results as plain data for the page |
-| `src/application/maker-session/run.ts` | One run: the maze, then the drawer, then the sheet |
+| `src/application/maker-session/run.ts` | One run: the maze, then the drawer, then the two sheets |
 | `src/application/maker-session/choose-run.ts` | Turns a request into a run or a refusal |
 | `src/application/maker-session/gift-box.ts` | Puts the full download together |
 | `src/application/maker-session/print-project.ts` | Makes a print project from the part files |

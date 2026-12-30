@@ -9,7 +9,7 @@ static files.
 | --- | --- |
 | `src/` | The site's code, by layer and then by context (below) |
 | `site/` | What gets published. `npm run build` adds the bundles, which git ignores |
-| `site/fixed_parts/` | The box, ribbon, twist pin, disc, gift tag (one with a strap) and bow files, and their pictures in `thumbs/` |
+| `site/fixed_parts/` | The box, ribbon, twist pin, disc, gift tag (one with a strap), cash cover and bow files, and their pictures in `thumbs/` |
 | `site/vendor/manifold/` | The geometry kernel, manifold-3d 4.0.0 (Apache-2.0) |
 | `test/` | Node tests (`*.test.ts`), browser tests (`e2e/*.spec.ts`), shared helpers (`support/`) and [recorded data](../test/fixtures/README.md) (`fixtures/`) |
 | `tools/` | The build, the code checks, the scripts that draw the part pictures and the [virtual print check](#checking-how-a-part-prints) |

@@ -1,7 +1,7 @@
 # Print Kit
 
 Holds everything that doesn't change from one maze to the next: the box top, the bases, the ribbon, the twist pin, the
-disc, the gift tags, the ten bows, the print and assembly notes, and the licence. It also holds the colours to print them in, the occasions
+disc, the gift tags, the ten bows, the extras, the print and assembly notes, and the licence. It also holds the colours to print them in, the occasions
 that suggest them, and the printers they can be laid out for.
 
 The rules are under [Box parts](../business-rules.md#box-parts).
@@ -19,6 +19,8 @@ The rules are under [Box parts](../business-rules.md#box-parts).
   the older pin, 14 mm long, have no such room, so they take none of them. The bows fit both.
 - Each choice of tag (`Tag`) holds the parts it adds: "No tag" holds the disc, and the hanging tag holds its strap and the tag. So
   whatever lists the box parts follows the choice.
+- Extras (`EXTRAS`) are parts the present works without. The cash cover is the only one. It lies in the drawer, so it comes off with
+  the drawer in the 3D view, and picking it changes the last step of the print notes to loading a banknote.
 - The page and the text file in the download show the same print notes.
 - A part doesn't have a fixed colour. It says which of the present's two colours it takes, except holly and the snowflake,
   which only look right in their own, and the gift tags, which are white so that a pen shows up on them.
@@ -43,7 +45,7 @@ The rules are under [Box parts](../business-rules.md#box-parts).
 
 | File | What it does |
 | --- | --- |
-| `print-kit.ts` | The box parts, the bases, the bows and the gift tags, and how the drawer prints |
+| `print-kit.ts` | The box parts, the bases, the bows, the gift tags and the extras, and how the drawer prints |
 | `colours.ts` | The named colours, a colour the Maker picked, and which colour goes with a favourite |
 | `occasions.ts` | The occasions, and what the Maker has chosen |
 | `print-notes.ts` | The print notes, and the text file made from them |

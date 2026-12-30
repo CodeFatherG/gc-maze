@@ -1,4 +1,4 @@
-// Step 4: the whole present put together in 3D, with the Maker's own drawer and the base, bow and tag they picked. It needs files
+// Step 4: the whole present put together in 3D, with the Maker's own drawer and the base, bow, tag and extras they picked. It needs files
 // that only it and the full download use, so it waits until it is on screen, or on a phone until the Maker opens it.
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode, type RefObject } from 'react';
 import Box from '@mui/material/Box';
@@ -9,7 +9,7 @@ import { TONES, hint, label as labelStyle, message } from './styles.ts';
 import { usePresentParts, type PresentFiles } from '../hooks/usePresentParts.ts';
 import { useSceneCode, type SceneModule } from '../hooks/useSceneCode.ts';
 import { PRESENT_LOADING, PRESENT_NOT_LOADED, PRESENT_NOT_SUPPORTED, apartName, presentName } from '../../domain/maker-session/index.ts';
-import { colourOf, type Base, type Bow, type PartColour, type PresentColours, type Tag } from '../../domain/print-kit/index.ts';
+import { colourOf, type Base, type Bow, type Extra, type PartColour, type PresentColours, type Tag } from '../../domain/print-kit/index.ts';
 import type { PartColours, PresentScene } from '../drawer-scene.ts';
 
 const NAMES: SceneNames = {
@@ -34,7 +34,7 @@ const slider = {
   '& .MuiSlider-thumb, & .MuiSlider-track': { transition: 'none' },
 };
 
-/** How the picture of the bow, base and tag picked is coming along; 'gone' once there is no picture any more. */
+/** How the picture of the bow, base, tag and extras picked is coming along; 'gone' once there is no picture any more. */
 type Progress = 'loading' | 'shown' | 'failed' | 'gone';
 
 /** What that comes to on the page. A failure stays until something is shown, so an old bow never comes back in the meantime. */
@@ -53,9 +53,9 @@ function after(state: PictureState, progress: Progress): PictureState {
   }
 }
 
-/** The picture, which changes its bow, base, tag and colours in place, so the Maker keeps the angle they turned it to. */
-function Picture({ seed, drawer, bow, base, tag, colours: chosen, scenes, files, attempt, hidden, onProgress, group, onUnsupported, onClose }: {
-  seed: number; drawer: ArrayBuffer; bow: Bow; base: Base; tag: Tag; colours: PresentColours; scenes: SceneModule; files: PresentFiles;
+/** The picture, which changes its bow, base, tag, extras and colours in place, so the Maker keeps the angle they turned it to. */
+function Picture({ seed, drawer, bow, base, tag, extras, colours: chosen, scenes, files, attempt, hidden, onProgress, group, onUnsupported, onClose }: {
+  seed: number; drawer: ArrayBuffer; bow: Bow; base: Base; tag: Tag; extras: readonly Extra[]; colours: PresentColours; scenes: SceneModule; files: PresentFiles;
   /** Goes up by one each time the Maker asks to try again. */
   attempt: number; hidden: boolean; onProgress: (progress: Progress) => void;
   group: RefObject<HTMLDivElement | null>; onUnsupported: () => void; onClose: (() => void) | null;
@@ -64,7 +64,7 @@ function Picture({ seed, drawer, bow, base, tag, colours: chosen, scenes, files,
   const firstColours = useRef(colours);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<PresentScene | null>(null);
-  /** What the picture is of: the last bow, base and tag until the new ones are drawn. */
+  /** What the picture is of: the last bow, base, tag and extras until the new ones are drawn. */
   const [pictured, setPictured] = useState<{ label: string; tag: Tag } | null>(null);
   /** How far the Maker has taken the present apart, on the slider. */
   const [apart, setApart] = useState(0);
@@ -87,17 +87,17 @@ function Picture({ seed, drawer, bow, base, tag, colours: chosen, scenes, files,
 
   useEffect(() => {
     if (!scene.current) return; // no 3D here, so its files would be downloaded for nothing
-    let wanted = true; // until another bow, base or tag is picked, or the picture goes
+    let wanted = true; // until another bow, base, tag or extra is picked, or the picture goes
     const put = async () => {
-      const parts = await files.get(drawer, bow, base, tag);
+      const parts = await files.get(drawer, bow, base, tag, extras);
       if (!wanted || !scene.current) return;
       try {
         if (!(await scene.current.setParts(parts))) return;
       } catch (error) {
-        files.forget(bow, base, tag);
+        files.forget(bow, base, tag, extras);
         throw error;
       }
-      setPictured({ label: presentName(seed, bow, base, tag), tag }); // it is drawn, even if another has been picked since
+      setPictured({ label: presentName(seed, bow, base, tag, extras), tag }); // it is drawn, even if another has been picked since
       if (wanted) onProgress('shown');
     };
     onProgress('loading');
@@ -107,7 +107,7 @@ function Picture({ seed, drawer, bow, base, tag, colours: chosen, scenes, files,
     return () => {
       wanted = false;
     };
-  }, [seed, drawer, bow, base, tag, files, attempt, onProgress]);
+  }, [seed, drawer, bow, base, tag, extras, files, attempt, onProgress]);
 
   return (
     <ScenePicture names={NAMES} label={pictured?.label ?? ''} hidden={hidden} canvas={canvas} scene={scene}
@@ -120,8 +120,8 @@ function Picture({ seed, drawer, bow, base, tag, colours: chosen, scenes, files,
 }
 
 /** drawer: the released drawer's file, or null while there is none; there is then nothing to show. */
-export default function PresentView({ seed, drawer, bow, base, tag, colours }: {
-  seed: number; drawer: ArrayBuffer | null; bow: Bow; base: Base; tag: Tag; colours: PresentColours;
+export default function PresentView({ seed, drawer, bow, base, tag, extras, colours }: {
+  seed: number; drawer: ArrayBuffer | null; bow: Bow; base: Base; tag: Tag; extras: readonly Extra[]; colours: PresentColours;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const [onScreen, setOnScreen] = useState(false);
@@ -171,7 +171,7 @@ export default function PresentView({ seed, drawer, bow, base, tag, colours }: {
   return (
     <Box ref={panel} sx={{ ...scenePanel, flex: '1 1 22rem' }}>
       {wanted && code.is === 'ready' && (
-        <Picture seed={seed} drawer={drawer} bow={bow} base={base} tag={tag} colours={colours} scenes={code.scenes} files={files} attempt={attempt}
+        <Picture seed={seed} drawer={drawer} bow={bow} base={base} tag={tag} extras={extras} colours={colours} scenes={code.scenes} files={files} attempt={attempt}
           hidden={!pictureShown} onProgress={progressed} group={group} onUnsupported={onUnsupported} onClose={byHand ? close : null} />
       )}
       {!(wanted && pictureShown) && (byHand || loadAgain) && (

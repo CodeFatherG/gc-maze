@@ -1,7 +1,7 @@
 // Solution Guide: the solution sheet as a list of drawing calls, in the reference generator's order and at
 // its positions, sizes and colours (its solution_sheet()). Infrastructure paints it into a PNG.
 import { GRIDS, difficultyName, type AcceptedMaze, type Cell, type MazeKind } from '../maze-design/index.ts';
-import { stepLists, loadingNote, mapWalls, type StepLists, type Wall } from './solution.ts';
+import { stepLists, loadingNote, mapWalls, type Gift, type StepLists, type Wall } from './solution.ts';
 
 /** What the solution sheet reads from an accepted maze. */
 export type MazeForSheet = Pick<AcceptedMaze, 'seed' | 'mazeKind' | 'exitCol' | 'route' | 'difficulty' | 'stats' | 'isOpen'>;
@@ -73,12 +73,44 @@ const text = (
   { bold = false, fill = BLACK }: { bold?: boolean; fill?: Rgb } = {},
 ): SheetOp => ({ op: 'text', x, y, text: value, size, bold, fill });
 
+/** The room the drawing of the folds takes between the notes, and between the last note and the foot. */
+const FOLDING_HEIGHT = 150;
+const NOTES_TO_FOOT = 60;
+
+/** How to fold a banknote and where it goes: the note with its two folds, the folded note, and the pocket's four ears over the cover. */
+function foldingDrawing(top: number): SheetOp[] {
+  const line = (width: number, ...points: Point[]): SheetOp => ({ op: 'line', points, fill: BLACK, width, joint: null });
+  const box = (x: number, y: number, w: number, h: number, width: number): SheetOp[] => {
+    const corners: Point[] = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+    return corners.map((corner, i) => line(width, corner, corners[(i + 1) % 4]));
+  };
+  const [noteHeight, dash, gap] = [72, 8, 6];
+  const fold = (x: number) =>
+    Array.from({ length: Math.ceil(noteHeight / (dash + gap)) }, (_, i) => top + i * (dash + gap))
+      .map((y) => line(2, [x, y], [x, Math.min(y + dash, top + noteHeight)]));
+  const middle = top + noteHeight / 2;
+  const arrow = (x: number) => [line(3, [x, middle], [x + 28, middle]), line(3, [x + 18, middle - 8], [x + 28, middle], [x + 18, middle + 8])];
+  const pocket = { x: 449, y: top - 6, w: 62, h: 96 };
+  const ears = ([[0, 0], [1, 0], [0, 1], [1, 1]] as const).map(([right, bottom]) => {
+    const [x, y] = [pocket.x + right * pocket.w, pocket.y + bottom * pocket.h];
+    return line(3, [x + (right ? -14 : 14), y], [x, y + (bottom ? -14 : 14)]);
+  });
+  const captionY = pocket.y + pocket.h + 4;
+  return [
+    ...box(OX, top, 166, noteHeight, 3), ...fold(OX + 55), ...fold(OX + 111), text(OX, captionY, 'Fold', 20),
+    ...arrow(284), ...box(330, top, 55, noteHeight, 3), text(330, captionY, 'Flat', 20),
+    ...arrow(403), ...box(pocket.x, pocket.y, pocket.w, pocket.h, 4), ...ears,
+    ...box(pocket.x + 3, pocket.y + 3, pocket.w - 6, pocket.h - 6, 2), text(pocket.x, captionY, 'Cover on top', 20),
+  ];
+}
+
 /**
  * maze: { seed, mazeKind, exitCol, route, difficulty, stats: { moves, pushes, wrongSlides }, isOpen }; label: the label as engraved;
- * licence: the line at the foot saying who to credit, as the sheet may be passed on alone.
+ * licence: the line at the foot saying who to credit, as the sheet may be passed on alone;
+ * gift: what the drawer is loaded with. Cash has its own loading note, with a drawing under it.
  * → { width, height, ops }, ops being text, line and ellipse calls with (x, y) the top-left of a text's line box.
  */
-export function sheetLayout(maze: MazeForSheet, label: EngravedLabel, licence: string): SheetLayout {
+export function sheetLayout(maze: MazeForSheet, label: EngravedLabel, licence: string, gift: Gift = 'card'): SheetLayout {
   const { seed, mazeKind, exitCol, route, difficulty, stats, isOpen } = maze;
   const { cols, rows } = GRIDS[mazeKind];
   const cell = Math.min(MOST_CELL, MAP_HEIGHT / rows);
@@ -114,19 +146,26 @@ export function sheetLayout(maze: MazeForSheet, label: EngravedLabel, licence: s
   const [sx, sy] = points[0];
   ops.push({ op: 'ellipse', box: [sx - 12, sy - 12, sx + 12, sy + 12], fill: START_DOT });
 
-  const notes = [
+  const beforeDrawing = [
     'Green dot = closed.  Red line = way out.',
     'Down = drawer pulled further out.',
     'Across the map = drawer slid right.',
     '',
-    ...loadingNote(exitCol, mazeKind),
+    ...loadingNote(exitCol, mazeKind, gift),
+  ];
+  const afterDrawing = [
     '',
     `Seed ${seed} is engraved behind the front panel`,
     LABEL_SHOWS[mazeKind],
     `  ${label.text}`,
     ...(label.dots ? ['  (big dot = 1, small dot = 0, MSB on the left)'] : []),
   ];
-  notes.forEach((line, i) => ops.push(text(OX, OY + rows * cell + 40 + i * 30, line, 22)));
+  const notesTop = OY + rows * cell + 40;
+  const drawingTop = notesTop + beforeDrawing.length * 30;
+  const afterTop = drawingTop + (gift === 'cash' ? FOLDING_HEIGHT : 0);
+  beforeDrawing.forEach((line, i) => ops.push(text(OX, notesTop + i * 30, line, 22)));
+  if (gift === 'cash') ops.push(...foldingDrawing(drawingTop + 18));
+  afterDrawing.forEach((line, i) => ops.push(text(OX, afterTop + i * 30, line, 22)));
 
   // Read down the first column, then down the second; the last line goes on its own below both.
   const moves = lists.opening.length - 1;
@@ -142,7 +181,9 @@ export function sheetLayout(maze: MazeForSheet, label: EngravedLabel, licence: s
   });
 
   // The last step starts 80 px above the foot at the lowest and is under 30 px tall, so this line is clear of it.
-  const height = Math.max(MIN_HEIGHT, 340 + 40 * (perColumn + 1));
+  // The notes for a card always end higher than that; those for cash may not.
+  const forCash = gift === 'cash' ? afterTop + afterDrawing.length * 30 + NOTES_TO_FOOT : 0;
+  const height = Math.max(MIN_HEIGHT, 340 + 40 * (perColumn + 1), forCash);
   ops.push(text(60, height - 40, licence, 20));
 
   return { width: WIDTH, height, ops };

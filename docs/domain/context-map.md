@@ -42,8 +42,8 @@ sequenceDiagram
   MD-->>MS: the maze of seed 72, the first Normal one
   MS->>DP: make its drawer
   DP-->>MS: drawer released, all 56 walls block
-  MS->>SG: make its solution sheet
-  SG-->>MS: the sheet
+  MS->>SG: make its solution sheets, for a card and for cash
+  SG-->>MS: the two sheets
   MS-->>Maker: seed 72, stats, map and downloads
 ```
 

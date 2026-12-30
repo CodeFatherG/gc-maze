@@ -31,9 +31,10 @@ export interface FitTestFailedView {
   released: false;
   failedTest: FitTestName;
 }
-/** Solution Sheet Ready, as the page sees it: the sheet file to offer. */
+/** Solution Sheet Ready, as the page sees it: the sheet to offer for a gift card, and the one for cash. */
 export interface SolutionSheetReadyView {
   file: OfferedFile;
+  cashFile: OfferedFile;
 }
 
 /** The map preview: closed edges, the route, the exit, and the maze's size in positions. */
