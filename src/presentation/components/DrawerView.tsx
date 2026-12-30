@@ -1,4 +1,4 @@
-// Step 2: the drawer in 3D, beside the map, as soon as it can be downloaded. On a phone the Maker opens it.
+// The drawer in 3D, beside the map, as soon as it can be downloaded. On a phone the Maker opens it.
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';

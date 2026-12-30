@@ -1,4 +1,4 @@
-// Step 4: the Maker's printer, if they want a print project for it. They find it by typing any part of its name.
+// The Maker's printer, if they want a print project for it. They find it by typing any part of its name.
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import FormLabel from '@mui/material/FormLabel';

@@ -1,4 +1,4 @@
-// Step 4: the whole present put together in 3D, with the Maker's own drawer and the base, bow, tag and extras they picked. It needs files
+// The whole present put together in 3D, with the Maker's own drawer and the base, bow, tag and extras they picked. It needs files
 // that only it and the full download use, so it waits until it is on screen, or on a phone until the Maker opens it.
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode, type RefObject } from 'react';
 import Box from '@mui/material/Box';

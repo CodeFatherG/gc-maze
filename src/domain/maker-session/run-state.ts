@@ -1,4 +1,4 @@
-// What steps 2 and 4 show during and after a maze run. Pure: the worker and React live in useMazeRun.ts.
+// What the page shows during and after a maze run. Pure: the worker and React live in useMazeRun.ts.
 import { DEFAULT_LABEL_STYLE, type LabelStyle } from '../drawer-production/index.ts';
 import type { Difficulty, MazeKind, MazeStats } from '../maze-design/index.ts';
 import type { MazeMap, RunOutcome, RunPhase } from './views.ts';
@@ -10,7 +10,7 @@ export interface RunAlert {
   text: string;
   tone: OutcomeTone;
 }
-/** What step 2 shows for an accepted maze. */
+/** What Check your maze shows for an accepted maze. */
 export interface RunResult {
   seedUsed: number;
   mazeKind: MazeKind;
@@ -109,8 +109,8 @@ export function runReducer(state: RunState, action: RunAction): RunState {
   }
 }
 
-/** Why the full download can't be used yet, in the Maker's words, or null when a released drawer is ready. */
-export function whyNoDownload({ running, started, result }: RunState): string | null {
+/** Why there is nothing to customise or download yet, in the Maker's words, or null when a released drawer is ready. */
+export function whyLocked({ running, started, result }: RunState): string | null {
   if (result?.released) return null;
   if (running) return MAZE_IN_PROGRESS;
   return started ? NO_DRAWER : NO_MAZE_YET;

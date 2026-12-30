@@ -1,4 +1,4 @@
-// What the Maker asked for in step 1 becomes either a run, or a refusal the page shows at once without running: a
+// What the Maker asked for in Your maze becomes either a run, or a refusal the page shows at once without running: a
 // seed that isn't one, or nothing chosen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -6,12 +6,9 @@ import CssBaseline from '@mui/material/CssBaseline';
 import GlobalStyles from '@mui/material/GlobalStyles';
 import App from './App.tsx';
 import { buildTheme } from './theme/theme.ts';
-import { BAR_HEIGHT, PHONE } from './components/styles.ts';
 
 const theme = buildTheme();
 const global = {
-  // Keyboard focus and in-page links scroll controls clear of the fixed Generate bar (WCAG 2.4.11).
-  [PHONE]: { html: { scrollPaddingBottom: `calc(${BAR_HEIGHT} + 0.75rem)` } },
   // The solution sheet prints only when the Maker asks (Print solution sheet marks the page): then the page
   // gives way to the sheet, fitted to one sheet of paper. Any other print shows the page, never the sheet.
   'img.print-sheet': { display: 'none' },

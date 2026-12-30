@@ -33,6 +33,12 @@ export function ownColour(code: string): PrintColour {
   return Object.freeze({ name: `your own colour (${capitals})`, code: capitals });
 }
 
+/** Both colours in a few words, such as 'Green and red'. One of the Maker's own goes by its code. */
+export function coloursInBrief({ box, ribbon }: PresentColours): string {
+  const [first, second] = [box, ribbon].map((colour) => (Object.values(NAMED).includes(colour) ? colour.name : colour.code));
+  return `${first.charAt(0).toUpperCase()}${first.slice(1)} and ${second}`;
+}
+
 /** Where a colour lies on a wheel made for the eye (OKLCH): how strong it is, and its hue in degrees. */
 function onTheWheel(code: string): { chroma: number; hue: number } {
   const [r, g, b] = [1, 3, 5].map((at) => parseInt(code.slice(at, at + 2), 16) / 255)

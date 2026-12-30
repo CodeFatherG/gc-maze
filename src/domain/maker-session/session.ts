@@ -20,7 +20,7 @@ export const EXPERT_GONE = 'Expert is only for dense mazes, so Hard is chosen.';
 
 /** What the Maker calls each kind of maze. */
 export const MAZE_KIND_NAMES: Readonly<Record<MazeKind, string>> = { sparse: 'Sparse', dense: 'Dense' };
-/** Step 3: which parts belong together. */
+/** Which parts belong together. */
 export const NO_MIXING = "Sparse and dense drawers and bases can't be mixed.";
 /** A seed in the names of pictures: '70', or '70 (dense)', as the same seed makes one maze of each kind. */
 export const seedInWords = (seed: number, mazeKind: MazeKind): string => `${seed}${mazeKind === 'dense' ? ' (dense)' : ''}`;
@@ -60,15 +60,17 @@ export function seedDifficulty(text: string, mazeKind: MazeKind): string {
   return seed === null ? '' : `Difficulty: ${difficultyName(difficultyOf(seed, mazeKind))}`;
 }
 
-// Step 4: why there is nothing to download yet, and how the full download is going.
-export const NO_MAZE_YET = 'Make a maze in step 1 first. Once its drawer passes every fit test, you can download everything here.';
-export const MAZE_IN_PROGRESS = 'Your maze is being made. You can download everything once its drawer passes every fit test.';
-export const NO_DRAWER = "Your last try didn't give a drawer to download. Step 2 says why.";
+// Why the steps after the maze are locked. Each stands beside the step's name.
+export const NO_MAZE_YET = 'Locked: make a maze first';
+export const MAZE_IN_PROGRESS = 'Locked: your maze is being made';
+export const NO_DRAWER = 'Locked: your last try gave no drawer';
+
+// How a download is going.
 export const GETTING_FILES = 'Getting your files together…';
 export const PARTS_NOT_LOADED =
   "Some of the box or bow files didn't load, so nothing was downloaded. Check your connection and try again.";
 
-// Step 2: the 3D view of the drawer.
+// The 3D view of the drawer.
 export const VIEW_WAITING = 'Your drawer shows here in 3D once it passes its fit tests.';
 export const VIEW_LOADING = 'Loading the 3D view…';
 export const VIEW_MIRRORED = "This is the drawer's underside, where the maze is, so it looks like a mirror image of the map.";
@@ -76,7 +78,7 @@ export const VIEW_NOT_SUPPORTED = "Your browser can't show the drawer in 3D. Eve
 export const VIEW_NOT_LOADED =
   "The 3D view didn't load. Check your connection and try again. If it still doesn't load, reload the page.";
 
-// Step 4: the 3D view of the whole present.
+// The 3D view of the whole present.
 export const PRESENT_LOADING = 'Putting your present together in 3D…';
 export const PRESENT_NOT_SUPPORTED = "Your browser can't show your present in 3D. The download works as usual.";
 export const PRESENT_NOT_LOADED =

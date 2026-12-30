@@ -93,8 +93,6 @@ function AskFavourite({ card, below, favourite, onPick, onClose }: {
       document.removeEventListener('keydown', escape);
     };
   }, []);
-  /** On a phone, the page keeps this much clear for its Generate bar. */
-  const [barHeight] = useState(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0);
   /** Back to the birthday's card. */
   const done = () => {
     latest.current.card().querySelector('input')?.focus();
@@ -102,7 +100,7 @@ function AskFavourite({ card, below, favourite, onPick, onClose }: {
   };
   return (
     <Popper open disablePortal ref={popup} anchorEl={below} placement="bottom-start" role="dialog" aria-label="Their favourite colour"
-      modifiers={[{ name: 'offset', options: { offset: [0, 8] } }, { name: 'flip', options: { padding: { bottom: barHeight } } }]} sx={{ zIndex: 2, maxWidth: '100%' }}>
+      modifiers={[{ name: 'offset', options: { offset: [0, 8] } }]} sx={{ zIndex: 2, maxWidth: '100%' }}>
       <Paper elevation={6} sx={{ p: '1rem', borderRadius: '12px', border: '1px solid', borderColor: c('pine.fieldBorder'),
         display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem 1.25rem' }}>
         <ColourBox label="Their favourite colour" colour={favourite} onPick={onPick} />

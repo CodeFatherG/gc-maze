@@ -1,17 +1,12 @@
-// Step 2: progress, messages styled by how serious they are, how the seed is engraved, the accepted maze's stats,
-// 3D view and map.
-import type { Ref } from 'react';
+// Check your maze: how the seed is engraved, and the accepted maze's stats, 3D view and map.
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import StepHeading from './StepHeading.tsx';
 import LabelStyleChoice from './LabelStyleChoice.tsx';
 import MazeMap from './MazeMap.tsx';
 import DrawerView from './DrawerView.tsx';
 import type { PrintColour } from '../../domain/print-kit/index.ts';
 import ShareLink from './ShareLink.tsx';
-import { PHONE, TIGHT_PHONE, TONES, c, card, hint, message, outlined, visuallyHidden } from './styles.ts';
+import { TIGHT_PHONE, c, hint, outlined, visuallyHidden } from './styles.ts';
 import {
   DEFAULT_KIND, MAZE_KIND_NAMES, SEED_NOTE, difficultyName, stepLists, type Cell, type LabelStyle,
   type RunResult, type RunState,
@@ -43,38 +38,16 @@ function SolutionSteps({ route }: { route: Cell[] }) {
   ));
 }
 
-export default function CheckStep({
-  ref, run, labelStyle, onStyle, onToggleRoute, drawer, drawerColour,
-}: {
-  ref: Ref<HTMLDivElement>; run: RunState; labelStyle: LabelStyle; onStyle: (style: LabelStyle) => void;
-  onToggleRoute: () => void; drawer: ArrayBuffer | null; drawerColour: PrintColour;
+export default function CheckMaze({ run: { running, result }, labelStyle, onStyle, onToggleRoute, drawer, drawerColour }: {
+  run: RunState; labelStyle: LabelStyle; onStyle: (style: LabelStyle) => void; onToggleRoute: () => void; drawer: ArrayBuffer | null;
+  drawerColour: PrintColour;
 }) {
-  const { status, alert, result, started } = run;
   return (
-    <Card
-      ref={ref}
-      component="section"
-      id="step-check"
-      aria-labelledby="step-check-title"
-      sx={{ ...card, scrollMarginTop: '1rem', flex: '999 1 30rem', minWidth: 0, display: 'flex',
-        flexDirection: 'column', gap: '1rem', [PHONE]: { ...card[PHONE], scrollMarginTop: '0.5rem' } }}
-    >
-      <StepHeading id="step-check-title" n="2" sx={{ mb: '0.25rem' }}>Check your maze</StepHeading>
-      <Box component="p" role="status" aria-live="polite" sx={{ m: 0, color: c('pine.text2'), fontSize: '0.9375rem' }}>
-        {status}
-      </Box>
-      <Box component="p" id="check-hint" hidden={started} sx={{ ...hint, m: 0, fontSize: '0.9375rem' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <Box component="p" hidden={running || Boolean(result)} sx={{ ...hint, m: 0, fontSize: '0.9375rem' }}>
         Press Generate maze and your maze shows here.
       </Box>
-      <Alert
-        icon={false}
-        hidden={!alert}
-        data-tone={alert?.tone}
-        sx={{ ...message, ...(alert?.tone ? TONES[alert.tone] : {}) }}
-      >
-        {alert?.text ?? ''}
-      </Alert>
-      <LabelStyleChoice chosen={labelStyle} busy={run.running} mazeShown={Boolean(result)} onChoose={onStyle} />
+      <LabelStyleChoice chosen={labelStyle} busy={running} mazeShown={Boolean(result)} onChoose={onStyle} />
 
       <Box
         component="section"
@@ -83,7 +56,7 @@ export default function CheckStep({
         aria-labelledby="result-title"
         sx={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
       >
-        <Box component="h3" id="result-title" sx={label}>Your result</Box>
+        <Box component="h4" id="result-title" sx={label}>Your result</Box>
         <Box component="p" sx={{ m: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
           <Box component="span" sx={label}>Seed used</Box>{' '}
           <Box component="span" data-testid="seed-used"
@@ -140,6 +113,6 @@ export default function CheckStep({
           {result?.summary ?? ''}
         </Box>
       </Box>
-    </Card>
+    </Box>
   );
 }
