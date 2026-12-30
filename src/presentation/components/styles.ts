@@ -52,6 +52,13 @@ export const stepHeading = {
   lineHeight: 1.45,
 };
 
+// A colour's code or a file's name is too long for a small phone with large text, so it may break anywhere.
+export const partLink = { overflowWrap: 'anywhere', display: 'inline-flex', alignItems: 'center', minWidth: 44, minHeight: 44, fontWeight: 700, fontSize: '0.9375rem' };
+export const small = { display: 'block', overflowWrap: 'anywhere', fontSize: '0.8125rem', color: 'text.secondary' };
+
+/** A heading inside a section. */
+export const smallHeading = { m: '0 0 0.5rem', fontSize: '1rem', fontWeight: 700, lineHeight: 1.45 };
+
 /** An outlined button. */
 export const outlined = {
   minHeight: 48, px: '1.25rem', border: '2px solid', borderColor: 'primary.main', borderRadius: '12px',

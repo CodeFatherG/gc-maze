@@ -1,7 +1,6 @@
 // Step 2: progress, messages styled by how serious they are, how the seed is engraved, the accepted maze's stats,
-// 3D view and map, and the drawer and solution sheet on their own. The full download is in step 4.
-import { useRef, useState, type Ref } from 'react';
-import { createPortal } from 'react-dom';
+// 3D view and map.
+import type { Ref } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Alert from '@mui/material/Alert';
@@ -14,7 +13,7 @@ import type { PrintColour } from '../../domain/print-kit/index.ts';
 import ShareLink from './ShareLink.tsx';
 import { PHONE, TIGHT_PHONE, TONES, c, card, hint, message, outlined, visuallyHidden } from './styles.ts';
 import {
-  DEFAULT_KIND, MAZE_KIND_NAMES, SEED_NOTE, difficultyName, seedInWords, stepLists, type Cell, type FileKind, type LabelStyle,
+  DEFAULT_KIND, MAZE_KIND_NAMES, SEED_NOTE, difficultyName, stepLists, type Cell, type LabelStyle,
   type RunResult, type RunState,
 } from '../../domain/maker-session/index.ts';
 
@@ -33,26 +32,6 @@ const STATS: ReadonlyArray<readonly [name: string, id: string]> = [
   ['Wrong slides past a turn', 'wrong-slides'],
 ];
 
-/**
- * Print only the solution sheet: the page is marked so the print styles show the sheet alone, until the
- * browser says printing is over (or the next run starts, or the extras change). Printing the page any other way prints the page.
- */
-function printSheet() {
-  const html = document.documentElement;
-  html.dataset.printSheet = '';
-  const done = () => {
-    delete html.dataset.printSheet;
-    window.removeEventListener('afterprint', done);
-  };
-  window.addEventListener('afterprint', done);
-  try {
-    window.print();
-  } catch {
-    // No print dialog (blocked or unsupported): don't leave later prints showing the sheet.
-    done();
-  }
-}
-
 /** The steps as text for screen readers, while the Maker has the solution shown (the sheet's lines). */
 function SolutionSteps({ route }: { route: Cell[] }) {
   const { opening, closing } = stepLists(route);
@@ -65,23 +44,12 @@ function SolutionSteps({ route }: { route: Cell[] }) {
 }
 
 export default function CheckStep({
-  ref, run, labelStyle, onStyle, onSave, sheetUrl, onToggleRoute, drawer, drawerColour,
+  ref, run, labelStyle, onStyle, onToggleRoute, drawer, drawerColour,
 }: {
   ref: Ref<HTMLDivElement>; run: RunState; labelStyle: LabelStyle; onStyle: (style: LabelStyle) => void;
-  onSave: (kind: FileKind) => void; sheetUrl: string | null; onToggleRoute: () => void; drawer: ArrayBuffer | null; drawerColour: PrintColour;
+  onToggleRoute: () => void; drawer: ArrayBuffer | null; drawerColour: PrintColour;
 }) {
   const { status, alert, result, started } = run;
-  // Browsers keep every image a page has loaded, so the sheet is loaded only when the Maker prints it. It then stays
-  // until the next run or another extra: some phones read the page after they say printing is over.
-  const [sheetAsked, setSheetAsked] = useState<string | null>(null);
-  // Another run or another extra has another sheet. The old one is forgotten, or going back to it would load it again and print it.
-  if (sheetAsked !== null && sheetAsked !== sheetUrl) setSheetAsked(null);
-  const printImage = useRef<HTMLImageElement>(null);
-  const print = () => {
-    if (sheetAsked !== null && printImage.current?.complete) printSheet();
-    else setSheetAsked(sheetUrl); // prints once loaded
-  };
-
   return (
     <Card
       ref={ref}
@@ -171,35 +139,7 @@ export default function CheckStep({
             fontSize: '0.9375rem', fontWeight: 600 }}>
           {result?.summary ?? ''}
         </Box>
-        {result?.released && (
-          <Box component="p" sx={{ ...hint, m: 0, fontSize: '0.875rem' }}>
-            Want these now? They're also in the full download in step 4.
-          </Box>
-        )}
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <Button variant="outlined" data-testid="download-stl" disabled={!result?.released} onClick={() => onSave('stl')}
-            sx={{ ...outlined, bgcolor: 'background.paper', color: 'primary.main',
-              '&.Mui-disabled': { ...outlined['&.Mui-disabled'], color: 'primary.main' } }}>
-            Download drawer only (.stl)
-          </Button>
-          <Button variant="outlined" disabled={!result?.released} onClick={() => onSave('png')}
-            sx={{ ...outlined, bgcolor: 'background.paper', color: 'primary.main',
-              '&.Mui-disabled': { ...outlined['&.Mui-disabled'], color: 'primary.main' } }}>
-            Download solution sheet (.png)
-          </Button>
-          <Button variant="outlined" disabled={!result?.released || !sheetUrl} onClick={print}
-            sx={{ ...outlined, bgcolor: 'background.paper', color: 'primary.main',
-              '&.Mui-disabled': { ...outlined['&.Mui-disabled'], color: 'primary.main' } }}>
-            Print solution sheet
-          </Button>
-        </Box>
       </Box>
-      {createPortal(
-        <img className="print-sheet" data-testid="print-sheet" ref={printImage} onLoad={printSheet} onError={() => setSheetAsked(null)}
-          src={sheetAsked ?? undefined}
-          alt={result ? `Solution sheet for seed ${seedInWords(result.seedUsed, result.mazeKind)}` : 'Solution sheet'} />,
-        document.body,
-      )}
     </Card>
   );
 }

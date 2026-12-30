@@ -51,18 +51,54 @@ function partsToPrint(bow: Bow, base: Base, tag: Tag, extras: readonly Extra[], 
   });
 }
 
+/** A file made here, ready to save or to go into the zip. */
+interface MadeEntry {
+  name: string;
+  bytes: Uint8Array<ArrayBuffer>;
+}
+
+const textFile = (name: string, value: string): MadeEntry => ({ name, bytes: new TextEncoder().encode(value) });
+
+const fetchParts = ({ bow, base, tag, extras, fetchFile, signal }: GiftBoxRequest): Promise<ZipEntry[]> =>
+  Promise.all(partFiles(bow, base, tag, extras).map(async (name) => ({ name, bytes: await fetchFile(PARTS_DIR + name, signal) })));
+
+const projectName = ({ seed, base }: GiftBoxRequest, printer: Printer): string => projectFileName(seed, base.boxKind, printer);
+
+async function projectFile(
+  request: GiftBoxRequest, { printer, make }: NonNullable<GiftBoxRequest['project']>, parts: readonly ZipEntry[],
+): Promise<MadeEntry> {
+  const { seed, bow, base, tag, extras = [], colours, own, signal } = request;
+  const toPrint = partsToPrint(bow, base, tag, extras, [...own, ...parts]);
+  const bytes = await makeProject(make, { seed, printer, colours, parts: toPrint }, signal);
+  return { name: projectName(request, printer), bytes: new Uint8Array(bytes) };
+}
+
+function notesFile(request: GiftBoxRequest): MadeEntry {
+  const { bow, base, tag, extras, colours, project } = request;
+  const inNotes = project && { file: projectName(request, project.printer), printer: project.printer };
+  return textFile(PRINT_NOTES_FILE, printNotesText(bow, base, tag, colours, inNotes, extras));
+}
+
+const licenceFile = (): MadeEntry => textFile(LICENCE_FILE, licenceText());
+
+/**
+ * One file on its own, the same as in the zip. A project needs a printer in the request; it rejects as the zip does. The notes and
+ * the licence need no other file.
+ */
+export async function assembleFile(which: 'project' | 'notes' | 'licence', request: GiftBoxRequest): Promise<MadeEntry> {
+  switch (which) {
+    case 'project':
+      if (!request.project) throw new Error('a print project needs a printer');
+      return projectFile(request, request.project, await fetchParts(request));
+    case 'notes': return notesFile(request);
+    case 'licence': return licenceFile();
+  }
+}
+
 /** The zip to save, named after the kind of maze and the seed; rejects when any part fails to load, or with ProjectNotMade. */
-export async function assembleGiftBox(
-  { seed, bow, base, tag, extras = [], colours, own, fetchFile, signal, project }: GiftBoxRequest,
-): Promise<{ name: string; bytes: Uint8Array<ArrayBuffer> }> {
-  const text = (name: string, value: string): ZipEntry => ({ name, bytes: new TextEncoder().encode(value) });
-  const parts = await Promise.all(partFiles(bow, base, tag, extras).map(async (name) => ({ name, bytes: await fetchFile(PARTS_DIR + name, signal) })));
-  const made = project && {
-    name: projectFileName(seed, base.boxKind, project.printer),
-    bytes: await makeProject(project.make, { seed, printer: project.printer, colours, parts: partsToPrint(bow, base, tag, extras, [...own, ...parts]) }, signal),
-  };
-  const notes = printNotesText(bow, base, tag, colours, project && made && { file: made.name, printer: project.printer }, extras);
-  return { name: bundleFileName(seed, base.boxKind), bytes: zipFiles([
-    ...(made ? [made] : []), ...own, ...parts, text(PRINT_NOTES_FILE, notes), text(LICENCE_FILE, licenceText()),
-  ]) };
+export async function assembleGiftBox(request: GiftBoxRequest): Promise<MadeEntry> {
+  const { seed, base, own, project } = request;
+  const parts = await fetchParts(request);
+  const made = project ? [await projectFile(request, project, parts)] : [];
+  return { name: bundleFileName(seed, base.boxKind), bytes: zipFiles([...made, ...own, ...parts, notesFile(request), licenceFile()]) };
 }

@@ -1,11 +1,9 @@
-// Step 3: the colours, the base, the box parts, the extras, the bow, the gift tag and the print notes. What is chosen comes from the
+// Step 3: the colours, the base, the bow, the gift tag and the print notes. What is chosen comes from the
 // page, since step 4 downloads it.
 import { useState } from 'react';
 import Box from '@mui/material/Box';
 import { baseById, bowById, bowColour, tagById, type Base, type BaseId, type Bow, type ColourChoice, type Extra, type Tag } from '../../domain/print-kit/index.ts';
 import Fold from './Fold.tsx';
-import FixedParts from './FixedParts.tsx';
-import Extras from './Extras.tsx';
 import ColourPicker from './ColourPicker.tsx';
 import BasePicker from './BasePicker.tsx';
 import BowPicker from './BowPicker.tsx';
@@ -15,10 +13,10 @@ import StepHeading from './StepHeading.tsx';
 import { PHONE } from './styles.ts';
 import { MAZE_KIND_NAMES, NO_MIXING } from '../../domain/maker-session/index.ts';
 
-export default function BoxStep({ choice, onChooseColours, base, onChooseBase, bowId, onChooseBow, tag, onChooseTag, extras, onChooseExtras }: {
+export default function BoxStep({ choice, onChooseColours, base, onChooseBase, bowId, onChooseBow, tag, onChooseTag, extras }: {
   choice: ColourChoice; onChooseColours: (choice: ColourChoice) => void;
   base: Base; onChooseBase: (id: BaseId) => void; bowId: string; onChooseBow: (bow: Bow) => void;
-  tag: Tag; onChooseTag: (tag: Tag) => void; extras: readonly Extra[]; onChooseExtras: (extras: readonly Extra[]) => void;
+  tag: Tag; onChooseTag: (tag: Tag) => void; extras: readonly Extra[];
 }) {
   const { colours } = choice;
   const [baseAnnounced, setBaseAnnounced] = useState('');
@@ -63,19 +61,9 @@ export default function BoxStep({ choice, onChooseColours, base, onChooseBase, b
       <Fold id="base" title="Base" sx={{ mb: '1.5rem', [PHONE]: { mb: '1rem' } }}>
         <BasePicker chosen={base} colour={colours.box} announced={baseAnnounced} onChoose={chooseBase} />
       </Fold>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'flex-start', [PHONE]: { gap: '1rem' } }}>
-        <Box sx={{ flex: '1 1 22rem', maxWidth: '28rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', [PHONE]: { maxWidth: 'none', gap: '1rem' } }}>
-          <Fold id="fixed-parts" title="Fixed parts">
-            <FixedParts base={base} tag={tag} colours={colours} />
-          </Fold>
-          <Fold id="extras" title="Extras">
-            <Extras chosen={extras} colours={colours} onChoose={onChooseExtras} />
-          </Fold>
-        </Box>
-        <Fold id="bow" title="Bow" sx={{ flex: '999 1 32rem', minWidth: 0 }}>
-          <BowPicker id={bowId} colours={colours} announced={bowAnnounced} onChoose={chooseBow} />
-        </Fold>
-      </Box>
+      <Fold id="bow" title="Bow">
+        <BowPicker id={bowId} colours={colours} announced={bowAnnounced} onChoose={chooseBow} />
+      </Fold>
       <Fold id="tag" title="Gift tag" sx={{ mt: '1.5rem', [PHONE]: { mt: '1rem' } }}>
         <TagPicker chosen={tag} colours={colours} announced={tagAnnounced} onChoose={chooseTag} />
       </Fold>

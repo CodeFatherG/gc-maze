@@ -5,10 +5,9 @@ import FormControl from '@mui/material/FormControl';
 import FormLabel from '@mui/material/FormLabel';
 import RadioGroup from '@mui/material/RadioGroup';
 import { BOWS, PARTS_DIR, bowById, bowColour, colourOf, type PresentColours } from '../../domain/print-kit/index.ts';
-import { PHONE, TIGHT_PHONE, c, visuallyHidden } from './styles.ts';
+import { PHONE, TIGHT_PHONE, c, partLink, small, visuallyHidden } from './styles.ts';
 import PictureCard, { pickerLegend } from './PictureCard.tsx';
 import PictureColours from './PictureColours.tsx';
-import { partLink, small } from './FixedParts.tsx';
 
 export default function BowPicker({
   id, colours, announced, onChoose,

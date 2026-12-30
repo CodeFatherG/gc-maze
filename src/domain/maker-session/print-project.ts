@@ -17,12 +17,15 @@ export interface PrintProjectRequest {
 export const projectFileName = (seed: number, mazeKind: MazeKind, { name }: Printer): string =>
   `Print_project_${mazeKind}_seed${seed}_${name.replace(/[^A-Za-z0-9-]+/g, '_').replace(/_$/, '')}.3mf`;
 
-// Step 4: picking a printer.
+// Picking a printer.
 export const PRINTER_LABEL = 'Your printer (optional)';
 export const PRINTER_HINT = 'Adds a print project with the plates and settings ready.';
 export const PRINTER_NOT_LISTED = "Your printer isn't in our list. Leave this empty and use the separate files in the download.";
 export const PROJECT_NOT_MADE =
   "Your print project couldn't be made, so nothing was downloaded. Try again, or clear your printer to get the other files.";
+/** The same, for a project asked for alone. */
+export const PROJECT_ALONE_NOT_MADE =
+  "Your print project couldn't be made, so nothing was downloaded. Try again, or use the separate files.";
 
 /** What the page says about the printer picked. OrcaSlicer knows only the printers its owner has set up. */
 export const printerHint = (printer: Printer | null): string =>

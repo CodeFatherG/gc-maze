@@ -32,9 +32,8 @@ export default function App() {
   const [printer, setPrinter] = useState<Printer | null>(null);
   // The parts must fit the drawer made. Until there is one, they are for the kind of maze chosen in step 1.
   const base = baseById(baseId, run.result?.mazeKind ?? mazeKind)!; // both kinds have every base
-  const [giftBox, download] = useGiftBox(
-    run.result?.released ?? false, run.result?.seedUsed ?? null, releasedFiles, bow, base, tag, extras, choice.colours, printer,
-  );
+  const released = run.result?.released ? run.result : null;
+  const downloads = useGiftBox({ seed: released?.seedUsed ?? null, files: releasedFiles, bow, base, tag, extras, colours: choice.colours, printer });
   const checkStep = useRef<HTMLDivElement>(null);
   /**
    * On a phone, Generate can be pressed far from step 2, so bring step 2 on screen at the press. The page has already
@@ -68,13 +67,13 @@ export default function App() {
         </Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'flex-start', [PHONE]: { gap: '1rem' } }}>
           <MazeStep link={link} mazeKind={mazeKind} onChooseKind={setMazeKind} running={run.running} onRequest={generate} />
-          <CheckStep ref={checkStep} run={run} labelStyle={labelStyle} onStyle={chooseStyle} onSave={save} sheetUrl={sheetUrl}
-            onToggleRoute={toggleRoute} drawer={drawer} drawerColour={choice.colours.box} />
+          <CheckStep ref={checkStep} run={run} labelStyle={labelStyle} onStyle={chooseStyle} onToggleRoute={toggleRoute}
+            drawer={drawer} drawerColour={choice.colours.box} />
         </Box>
         <BoxStep choice={choice} onChooseColours={setChoice} base={base} onChooseBase={setBaseId} bowId={bow.id} onChooseBow={setBow}
-          tag={tag} onChooseTag={setTag} extras={extras} onChooseExtras={setExtras} />
-        <DownloadStep run={run} bow={bow} base={base} tag={tag} extras={extras} colours={choice.colours}
-          printer={printer} onChoosePrinter={setPrinter} drawer={drawer} state={giftBox} onDownload={download} />
+          tag={tag} onChooseTag={setTag} extras={extras} />
+        <DownloadStep run={run} bow={bow} base={base} tag={tag} extras={extras} onChooseExtras={setExtras} colours={choice.colours}
+          printer={printer} onChoosePrinter={setPrinter} drawer={drawer} sheetUrl={sheetUrl} onSave={save} downloads={downloads} />
       </Box>
       <Footer />
     </>
