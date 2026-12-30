@@ -269,7 +269,7 @@ test('the Maker takes the present apart and puts it back together from the keybo
 test('the Maker takes the present apart with a mouse, turns it, and Reset puts it all back', async ({ page }) => {
   const u = await viewPresent(page, 70);
   const start = await u.presentPicture.screenshot();
-  const thumb = await middleOf(u.presentSlider);
+  const thumb = await middleOf(u.presentSlider, u.presentView);
   const scrolled = await scrollY(page);
   await drag(page, thumb, 'left');
   const apart = await expectChanged(u.presentPicture, start, 'the drawer comes out');
@@ -332,7 +332,7 @@ test.describe('on a touch screen', () => {
     await page.goto('/');
     const u = await makeMaze(page, 70);
     await openPresentView(page);
-    const { x, y } = await middleOf(u.presentSlider);
+    const { x, y } = await middleOf(u.presentSlider, u.presentView);
     const start = await u.presentPicture.screenshot();
     const scrolled = await scrollY(page);
     const slide = await touchScreen(context, page);

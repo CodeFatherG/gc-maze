@@ -244,7 +244,8 @@ for (const reload of [false, true]) {
     if (reload) await page.reload();
     await page.goBack();
     await expect(page).toHaveURL('/?seed=72&label=binary');
-    await expect(u.seed).toHaveValue('72');
     if (!reload) await expect(u.seedUsed).toHaveText('72');
+    await openSection(page, 'Your maze');
+    await expect(u.seed).toHaveValue('72');
   });
 }
