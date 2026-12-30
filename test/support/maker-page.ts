@@ -39,6 +39,7 @@ export function makerPage(within: Page | Locator) {
   const bows = within.getByRole('group', { name: 'Choose a bow' });
   const tags = within.getByRole('group', { name: 'Choose a gift tag' });
   const fixedParts = within.getByRole('region', { name: 'Fixed parts' });
+  const extras = within.getByRole('region', { name: 'Extras', exact: true });
   const printNotes = within.getByRole('region', { name: 'Print notes' });
   return {
     h1: within.getByRole('heading', { level: 1 }),
@@ -105,6 +106,9 @@ export function makerPage(within: Page | Locator) {
     base: (name: RegExp) => bases.getByRole('radio', { name }),
     fixedParts,
     part: (name: string) => fixedParts.getByRole('link', { name, exact: true }),
+    /** Optional parts, each picked on its own. */
+    extras,
+    extra: (name: string) => extras.getByRole('checkbox', { name, exact: true }),
     bows,
     bow: (name: RegExp) => bows.getByRole('radio', { name }),
     bowFiles: within.getByTestId('bow-files'),

@@ -154,6 +154,22 @@ test('the loading note says how to put the card in, and gives the side and steps
   assert.deepEqual(loadingNote(0), note('2 steps', 'left'));
 });
 
+test('the loading note for cash says how to fold the note and put the cover over it', () => {
+  const FOLD = [
+    'To load it: fold the note in thirds, or in',
+    'quarters if it is still wider than the',
+    'cover. Press it flat and lay it in the',
+    'pocket with the cover on top. Slide the',
+    "cover's front end under the two front",
+    'corner ears, then press its back end',
+    'down until it clicks under the back',
+    'ears. Slide the drawer',
+  ];
+  for (const [exitCol, kind] of [[4, 'sparse'], [1, 'sparse'], [0, 'dense'], [4, 'dense']] as const) {
+    assert.deepEqual(loadingNote(exitCol, kind, 'cash'), [...FOLD, ...loadingNote(exitCol, kind).slice(-2)], `${kind}, exit ${exitCol}`);
+  }
+});
+
 test('the loading note counts from the middle column of a dense maze', () => {
   for (const [exitCol, where] of [[0, '3 steps left'], [2, '1 step left'], [4, '1 step right'], [6, '3 steps right']] as const) {
     assert.ok(loadingNote(exitCol, 'dense').includes(`${where} of centre, push its back`), `exit ${exitCol}`);
@@ -213,4 +229,44 @@ test('a long route makes the sheet taller, with the licence line still clear bel
   // A line of text is under 1.25 times its size tall.
   assert.ok(licence.y >= last.y + 1.25 * last.size, 'below the last step');
   assert.ok(licence.y + 1.25 * licence.size <= layout.height, 'inside the sheet');
+});
+
+test("a cash sheet is the card's sheet with its own loading note and a drawing of the folds, with nothing on top of anything else", () => {
+  // The last is the longest sparse route.
+  for (const [seed, kind] of [[70, 'sparse'], [70, 'dense'], [33338, 'sparse']] as const) {
+    const what = `${kind} seed ${seed}`;
+    const maze = layOutMaze(seed, kind);
+    const [card, cash] = (['card', 'cash'] as const).map((gift) => sheetLayout(maze, dotsLabel(seed), SHEET_LICENCE, gift));
+    assert.deepEqual(sheetLayout(maze, dotsLabel(seed), SHEET_LICENCE), card, `${what}: a card unless told otherwise`);
+
+    const [cardNote, cashNote] = (['card', 'cash'] as const).map((gift) => loadingNote(maze.exitCol, kind, gift));
+    const captions = ['Fold', 'Flat', 'Cover on top'];
+    const said = (ops: SheetOp[], own: string[]) => textOps(ops).map((t) => t.text).filter((text) => !own.includes(text));
+    assert.deepEqual(said(cash.ops, [...cashNote, ...captions]).sort(), said(card.ops, cardNote).sort(), `${what}: every other line is the same`);
+    const texts = textOps(cash.ops);
+    for (const line of [...cashNote, ...captions]) assert.equal(texts.filter((t) => t.text === line).length, 1, `${what}: "${line}" once`);
+
+    // The map, the lists and the header stay where they are.
+    const inPlace = (ops: SheetOp[]) => textOps(ops).filter((t) => t.size !== 22 && t.size !== 20);
+    assert.deepEqual(inPlace(cash.ops), inPlace(card.ops), what);
+    assert.deepEqual(dots(cash.ops), dots(card.ops), what);
+    const cardLines = lineKeys(card.ops);
+    const drawing = cash.ops.filter((o): o is LineOp => o.op === 'line' && !cardLines.includes(lineKeys([o])[0]));
+    assert.equal(drawing.length, lineKeys(cash.ops).length - cardLines.length, `${what}: the map is whole`);
+    assert.ok(drawing.length > 0, `${what}: there is a drawing`);
+
+    const y = (text: string) => texts.find((t) => t.text === text)!.y; // each is on the sheet, as checked above
+    const points = drawing.flatMap((o) => o.points);
+    const [left, top, right, bottom] = [
+      Math.min(...points.map(([x]) => x)), Math.min(...points.map(([, at]) => at)), Math.max(...points.map(([x]) => x)), Math.max(...points.map(([, at]) => at)),
+    ];
+    assert.ok(top > y(cashNote[cashNote.length - 1]) + 1.17 * 22, `${what}: the drawing is below the loading note`);
+    assert.ok(left >= 100 && right < 640, `${what}: and left of the lists: x ${left} to ${right}`);
+    for (const caption of captions) assert.ok(y(caption) > bottom, `${what}: "${caption}" is below it`);
+    const seedLine = y(`Seed ${seed} is engraved behind the front panel`);
+    assert.ok(seedLine > y('Fold') + 1.17 * 20, `${what}: the seed is below the captions`);
+    const licence = y(SHEET_LICENCE);
+    const lowest = Math.max(...texts.filter((t) => t.text !== SHEET_LICENCE).map((t) => t.y + 1.17 * t.size));
+    assert.ok(licence >= lowest && licence + 1.17 * 20 <= cash.height, `${what}: the licence is last, inside the sheet`);
+  }
 });

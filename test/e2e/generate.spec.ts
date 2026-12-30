@@ -89,7 +89,8 @@ test('Normal is chosen when the page opens, and there is no number of moves to s
   await expect(u.seed).toHaveValue('');
   await expect(page.locator('input[type="text"]'), 'only the seed').toHaveCount(1);
   await expect(page.getByRole('button', { name: /close to|at least/i })).toHaveCount(0);
-  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByRole('checkbox'), 'only the cash cover').toHaveCount(1);
+  await expect(u.extra('Cash cover')).toHaveCount(1);
 });
 
 test('picking Hard uses a random seed that is Hard', async ({ page }) => {

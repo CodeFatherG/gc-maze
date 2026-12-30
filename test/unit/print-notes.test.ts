@@ -1,7 +1,7 @@
 // The print notes as a plain text file: readable in any editor, with the parts to print for the chosen base and bow.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basesFor, BOWS, bowById, findPrinters, ownColour, printNotes, printNotesText, TAGS, type Bow } from '../../src/domain/print-kit/index.ts';
+import { basesFor, BOWS, bowById, EXTRAS, findPrinters, ownColour, printNotes, printNotesText, TAGS, type Bow } from '../../src/domain/print-kit/index.ts';
 import { pair } from '../support/print-colours.ts';
 
 const bow = (id: string): Bow => {
@@ -36,16 +36,18 @@ test('the notes end by saying how they may be shared and where the licence is', 
   );
 });
 
-test('every base, bow and tag, in any colours, gives lines of at most 80 characters, ended by CRLF, the last one included', () => {
+test('every base, bow and tag, with or without the cash cover, in any colours, gives lines of at most 80 characters, ended by CRLF, the last one included', () => {
   const own = { box: ownColour('#3A7BD5'), ribbon: ownColour('#F0B4BE') }; // the longest names
   for (const colours of [GREEN_AND_RED, own]) {
     for (const base of BASES) {
       for (const [chosen, tag] of BOWS.flatMap((of) => TAGS.map((tag) => [of, tag] as const))) {
-        const text = printNotesText(chosen, base, tag, colours);
-        assert.ok(text.endsWith('\r\n'));
-        for (const line of linesOf(text)) {
-          assert.doesNotMatch(line, /[\r\n]/);
-          assert.ok(line.length <= 80, `${base.name}, ${chosen.name}, ${tag.name}: "${line}" is ${line.length} long`);
+        for (const extras of [[], EXTRAS]) {
+          const text = printNotesText(chosen, base, tag, colours, undefined, extras);
+          assert.ok(text.endsWith('\r\n'));
+          for (const line of linesOf(text)) {
+            assert.doesNotMatch(line, /[\r\n]/);
+            assert.ok(line.length <= 80, `${base.name}, ${chosen.name}, ${tag.name}: "${line}" is ${line.length} long`);
+          }
         }
       }
     }
@@ -106,9 +108,9 @@ test('a new maze comes from another seed of the same kind, not from reprinting t
 });
 
 test('the page notes are all in the file, word for word', () => {
-  for (const tag of TAGS) {
-    const text = flat(printNotesText(bow('rosette'), HIDDEN, tag, GREEN_AND_RED));
-    const { setup, colours, assembly } = printNotes(GREEN_AND_RED, tag);
+  for (const [tag, extras] of TAGS.flatMap((tag) => [[], EXTRAS].map((extras) => [tag, extras] as const))) {
+    const text = flat(printNotesText(bow('rosette'), HIDDEN, tag, GREEN_AND_RED, undefined, extras));
+    const { setup, colours, assembly } = printNotes(GREEN_AND_RED, tag, extras);
     for (const item of [...setup, ...colours]) assert.ok(text.includes(`- ${item}`), item);
     assembly.forEach((step, i) => assert.ok(text.includes(`${i + 1}. ${step}`), step));
   }
@@ -236,4 +238,25 @@ test('with a hanging tag, the notes say how to print it and its strap, put them 
   assert.ok(text.includes('- Tag strap: 5_Tag_strap_print_lugs_up.stl, print 1. Red.'));
   assert.ok(text.includes('- Hanging tag: 5_Hanging_tag_print_face_down.stl, print 1. White.'));
   assert.doesNotMatch(text, /5_Disc_print_flat/, 'there is no disc to print');
+});
+
+test('with a cash cover, the notes say how to print it, fold the banknote and load it, and not how to load a card', () => {
+  for (const tag of TAGS) {
+    const [without, notes] = [printNotes(GREEN_AND_RED, tag), printNotes(GREEN_AND_RED, tag, EXTRAS)];
+    const flatSide = 'The cash cover prints flat, either side down.';
+    assert.ok(notes.setup.includes(flatSide));
+    assert.deepEqual(notes.setup.filter((note) => note !== flatSide), without.setup, 'every other setup note is the same');
+    assert.match(notes.colours[0], /green for the box top, box base, drawer and cash cover; red for the ribbon/);
+    assert.deepEqual(notes.colours.slice(1), without.colours.slice(1));
+
+    assert.equal(notes.assembly.at(-1), 'Fold the banknote in thirds, or in quarters if it is still wider than the cover, and press it flat. ' +
+      "Lay it in the drawer's card pocket with the cover on top. Slide the cover's front end (nearest the pull tab) under the drawer's two front ears, " +
+      'then press its back end down until it clicks. Load the drawer as the solution sheet says, then follow "To close" on the sheet.');
+    assert.deepEqual(notes.assembly.slice(0, -1), without.assembly.slice(0, -1), 'every other step is the same');
+  }
+  const [without, text] = [[], EXTRAS].map((extras) => flat(printNotesText(bow('rosette'), HIDDEN, NO_TAG, GREEN_AND_RED, undefined, extras)));
+  const listed = '- Cash cover: 3_Cash_cover_print_flat.stl, print 1. Green. Holds one folded banknote in the drawer';
+  assert.ok(text.indexOf(listed) > text.indexOf('- Rosette bow:'), 'listed after the bow');
+  assert.doesNotMatch(text, /slide the card's front end/i);
+  assert.doesNotMatch(without, /cash|banknote/i, 'nothing about cash unless the cover is picked');
 });

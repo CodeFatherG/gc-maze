@@ -11,13 +11,13 @@ import { SHEET_LICENCE } from '../support/licence.ts';
 const DOT_KEY = '  (big dot = 1, small dot = 0, MSB on the left)';
 const PNG = [137, 80, 78, 71, 13, 10, 26, 10];
 
-/** Runs one request with a painter that records each sheet it is asked to paint (Node has no canvas). */
+/** Runs one request with a painter that records each sheet it is asked to paint (Node has no canvas) and ends each with its number. */
 async function run(request: RunRequest) {
   const phases: RunPhase[] = [];
   const painted: SheetLayout[] = [];
   const paint = async (layout: SheetLayout) => {
     painted.push(layout);
-    return new Uint8Array(PNG);
+    return new Uint8Array([...PNG, painted.length]);
   };
   const outcome = await runMaze(request, { onPhase: (phase) => phases.push(phase), paint });
   return { outcome, phases, painted };
@@ -28,7 +28,7 @@ const accepted = (outcome: RunOutcome) => (outcome.kind === 'accepted' ? outcome
 const texts = (layout: SheetLayout | undefined) =>
   (layout?.ops ?? []).flatMap((op) => (op.op === 'text' ? [op.text] : []));
 
-test('a released run gives the drawer and its solution sheet as two outcomes', async () => {
+test('a released run gives the drawer once and its solution sheet twice, for a card and for cash, so changing the gift needs no new run', async () => {
   const { outcome, phases, painted } = await run({ by: 'seed', seed: 70 });
   assert.deepEqual(phases, ['modelling', 'testing']);
   const maze = accepted(outcome);
@@ -49,10 +49,16 @@ test('a released run gives the drawer and its solution sheet as two outcomes', a
   );
   assert.equal(maze?.sheet?.file.kind, 'png');
   assert.equal(maze?.sheet?.file.name, 'Solution_sheet_sparse_seed70.png');
-  assert.ok(maze?.sheet?.file.bytes instanceof ArrayBuffer, 'the sheet file can be handed to the page');
-  assert.deepEqual([...new Uint8Array(maze?.sheet?.file.bytes ?? new ArrayBuffer(0))], PNG);
-  assert.equal(painted.length, 1);
-  assert.ok(texts(painted[0]).includes(SHEET_LICENCE), 'the sheet says who to credit and under which licence');
+  assert.equal(maze?.sheet?.cashFile.kind, 'png');
+  assert.equal(maze?.sheet?.cashFile.name, 'Solution_sheet_sparse_seed70.png');
+  for (const [i, file] of [maze?.sheet?.file, maze?.sheet?.cashFile].entries()) {
+    assert.ok(file?.bytes instanceof ArrayBuffer, 'the sheet file can be handed to the page');
+    assert.deepEqual([...new Uint8Array(file.bytes)], [...PNG, i + 1]);
+  }
+  assert.equal(painted.length, 2);
+  for (const sheet of painted) assert.ok(texts(sheet).includes(SHEET_LICENCE), 'the sheet says who to credit and under which licence');
+  assert.deepEqual(painted.map((sheet) => texts(sheet).some((text) => text.includes("card's front end"))), [true, false]);
+  assert.deepEqual(painted.map((sheet) => texts(sheet).some((text) => text.includes('fold the note'))), [false, true]);
 });
 
 test('a dense run gives a dense maze, drawer, sheet and map', async () => {

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { assembleGiftBox } from '../../src/application/maker-session/index.ts';
 import { makePrintProject } from '../../src/application/maker-session/print-project.ts';
 import {
-  basesFor, bowById, BOWS, boxParts, colourOf, layOut, outlineOf, PRINTERS, TAGS, type Base, type Bow, type PartColour, type PresentColours, type Printer, type Tag,
+  basesFor, bowById, BOWS, boxParts, colourOf, EXTRAS, layOut, outlineOf, PRINTERS, TAGS, type Base, type Bow, type PartColour, type PresentColours, type Printer, type Tag,
 } from '../../src/domain/print-kit/index.ts';
 import { EAR_RADIUS, earsAsFiled, howItLies, plateFaults, readPrintProject } from '../support/print-project.ts';
 import { pair } from '../support/print-colours.ts';
@@ -52,17 +52,18 @@ interface Part {
   ears: EarPlaces;
 }
 /** Everything to print for this present, from the files the Maker gets. */
-function partsOf(chosen: Bow, base: Base, tag = NO_TAG): Part[] {
+function partsOf(chosen: Bow, base: Base, tag = NO_TAG, extras: typeof EXTRAS = []): Part[] {
   const part = (name: string, colour: PartColour, file: string): Part => ({ name, colour, stl: read(file), ears: earsOf(name) });
   return [
     part('Card drawer', 'box', DRAWERS[base.boxKind]),
     ...boxParts(base, tag).map(({ name, colour, file }) => part(name, colour, `site/fixed_parts/${file}`)),
     ...chosen.files.map(({ what, colour, file }) => part(what, colour, `site/fixed_parts/${file}`)),
+    ...extras.map(({ part: { name, colour, file } }) => part(name, colour, `site/fixed_parts/${file}`)),
   ];
 }
 
-function projectOf(on: Printer, chosen: Bow, base = HIDDEN, colours: PresentColours = CHRISTMAS, tag: Tag = NO_TAG) {
-  const parts = partsOf(chosen, base, tag);
+function projectOf(on: Printer, chosen: Bow, base = HIDDEN, colours: PresentColours = CHRISTMAS, tag: Tag = NO_TAG, extras: typeof EXTRAS = []) {
+  const parts = partsOf(chosen, base, tag, extras);
   return { parts, project: readPrintProject(makePrintProject({ seed: 70, printer: on, colours, parts }), on.bed.size) };
 }
 
@@ -240,6 +241,29 @@ test('a gift tag adds one white plate, unless something else is white too', () =
       const plates = [CHRISTMAS, pair('white', 'silver')].map((colours) =>
         ['rosette', 'snowflake', 'holly'].map((id) => platesFor(printer(name), bow(id), colours, tag).length));
       assert.deepEqual(plates, rows, `${name}, tag ${which}`);
+    }
+  }
+});
+
+test("the cash cover goes on a plate of the box's colour, flat, whole and clear of the other parts, and adds no plate", async () => {
+  for (const name of ['Bambu Lab A1 mini', 'Bambu Lab P1S']) {
+    for (const id of ['rosette', 'holly']) {
+      const on = printer(name);
+      const what = `${name}, ${id}`;
+      const { parts, project } = projectOf(on, bow(id), HIDDEN, CHRISTMAS, NO_TAG, EXTRAS);
+      assert.equal(project.plates.length, projectOf(on, bow(id)).project.plates.length, `${what}: plates`);
+      const plates = project.plates.filter((plate) => plate.parts.some((part) => part.name === 'Cash cover'));
+      assert.equal(plates.length, 1, `${what}: on one plate`);
+      assert.equal(plates[0].parts.filter((part) => part.name === 'Cash cover').length, 1, `${what}: once`);
+      const lying = plates[0].parts.map((part) => {
+        assert.equal(project.settings.filament_colour[part.filament], CHRISTMAS.box.code, `${what}: colour of ${part.name}`);
+        assert.ok(part.closed, `${what}: ${part.name} is a closed shape`);
+        const { stl } = parts.find((p) => p.name === part.name)!; // the project was made from them
+        const lies = howItLies(part, stl);
+        assert.ok(lies, `${what}: ${part.name} lies as its file does`);
+        return { name: part.name, stl, ears: earsOf(part.name), ...lies };
+      });
+      assert.deepEqual(await plateFaults(on.bed, lying), [], what);
     }
   }
 });

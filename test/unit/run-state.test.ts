@@ -16,7 +16,7 @@ const after = (...actions: RunAction[]) => actions.reduce(runReducer, initialRun
 const file = (kind: OfferedFile['kind'], name: string): OfferedFile => ({ kind, name, bytes: new ArrayBuffer(0) });
 const releasedParts = (seed: number) => ({
   drawer: { released: true as const, wallsBlocked: 56, file: file('stl', `3_Card_drawer_sparse_seed${seed}.stl`) },
-  sheet: { file: file('png', `Solution_sheet_sparse_seed${seed}.png`) },
+  sheet: { file: file('png', `Solution_sheet_sparse_seed${seed}.png`), cashFile: file('png', `Solution_sheet_sparse_seed${seed}.png`) },
 });
 
 test('the page starts idle with the hint showing', () => {

@@ -33,6 +33,8 @@ interface Window {
   __runs: unknown[];
   __doneAt: number | null;
   __printCalls: PrintCall[];
+  /** Every picture the page made, by its address. */
+  __pictures: Record<string, Blob>;
   __sheetLoads: number;
   __timesLoading: number;
   __lastWorker: Worker;
