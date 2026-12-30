@@ -120,6 +120,25 @@ towards the corner.
 **The logo's drawing** is [papag-logo.svg](papag-logo.svg). Every drawer, base and cash cover must match it, so a new logo means a
 new SVG, new numbers in `src/domain/drawer-production/stamp.ts`, six new base files and a new cash cover, all in the same change.
 
+## A name on a gift tag
+
+The site cuts the name into the tag's own file, in the face that prints on the bed. Nothing else on the tag may change. The depth is in
+`src/domain/print-kit/engrave-tag.ts` and the other sizes in `tag-name.ts`. Each was chosen by slicing with a 0.4 mm nozzle at both tags' angles on the bed.
+
+| Size | Value | Why |
+| --- | --- | --- |
+| Depth | 0.4 mm | Two layers, like the stamp |
+| Letters | Dosis SemiBold, 0.05 mm wider all round | The squashed first layer narrows what is cut into it |
+| Capitals | 2.8 mm to the panel's height ÷ φ² (5.9 mm) | Smaller strokes close up. The upper limit is for looks |
+| Between letters | At least 0.5 mm of tag | With the font's own spacing, small letters run together |
+| Between a tail and an accent on the next line | At least 0.8 mm of tag | It prints as a full wall |
+| Inside the border | 1.2 mm free | |
+
+- A hole narrower than about 0.65 mm, as in a small "a" or "e", can fill in when sliced. The letters can still be read.
+- A name moves a hanging tag's balance by at most 0.03° in the names measured, so it needs no correction.
+- After changing the font, its weight, the letters or any size above, slice every letter again at 2.8 mm and at both angles, 45° under
+  the bow and 20° hanging. Leave out a letter that loses a stroke.
+
 ## Mazes and the reference generator
 
 The site's own [maze algorithm](maze-algorithm.md) decides the mazes. The reference generator is a guide to geometry only, so

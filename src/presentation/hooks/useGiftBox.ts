@@ -1,16 +1,18 @@
 // The downloads, as the page drives them: Maker Session puts the zip and the print project together (all parts or nothing); this keeps
-// how each is going, drops both when the drawer is withdrawn, and saves them. The print notes and the licence save at once.
+// how each is going, drops them when the drawer is withdrawn, and saves them. They and the gift tag's own file wait for the name on the tag
+// to be engraved. The print notes and the licence save at once.
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { Base, Bow, Extra, PresentColours, Printer, Tag } from '../../domain/print-kit/index.ts';
+import type { Base, Bow, Extra, PresentColours, Printer } from '../../domain/print-kit/index.ts';
 import { assembleFile, assembleGiftBox, ProjectNotMade, type GiftBoxRequest } from '../../application/maker-session/index.ts';
 import { fetchFile, makeProject, saveFile, type ZipEntry } from '../../infrastructure/maker-session/index.ts';
+import type { TagName } from './useTagName.ts';
 
-export type DownloadState = 'idle' | 'loading' | 'failed' | 'project failed';
+export type DownloadState = 'idle' | 'loading' | 'failed' | 'project failed' | 'name not engraved';
 /** What takes time to put together. */
-type Assembled = 'zip' | 'project';
+type Assembled = 'zip' | 'project' | 'tag';
 
-const TYPES = { zip: 'application/zip', project: 'model/3mf', notes: 'text/plain', licence: 'text/plain' } as const;
-const IDLE: Readonly<Record<Assembled, DownloadState>> = { zip: 'idle', project: 'idle' };
+const TYPES = { zip: 'application/zip', project: 'model/3mf', tag: 'model/stl', notes: 'text/plain', licence: 'text/plain' } as const;
+const IDLE: Readonly<Record<Assembled, DownloadState>> = { zip: 'idle', project: 'idle', tag: 'idle' };
 
 /** What the Maker has made and picked, which each download holds as it was when it was asked for. */
 interface Picked {
@@ -20,7 +22,7 @@ interface Picked {
   files: () => readonly ZipEntry[];
   bow: Bow;
   base: Base;
-  tag: Tag;
+  tagName: TagName;
   extras: readonly Extra[];
   colours: PresentColours;
   printer: Printer | null;
@@ -31,9 +33,10 @@ export interface GiftBoxDownloads {
   readonly download: (which: keyof typeof TYPES) => void;
 }
 
-/** Asking for the zip or the project again drops the one under way; asking for one never drops the other. */
-export function useGiftBox({ seed, files, bow, base, tag, extras, colours, printer }: Picked): GiftBoxDownloads {
+/** Asking for the zip, the project or the tag again drops the one under way; asking for one never drops the other. */
+export function useGiftBox({ seed, files, bow, base, tagName, extras, colours, printer }: Picked): GiftBoxDownloads {
   const released = seed !== null;
+  const { tag, text } = tagName;
   const [states, setStates] = useState(IDLE);
   const setState = (of: Assembled, state: DownloadState) => setStates((all) => ({ ...all, [of]: state }));
   const fetching = useRef<Partial<Record<Assembled, AbortController>>>({});
@@ -49,9 +52,11 @@ export function useGiftBox({ seed, files, bow, base, tag, extras, colours, print
   }, [released]);
 
   // A failure told before another base, bow, tag, extra or printer was picked says nothing about the new one's files.
-  // One that comes later is still told.
-  useLayoutEffect(() => setStates(({ zip, project }) => (
-    { zip: zip === 'loading' ? zip : 'idle', project: project === 'loading' ? project : 'idle' })), [bow, base, tag, extras, printer]);
+  // One that comes later is still told. It goes by what the Maker picked and typed: a name that has just been engraved is nobody's choice.
+  useLayoutEffect(() => {
+    const stillTold = (state: DownloadState) => (state === 'loading' ? state : 'idle');
+    setStates(({ zip, project, tag: alone }) => ({ zip: stillTold(zip), project: stillTold(project), tag: stillTold(alone) }));
+  }, [bow, base, tag.id, text, extras, printer]);
 
   // Without a printer the list has no project, and so nowhere to say how it is going.
   useLayoutEffect(() => {
@@ -59,6 +64,13 @@ export function useGiftBox({ seed, files, bow, base, tag, extras, colours, print
     fetching.current.project?.abort();
     setState('project', 'idle');
   }, [printer]);
+
+  // Nor has a blank tag, which is one of the site's own files.
+  useLayoutEffect(() => {
+    if (tag.engraved) return;
+    fetching.current.tag?.abort();
+    setState('tag', 'idle');
+  }, [tag.engraved]);
 
   const requestFor = (of: number, signal: AbortSignal): GiftBoxRequest => (
     { seed: of, bow, base, tag, extras, colours, own: files(), fetchFile, signal, project: printer ? { printer, make: makeProject } : undefined });
@@ -68,9 +80,16 @@ export function useGiftBox({ seed, files, bow, base, tag, extras, colours, print
     const controller = new AbortController();
     fetching.current[which] = controller;
     const { signal } = controller;
-    const request = requestFor(of, signal);
+    const asked = requestFor(of, signal);
     setState(which, 'loading');
     try {
+      const ready = await tagName.whenReady(signal);
+      if (signal.aborted) return;
+      if (!ready) {
+        setState(which, 'name not engraved');
+        return;
+      }
+      const request = { ...asked, tag: ready };
       const { name, bytes } = await (which === 'zip' ? assembleGiftBox(request) : assembleFile(which, request));
       if (signal.aborted) return;
       saveFile(name, bytes, TYPES[which]);
@@ -84,7 +103,7 @@ export function useGiftBox({ seed, files, bow, base, tag, extras, colours, print
 
   const download = async (which: keyof typeof TYPES) => {
     if (seed === null) return;
-    if (which === 'zip' || which === 'project') return assemble(which, seed);
+    if (which === 'zip' || which === 'project' || which === 'tag') return assemble(which, seed);
     const { name, bytes } = await assembleFile(which, requestFor(seed, new AbortController().signal));
     saveFile(name, bytes, TYPES[which]);
   };

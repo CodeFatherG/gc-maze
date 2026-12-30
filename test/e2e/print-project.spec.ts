@@ -1,9 +1,10 @@
 // A Maker who picks their printer also gets one file with the plates and settings ready. It is optional: without a
 // printer, nothing changes. It is made off the page's own thread, and if it can't be made nothing is saved, so the Maker never
 // finds out at the printer that a file is missing.
-import { test, expect, type Page, type Route } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { named } from '../../src/domain/print-kit/index.ts';
 import { download, savedFiles } from '../support/downloads.ts';
+import { holdFile } from '../support/held-files.ts';
 import { customise, generateSeed, makeMaze, makerPage, openSection, pickPrinter, printersOffered } from '../support/maker-page.ts';
 import { howItLies, readPrintProject } from '../support/print-project.ts';
 import { readZip } from '../support/stl-check.ts';
@@ -26,24 +27,6 @@ async function openWithMaze(page: Page, seed = 70) {
   await makeMaze(page, seed);
   await openSection(page, 'Your gift box');
   return projectPage(page);
-}
-
-/** Hold back the code that makes projects, so one stays in the making for as long as a test likes. */
-async function holdProjects(page: Page): Promise<{ held: () => number; letGo: () => Promise<void> }> {
-  const held: Route[] = [];
-  let open = false;
-  await page.route(MAKER, async (route) => {
-    if (open) await route.continue();
-    else held.push(route);
-  });
-  return {
-    held: () => held.length,
-    letGo: async () => {
-      open = true;
-      // One the page has given up on can no longer be answered.
-      await Promise.all(held.map((route) => route.continue().catch(() => {})));
-    },
-  };
 }
 
 test('the printer is optional, and picking one by keyboard or mouse adds the project to the list', async ({ page }) => {
@@ -149,18 +132,18 @@ test('the page can be used while the project is made, and a new maze drops it', 
   const u = await openWithMaze(page);
   const saved = savedFiles(page);
   await pickPrinter(page, MINI);
-  const first = await holdProjects(page);
+  const first = await holdFile(page, MAKER);
   await u.everything.click();
-  await expect.poll(first.held).toBe(1);
+  await expect.poll(first.asked).toBe(1);
   await expect(u.box).toContainText('Getting your files together…');
   await customise(page, 'Bow', u.bow(/^Classic/));
   await expect(u.contents.nth(4)).toContainText('Bow · classic');
   const [box] = await Promise.all([page.waitForEvent('download'), first.letGo()]);
   expect(readZip(await box.path()).names, 'the bow picked when it was asked for').toContain('6_Bow_rosette.stl');
 
-  const second = await holdProjects(page);
+  const second = await holdFile(page, MAKER);
   await u.everything.click();
-  await expect.poll(second.held).toBe(1);
+  await expect.poll(second.asked).toBe(1);
   await generateSeed(page, 71);
   await expect(u.seedUsed).toHaveText('71');
   await second.letGo();

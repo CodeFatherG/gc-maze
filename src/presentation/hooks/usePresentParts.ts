@@ -13,13 +13,27 @@ export interface PresentFiles {
   forget(bow: Bow, base: Base, tag: Tag, extras: readonly Extra[]): void;
 }
 
+/**
+ * What the picture calls an engraved tag. It keeps the shape it has for a part whose name it knows, so every engraving needs a name of
+ * its own, or one Maker's name could show in place of another.
+ */
+const engravings = new WeakMap<Uint8Array, string>();
+let engraved = 0;
+function engravingName(file: string, made: Uint8Array): string {
+  const name = engravings.get(made) ?? `${file} ${++engraved}`;
+  engravings.set(made, name);
+  return name;
+}
+
 export function usePresentParts(): PresentFiles {
   const kept = useRef(new Map<string, Promise<ArrayBuffer>>());
 
   const get = useCallback(async (drawer: ArrayBuffer, bow: Bow, base: Base, tag: Tag, extras: readonly Extra[]) => {
     const { signal } = new AbortController(); // never stopped: a file asked for is worth keeping
-    return Promise.all(presentParts(bow, base, tag, extras).map(async ({ file, colour, place, off }): Promise<ScenePart> => {
+    return Promise.all(presentParts(bow, base, tag, extras).map(async ({ file, made, colour, place, off }): Promise<ScenePart> => {
       if (file === null) return { name: 'drawer', stl: drawer, colour, place, off };
+      if (made === 'not yet') throw new Error('the gift tag has not been engraved');
+      if (made !== 'served') return { name: engravingName(file, made), stl: made.buffer, colour, place, off };
       let stl = kept.current.get(file);
       if (!stl) {
         const asked = fetchFile(PARTS_DIR + file, signal).then((bytes) => new Uint8Array(bytes).buffer);

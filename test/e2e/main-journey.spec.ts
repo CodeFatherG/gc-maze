@@ -1,4 +1,4 @@
-// What every Maker does, whichever browser and device they have: make a maze, save its files, print its sheet. This runs
+// What every Maker does, whichever browser and device they have: make a maze, save its files, name its tag, print its sheet. This runs
 // in every browser the site supports, at desktop and phone size, before the site is published; the other browser tests run
 // in Chromium only.
 import { test, expect } from '@playwright/test';
@@ -6,12 +6,13 @@ import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts
 import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { download } from '../support/downloads.ts';
-import { makeMaze, pickPrinter } from '../support/maker-page.ts';
+import { makeMaze, nameTag, pickPrinter } from '../support/maker-page.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { howItLies, readPrintProject } from '../support/print-project.ts';
 import { readZip } from '../support/stl-check.ts';
+import { engravedTag } from '../support/tag-face.ts';
 
-test('a Maker makes a maze, saves the drawer, the sheet and the gift box, and prints the sheet', async ({ page, context, baseURL }) => {
+test('a Maker makes a maze, saves the drawer, the sheet, the gift box and a tag with a name, and prints the sheet', async ({ page, context, baseURL }) => {
   const requests: string[] = [];
   context.on('request', (request) => requests.push(request.url()));
   const errors: string[] = [];
@@ -46,11 +47,17 @@ test('a Maker makes a maze, saves the drawer, the sheet and the gift box, and pr
   const inProject = project.plates.flatMap(({ parts }) => parts).find(({ name }) => name === 'Card drawer')!;
   expect(howItLies(inProject, drawer.bytes), 'the print project holds the drawer').not.toBeNull();
 
+  await nameTag(page, /^Tag under the bow/, 'Zoë');
+  const tag = await download(page, u.engravedTagFile);
+  expect(tag.name).toBe('5_Gift_tag_engraved_print_face_down.stl');
+  expect(tag.bytes.equals(await engravedTag('under-bow', 'Zoë')), 'every browser engraves the same tag').toBe(true);
+
   expect(await printSource(page), 'no sheet is loaded until the Maker prints').toBeNull();
   await u.print.click();
   await expect.poll(() => printCalls(page)).toMatchObject([{ marker: true, natural: [1800, 2200] }]);
 
   const { origin } = new URL(baseURL!); // the config always sets baseURL
+  expect(requests.filter((url) => /zo(ë|%C3%AB)/i.test(url)), 'the name on the tag is in no request').toEqual([]);
   const elsewhere = requests.filter((url) => /^https?:/.test(url) && new URL(url).origin !== origin);
   expect(elsewhere, 'nothing about the Maker leaves the device').toEqual([]);
   expect(errors).toEqual([]);

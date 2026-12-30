@@ -21,7 +21,8 @@ interface TagWords {
   readonly lying: string;
   /** What else is in the ribbon colour, between the ribbon and the bow in the list. */
   readonly ribbonColoured: string;
-  readonly white: string;
+  /** The tag that is white and that a name goes on, or null without one. */
+  readonly tag: string | null;
   readonly later: readonly string[];
   /** The steps after the ribbon and before the bow, and between the bow and the gift. */
   readonly beforeBow: string;
@@ -35,7 +36,7 @@ const WORDS: Readonly<Record<TagId, TagWords>> = {
   none: {
     lying: ', and every bow with its hub on the bed.',
     ribbonColoured: ', disc',
-    white: '',
+    tag: null,
     later: [
       'If your box has the older twist pin, 14 mm long, leave the disc out, or print the new pin too.',
       'To add a gift tag later, pull the bow off, swap the disc for the tag and push the bow back on. ' +
@@ -47,25 +48,25 @@ const WORDS: Readonly<Record<TagId, TagWords>> = {
   'under-bow': {
     lying: ', every bow with its hub on the bed, and the gift tag face down.',
     ribbonColoured: '',
-    white: ' The gift tag is white, so a pen shows up on it.',
+    tag: 'gift tag',
     later: [
       newPinFor('gift tag'),
       'To take the gift tag off later, pull the bow off, swap the tag for the disc (pick "No tag" on the site to get it) and push the bow ' +
         'back on. A new tag goes on the same way.',
     ],
-    beforeBow: 'Write the name on the gift tag. Lower the tag over the pin, face up and pointing to the front right corner, until it lies flat on the ribbon.',
+    beforeBow: 'Lower the tag over the pin, face up and pointing to the front right corner, until it lies flat on the ribbon.',
     afterBow: [],
   },
   hanging: {
     lying: ', every bow with its hub on the bed, the hanging tag face down and its strap with the lugs up.',
     ribbonColoured: ', tag strap',
-    white: ' The hanging tag is white, so a pen shows up on it.',
+    tag: 'hanging tag',
     later: [
       newPinFor('tag strap'),
       'To take the hanging tag off later, pull the bow off, swap the strap for the disc (pick "No tag" on the site to get it) and push the bow ' +
         'back on. To change only the tag, turn it sideways, pull it off the hook and hang a new one.',
     ],
-    beforeBow: 'Write the name on the hanging tag. With the pull tab facing you, lower the strap over the pin, lugs down and hook to the right, ' +
+    beforeBow: 'With the pull tab facing you, lower the strap over the pin, lugs down and hook to the right, ' +
       'until it lies flat on the ribbon with a lug on each side.',
     afterBow: ['Turn the hanging tag sideways, put its loop over the hook, then let it hang with the name facing out. It rests at a slant.'],
   },
@@ -108,20 +109,21 @@ const setup = ({ lying }: TagWords, gift: GiftWords): string[] => [
   'For a new maze in the same box, make one of the same kind (sparse or dense) from another seed and print only its drawer.',
 ];
 
-const colourNotes = ({ box, ribbon }: PresentColours, { ribbonColoured, white, later }: TagWords, { boxColoured }: GiftWords): string[] => [
+const colourNotes = ({ box, ribbon }: PresentColours, { ribbonColoured, tag, later }: TagWords, engraved: boolean, { boxColoured }: GiftWords): string[] => [
   `Colours: ${box.name} for the ${boxColoured}; ${ribbon.name} for the ribbon${ribbonColoured} and bow ` +
-    '(white for the snowflake; holly is green leaves and a red berry cap). The twist pin can be any colour.' + white,
+    '(white for the snowflake; holly is green leaves and a red berry cap). The twist pin can be any colour.' +
+    (tag ? ` The ${tag} is white${engraved ? '' : ', so a pen shows up on it'}.` : ''),
   'A drawer in a contrasting colour makes the grooves easier to read from below.',
   'Every bow pushes onto the same pin, so any bow fits. To swap it, pull it straight up and push on another.',
   ...later,
 ];
 
-const assembly = ({ beforeBow, afterBow }: TagWords, { loading }: GiftWords): string[] => [
+const assembly = ({ tag, beforeBow, afterBow }: TagWords, engraved: boolean, { loading }: GiftWords): string[] => [
   'Snap any brim ears off the outer corners, then press the top straight down onto the base until all four joints click.',
   'Drop the twist pin into the hole in the top, flat sides facing left and right, ' +
     'and turn it 90° clockwise until it stops.',
   'Lower the ribbon straight down over the pin and into the grooves, then press its centre until the cross sits flat.',
-  beforeBow,
+  (tag && !engraved ? `Write the name on the ${tag}. ` : '') + beforeBow,
   'Push the bow straight down onto the pin, loops pointing left and right, until it clicks. ' +
     'For holly, then press the berry cap onto the leaves.',
   ...afterBow,
@@ -132,7 +134,7 @@ const assembly = ({ beforeBow, afterBow }: TagWords, { loading }: GiftWords): st
 export function printNotes(chosen: PresentColours, tag: Tag, extras: readonly Extra[] = []): PrintNotes {
   const words = WORDS[tag.id];
   const gift = extras.includes(CASH_COVER) ? CASH : CARD;
-  return { setup: setup(words, gift), colours: colourNotes(chosen, words, gift), assembly: assembly(words, gift) };
+  return { setup: setup(words, gift), colours: colourNotes(chosen, words, tag.engraved, gift), assembly: assembly(words, tag.engraved, gift) };
 }
 
 // Short lines and CRLF read the same in every text editor, Windows Notepad included, and on a phone.

@@ -1,15 +1,18 @@
-// No tag, a gift tag under the bow or one that hangs, as picture cards. The choice is announced politely.
+// No tag, a gift tag under the bow or one that hangs, as picture cards, and the name on it. The choice, and what became of the name, are
+// announced politely.
 import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
 import FormLabel from '@mui/material/FormLabel';
 import RadioGroup from '@mui/material/RadioGroup';
 import { TAGS, type PresentColours, type Tag } from '../../domain/print-kit/index.ts';
+import type { TagName as Name } from '../hooks/useTagName.ts';
 import PictureCard, { pickerLegend } from './PictureCard.tsx';
 import PictureColours from './PictureColours.tsx';
+import TagName from './TagName.tsx';
 import { PHONE, hint, visuallyHidden } from './styles.ts';
 
-export default function TagPicker({ chosen, colours, announced, onChoose }: {
-  chosen: Tag; colours: PresentColours; announced: string; onChoose: (id: string) => void;
+export default function TagPicker({ chosen, name, colours, announced, onChoose }: {
+  chosen: Tag; name: Name; colours: PresentColours; announced: string; onChoose: (id: string) => void;
 }) {
   return (
     <>
@@ -26,6 +29,7 @@ export default function TagPicker({ chosen, colours, announced, onChoose }: {
         </RadioGroup>
       </FormControl>
       <Box component="p" sx={hint}>Shown with the rosette bow.</Box>
+      {chosen.id !== 'none' && <TagName name={name} />}
       <Box component="p" aria-live="polite" sx={visuallyHidden}>{announced}</Box>
     </>
   );

@@ -84,7 +84,7 @@ export function buildTheme(tokens: Tokens = TOKENS): Theme {
         styleOverrides: (theme) => ({
           body: { lineHeight: 1.45 },
           // One focus ring for every control; an input drawn by its label rings the label instead.
-          'a:focus-visible, button:focus-visible, input:focus-visible, .Mui-focusVisible:not(.MuiCheckbox-root):not(.MuiRadio-root)':
+          'a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, .Mui-focusVisible:not(.MuiCheckbox-root):not(.MuiRadio-root)':
             ring(theme),
           'input[type="checkbox"], input[type="radio"]': { '&:focus-visible': { outline: 'none' } },
           '[hidden]': { display: 'none !important' },

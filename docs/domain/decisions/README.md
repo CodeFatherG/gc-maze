@@ -17,3 +17,4 @@ changes it instead, so check the status here first.
 | [0010](0010-difficulty-is-how-hard-a-maze-is-to-solve-blind.md) | Difficulty is how hard a maze is to solve blind | Yes |
 | [0011](0011-one-print-project-for-the-makers-printer.md) | The Maker's printer gets one print project | Yes, with brim ears on three parts (0012) |
 | [0012](0012-brim-ears-on-the-corners-that-could-lift.md) | Brim ears on the corners that could lift | Yes |
+| [0013](0013-the-site-engraves-names-on-gift-tags.md) | The site engraves names on gift tags | Yes |

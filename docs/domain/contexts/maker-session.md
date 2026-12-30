@@ -32,6 +32,12 @@ comes on screen, or on a phone when the Maker opens it. A slider takes it apart 
 tag (a hanging tag with its strap), ribbon, twist pin, box top. The drawer comes straight out, through the pin, where a real one has to follow its maze.
 The cash cover lies in the drawer and comes out with it. Choosing another base, bow, tag or extra keeps the angle and how far apart it is. Reset, or a new drawer, puts it back together.
 
+**The name on the gift tag (Customise).** Once a tag is picked, the Maker can type a name for it. There is no button: it is engraved when
+typing pauses for 0.6 seconds, or as soon as the Maker leaves the box, and a picture shows the tag with its name. Each name gets a worker
+of its own, which ends when the tag is made or the Maker types on. A download asked for meanwhile waits, and gets the name it was asked
+with. The 3D view shows the blank tag until the name is ready. If the name can't be engraved, the page says why, and the files that hold
+the tag are off until the name is changed or cleared. The other files can still be saved.
+
 **Extras (Your gift box).** Ticking the cash cover changes the print notes, the solution sheet, the 3D view and what the full download holds.
 The maze and drawer stay as they are: each run already made a sheet for a card and one for cash.
 
@@ -54,11 +60,13 @@ files. OrcaSlicer knows only the printers its owner has set up, so the page says
 | `…/run-state.ts` | What the page shows during and after a run, and why a step is locked |
 | `…/gift-box.ts` | What the full download holds, as the page lists it |
 | `…/print-project.ts` | What a print project is made from, its file name and the words about it |
+| `…/gift-tag-name.ts` | What the Maker is told about the name on the gift tag |
 | `…/present.ts` | The parts of the 3D present, and the order they come off |
 | `…/views.ts` | The results as plain data for the page |
 | `src/application/maker-session/run.ts` | One run: the maze, then the drawer, then the two sheets |
 | `src/application/maker-session/choose-run.ts` | Turns a request into a run or a refusal |
 | `src/application/maker-session/gift-box.ts` | Puts the full download together, or makes one file of it |
 | `src/application/maker-session/print-project.ts` | Makes a print project from the part files |
-| `src/infrastructure/maker-session/worker/` | The maze worker and the print project worker, and the typed messages between them and the page |
-| `src/infrastructure/maker-session/` | The zip, the 3MF file, and fetching and saving files |
+| `src/application/maker-session/engrave-name.ts` | Makes the file of a gift tag with a name |
+| `src/infrastructure/maker-session/worker/` | The maze, print project and gift tag workers, and the typed messages between them and the page |
+| `src/infrastructure/maker-session/` | The zip, the 3MF and gift tag files, and fetching and saving files |

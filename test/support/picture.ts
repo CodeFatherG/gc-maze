@@ -32,16 +32,16 @@ async function shareDiffering(page: Page, a: Buffer, b: Buffer): Promise<number>
   }, [a.toString('base64'), b.toString('base64')]);
 }
 
-/** Wait until `what` looks different from the picture `before`, and give the new picture. */
-export async function expectChanged(what: Locator, before: Buffer, why: string): Promise<Buffer> {
+/** Wait until more than `share` of `what` looks different from the picture `before`, and give the new picture. */
+export async function expectChanged(what: Locator, before: Buffer, why: string, share = 0.01): Promise<Buffer> {
   let now = before;
-  await expect.poll(async () => shareDiffering(what.page(), before, (now = await what.screenshot())), why).toBeGreaterThan(0.01);
+  await expect.poll(async () => shareDiffering(what.page(), before, (now = await what.screenshot())), why).toBeGreaterThan(share);
   return now;
 }
 
-/** Wait until `what` looks the same as `picture`. */
-export async function expectSame(what: Locator, picture: Buffer, why: string): Promise<void> {
-  await expect.poll(async () => shareDiffering(what.page(), picture, await what.screenshot()), why).toBeLessThan(0.005);
+/** Wait until less than `share` of `what` looks different from `picture`. */
+export async function expectSame(what: Locator, picture: Buffer, why: string, share = 0.005): Promise<void> {
+  await expect.poll(async () => shareDiffering(what.page(), picture, await what.screenshot()), why).toBeLessThan(share);
 }
 
 /** Whether anything shows in the outermost pixels of `what`, and so may go on outside it. Its background is one plain colour. */

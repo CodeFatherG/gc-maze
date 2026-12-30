@@ -1,7 +1,7 @@
 // The Maker sees the gift box page in three clear steps, readable and usable on a phone and a desktop,
 // in light and dark.
 import { test, expect, type Locator, type Page, type ViewportSize } from '@playwright/test';
-import { chooseOwnColours, DRAWER_TURNS, generateSeed, LABEL_STYLES, makeMaze, makerPage, openDrawerView, openPresentView, openSection, pickPrinter, PRESENT_TURNS, printersOffered, showPresent, STEP_NAMES, STEPS, waitForRun, type Preset, type SectionName, type StepName } from '../support/maker-page.ts';
+import { chooseOwnColours, DRAWER_TURNS, generateSeed, LABEL_STYLES, makeMaze, makerPage, nameTag, openDrawerView, openPresentView, openSection, pickPrinter, PRESENT_TURNS, printersOffered, showPresent, STEP_NAMES, STEPS, waitForRun, type Preset, type SectionName, type StepName } from '../support/maker-page.ts';
 import { DESKTOP, PHONE, SMALL_PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 
@@ -91,6 +91,12 @@ async function chooseNothing(page: Page) {
   await generateSeed(page, '');
 }
 
+/** Ask for a name that is too long for the tag. */
+async function refuseName(page: Page) {
+  await nameTag(page, /^Hanging tag/, 'Charlotte');
+  await expect(makerPage(page).tagName).toHaveAttribute('aria-invalid', 'true');
+}
+
 /** Something in each section that shows only while it is open. */
 const sectionContent: Record<SectionName, (page: Page) => Locator> = {
   'Your maze': (page) => makerPage(page).seed,
@@ -109,6 +115,10 @@ async function inEachSection(page: Page, check: (name: SectionName) => Promise<v
     await openSection(page, name);
     await expect(sectionContent[name](page)).toBeVisible();
     if (name === 'Colour') await chooseOwnColours(page);
+    if (name === 'Gift tag') {
+      await nameTag(page, /^Tag under the bow/, 'Mum & Dad');
+      await expect(makerPage(page).engraved('Mum & Dad')).toBeVisible();
+    }
     await check(name);
   }
 }
@@ -453,6 +463,10 @@ test('every part of the page fits a phone with text at double size', async ({ pa
     await u.extra('Cash cover').check();
     await pickPrinter(page, 'Flashforge Adventurer 4 Series'); // a long name, with more to say about its slicer
     await inEachSection(page, (name) => expectFits(`with ${name} open`));
+    await refuseName(page);
+    await expectFits('with a name refused');
+    await openSection(page, 'Your gift box');
+    await expectFits('with the files that hold the tag waiting');
   }
 });
 
@@ -494,11 +508,12 @@ test('every control is at least 44 by 44 on a phone', async ({ page }) => {
         await expect(makerPage(page)[colour], 'one of the controls measured').toBeVisible();
       }
     }
+    if (name === 'Gift tag') await expect(makerPage(page).tagName, 'one of the controls measured').toBeVisible();
     const small = await page.evaluate(() => {
       const out: string[] = [];
       // Inputs, buttons and links: label and value are read where the control has them.
       const controls = document.querySelectorAll<HTMLInputElement>(
-        'button, a[href], input[type="text"], input:not([type]), input[type="checkbox"], input[type="radio"], input[type="range"], input[type="color"]',
+        'button, a[href], textarea, input[type="text"], input:not([type]), input[type="checkbox"], input[type="radio"], input[type="range"], input[type="color"]',
       );
       for (const el of controls) {
         // A slider can be pressed anywhere along its track.
@@ -669,7 +684,7 @@ const lowContrast = (page: Page) =>
       const own = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim();
       if (own) check(el, own);
       const field = el as HTMLInputElement; // read only when it matches a text input
-      if (el.matches('input[type="text"]') && field.value) check(el, field.value);
+      if (el.matches('input[type="text"], textarea') && field.value) check(el, field.value);
     }
     return out;
   });
@@ -695,6 +710,16 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
     await openSection(page, 'Your gift box');
     await makerPage(page).everything.click();
     await expect(makerPage(page).section('Your gift box').getByText(/didn't load/)).toBeVisible();
+  },
+  'name refused': async (page) => {
+    await makeMaze(page, 70);
+    await refuseName(page);
+  },
+  'files waiting for a name': async (page) => {
+    await makeMaze(page, 70);
+    await refuseName(page);
+    await openSection(page, 'Your gift box');
+    await expect(makerPage(page).everything).toHaveAttribute('aria-disabled', 'true');
   },
   'failed run': async (page) => {
     await breakARun(page);
@@ -733,7 +758,7 @@ for (const mode of MODE_NAMES) {
           const names: string[] = [];
           document.querySelectorAll<HTMLElement>('[data-tab-probe]').forEach((el) => delete el.dataset.tabProbe); // from the section before
           // Label, value and checked are read where the control has them.
-          const controls = document.querySelectorAll<HTMLInputElement>('a[href], button, input');
+          const controls = document.querySelectorAll<HTMLInputElement>('a[href], button, input, textarea');
           let n = 0;
           // A checkbox or radio drawn by its label (input at opacity 0) counts as shown when its label is.
           const shown = (el: HTMLInputElement) =>
@@ -750,6 +775,7 @@ for (const mode of MODE_NAMES) {
         });
         expect(expected.length).toBeGreaterThan(3);
         expect(expected.filter((control) => /^input "(Their favourite|Box|Ribbon and bow) colour"$/.test(control)), 'the three colours').toHaveLength(name === 'Colour' ? 3 : 0);
+        if (name === 'Gift tag') expect(expected.filter((control) => control.startsWith('textarea')), 'the name').toHaveLength(1);
         if (name === 'Your gift box') expect(expected, 'the printer').toContain('input "Your printer (optional)"');
 
         const seen = new Set<string>();

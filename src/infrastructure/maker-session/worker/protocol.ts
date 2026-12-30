@@ -1,6 +1,6 @@
-// The page and its two workers, for mazes and for print projects: the messages they exchange, and the only place either side touches the raw
-// worker messaging, so every message between them is checked against these types.
-import type { PrintProjectRequest, RunOutcome, RunPhase, RunRequest } from '../../../domain/maker-session/index.ts';
+// The page and its three workers, for mazes, for print projects and for names on gift tags: the messages they exchange, and the only place
+// either side touches the raw worker messaging, so every message between them is checked against these types.
+import type { Engraved, PrintProjectRequest, RunOutcome, RunPhase, RunRequest, TagNameRequest } from '../../../domain/maker-session/index.ts';
 
 export type WorkerMessage =
   | { type: 'phase'; phase: RunPhase }
@@ -45,37 +45,58 @@ export function send(message: WorkerMessage, transfer: Transferable[] = []): voi
   workerScope().postMessage(message, transfer);
 }
 
-/** What the project worker answers: the file, or that it couldn't be made. */
-export type ProjectAnswer = { type: 'made'; bytes: Uint8Array<ArrayBuffer> } | { type: 'failed' };
+// The project worker and the gift tag worker each do one job and end: one request in, one answer out.
 
-/** Page side: ask the project worker for one project. The parts are copied, so the page keeps its own. */
-export function postProject(worker: Worker, request: PrintProjectRequest): void {
+/** What such a worker answers: what it made, or that it couldn't. */
+export type Answer<Made> = { type: 'made'; made: Made } | { type: 'failed' };
+
+/** The script of each such worker, with what it is asked and what it makes. */
+export interface Jobs {
+  'print-project-worker.js': { request: PrintProjectRequest; made: Uint8Array<ArrayBuffer> };
+  'gift-tag-worker.js': { request: TagNameRequest; made: Engraved };
+}
+
+/** Page side: give the worker its job. The request is copied, so the page keeps its own files. */
+export function postJob<Script extends keyof Jobs>(worker: Worker, request: Jobs[Script]['request']): void {
   worker.postMessage(request);
 }
 
-/** Page side: hear the project worker's answer, or that it broke. */
-export function listenForProject(worker: Worker, handlers: { answer(answer: ProjectAnswer): void; error(): void }): void {
-  worker.onmessage = (event: MessageEvent<ProjectAnswer>) => handlers.answer(event.data);
+/** Page side: hear the worker's answer, or that it broke. */
+export function listenForAnswer<Script extends keyof Jobs>(
+  worker: Worker, handlers: { answer(answer: Answer<Jobs[Script]['made']>): void; error(): void },
+): void {
+  worker.onmessage = (event: MessageEvent<Answer<Jobs[Script]['made']>>) => handlers.answer(event.data);
   worker.onerror = (event) => {
     event.preventDefault();
     handlers.error();
   };
 }
 
-/** Project worker side: answer every project the page asks for. One that throws is answered too, or the page would wait forever. */
-export function serveProjects(make: (request: PrintProjectRequest) => Uint8Array<ArrayBuffer>): void {
+/** Worker side: answer every job the page gives. One that throws is answered too, or the page would wait forever. `move` names the bytes to hand over. */
+function serveJobs<Script extends keyof Jobs>(
+  make: (request: Jobs[Script]['request']) => Jobs[Script]['made'] | Promise<Jobs[Script]['made']>, move: (made: Jobs[Script]['made']) => Transferable[],
+): void {
   const scope = self as unknown as {
-    onmessage: ((event: MessageEvent<PrintProjectRequest>) => void) | null;
-    postMessage(answer: ProjectAnswer, transfer?: Transferable[]): void;
+    onmessage: ((event: MessageEvent<Jobs[Script]['request']>) => void) | null;
+    postMessage(answer: Answer<Jobs[Script]['made']>, transfer?: Transferable[]): void;
   };
-  scope.onmessage = ({ data }) => {
-    let bytes: Uint8Array<ArrayBuffer>;
+  const answer = async (request: Jobs[Script]['request']) => {
+    let made: Jobs[Script]['made'];
     try {
-      bytes = make(data);
+      made = await make(request);
     } catch {
       scope.postMessage({ type: 'failed' });
       return;
     }
-    scope.postMessage({ type: 'made', bytes }, [bytes.buffer]);
+    scope.postMessage({ type: 'made', made }, move(made));
   };
+  scope.onmessage = ({ data }) => void answer(data);
 }
+
+/** Project worker side. */
+export const serveProjects = (make: (request: PrintProjectRequest) => Uint8Array<ArrayBuffer>): void =>
+  serveJobs<'print-project-worker.js'>(make, (bytes) => [bytes.buffer]);
+
+/** Gift tag worker side. */
+export const serveTagNames = (make: (request: TagNameRequest) => Promise<Engraved>): void =>
+  serveJobs<'gift-tag-worker.js'>(make, (made) => (made.ok ? [made.stl.buffer] : []));

@@ -1,7 +1,7 @@
 // The print notes as a plain text file: readable in any editor, with the parts to print for the chosen base and bow.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basesFor, BOWS, bowById, EXTRAS, findPrinters, ownColour, printNotes, printNotesText, TAGS, type Bow } from '../../src/domain/print-kit/index.ts';
+import { basesFor, BOWS, bowById, EXTRAS, findPrinters, ownColour, printNotes, printNotesText, TAGS, withName, type Bow } from '../../src/domain/print-kit/index.ts';
 import { pair } from '../support/print-colours.ts';
 
 const bow = (id: string): Bow => {
@@ -238,6 +238,32 @@ test('with a hanging tag, the notes say how to print it and its strap, put them 
   assert.ok(text.includes('- Tag strap: 5_Tag_strap_print_lugs_up.stl, print 1. Red.'));
   assert.ok(text.includes('- Hanging tag: 5_Hanging_tag_print_face_down.stl, print 1. White.'));
   assert.doesNotMatch(text, /5_Disc_print_flat/, 'there is no disc to print');
+});
+
+test('with a name engraved on the tag, the notes no longer say to write it, whether or not the tag is made yet', () => {
+  for (const [blank, file, name, on] of [
+    [UNDER_BOW, '5_Gift_tag_engraved_print_face_down.stl', 'gift tag',
+      'Lower the tag over the pin, face up and pointing to the front right corner, until it lies flat on the ribbon.'],
+    [HANGING, '5_Hanging_tag_engraved_print_face_down.stl', 'hanging tag',
+      'With the pull tab facing you, lower the strap over the pin, lugs down and hook to the right, until it lies flat on the ribbon with a lug on each side.'],
+  ] as const) {
+    const [before, text] = [printNotes(GREEN_AND_RED, blank), flat(printNotesText(bow('rosette'), HIDDEN, blank, GREEN_AND_RED))];
+    for (const made of ['not yet', new Uint8Array([1])] as const) {
+      const engraved = withName(blank, made);
+      const notes = printNotes(GREEN_AND_RED, engraved);
+      assert.equal(notes.assembly[3], on);
+      assert.ok(notes.colours[0].endsWith(` The ${name} is white.`), notes.colours[0]);
+      assert.deepEqual(notes.setup, before.setup);
+      assert.deepEqual(notes.colours.slice(1), before.colours.slice(1), 'everything else is the same');
+      const others = (steps: readonly string[]) => steps.filter((_, i) => i !== 3);
+      assert.deepEqual(others(notes.assembly), others(before.assembly), 'and so is every other step');
+
+      const said = flat(printNotesText(bow('rosette'), HIDDEN, engraved, GREEN_AND_RED));
+      assert.ok(said.includes(`${file}, print 1. White. With the name engraved.`), said);
+      assert.doesNotMatch(said, /\bpen\b|write/i);
+    }
+    assert.match(text, /\bpen\b/, 'a blank tag is still for a pen');
+  }
 });
 
 test('with a cash cover, the notes say how to print it, fold the banknote and load it, and not how to load a card', () => {
