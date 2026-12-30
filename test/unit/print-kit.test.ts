@@ -99,7 +99,7 @@ test('the cash cover is an extra in the box colour that says what it is for and 
   assert.deepEqual(EXTRAS.map(({ id, part }) => [id, part.name, part.file]), [['cash-cover', 'Cash cover', '3_Cash_cover_print_flat.stl']]);
   const [{ part }] = EXTRAS;
   assert.match(part.what, /holds one folded banknote in the drawer/i);
-  assert.match(part.what, /prints flat/i);
+  assert.match(part.what, /prints flat, logo up/i);
   assert.deepEqual(part.ears, [], 'it is too thin and flat to need brim ears');
   for (const colours of PAIRS) assert.equal(colourOf(part.colour, colours), colours.box);
 });

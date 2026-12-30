@@ -35,7 +35,7 @@ Fits are proven on the owner's Bambu Lab A1 mini, with a 0.4 mm nozzle and PLA.
 | Gift tag under the bow | Face down, the wide end of its slot on the bed |
 | Tag strap | Flat, lugs up, the wide end of its slot on the bed |
 | Hanging tag | Face down |
-| Cash cover | Flat, either side |
+| Cash cover | Flat, logo up |
 | Bows | Hub down |
 
 Keep test prints cheap and quick: print a small piece with only the feature in question, not a whole part.
@@ -57,6 +57,8 @@ Keep test prints cheap and quick: print a small piece with only the feature in q
   resizing anything on it moves its weight: measure it again. The tag goes on and comes off the hook only when turned well past 45°.
 - **The cash cover is a card.** It is 53.98 × 85.6 × 0.8 mm, so the drawer's four ears hold it as they hold a gift card. The pocket
   is 1.2 mm deep under the ears, which leaves 0.4 mm for the folded banknote. If the pocket or the ears change, check the cover again.
+  It hides the drawer's stamp, so it has the same one in the middle of its top, which leaves 0.4 mm under it. Don't cut deeper: the
+  cover bends there when it clicks in.
 - **The tag strap can't swing.** A lug on each side of the ribbon keeps it from turning more than 3°.
 
 ## Fixed box sizes
@@ -115,8 +117,8 @@ These are estimates: nothing has been pull-tested†.
 Every base also has the stamp underneath: 14 mm across, 0.4 mm deep and mirrored, centred on (−38.25, 89.5) and turned 45°
 towards the corner.
 
-**The logo's drawing** is [papag-logo.svg](papag-logo.svg). Every drawer and base must match it, so a new logo means a new
-SVG, new numbers in `src/domain/drawer-production/stamp.ts` and six new base files, all in the same change.
+**The logo's drawing** is [papag-logo.svg](papag-logo.svg). Every drawer, base and cash cover must match it, so a new logo means a
+new SVG, new numbers in `src/domain/drawer-production/stamp.ts`, six new base files and a new cash cover, all in the same change.
 
 ## Mazes and the reference generator
 

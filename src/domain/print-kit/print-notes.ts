@@ -86,9 +86,10 @@ const CARD: GiftWords = {
 };
 const CASH: GiftWords = {
   boxColoured: 'box top, box base, drawer and cash cover',
-  lying: ['The cash cover prints flat, either side down.'],
+  lying: ['The cash cover prints flat, logo up.'],
   loading: 'Fold the banknote in thirds, or in quarters if it is still wider than the cover, and press it flat. ' +
-    "Lay it in the drawer's card pocket with the cover on top. Slide the cover's front end (nearest the pull tab) under the drawer's two front ears, " +
+    "Lay it in the drawer's card pocket with the cover on top, logo up, and the top of the logo away from the pull tab. " +
+    "Slide the cover's front end (nearest the pull tab) under the drawer's two front ears, " +
     'then press its back end down until it clicks.',
 };
 

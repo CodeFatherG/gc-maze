@@ -243,14 +243,15 @@ test('with a hanging tag, the notes say how to print it and its strap, put them 
 test('with a cash cover, the notes say how to print it, fold the banknote and load it, and not how to load a card', () => {
   for (const tag of TAGS) {
     const [without, notes] = [printNotes(GREEN_AND_RED, tag), printNotes(GREEN_AND_RED, tag, EXTRAS)];
-    const flatSide = 'The cash cover prints flat, either side down.';
+    const flatSide = 'The cash cover prints flat, logo up.';
     assert.ok(notes.setup.includes(flatSide));
     assert.deepEqual(notes.setup.filter((note) => note !== flatSide), without.setup, 'every other setup note is the same');
     assert.match(notes.colours[0], /green for the box top, box base, drawer and cash cover; red for the ribbon/);
     assert.deepEqual(notes.colours.slice(1), without.colours.slice(1));
 
     assert.equal(notes.assembly.at(-1), 'Fold the banknote in thirds, or in quarters if it is still wider than the cover, and press it flat. ' +
-      "Lay it in the drawer's card pocket with the cover on top. Slide the cover's front end (nearest the pull tab) under the drawer's two front ears, " +
+      "Lay it in the drawer's card pocket with the cover on top, logo up, and the top of the logo away from the pull tab. " +
+      "Slide the cover's front end (nearest the pull tab) under the drawer's two front ears, " +
       'then press its back end down until it clicks. Load the drawer as the solution sheet says, then follow "To close" on the sheet.');
     assert.deepEqual(notes.assembly.slice(0, -1), without.assembly.slice(0, -1), 'every other step is the same');
   }

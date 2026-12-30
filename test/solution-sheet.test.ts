@@ -159,10 +159,10 @@ test('the loading note for cash says how to fold the note and put the cover over
     'To load it: fold the note in thirds, or in',
     'quarters if it is still wider than the',
     'cover. Press it flat and lay it in the',
-    'pocket with the cover on top. Slide the',
-    "cover's front end under the two front",
-    'corner ears, then press its back end',
-    'down until it clicks under the back',
+    'pocket with the cover on top, logo up.',
+    "Slide the cover's front end under the two",
+    'front corner ears, then press its back',
+    'end down until it clicks under the back',
     'ears. Slide the drawer',
   ];
   for (const [exitCol, kind] of [[4, 'sparse'], [1, 'sparse'], [0, 'dense'], [4, 'dense']] as const) {

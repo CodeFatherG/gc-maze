@@ -266,7 +266,7 @@ export const boxParts = (chosen: Base, { parts }: Tag): readonly FixedPart[] =>
 /** The size of a gift card, but stiff, so the ears that hold a card hold it, with one folded banknote under it. */
 export const CASH_COVER: Extra = Object.freeze({
   id: 'cash-cover',
-  part: part('3_Cash_cover_print_flat.stl', 'Cash cover', 'box', 'Holds one folded banknote in the drawer, in place of a gift card. Prints flat.',
+  part: part('3_Cash_cover_print_flat.stl', 'Cash cover', 'box', 'Holds one folded banknote in the drawer, in place of a gift card. Prints flat, logo up.',
     // In the middle of the drawer's pocket, 0.33 mm above its floor, where a folded note lifts it.
     place(0, -26.99, 6.45, 5.93), DRAWER_OFF),
 });
