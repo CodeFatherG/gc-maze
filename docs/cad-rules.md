@@ -115,6 +115,9 @@ These are estimates: nothing has been pull-tested†.
 Every base also has the stamp underneath: 14 mm across, 0.4 mm deep and mirrored, centred on (−38.25, 89.5) and turned 45°
 towards the corner.
 
+**The logo's drawing** is [papag-logo.svg](papag-logo.svg). Every drawer and base must match it, so a new logo means a new
+SVG, new numbers in `src/domain/drawer-production/stamp.ts` and six new base files, all in the same change.
+
 ## Mazes and the reference generator
 
 The site's own [maze algorithm](maze-algorithm.md) decides the mazes. The reference generator is a guide to geometry only, so

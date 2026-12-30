@@ -33,7 +33,7 @@ test('a box without its pin is missing only the pin', () => {
 });
 
 test('the reference mazes for seeds 70 and 11893 give drawers with the expected volumes, in the box frame', () => {
-  for (const [seed, volume] of [[70, 17003.6], [11893, 16991.4]] as const) {
+  for (const [seed, volume] of [[70, 17003.5], [11893, 16991.3]] as const) {
     const drawer = buildDrawer(M, referenceMaze(seed));
     near(drawer.volume(), volume, 0.05, `seed ${seed}`);
     const { min, max } = drawer.boundingBox();

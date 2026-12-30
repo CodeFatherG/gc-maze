@@ -33,8 +33,8 @@ A standard card is at most 0.84 mm thick, and lies flat under the ears.
   downloadable parts.
 - The ears are the same on every drawer, so the tests check that they hold a card, and no fit test does.
 - Without the stamp, the ears and the second finger notch, a drawer has the same shape as the reference generator's for the
-  same maze. The stamp takes 56.0 mm³ away, and the second notch, less the ears, takes 46.6 mm³ (for seed 70, from 17106.2
-  to 17003.6 mm³).
+  same maze. The stamp takes 56.1 mm³ away, and the second notch, less the ears, takes 46.6 mm³ (for seed 70, from 17106.2
+  to 17003.5 mm³).
 
 ## In the code
 
