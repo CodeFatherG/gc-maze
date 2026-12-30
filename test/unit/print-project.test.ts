@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { assembleGiftBox } from '../../src/application/maker-session/index.ts';
 import { makePrintProject } from '../../src/application/maker-session/print-project.ts';
 import {
-  basesFor, bowById, BOWS, boxParts, colourOf, EXTRAS, layOut, outlineOf, PRINTERS, TAGS, type Base, type Bow, type PartColour, type PresentColours, type Printer, type Tag,
+  basesFor, bowById, BOWS, boxParts, colourOf, EXTRAS, layOut, outlineOf, ownColour, PRINTERS, TAGS, type Base, type Bow, type PartColour, type PresentColours, type Printer, type Tag,
 } from '../../src/domain/print-kit/index.ts';
 import { EAR_RADIUS, earsAsFiled, howItLies, plateFaults, readPrintProject } from '../support/print-project.ts';
 import { pair } from '../support/print-colours.ts';
@@ -213,6 +213,38 @@ test('the project has the colours picked, and parts of one colour share a plate'
     assert.deepEqual(Object.fromEntries(printed), wanted);
     assert.equal(project.settings.filament_colour.length, new Set(Object.values(wanted)).size, 'each colour once');
     assert.equal(project.plates.length, plates);
+  }
+});
+
+test('a plate is named after the parts on it, then its colour, so the Maker can pick the one to print', () => {
+  const namesOf = (on: string, id: string, colours: PresentColours, tag = NO_TAG) =>
+    projectOf(printer(on), bow(id), HIDDEN, colours, tag).project.plates.map(({ name }) => name);
+  const [MINI, P1S] = ['Bambu Lab A1 mini', 'Bambu Lab P1S'];
+
+  assert.deepEqual(namesOf(P1S, 'rosette', CHRISTMAS), ['Box (green)', 'Ribbon and bow (red)']);
+  assert.deepEqual(namesOf(P1S, 'rosette', CHRISTMAS, HANGING), ['Box (green)', 'Ribbon and bow (red)', 'Hanging tag (white)']);
+  // This bed is too small for the whole box, so "Box" would not say which part is where.
+  assert.deepEqual(namesOf(MINI, 'rosette', CHRISTMAS),
+    ['Box top and twist pin (green)', 'Box base (green)', 'Card drawer (green)', 'Ribbon and bow (red)']);
+  // The leaves are green, so only half of the bow is with the ribbon.
+  assert.deepEqual(namesOf(P1S, 'holly', CHRISTMAS), ['Box and holly leaves (green)', 'Ribbon, holly berry cap and disc (red)']);
+  assert.deepEqual(namesOf(P1S, 'snowflake', pair('white', 'silver'), UNDER_BOW), ['Box, snowflake bow and gift tag (white)', 'Ribbon (silver)']);
+  assert.deepEqual(namesOf(P1S, 'rosette', pair('red', 'red')), ['Box, ribbon and bow (red)']);
+  // A long list is cut short.
+  assert.deepEqual(namesOf(MINI, 'holly', pair('red', 'red')),
+    ['Box top, ribbon and 3 more (red)', 'Box base (red)', 'Card drawer (red)', 'Holly leaves (green)']);
+  assert.deepEqual(namesOf(P1S, 'rosette', { ...CHRISTMAS, box: ownColour('#12ab34') }), ['Box (#12AB34)', 'Ribbon and bow (red)']);
+});
+
+test('no two plates in a project have the same name', () => {
+  // With one colour for everything, only the parts can tell the plates apart.
+  for (const on of ['Bambu Lab A1 mini', 'Bambu Lab P1S', 'Voron 0.1']) {
+    for (const id of ['rosette', 'snowflake', 'holly']) {
+      for (const tag of TAGS) {
+        const names = projectOf(printer(on), bow(id), HIDDEN, pair('red', 'red'), tag).project.plates.map(({ name }) => name);
+        assert.deepEqual(names, [...new Set(names)], `${on}, ${id}, ${tag.name}`);
+      }
+    }
   }
 });
 
