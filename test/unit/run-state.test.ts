@@ -1,8 +1,8 @@
-// What step 2 shows during and after a maze run (one run at a time; messages from the Maker Session).
+// What the page shows during and after a maze run (one run at a time; messages from the Maker Session).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  initialRun, runReducer, whyNoDownload, MAZE_IN_PROGRESS, NO_DRAWER, NO_MAZE_YET,
+  initialRun, runReducer, whyLocked, MAZE_IN_PROGRESS, NO_DRAWER, NO_MAZE_YET,
   type MazeAcceptedView, type OfferedFile, type RunAction,
 } from '../../src/domain/maker-session/index.ts';
 
@@ -115,7 +115,7 @@ test('restyling keeps the maze on screen and withdraws its drawer', () => {
   assert.equal(s.running, true);
   assert.equal(s.status, 'Modelling drawer…');
   assert.deepEqual(s.result, { ...before.result, released: false, summary: null });
-  assert.equal(whyNoDownload(s), MAZE_IN_PROGRESS);
+  assert.equal(whyLocked(s), MAZE_IN_PROGRESS);
 });
 
 test('a restyled maze shows its new label and keeps its solution as it was', () => {
@@ -135,7 +135,7 @@ test('restyling that breaks keeps the maze, with its last label and nothing to d
   assert.equal(s.result?.seedUsed, 70);
   assert.equal(s.result?.label, '0000 0000 0100 0110');
   assert.equal(s.result?.released, false);
-  assert.equal(whyNoDownload(s), NO_DRAWER);
+  assert.equal(whyLocked(s), NO_DRAWER);
   assert.equal(after(...made70, { type: 'restyle' }, { type: 'finish', outcome: { kind: 'error' } }, { type: 'restyle' }).alert, null);
 });
 
@@ -143,14 +143,17 @@ test('there is nothing to restyle without a maze', () => {
   assert.deepEqual(after({ type: 'restyle' }), initialRun);
 });
 
-test('only a released drawer can be downloaded; anything else says why not', () => {
+test('only a released drawer unlocks Customise and Download; anything else says why not', () => {
   const start: RunAction = { type: 'start' };
   const released = { ...accepted(70), ...releasedParts(70) } satisfies MazeAcceptedView;
   const failed = { ...accepted(70), drawer: { released: false, failedTest: 'Walls block' } } satisfies MazeAcceptedView;
-  assert.equal(whyNoDownload(initialRun), NO_MAZE_YET);
-  assert.equal(whyNoDownload(after(start)), MAZE_IN_PROGRESS);
-  assert.equal(whyNoDownload(after(start, { type: 'finish', outcome: released })), null);
-  assert.equal(whyNoDownload(after(start, { type: 'finish', outcome: released }, start)), MAZE_IN_PROGRESS);
+  assert.equal(NO_MAZE_YET, 'Locked: make a maze first');
+  assert.equal(MAZE_IN_PROGRESS, 'Locked: your maze is being made');
+  assert.equal(NO_DRAWER, 'Locked: your last try gave no drawer');
+  assert.equal(whyLocked(initialRun), NO_MAZE_YET);
+  assert.equal(whyLocked(after(start)), MAZE_IN_PROGRESS);
+  assert.equal(whyLocked(after(start, { type: 'finish', outcome: released })), null);
+  assert.equal(whyLocked(after(start, { type: 'finish', outcome: released }, start)), MAZE_IN_PROGRESS);
   const noDrawer: RunAction[] = [
     { type: 'finish', outcome: failed },
     { type: 'finish', outcome: { kind: 'error' } },
@@ -158,6 +161,6 @@ test('only a released drawer can be downloaded; anything else says why not', () 
     { type: 'nothing-chosen' },
   ];
   for (const action of noDrawer) {
-    assert.equal(whyNoDownload(after(start, { type: 'finish', outcome: released }, action)), NO_DRAWER, JSON.stringify(action));
+    assert.equal(whyLocked(after(start, { type: 'finish', outcome: released }, action)), NO_DRAWER, JSON.stringify(action));
   }
 });

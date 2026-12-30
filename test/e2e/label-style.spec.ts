@@ -7,7 +7,7 @@ import { sheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 import { labelHasDots } from '../../src/domain/drawer-production/label.ts';
 import { download } from '../support/downloads.ts';
 import { SHEET_LICENCE } from '../support/licence.ts';
-import { BUTTON, generateSeed, LABEL_STYLES, makerPage, pressGenerate, waitForRun, type LabelStyle, type MakerPage } from '../support/maker-page.ts';
+import { BUTTON, expectNoDownloads, generateSeed, LABEL_STYLES, makerPage, openSection, pressGenerate, waitForRun, type LabelStyle, type MakerPage } from '../support/maker-page.ts';
 import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
@@ -25,16 +25,14 @@ async function mazeShown(u: MakerPage) {
   return { seed: await u.seedUsed.innerText(), stats, map: await u.map.innerHTML() };
 }
 
-/** The maze is still shown, but nothing made from it can be taken away. */
-async function expectNoDownloads(u: MakerPage): Promise<void> {
-  for (const button of [u.everything, u.stl, u.sheet, u.print]) await expect(button).toBeDisabled();
-}
+const NO_DRAWER = 'Locked: your last try gave no drawer';
 
 const engravedIn = async (stl: Uint8Array) => decodeSeedLabel(await stlToManifold(stl, DRAWER_MIN));
 
 test('binary dots are engraved unless the Maker chooses otherwise', async ({ page }) => {
   await page.goto('/');
   const u = makerPage(page);
+  await openSection(page, 'Check your maze');
   await expectChosen(u, 'Binary dots');
   await generateSeed(page, 11893);
   await expect(u.result).toContainText('Seed label (big dot = 1)');
@@ -48,6 +46,7 @@ for (const [name, style, text] of [['Hex', 'hex', '2E75h'], ['Decimal', 'decimal
     await serveBundle(page, `export { sheetPng } from './src/infrastructure/solution-guide/paint.ts';`);
     await page.goto('/');
     const u = makerPage(page);
+    await openSection(page, 'Check your maze');
     await u.style(name).click();
     await expectChosen(u, name);
     await generateSeed(page, 11893);
@@ -83,9 +82,12 @@ test('a maze picked by difficulty is engraved in the chosen style', async ({ pag
   await page.goto('/');
   const u = makerPage(page);
   await fixRandomStart(page, 70); // from 70, Hard takes seed 71
+  await openSection(page, 'Check your maze');
   await u.style('Hex').click();
+  await openSection(page, 'Your maze');
   await u.preset('Hard').click();
   for (const [name, style, text] of [['Hex', 'hex', '0047h'], ['Decimal', 'decimal', '71']] as const) {
+    await openSection(page, 'Check your maze');
     await u.style(name).click();
     await waitForRun(page); // with a maze shown, the new style re-engraves it
     await pressGenerate(page);
@@ -100,6 +102,7 @@ test('choosing a style before there is a maze makes nothing', async ({ page }) =
   await watchRuns(page);
   await page.goto('/');
   const u = makerPage(page);
+  await openSection(page, 'Check your maze');
   await u.style('Hex').click();
   await expectChosen(u, 'Hex');
   await expect(u.generate).toBeEnabled();
@@ -144,7 +147,8 @@ test('choosing another style re-engraves the maze shown, and the style stays cho
   expect(entries[stl.name].equals(stl.bytes), 'the zip holds the new drawer').toBe(true);
   expect(entries[sheet.name].equals(sheet.bytes), 'the zip holds the new sheet').toBe(true);
 
-  await expect(u.preset('Hard'), 'what the Maker asked for in step 1 is untouched').toHaveAttribute('aria-pressed', 'true');
+  await openSection(page, 'Your maze');
+  await expect(u.preset('Hard'), 'what the Maker asked for is untouched').toHaveAttribute('aria-pressed', 'true');
   await expect(u.seed).toHaveValue('');
 
   await generateSeed(page, 70);
@@ -158,21 +162,23 @@ test('while the maze is re-engraved, it stays on screen with every download with
   await page.goto('/');
   const u = makerPage(page);
   await generateSeed(page, 70);
-  await expect(u.stl).toBeEnabled();
+  await openSection(page, 'Your gift box');
   // Its sheet is loaded for printing too, so there is one to withdraw.
   await u.print.click();
   await expect.poll(async () => (await printCalls(page)).length).toBe(1);
   expect(await printSource(page)).not.toBeNull();
+  await openSection(page, 'Check your maze');
 
   // Pressed and read in one go, so the run can't end in between.
-  const during = await page.evaluate(({ names, hex, decimal }) => {
+  const during = await page.evaluate(({ generate, hex, decimal }) => {
     const button = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === name)!;
-    const usable = (name: string) => !button(name).disabled && button(name).getAttribute('aria-disabled') !== 'true';
     button(hex).focus();
     button(hex).click();
     button(decimal).click(); // too late: Hex is being made
     return {
-      usable: names.filter(usable),
+      generateOff: button(generate).disabled,
+      stepsOff: ['#step-customise', '#step-download'].map((id) => document.querySelector(`${id} button[aria-expanded]`)!.getAttribute('aria-disabled')),
+      downloadsShown: [...document.querySelectorAll('#step-download button, #step-download a')].filter((el) => el.checkVisibility()).length - 1, // less the heading
       printSheet: document.querySelector('[data-testid="print-sheet"]')?.getAttribute('src') || null,
       seedShown: (document.querySelector('[data-testid="seed-used"]') as HTMLElement).innerText,
       mapShown: document.querySelector('[role="img"][aria-label^="Maze map"], svg[aria-label^="Maze map"]')?.checkVisibility(),
@@ -180,18 +186,16 @@ test('while the maze is re-engraved, it stays on screen with every download with
       status: document.querySelector('[role="status"]')!.textContent,
     };
   }, {
-    names: [BUTTON.generate, BUTTON.everything, BUTTON.stl, BUTTON.sheet, BUTTON.print],
+    generate: BUTTON.generate,
     hex: 'Hex' satisfies LabelStyle,
     decimal: 'Decimal' satisfies LabelStyle,
   });
   expect(during).toEqual({
-    usable: [], printSheet: null, seedShown: '70', mapShown: true, summaryShown: false, status: 'Modelling drawer…',
+    generateOff: true, stepsOff: ['true', 'true'], downloadsShown: 0, printSheet: null, seedShown: '70', mapShown: true, summaryShown: false, status: 'Modelling drawer…',
   });
 
   await waitForRun(page);
-  await expect(u.stl).toBeEnabled();
-  await expect(u.sheet).toBeEnabled();
-  await expect(u.everything).toBeEnabled();
+  await expect(u.stepToggle('3 Download')).toBeEnabled();
   await expect(u.label).toHaveText('0046h');
   await expectChosen(u, 'Hex');
   await expect(u.style('Hex'), 'a keyboard user keeps their place').toBeFocused();
@@ -203,6 +207,7 @@ test("the style can't change while a maze is being made", async ({ page }) => {
   await page.goto('/');
   const u = makerPage(page);
   await u.seed.fill('70');
+  await openSection(page, 'Check your maze');
   // Pressed in one go, so the run can't end in between.
   await u.style('Hex').evaluate((hex, generate) => {
     (generate as HTMLButtonElement).click();
@@ -219,7 +224,7 @@ test('a re-engraved drawer that fails a fit test keeps the maze but not the down
   await page.goto('/');
   const u = makerPage(page);
   await generateSeed(page, 70);
-  await expect(u.stl).toBeEnabled();
+  await expect(u.stepToggle('3 Download')).toBeEnabled();
   const maze = await mazeShown(u);
 
   await failNextRun(page, 'fit test');
@@ -228,7 +233,7 @@ test('a re-engraved drawer that fails a fit test keeps the maze but not the down
   await expect(u.alert).toContainText("failed the fit test 'Walls block'");
   await expect(u.label).toHaveText('0046h');
   expect(await mazeShown(u)).toEqual(maze);
-  await expectNoDownloads(u);
+  await expectNoDownloads(u, NO_DRAWER);
 });
 
 test('when re-engraving breaks, the maze stays and the same style can be tried again', async ({ page }) => {
@@ -236,21 +241,21 @@ test('when re-engraving breaks, the maze stays and the same style can be tried a
   await page.goto('/');
   const u = makerPage(page);
   await generateSeed(page, 70);
-  await expect(u.stl).toBeEnabled();
+  await expect(u.stepToggle('3 Download')).toBeEnabled();
   const maze = await mazeShown(u);
 
   await failNextRun(page, 'crash');
   await u.style('Hex').click();
   await expect(u.alert).toHaveText('Something went wrong while building the maze. Please try again.');
   expect(await mazeShown(u)).toEqual(maze);
-  await expectNoDownloads(u);
+  await expectNoDownloads(u, NO_DRAWER);
   // The label and the link stay with the last drawer that was made.
   await expect(u.label).toHaveText('0000 0000 0100 0110');
   await expect(page).toHaveURL('/?seed=70&label=binary');
 
   await u.style('Hex').click();
   await waitForRun(page);
-  await expect(u.stl).toBeEnabled();
+  await expect(u.stepToggle('3 Download')).toBeEnabled();
   await expect(u.alert).toBeHidden();
   await expect(u.label).toHaveText('0046h');
   await expect(page).toHaveURL('/?seed=70&label=hex');
@@ -263,10 +268,10 @@ test('choosing the style the drawer already has makes nothing again', async ({ p
   await page.goto('/');
   const u = makerPage(page);
   await generateSeed(page, 70);
-  await expect(u.stl).toBeEnabled();
+  await expect(u.stepToggle('3 Download')).toBeEnabled();
   await u.style('Binary dots').click();
   await expectChosen(u, 'Binary dots');
-  await expect(u.stl).toBeEnabled();
+  await expect(u.stepToggle('3 Download')).toBeEnabled();
   expect(await runs(page)).toHaveLength(1);
 });
 
@@ -274,10 +279,11 @@ test('a drawer that fails a fit test still shows its label in the chosen style',
   await page.goto('/');
   await failNextRun(page, 'fit test');
   const u = makerPage(page);
+  await openSection(page, 'Check your maze');
   await u.style('Hex').click();
   await generateSeed(page, 70);
   await expect(u.alert).toContainText("failed the fit test 'Walls block'");
   await expect(u.label).toHaveText('0046h');
   await expect(u.result).not.toContainText('big dot');
-  await expect(u.stl).toBeDisabled();
+  await expectNoDownloads(u, NO_DRAWER);
 });

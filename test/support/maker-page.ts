@@ -18,11 +18,18 @@ export type DrawerTurn = (typeof DRAWER_TURNS)[number];
 export const BUTTON = {
   generate: 'Generate maze',
   everything: 'Download everything (.zip)',
-  stl: 'Download drawer only (.stl)',
-  sheet: 'Download solution sheet (.png)',
-  print: 'Print solution sheet',
   copyLink: 'Copy link',
 } as const;
+
+/** The page's steps, each with its sections, in order. One step is open at a time, and one section of it. */
+export const STEPS = {
+  '1 Maze': ['Your maze', 'Check your maze'],
+  '2 Customise': ['Colour', 'Base', 'Gift tag', 'Bow'],
+  '3 Download': ['Your gift box', 'Print notes'],
+} as const;
+export type StepName = keyof typeof STEPS;
+export type SectionName = (typeof STEPS)[StepName][number];
+export const STEP_NAMES = Object.keys(STEPS) as StepName[];
 
 /** Everything on the page that more than one test uses. Give a part of the page to look only inside that part. */
 export function makerPage(within: Page | Locator) {
@@ -38,15 +45,20 @@ export function makerPage(within: Page | Locator) {
   const bases = within.getByRole('group', { name: 'Choose a base' });
   const bows = within.getByRole('group', { name: 'Choose a bow' });
   const tags = within.getByRole('group', { name: 'Choose a gift tag' });
-  const fixedParts = within.getByRole('region', { name: 'Fixed parts' });
-  const extras = within.getByRole('region', { name: 'Extras', exact: true });
+  const files = within.getByRole('list', { name: 'In this download', exact: true });
+  const extras = within.getByRole('group', { name: 'Extras', exact: true });
   const printNotes = within.getByRole('region', { name: 'Print notes' });
   return {
     h1: within.getByRole('heading', { level: 1 }),
     steps,
     stepLinks: steps.getByRole('link'),
+    step: (name: StepName) => within.getByRole('region', { name, exact: true }),
+    section: (name: SectionName) => within.getByRole('region', { name, exact: true }),
+    /** The buttons that open and close a step or a section. Those of a locked step are off, but still there to reach. */
+    stepToggle: (name: StepName) => button(name),
+    sectionToggle: (name: SectionName) => button(name),
 
-    // Step 1: choose the maze.
+    // Your maze.
     mazeKinds,
     kind: (name: MazeKind) => mazeKinds.getByRole('button', { name, exact: true }),
     difficulty,
@@ -54,13 +66,16 @@ export function makerPage(within: Page | Locator) {
     seed: textbox('Seed'),
     /** What the page says about the difficulty of the seed typed. */
     seedDifficulty: within.getByTestId('seed-difficulty'),
-    generate: button(BUTTON.generate),
+    /** Found in a closed section too, as it is off for as long as a run goes on. */
+    generate: within.getByRole('button', { name: BUTTON.generate, exact: true, includeHidden: true }),
     /** On a phone, what Generate will use, repeated beside it. */
     echo: within.locator('.generate-bar > span[aria-hidden="true"]'),
 
-    // Step 2: the maze that was made.
+    // Between the two sections of the Maze step: how the run is going.
     status: within.getByRole('status'),
     alert: within.getByRole('alert'),
+
+    // Check your maze.
     result: within.getByTestId('result'),
     /** Says whether the maze made is sparse or dense. */
     kindMade: within.getByTestId('maze-kind'),
@@ -77,9 +92,6 @@ export function makerPage(within: Page | Locator) {
     showSolution: button('Show solution'),
     hideSolution: button('Hide solution'),
     copyLink: button(BUTTON.copyLink),
-    stl: button(BUTTON.stl),
-    sheet: button(BUTTON.sheet),
-    print: button(BUTTON.print),
     /** The drawer in 3D. Only a phone has the buttons that open and close it. */
     drawerView: within.getByRole('group', { name: '3D view of the drawer', exact: true }),
     drawerPicture: within.getByRole('img', { name: /^3D view of the drawer for seed/ }),
@@ -89,10 +101,7 @@ export function makerPage(within: Page | Locator) {
     closeDrawerView: button('Close 3D view'),
     retryDrawerView: button('Try again'),
 
-    // Step 3: the box and the bow.
-    /** The button that opens and closes a section on a phone. */
-    sectionToggle: button,
-    colours: within.getByRole('region', { name: 'Colours', exact: true }),
+    // Customise.
     occasions,
     occasion: (name: string) => occasions.getByRole('radio', { name, exact: true }),
     /** Each opens the device's colour picker, and is described by the name and code of its colour. */
@@ -104,20 +113,29 @@ export function makerPage(within: Page | Locator) {
     favouriteDone: askFavourite.getByRole('button', { name: 'Done', exact: true }),
     bases,
     base: (name: RegExp) => bases.getByRole('radio', { name }),
-    fixedParts,
-    part: (name: string) => fixedParts.getByRole('link', { name, exact: true }),
+    bows,
+    bow: (name: RegExp) => bows.getByRole('radio', { name }),
+    /** Says which bow is picked, and its colour. */
+    yourBow: within.getByTestId('your-bow'),
+    tags,
+    tag: (name: RegExp) => tags.getByRole('radio', { name }),
+
+    // Your gift box.
+    /** Everything in the full download, one item for each kind of file. */
+    files,
+    contents: files.locator('> li'),
+    /** The parts listed under an item, such as 'Box parts'. */
+    parts: (item: 'Box parts' | 'Bow' | 'Extras') => files.getByRole('list', { name: item, exact: true }),
+    part: (name: string) => files.getByRole('link', { name, exact: true }),
+    stl: button('Download card drawer'),
+    sheet: button('Download solution sheet'),
+    print: button('Print solution sheet'),
+    project: button('Download print project (3MF)'),
+    notesFile: button('Download print notes'),
+    licenceFile: button('Download licence'),
     /** Optional parts, each picked on its own. */
     extras,
     extra: (name: string) => extras.getByRole('checkbox', { name, exact: true }),
-    bows,
-    bow: (name: RegExp) => bows.getByRole('radio', { name }),
-    bowFiles: within.getByTestId('bow-files'),
-    tags,
-    tag: (name: RegExp) => tags.getByRole('radio', { name }),
-    printNotes,
-    assemblyOrder: printNotes.getByRole('list', { name: 'Assembly order' }),
-
-    // Step 4: the whole gift box.
     /** Optional. Pick one with pickPrinter(). */
     printer: within.getByRole('combobox', { name: 'Your printer (optional)', exact: true }),
     clearPrinter: button('Clear printer'),
@@ -132,6 +150,10 @@ export function makerPage(within: Page | Locator) {
     openPresentView: button('View present in 3D'),
     closePresentView: button('Close present view'),
     retryPresentView: button('Load present again'),
+
+    // Print notes.
+    printNotes,
+    assemblyOrder: printNotes.getByRole('list', { name: 'Assembly order' }),
   };
 }
 export type MakerPage = ReturnType<typeof makerPage>;
@@ -145,21 +167,50 @@ export async function waitForRun(page: Page): Promise<void> {
   await expect(makerPage(page).generate).toBeEnabled({ timeout: 0 });
 }
 
-/** Press Generate and wait until the run is over, whether or not it made a maze. */
-export async function pressGenerate(page: Page): Promise<void> {
-  await makerPage(page).generate.click();
-  await waitForRun(page);
+/** Open this section, and the step it is in, unless it is open already. */
+export async function openSection(page: Page, name: SectionName): Promise<void> {
+  const u = makerPage(page);
+  const step = STEP_NAMES.find((of) => (STEPS[of] as readonly string[]).includes(name))!; // every section is in a step
+  for (const toggle of [u.stepToggle(step), u.sectionToggle(name)]) {
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  }
 }
 
-/** Enter a seed, press Generate and wait until the run is over, whether or not it made a maze. */
+/** Nothing can be picked or downloaded, and both steps say this about why. */
+export async function expectNoDownloads(u: MakerPage, why: string): Promise<void> {
+  for (const name of ['2 Customise', '3 Download'] as const) {
+    await expect(u.stepToggle(name)).toBeDisabled();
+    await expect(u.stepToggle(name)).toHaveAccessibleDescription(why);
+  }
+  for (const button of [u.everything, u.stl, u.sheet, u.print]) await expect(button).toBeHidden();
+}
+
+/** Pick something in a section of Customise, and go back to the gift box. */
+export async function customise(page: Page, section: (typeof STEPS)['2 Customise'][number], choice: Locator): Promise<void> {
+  await openSection(page, section);
+  await choice.check();
+  await openSection(page, 'Your gift box');
+}
+
+/** Press Generate and wait until the run is over, whether or not it made a maze. Then go to Check your maze. */
+export async function pressGenerate(page: Page): Promise<void> {
+  await openSection(page, 'Your maze');
+  await makerPage(page).generate.click();
+  await waitForRun(page);
+  await openSection(page, 'Check your maze');
+}
+
+/** Enter a seed and press Generate, as pressGenerate does. */
 export async function generateSeed(page: Page, seed: number | string): Promise<MakerPage> {
   const u = makerPage(page);
+  await openSection(page, 'Your maze');
   await u.seed.fill(String(seed));
   await pressGenerate(page);
   return u;
 }
 
-/** Make this seed's maze. */
+/** Make this seed's maze, and go to Check your maze. */
 export async function makeMaze(page: Page, seed: number): Promise<MakerPage> {
   const u = await generateSeed(page, seed);
   await expect(u.seedUsed).toHaveText(String(seed));
@@ -169,9 +220,10 @@ export async function makeMaze(page: Page, seed: number): Promise<MakerPage> {
 /** The printers offered under the box, once the Maker types in it or opens it. */
 export const printersOffered = (page: Page) => page.getByRole('listbox', { name: 'Your printer (optional)' }).getByRole('option');
 
-/** Pick this printer in step 4, which offers it once there is a drawer. */
+/** Pick this printer in Your gift box. */
 export async function pickPrinter(page: Page, name: string): Promise<void> {
   const { printer } = makerPage(page);
+  await openSection(page, 'Your gift box');
   await printer.fill(name);
   await page.getByRole('option', { name, exact: true }).click();
   await expect(printer).toHaveValue(name);
@@ -180,6 +232,7 @@ export async function pickPrinter(page: Page, name: string): Promise<void> {
 /** Have everything there is to choose a colour with on the page at once: a birthday, with three colours of the Maker's own. */
 export async function chooseOwnColours(page: Page): Promise<void> {
   const u = makerPage(page);
+  await openSection(page, 'Colour');
   await u.occasion('Birthday').check();
   await u.favouriteColour.fill('#9a3bd5');
   await u.boxColour.fill('#3a7bd5');
@@ -191,20 +244,23 @@ export async function chooseOwnColours(page: Page): Promise<void> {
 /** Open the 3D view of the drawer just made, on a phone. Anywhere else it shows by itself. */
 export async function openDrawerView(page: Page): Promise<void> {
   const u = makerPage(page);
+  await openSection(page, 'Check your maze');
   await u.openDrawerView.click();
   await expect(u.drawerPicture).toBeVisible();
 }
 
-/** Go to step 4, where the whole present then shows in 3D by itself. */
+/** Go to Your gift box, where the whole present then shows in 3D by itself. */
 export async function showPresent(page: Page): Promise<void> {
   const u = makerPage(page);
-  await u.everything.scrollIntoViewIfNeeded();
+  await openSection(page, 'Your gift box');
+  await u.printer.scrollIntoViewIfNeeded(); // level with the 3D view
   await expect(u.presentPicture).toBeVisible();
 }
 
 /** Open the 3D view of the whole present, on a phone. */
 export async function openPresentView(page: Page): Promise<void> {
   const u = makerPage(page);
+  await openSection(page, 'Your gift box');
   await u.openPresentView.click();
   await expect(u.presentPicture).toBeVisible();
 }

@@ -1,8 +1,8 @@
-// Anyone who downloads a file can see how they may use it and who to credit. Files can be downloaded one at a time and
-// before any maze is made, so the page itself always says so.
+// Anyone who downloads a file can see how they may use it and who to credit. Files can be downloaded one at a time,
+// without the licence file, so the page itself always says so.
 import { test, expect } from '@playwright/test';
 import { CREDIT, LICENCE_URL } from '../support/licence.ts';
-import { generateSeed, makerPage } from '../support/maker-page.ts';
+import { generateSeed, makerPage, openSection } from '../support/maker-page.ts';
 import { DESKTOP, PHONE } from '../support/screens.ts';
 
 for (const [where, viewport] of Object.entries({ desktop: DESKTOP, phone: PHONE })) {
@@ -26,11 +26,12 @@ for (const [where, viewport] of Object.entries({ desktop: DESKTOP, phone: PHONE 
     await expect(makerPage(page).seedUsed).toHaveText('70');
     await expectLicence();
 
+    await openSection(page, 'Your maze');
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(link).toBeInViewport({ ratio: 1 });
     if (where === 'phone') {
       const box = (await link.boundingBox())!; // in view (checked above)
-      const bar = (await makerPage(page).generate.boundingBox())!; // the phone bar is always shown
+      const bar = (await makerPage(page).generate.boundingBox())!; // the phone bar shows while Your maze is open
       expect(box.y + box.height, 'the link is above the Generate bar').toBeLessThanOrEqual(bar.y);
     }
   });

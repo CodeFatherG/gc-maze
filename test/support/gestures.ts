@@ -6,10 +6,13 @@ export interface Point {
   y: number;
 }
 
-/** The middle of the picture, once it is in the middle of the screen, clear of the phone's Generate bar. */
-export async function middleOf(picture: Locator): Promise<Point> {
-  await picture.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  const box = (await picture.boundingBox())!; // the callers have it on show
+/**
+ * The middle of `target`, once `shown` is in the middle of the screen, clear of the phone's Generate bar. `shown` is the
+ * target itself, or something around it that must be on screen with it.
+ */
+export async function middleOf(target: Locator, shown = target): Promise<Point> {
+  await shown.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const box = (await target.boundingBox())!; // the callers have it on show
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 

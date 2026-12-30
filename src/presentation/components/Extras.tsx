@@ -1,14 +1,13 @@
 // The optional parts. Each is ticked on its own, and goes into the present, the notes and the full download. Its name downloads it
-// alone, as in the fixed parts.
+// alone, ticked or not.
 import { useId } from 'react';
 import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
 import Link from '@mui/material/Link';
 import { EXTRAS, PARTS_DIR, colourOf, partNote, type Extra, type PresentColours } from '../../domain/print-kit/index.ts';
 import { ring } from '../theme/theme.ts';
-import { partLink, small } from './FixedParts.tsx';
 import Swatch from './Swatch.tsx';
-import { c, hint } from './styles.ts';
+import { c, hint, partLink, small, smallHeading } from './styles.ts';
 
 /** `onChoose` gets the extras in the catalogue's order. */
 export default function Extras({ chosen, colours, onChoose }: {
@@ -17,7 +16,8 @@ export default function Extras({ chosen, colours, onChoose }: {
   const ids = useId();
   const toggle = (extra: Extra, on: boolean) => onChoose(EXTRAS.filter((e) => (e === extra ? on : chosen.includes(e))));
   return (
-    <>
+    <Box role="group" aria-labelledby={`${ids}-title`} sx={{ mt: '1.25rem' }}>
+      <Box component="h4" id={`${ids}-title`} sx={smallHeading}>Extras</Box>
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
         {EXTRAS.map((extra) => {
           const { id, part } = extra;
@@ -40,6 +40,6 @@ export default function Extras({ chosen, colours, onChoose }: {
       <Box component="p" sx={hint}>
         With the cash cover, the print notes and the solution sheet say how to load a banknote instead of a gift card.
       </Box>
-    </>
+    </Box>
   );
 }

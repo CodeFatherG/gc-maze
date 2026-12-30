@@ -8,7 +8,7 @@ import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { sheetLayout, type SheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 import { download } from '../support/downloads.ts';
 import { SHEET_LICENCE } from '../support/licence.ts';
-import { generateSeed, makerPage } from '../support/maker-page.ts';
+import { generateSeed, makerPage, openSection } from '../support/maker-page.ts';
 import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { referenceMaze } from '../support/reference-maze.ts';
@@ -133,20 +133,19 @@ test('Show solution draws the route in red, Hide solution hides it, and a new ru
   await expect(u.route).toHaveCount(0);
   await expect(u.showSolution).toBeVisible();
 
-  // Every new control is reached by Tab and shows a focus ring.
-  await u.seed.focus();
-  const wanted = ['Show solution', 'Download solution sheet (.png)', 'Print solution sheet'];
-  const ringed = new Map();
-  for (let i = 0; i < 40 && ringed.size < wanted.length; i++) {
-    await page.keyboard.press('Tab');
-    const info = await page.evaluate(() => {
-      const el = document.activeElement!; // Tab always lands on something
+  // Each control is reached by Tab from its section's heading, and shows a focus ring.
+  for (const [section, control] of [['Check your maze', u.showSolution], ['Your gift box', u.sheet], ['Your gift box', u.print]] as const) {
+    await openSection(page, section);
+    await u.sectionToggle(section).focus();
+    const focused = () => control.evaluate((el) => el === document.activeElement);
+    for (let i = 0; i < 40 && !(await focused()); i++) await page.keyboard.press('Tab');
+    await expect(control).toBeFocused();
+    const ring = await control.evaluate((el) => {
       const s = getComputedStyle(el);
-      return { text: el.textContent.trim(), ring: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2 };
+      return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2;
     });
-    if (wanted.includes(info.text)) ringed.set(info.text, info.ring);
+    expect(ring, await control.getAttribute('aria-label') ?? 'Show solution').toBe(true);
   }
-  expect(Object.fromEntries(ringed)).toEqual(Object.fromEntries(wanted.map((w) => [w, true])));
 });
 
 /** Paint a sheet in the page with the site's own painter. */
@@ -268,6 +267,7 @@ test("the seed 70 sheet download is that seed's sheet, named after it", async ({
   await serveBundle(page, `export { sheetPng } from './src/infrastructure/solution-guide/paint.ts';`);
   await page.goto('/');
   const u = await generateSeed(page, 70);
+  await openSection(page, 'Your gift box');
   await expect(u.sheet).toBeEnabled();
   const { name, bytes: png } = await download(page, u.sheet);
   expect(name).toBe('Solution_sheet_sparse_seed70.png');
@@ -289,6 +289,7 @@ test('Print shows only the sheet and fits it on one page', async ({ page }) => {
 
   // Seed 33338 has 39 moves, the most of any sparse maze, so its sheet has the most on it.
   await generateSeed(page, 33338);
+  await openSection(page, 'Your gift box');
   await expect(u.print).toBeEnabled();
   // Browsers keep every image a page has loaded, so a sheet nobody prints would only use up memory.
   expect(await printSource(page), 'no sheet is loaded until the Maker prints').toBeNull();
@@ -345,11 +346,13 @@ test('a new maze cancels a sheet still loading for print', async ({ page }) => {
   await page.goto('/');
   const u = makerPage(page);
   await generateSeed(page, 55);
+  await openSection(page, 'Your gift box');
   await expect(u.print).toBeEnabled();
   await Promise.all([page.waitForRequest('**/test-sheet-1.png'), u.print.click()]);
 
   await generateSeed(page, 70);
   await expect(u.map).toHaveAccessibleName(/^Maze map for seed 70\b/);
+  await openSection(page, 'Your gift box');
   await expect(u.print).toBeEnabled();
   letGo();
   // Load the first sheet again after it: once this copy is shown, the held one would have loaded and printed too.
@@ -378,6 +381,7 @@ test("a sheet that can't load prints nothing, and Print works again once it can"
   await page.goto('/');
   const u = makerPage(page);
   await generateSeed(page, 70);
+  await openSection(page, 'Your gift box');
   await expect(u.print).toBeEnabled();
 
   await Promise.all([page.waitForEvent('requestfailed'), u.print.click()]);

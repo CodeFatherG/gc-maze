@@ -3,7 +3,7 @@
 // generate anything by itself.
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { LABEL_STYLES, makeMaze, makerPage, pressGenerate, waitForRun, type LabelStyle, type MakerPage } from '../support/maker-page.ts';
+import { LABEL_STYLES, makeMaze, makerPage, openSection, pressGenerate, waitForRun, type LabelStyle, type MakerPage } from '../support/maker-page.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
@@ -40,6 +40,7 @@ async function takeAway(page: Page) {
 test('a maze from a typed seed puts its seed and label style in the address', async ({ page }) => {
   await page.goto('/');
   const u = makerPage(page);
+  await openSection(page, 'Check your maze');
   await u.style('Hex').click();
   await makeMaze(page, 70);
   await expect(page).toHaveURL('/?seed=70&label=hex');
@@ -64,18 +65,21 @@ test('the address keeps the last maze made until another is made', async ({ page
   await waitForRun(page);
   const seed70 = '/?seed=70&label=hex';
   await expect(page).toHaveURL(seed70);
+  await openSection(page, 'Your maze');
   await u.seed.fill('abc');
   await expect(page).toHaveURL(seed70);
   await pressGenerate(page);
   await expect(u.alert).toHaveText('Seed must be a whole number from 0 to 65535.');
   await expect(page).toHaveURL(seed70);
 
+  await openSection(page, 'Your maze');
   await u.seed.fill('');
   await pressGenerate(page);
   await expect(u.alert).toHaveText('Choose a difficulty or enter a seed.');
   await expect(page).toHaveURL(seed70);
 
   await failNextRun(page, 'crash');
+  await openSection(page, 'Your maze');
   await u.seed.fill('11893');
   await pressGenerate(page);
   await expect(u.alert).toHaveText(FAILED);
@@ -98,11 +102,12 @@ test('showing the solution leaves the address alone', async ({ page }) => {
   await page.goto('/');
   const u = makerPage(page);
   await makeMaze(page, 70);
-  await u.stepLinks.nth(1).click();
-  await expect(page).toHaveURL('/?seed=70&label=binary#step-check');
+  await u.stepLinks.nth(0).click();
+  await expect(page).toHaveURL('/?seed=70&label=binary#step-maze');
+  await openSection(page, 'Check your maze');
   await u.showSolution.click();
   await expect(u.hideSolution).toBeVisible();
-  await expect(page).toHaveURL('/?seed=70&label=binary#step-check');
+  await expect(page).toHaveURL('/?seed=70&label=binary#step-maze');
 });
 
 test('opening a link fills in its seed and style, and waits for Generate', async ({ page }) => {
@@ -110,6 +115,7 @@ test('opening a link fills in its seed and style, and waits for Generate', async
   await page.goto('/?seed=72&label=hex');
   const u = makerPage(page);
   await expectSeedFilledIn(u, '72', 'Normal');
+  await openSection(page, 'Check your maze');
   await expectStyle(u, 'Hex');
   await expectNothingMade(u);
   await expect(u.alert).toBeHidden();
@@ -124,6 +130,7 @@ test('the same link gives the same maze, drawer and solution sheet every time', 
   await page.goto('/');
   const u = makerPage(page);
   await fixRandomStart(page, 71);
+  await openSection(page, 'Check your maze');
   await u.style('Decimal').click();
   await pressGenerate(page);
   await expect(page).toHaveURL('/?seed=72&label=decimal');
@@ -162,6 +169,7 @@ test('a link with a bad seed says so and opens with the defaults', async ({ page
       await expect(u.seed).toHaveValue('');
       await expect(u.preset('Normal')).toHaveAttribute('aria-pressed', 'true');
       await expect(u.seedDifficulty).toHaveText('');
+      await openSection(page, 'Check your maze');
       await expectStyle(u, 'Binary dots');
       await expectNothingMade(u);
     });
@@ -178,7 +186,7 @@ test('the bad link notice is on screen on a phone, and goes once the Maker gener
   const notice = page.getByText(UNUSABLE);
   await expect(notice).toBeInViewport({ ratio: 1 });
   const text = (await notice.boundingBox())!; // in view (checked above)
-  const button = (await u.generate.boundingBox())!; // the phone bar is always shown
+  const button = (await u.generate.boundingBox())!; // the phone bar shows while Your maze is open
   expect(text.y + text.height, 'the notice is clear of the Generate bar').toBeLessThan(button.y);
 
   // Even a press that is refused shows the Maker has moved on from the link.
@@ -188,6 +196,7 @@ test('the bad link notice is on screen on a phone, and goes once the Maker gener
   await expect(notice).toBeHidden();
 
   await fixRandomStart(page, 71);
+  await openSection(page, 'Your maze');
   await u.preset('Normal').click();
   await pressGenerate(page);
   await expect(page).toHaveURL('/?seed=72&label=binary');
@@ -205,6 +214,7 @@ test('a link with a good seed opens whatever else is in it', async ({ page }) =>
     await test.step(query, async () => {
       await page.goto(`/?${query}`);
       await expectSeedFilledIn(u, '70', 'Between Easy and Normal');
+      await openSection(page, 'Check your maze');
       await expectStyle(u, style);
       await expectNothingMade(u);
       await expect(u.alert).toBeHidden();
@@ -227,14 +237,15 @@ for (const reload of [false, true]) {
     await page.goto('/');
     const u = makerPage(page);
     await makeMaze(page, 70);
-    await u.stepLinks.nth(2).click(); // the browser now remembers an address with seed 70
-    await expect(page).toHaveURL('/?seed=70&label=binary#step-box');
+    await u.stepLinks.nth(1).click(); // the browser now remembers an address with seed 70
+    await expect(page).toHaveURL('/?seed=70&label=binary#step-customise');
     await makeMaze(page, 72);
     await expect(page).toHaveURL('/?seed=72&label=binary');
     if (reload) await page.reload();
     await page.goBack();
     await expect(page).toHaveURL('/?seed=72&label=binary');
-    await expect(u.seed).toHaveValue('72');
     if (!reload) await expect(u.seedUsed).toHaveText('72');
+    await openSection(page, 'Your maze');
+    await expect(u.seed).toHaveValue('72');
   });
 }

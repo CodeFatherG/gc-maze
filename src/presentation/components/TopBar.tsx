@@ -1,19 +1,17 @@
-// Brand, the step nav (long labels on desktop, short on a phone) and the privacy pill.
+// Brand, a link to each step and the privacy pill.
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
+import { flushSync } from 'react-dom';
+import type { StepId } from '../hooks/useSteps.ts';
 import { PHONE, PHONE_SIDE, TIGHT_PHONE, c } from './styles.ts';
 
-const STEPS = [
-  ['#step-maze', '1 · Your maze', '1 Maze'],
-  ['#step-check', '2 · Check it', '2 Check'],
-  ['#step-box', '3 · Box & bow', '3 Bow'],
-  ['#step-download', '4 · Download', '4 Get it'],
-];
+const STEPS: ReadonlyArray<readonly [id: StepId, name: string]> = [['maze', '1 · Maze'], ['customise', '2 · Customise'], ['download', '3 · Download']];
 
 const long = { [PHONE]: { display: 'none' } };
 const short = { display: 'none', [PHONE]: { display: 'inline' } };
 
-export default function TopBar() {
+/** `onShow` opens a step. A locked one stays closed, and the link only brings it on screen. */
+export default function TopBar({ onShow }: { onShow: (step: StepId) => void }) {
   return (
     <Box component="header" sx={{ bgcolor: 'background.paper', borderBottom: '1px solid', borderColor: c('pine.border') }}>
       <Box
@@ -40,10 +38,11 @@ export default function TopBar() {
           sx={{ display: 'flex', gap: '0.25rem 0.5rem', flex: 1, justifyContent: 'center', flexWrap: 'wrap',
             [PHONE]: { order: 3, flex: '1 1 100%', gap: '0.375rem', justifyContent: 'stretch' } }}
         >
-          {STEPS.map(([href, l, s]) => (
+          {STEPS.map(([id, name]) => (
             <Link
-              key={href}
-              href={href}
+              key={id}
+              href={`#step-${id}`}
+              onClick={() => flushSync(() => onShow(id))} // open before the browser scrolls to it
               underline="none"
               sx={{
                 display: 'inline-flex', alignItems: 'center', minHeight: 44, px: '0.5rem', borderRadius: '8px',
@@ -55,8 +54,7 @@ export default function TopBar() {
                 [TIGHT_PHONE]: { borderRadius: '10px', textAlign: 'center' },
               }}
             >
-              <Box component="span" sx={long}>{l}</Box>
-              <Box component="span" sx={short}>{s}</Box>
+              {name}
             </Link>
           ))}
         </Box>

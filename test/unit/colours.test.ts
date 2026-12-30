@@ -1,10 +1,16 @@
 // The print colours: some with a name, any other called by its code, and the ribbon colour that goes with a favourite colour.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { complementOf, named, ownColour, type ColourName } from '../../src/domain/print-kit/index.ts';
+import { coloursInBrief, complementOf, named, ownColour, type ColourName } from '../../src/domain/print-kit/index.ts';
 
 test("a colour of the Maker's own is called by its code", () => {
   assert.deepEqual(ownColour('#3a7bd5'), { name: 'your own colour (#3A7BD5)', code: '#3A7BD5' });
+});
+
+test('both colours in a few words, by name or, for a colour of the Maker\'s own, by its code', () => {
+  assert.equal(coloursInBrief({ box: named('green'), ribbon: named('red') }), 'Green and red');
+  assert.equal(coloursInBrief({ box: named('sky blue'), ribbon: ownColour('#d5a43a') }), 'Sky blue and #D5A43A');
+  assert.equal(coloursInBrief({ box: ownColour('#3a7bd5'), ribbon: named('gold') }), '#3A7BD5 and gold');
 });
 
 test('the ribbon that goes with a favourite colour is its opposite, by name', () => {

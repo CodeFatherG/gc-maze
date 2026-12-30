@@ -1,26 +1,54 @@
-// Generate maze moves the page only when that helps: never on a desktop or tablet.
+// The page moves only when that helps: never when what the Maker needs to see is on the screen already.
 import { test, expect } from '@playwright/test';
-import { makerPage, pressGenerate } from '../support/maker-page.ts';
-import { DESKTOP } from '../support/screens.ts';
+import { makeMaze, makerPage, openSection, waitForRun } from '../support/maker-page.ts';
+import { DESKTOP, PHONE } from '../support/screens.ts';
 
-// On a tablet the steps stack as on a phone, but Generate sits in step 1, right above step 2.
 const WIDER = { desktop: DESKTOP, tablet: { width: 800, height: 1000 } };
 
 for (const [where, viewport] of Object.entries(WIDER)) {
-  test(`on a ${where}, Generate maze doesn't move the page`, async ({ page }) => {
+  test(`on a ${where}, Generate maze doesn't move the page while there is room for its message`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/');
     const u = makerPage(page);
     const scrollY = () => page.evaluate(() => window.scrollY);
 
-    for (const [seed, outcome] of [['70', u.seedUsed], ['abc', u.alert]] as const) {
+    for (const [seed, message] of [['70', u.status], ['abc', u.alert]] as const) {
       await u.seed.fill(seed);
-      await u.generate.scrollIntoViewIfNeeded();
+      await u.generate.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       const before = await scrollY();
-      expect(before, 'scrolled down to the button').toBeGreaterThan(0);
-      await pressGenerate(page);
-      await expect(outcome).toHaveText(/\S/);
+      await u.generate.click();
+      await waitForRun(page);
+      await expect(message).toHaveText(/\S/);
+      await expect(message).toBeInViewport({ ratio: 1 });
       expect(await scrollY(), `after seed ${seed}`).toBe(before);
     }
+  });
+}
+
+for (const [where, viewport] of Object.entries({ desktop: DESKTOP, phone: PHONE })) {
+  test(`a heading pressed below a long section stays where it is (${where})`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: 600 }); // so that there is a page to scroll, whichever is open
+    await page.goto('/');
+    await makeMaze(page, 70);
+    const u = makerPage(page);
+    await openSection(page, 'Base');
+    const bow = u.sectionToggle('Bow');
+    await bow.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 150));
+    const before = (await bow.boundingBox())!; // on screen now
+    await page.mouse.click(before.x + 20, before.y + before.height / 2); // the test itself must not scroll the page
+    await expect(bow).toHaveAttribute('aria-expanded', 'true');
+    await expect(u.sectionToggle('Base')).toHaveAttribute('aria-expanded', 'false');
+    const after = (await bow.boundingBox())!; // still on the page
+    expect(Math.abs(after.y - before.y), 'under the pointer still').toBeLessThan(1);
+    await expect(bow).toBeFocused();
+
+    // From a long step to the next one. The page may now be too short to keep it in place, but never loses it.
+    const download = u.stepToggle('3 Download');
+    await download.scrollIntoViewIfNeeded();
+    const at = (await download.boundingBox())!; // on screen now
+    await page.mouse.click(at.x + 20, at.y + at.height / 2);
+    await expect(download).toHaveAttribute('aria-expanded', 'true');
+    await expect(download).toBeInViewport({ ratio: 1 });
+    await expect(download).toBeFocused();
   });
 }

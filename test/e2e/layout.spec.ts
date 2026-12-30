@@ -1,15 +1,13 @@
-// The Maker sees the gift box page in four clear steps, readable and usable on a phone and a desktop,
+// The Maker sees the gift box page in three clear steps, readable and usable on a phone and a desktop,
 // in light and dark.
 import { test, expect, type Locator, type Page, type ViewportSize } from '@playwright/test';
-import { download } from '../support/downloads.ts';
-import { LABEL_STYLES, chooseOwnColours, generateSeed, makeMaze, makerPage, openDrawerView, openPresentView, pickPrinter, printersOffered, showPresent, waitForRun, type Preset } from '../support/maker-page.ts';
+import { chooseOwnColours, DRAWER_TURNS, generateSeed, LABEL_STYLES, makeMaze, makerPage, openDrawerView, openPresentView, openSection, pickPrinter, PRESENT_TURNS, printersOffered, showPresent, STEP_NAMES, STEPS, waitForRun, type Preset, type SectionName, type StepName } from '../support/maker-page.ts';
 import { DESKTOP, PHONE, SMALL_PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 
 const VIEWPORTS = { desktop: DESKTOP, phone: PHONE };
 
-const STEPS = ['1 Your maze', '2 Check your maze', '3 Box & bow', '4 Download your gift box'];
-const SECTIONS = ['Colours', 'Base', 'Fixed parts', 'Extras', 'Bow', 'Gift tag', 'Print notes'];
+const SECTIONS = STEP_NAMES.flatMap((step) => [...STEPS[step]]);
 
 // Pine & Ribbon tokens from the agreed wireframes (Theme artboard).
 type Mode = 'light' | 'dark';
@@ -20,8 +18,6 @@ const MODES: Record<Mode, Record<'bg' | 'surface' | 'text' | 'primary' | 'notice
 const MODE_NAMES = Object.keys(MODES) as Mode[];
 const rgb = (hex: string) =>
   `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
-
-const step = (page: Page, i: number) => page.getByRole('region', { name: STEPS[i], exact: true });
 
 /** Colour and contrast helpers installed in the page (WCAG 2.2 relative luminance). */
 function installHelpers() {
@@ -90,15 +86,30 @@ async function breakARun(page: Page) {
 
 /** Type a seed and take it away again, so neither a difficulty nor a seed is chosen, then press Generate. */
 async function chooseNothing(page: Page) {
+  await openSection(page, 'Your maze');
   await makerPage(page).seed.fill('70');
   await generateSeed(page, '');
 }
 
-async function openAllSections(page: Page) {
+/** Something in each section that shows only while it is open. */
+const sectionContent: Record<SectionName, (page: Page) => Locator> = {
+  'Your maze': (page) => makerPage(page).seed,
+  'Check your maze': (page) => makerPage(page).labelStyles,
+  Colour: (page) => makerPage(page).occasions,
+  Base: (page) => makerPage(page).bases,
+  'Gift tag': (page) => makerPage(page).tags,
+  Bow: (page) => makerPage(page).bows,
+  'Your gift box': (page) => makerPage(page).files,
+  'Print notes': (page) => makerPage(page).assemblyOrder,
+};
+
+/** Open each section in turn, with the most it ever shows, and check something in it. Make a maze first, or some are locked. */
+async function inEachSection(page: Page, check: (name: SectionName) => Promise<void>) {
   for (const name of SECTIONS) {
-    const t = makerPage(page).sectionToggle(name);
-    if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click();
-    await expect(t).toHaveAttribute('aria-expanded', 'true');
+    await openSection(page, name);
+    await expect(sectionContent[name](page)).toBeVisible();
+    if (name === 'Colour') await chooseOwnColours(page);
+    await check(name);
   }
 }
 
@@ -106,31 +117,86 @@ const noSidewaysScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
 for (const [where, viewport] of Object.entries(VIEWPORTS)) {
-  test(`four numbered steps in order (${where})`, async ({ page }) => {
+  test(`three numbered steps in order (${where})`, async ({ page }) => {
     await open(page, viewport);
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(STEPS);
+    const headings = page.getByRole('heading', { level: 2 });
+    await expect(headings).toHaveCount(3);
+    for (const [i, name] of STEP_NAMES.entries()) await expect(headings.nth(i)).toHaveAccessibleName(name);
   });
 
-  test(`the step nav at the top reaches each step (${where})`, async ({ page }) => {
+  test(`the links at the top open each step and bring it on screen (${where})`, async ({ page }) => {
     await open(page, viewport);
-    const { steps: nav, stepLinks: links } = makerPage(page);
-    await expect(links).toHaveCount(4);
-    const navBox = await nav.boundingBox();
-    const h1Box = await makerPage(page).h1.boundingBox();
+    const u = makerPage(page);
+    await expect(u.stepLinks).toHaveText(['1 · Maze', '2 · Customise', '3 · Download']);
+    const navBox = await u.steps.boundingBox();
+    const h1Box = await u.h1.boundingBox();
     expect(navBox!.y, 'nav sits above the headline').toBeLessThan(h1Box!.y); // both are on screen
-    for (let i = 0; i < 4; i++) {
-      const id = await step(page, i).getAttribute('id');
-      await expect(links.nth(i)).toHaveAttribute('href', `#${id}`);
-      await links.nth(i).click();
-      const heading = step(page, i).getByRole('heading', { level: 2 });
-      await expect(heading).toBeInViewport();
-      const box = (await heading.boundingBox())!; // in view (checked above)
-      expect(box.y, `${STEPS[i]} heading not above the screen`).toBeGreaterThanOrEqual(0);
-      if (where === 'phone') {
-        const bar = (await makerPage(page).generate.boundingBox())!; // the phone bar is always shown
-        expect(box.y + box.height, `${STEPS[i]} heading above the Generate bar`).toBeLessThanOrEqual(bar.y);
+    const follow = async (i: number, opens: boolean) => {
+      const name = STEP_NAMES[i];
+      await expect(u.stepLinks.nth(i)).toHaveAttribute('href', `#${await u.step(name).getAttribute('id')}`);
+      await u.stepLinks.nth(i).click();
+      const toggle = u.stepToggle(name);
+      await expect(toggle).toHaveAttribute('aria-expanded', String(opens));
+      await expect(toggle).toBeInViewport({ ratio: 1 });
+      const box = (await toggle.boundingBox())!; // in view (checked above)
+      if (where === 'phone' && (await u.generate.isVisible())) {
+        const bar = (await u.generate.boundingBox())!; // visible (checked above)
+        expect(box.y + box.height, `${name} heading above the Generate bar`).toBeLessThanOrEqual(bar.y);
+      }
+    };
+    await follow(1, false); // locked
+    await follow(2, false);
+    await expect(u.sectionToggle('Your maze'), 'a locked step closes nothing').toHaveAttribute('aria-expanded', 'true');
+    await follow(0, true);
+    await makeMaze(page, 70);
+    for (const i of [1, 2, 0, 0]) await follow(i, true); // pressing the open step's link leaves it open
+  });
+
+  test(`one step and one section open at a time, by mouse or keyboard (${where})`, async ({ page }) => {
+    await open(page, viewport);
+    const u = makerPage(page);
+    const expectOpen = async (step: StepName | null, section: SectionName | null) => {
+      for (const name of STEP_NAMES) await expect(u.stepToggle(name)).toHaveAttribute('aria-expanded', String(name === step));
+      for (const name of SECTIONS) {
+        const content = sectionContent[name](page);
+        if (name === section) await expect(content, name).toBeVisible();
+        else await expect(content, name).toBeHidden();
+      }
+      for (const name of step ? STEPS[step] : []) {
+        await expect(u.sectionToggle(name)).toHaveAttribute('aria-expanded', String(name === section));
+      }
+    };
+    await expectOpen('1 Maze', 'Your maze');
+    await makeMaze(page, 70);
+    await expectOpen('1 Maze', 'Check your maze');
+
+    // By mouse: a step opens at its first section, and each section closes the one before.
+    for (const step of STEP_NAMES.slice(1)) {
+      await u.stepToggle(step).click();
+      await expectOpen(step, STEPS[step][0]);
+      for (const name of STEPS[step].slice(1)) {
+        await u.sectionToggle(name).click();
+        await expectOpen(step, name);
       }
     }
+
+    // By keyboard: back to the section each step was left at, which can be closed on its own, and so can the step.
+    for (const step of STEP_NAMES.slice(1)) {
+      const last = STEPS[step].at(-1)!; // every step has sections
+      await u.stepToggle(step).focus();
+      await page.keyboard.press('Enter');
+      await expectOpen(step, last);
+      await u.sectionToggle(last).focus();
+      await page.keyboard.press('Space');
+      await expectOpen(step, null);
+      await page.keyboard.press('Enter');
+      await expectOpen(step, last);
+      await u.stepToggle(step).focus();
+      await page.keyboard.press('Space');
+      await expectOpen(null, null);
+    }
+    await u.stepToggle('1 Maze').click();
+    await expectOpen('1 Maze', 'Check your maze');
   });
 }
 
@@ -142,94 +208,83 @@ test('the page is called Gift Card Slide & Seek', async ({ page }) => {
   await expect(makerPage(page).h1).toHaveText('Hide a gift card behind a maze');
 });
 
-test('each step holds what works today', async ({ page }) => {
+test('each step holds its sections, and the message about the run is between the two for the maze', async ({ page }) => {
   await open(page);
-  const maze = makerPage(step(page, 0));
-  await expect(maze.seed).toBeVisible();
-  await expect(maze.difficulty).toBeVisible();
-  await expect(maze.labelStyles).toHaveCount(0);
-  await expect(maze.generate).toBeVisible();
+  const u = makerPage(page);
+  await expect(page.getByRole('status')).toHaveCount(1);
+  await generateSeed(page, 'abc');
+  const [form, message, check] = await Promise.all(
+    [u.sectionToggle('Your maze'), u.alert, u.sectionToggle('Check your maze')].map(async (what) => (await what.boundingBox())!)); // all shown
+  expect(message.y).toBeGreaterThan(form.y);
+  expect(message.y).toBeLessThan(check.y);
 
-  const check = step(page, 1);
-  await expect(check.locator('[role="status"]')).toHaveCount(1);
-  await expect(check.locator('[role="alert"]')).toHaveCount(1);
-  await expect(makerPage(check).result).toHaveCount(1);
-  await expect(makerPage(check).labelStyles, 'there before any maze is made').toBeVisible();
-
-  const box = makerPage(step(page, 2));
-  await expect(box.bases).toBeVisible();
-  await expect(box.fixedParts).toBeVisible();
-  await expect(box.bows).toBeVisible();
-  await expect(box.tags).toBeVisible();
-  await expect(box.printNotes).toBeVisible();
-
-  const { everything } = makerPage(step(page, 3));
-  await expect(step(page, 3).locator('a, button, input, select, textarea')).toHaveCount(1);
-  await expect(everything).toBeVisible();
-  await expect(everything).toBeDisabled();
-
-  await generateSeed(page, 70);
-  await expect(everything).toBeEnabled();
-  await expect(page.getByRole('button', { name: /everything/i }), 'offered in one place only').toHaveCount(1);
-  const { stl, sheet, print } = makerPage(check);
-  for (const button of [stl, sheet, print]) await expect(button).toBeEnabled();
-  await expect(check).toContainText("They're also in the full download in step 4.");
-});
-
-test('the only controls are the ones that work (desktop)', async ({ page }) => {
-  await open(page, DESKTOP);
-  expect(await page.getByRole('button').allInnerTexts()).toEqual(
-    ['Sparse', 'Dense', 'Easy', 'Normal', 'Hard', 'Generate maze', 'Binary dots', 'Hex', 'Decimal', 'Download everything (.zip)'],
-  );
-  await expect(page.getByRole('link')).toHaveCount(12);
-  await expect(makerPage(page).stepLinks).toHaveCount(4);
-  await expect(page.getByRole('contentinfo').getByRole('link')).toHaveCount(1);
-  await expect(makerPage(page).fixedParts.getByRole('link')).toHaveCount(5);
-  await expect(makerPage(page).extras.getByRole('link')).toHaveCount(1);
-  await expect(makerPage(page).bowFiles.getByRole('link')).toHaveCount(1);
-  await expect(page.getByRole('textbox'), 'the seed and the two colours, which Playwright counts too').toHaveCount(3);
-  await expect(makerPage(page).seed).toHaveCount(1);
-  await expect(page.getByRole('checkbox')).toHaveCount(1);
-  await expect(makerPage(page).extra('Cash cover')).toHaveCount(1);
-  await expect(makerPage(page).bases.getByRole('radio')).toHaveCount(3);
-  await expect(makerPage(page).bows.getByRole('radio')).toHaveCount(10);
-  await expect(makerPage(page).tags.getByRole('radio')).toHaveCount(3);
-  await expect(makerPage(page).occasions.getByRole('radio')).toHaveCount(8);
-  await expect(page.locator('input[type="color"]'), 'one for the box, and one for the ribbon and bow').toHaveCount(2);
-  await expect(makerPage(page).askFavourite, 'asked for a birthday only').toHaveCount(0);
-  await expect(page.getByRole('radio')).toHaveCount(24);
-});
-
-test('the only controls are the ones that work (phone)', async ({ page }) => {
-  await open(page, PHONE);
-  expect((await page.getByRole('button').allInnerTexts()).map((t) => t.trim()).sort()).toEqual(
-    ['Base', 'Binary dots', 'Bow', 'Colours', 'Decimal', 'Dense', 'Download everything (.zip)', 'Easy', 'Extras', 'Fixed parts', 'Generate maze', 'Gift tag', 'Hard', 'Hex', 'Normal', 'Print notes', 'Sparse'],
-  );
-  await expect(page.getByRole('link')).toHaveCount(5);
-  await expect(makerPage(page).stepLinks).toHaveCount(4);
-  await expect(page.getByRole('contentinfo').getByRole('link')).toHaveCount(1);
-  await expect(page.getByRole('textbox')).toHaveCount(1);
-  await expect(page.getByRole('checkbox')).toHaveCount(0);
-  await expect(page.getByRole('radio')).toHaveCount(0);
-});
-
-test('the extras are right under the fixed parts', async ({ page }) => {
-  for (const viewport of Object.values(VIEWPORTS)) {
-    await open(page, viewport);
-    const { fixedParts, extras, bows, sectionToggle } = makerPage(page);
-    if (viewport === PHONE) await sectionToggle('Bow').click();
-    const [parts, list, bow] = await Promise.all([fixedParts, extras, bows].map(async (part) => (await part.boundingBox())!)); // all three are on the page
-    expect(list.y, 'below them').toBeGreaterThanOrEqual(parts.y + parts.height);
-    expect(list.y - parts.y - parts.height, 'with nothing between').toBeLessThan(40);
-    expect([list.x, list.width], 'in the same column').toEqual([parts.x, parts.width]);
-    if (viewport === PHONE) expect(bow.y, 'the bows come after').toBeGreaterThan(list.y);
-    else expect(bow.x, 'the bows are beside them').toBeGreaterThan(list.x + list.width);
+  await makeMaze(page, 70);
+  for (const name of STEP_NAMES) {
+    await openSection(page, STEPS[name][0]);
+    const headings = u.step(name).getByRole('heading', { level: 3 });
+    await expect(headings).toHaveCount(STEPS[name].length);
+    for (const [i, section] of STEPS[name].entries()) await expect(headings.nth(i)).toHaveAccessibleName(section);
   }
 });
 
-test('step 2 says to press Generate maze before a run', async ({ page }) => {
+const toggles = (step: StepName): string[] => [...STEP_NAMES, ...STEPS[step]];
+/** What there is to press in each section, once a maze is made: the same on every screen, apart from the 3D views. */
+const CONTROLS: Record<SectionName, { buttons?: readonly string[]; desktop?: readonly string[]; phone?: readonly string[]; links?: string[]; radios?: number }> = {
+  'Your maze': { buttons: ['Sparse', 'Dense', 'Easy', 'Normal', 'Hard', 'Generate maze'] },
+  'Check your maze': {
+    buttons: ['Binary dots', 'Hex', 'Decimal', 'Copy link', 'Show solution'], desktop: [...DRAWER_TURNS, 'Reset view'], phone: ['View drawer in 3D'],
+  },
+  Colour: { radios: 8 },
+  Base: { radios: 3 },
+  'Gift tag': { radios: 3 },
+  Bow: { radios: 10 },
+  'Your gift box': {
+    buttons: [
+      'Download card drawer', 'Download solution sheet', 'Print solution sheet', 'Download print notes', 'Download licence', 'Download everything (.zip)',
+    ],
+    desktop: [...PRESENT_TURNS, 'Reset present view'],
+    phone: ['View present in 3D'],
+    links: ['Box top', 'Box base', 'Ribbon', 'Twist pin', 'Disc', 'Rosette bow', 'Cash cover'],
+  },
+  'Print notes': {},
+};
+
+for (const [where, viewport] of Object.entries(VIEWPORTS)) {
+  test(`the only controls are the ones that work (${where})`, async ({ page }) => {
+    await open(page, viewport);
+    const u = makerPage(page);
+    const expectOnly = async (role: 'button' | 'link', names: readonly string[], when: string) => {
+      for (const name of names) await expect(page.getByRole(role, { name, exact: true }), `${name}, ${when}`).toHaveCount(1);
+      await expect(page.getByRole(role), `every ${role}, ${when}`).toHaveCount(names.length);
+    };
+    const everywhere = ['1 · Maze', '2 · Customise', '3 · Download', 'Licence: CC BY-NC-SA 4.0 (opens in a new tab)'];
+    await expectOnly('button', [...toggles('1 Maze'), ...CONTROLS['Your maze'].buttons!], 'on opening'); // it has some
+    await expectOnly('link', everywhere, 'on opening');
+    await expect(page.getByRole('textbox')).toHaveCount(1);
+    await expect(u.seed).toHaveCount(1);
+
+    await makeMaze(page, 70);
+    for (const step of STEP_NAMES) {
+      for (const name of STEPS[step]) {
+        await openSection(page, name);
+        if (name === 'Your gift box' && where === 'desktop') await showPresent(page); // it loads once it is on screen
+        const { buttons = [], links = [], radios = 0, ...views } = CONTROLS[name];
+        await expectOnly('button', [...toggles(step), ...buttons, ...(views[where as keyof typeof VIEWPORTS] ?? [])], name);
+        await expectOnly('link', [...everywhere, ...links], name);
+        await expect(page.getByRole('radio'), name).toHaveCount(radios);
+        await expect(page.getByRole('checkbox'), name).toHaveCount(name === 'Your gift box' ? 1 : 0);
+        await expect(page.getByRole('combobox'), name).toHaveCount(name === 'Your gift box' ? 1 : 0);
+        await expect(page.locator('input[type="color"]').filter({ visible: true }), name).toHaveCount(name === 'Colour' ? 2 : 0);
+        await expect(u.askFavourite, 'asked for a birthday only').toHaveCount(0);
+      }
+    }
+  });
+}
+
+test('Check your maze says to press Generate maze before a run', async ({ page }) => {
   await open(page);
-  await expect(step(page, 1).getByText(/press generate maze/i)).toBeVisible();
+  await openSection(page, 'Check your maze');
+  await expect(makerPage(page).section('Check your maze').getByText(/press generate maze/i)).toBeVisible();
 });
 
 const bgColour = (locator: Locator) => locator.evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -276,9 +331,9 @@ test('no sideways scrolling on a phone', async ({ page }) => {
   expect(await noSidewaysScroll(page), 'after a run').toBe(true);
   await openDrawerView(page);
   await openPresentView(page);
-  expect(await noSidewaysScroll(page), 'with both 3D views open').toBe(true);
-  await openAllSections(page);
-  expect(await noSidewaysScroll(page), 'with every section open').toBe(true);
+  await inEachSection(page, async (name) => {
+    expect(await noSidewaysScroll(page), `with ${name} open`).toBe(true);
+  });
 });
 
 /**
@@ -362,12 +417,14 @@ test('the page fits small phones with larger text, and the seed labels share one
     expect(await textSize(page), `the text is larger (${where})`).toBe(size);
     expect(await noSidewaysScroll(page), `no sideways scrolling (${where})`).toBe(true);
     await expect(u.generate, where).toBeInViewport({ ratio: 1 });
+    await openSection(page, 'Check your maze');
     for (const name of LABEL_STYLES) await expectUsable(u.style(name), `${name} (${where})`);
     await makeMaze(page, 70);
     expect(await noSidewaysScroll(page), `no sideways scrolling with a maze (${where})`).toBe(true);
   }
   await setBrowserText(page, 100);
   await open(page, SMALL_PHONE);
+  await openSection(page, 'Check your maze');
   expect(await textSize(page), 'the text is back to normal').toBe('16px');
   expect(await rowsOf(u.labelStyles), 'rows of seed labels').toBe(1);
 });
@@ -385,17 +442,17 @@ test('every part of the page fits a phone with text at double size', async ({ pa
     await expectFits('on opening');
     await expect(u.generate).toBeInViewport({ ratio: 1 });
     await expectEveryLevelUsable(page);
+    await openSection(page, 'Check your maze');
     for (const name of LABEL_STYLES) await expectUsable(u.style(name), name);
     await u.style('Binary dots').click(); // the longest label
     await makeMaze(page, 60470);
     await expectFits('with a dense maze');
     await u.showSolution.click();
-    await openAllSections(page);
     await openDrawerView(page);
     await openPresentView(page);
-    await chooseOwnColours(page);
+    await u.extra('Cash cover').check();
     await pickPrinter(page, 'Flashforge Adventurer 4 Series'); // a long name, with more to say about its slicer
-    await expectFits('with everything open');
+    await inEachSection(page, (name) => expectFits(`with ${name} open`));
   }
 });
 
@@ -416,13 +473,11 @@ test('the reminder beside Generate shows only where it can be read', async ({ pa
 
 test('every control is at least 44 by 44 on a phone', async ({ page }) => {
   await open(page, PHONE);
-  await openAllSections(page);
   await makerPage(page).kind('Dense').click(); // the kind with the most levels, side by side
   await generateSeed(page, 70);
   await expect(makerPage(page).seedUsed).toHaveText('70');
   await openDrawerView(page);
   await openPresentView(page);
-  await expect(page.getByRole('slider'), 'one of the controls measured').toHaveCount(1);
   const { printer, clearPrinter } = makerPage(page);
   await printer.fill('Creality');
   await expect(printersOffered(page).first()).toBeVisible();
@@ -430,36 +485,39 @@ test('every control is at least 44 by 44 on a phone', async ({ page }) => {
     expect((await option.boundingBox())!.height, await option.innerText()).toBeGreaterThanOrEqual(43.5);
   }
   await pickPrinter(page, 'Bambu Lab A1 mini');
-  await expect(printer, 'one of the controls measured').toBeVisible();
-  await expect(clearPrinter, 'one of the controls measured').toBeVisible();
-  await chooseOwnColours(page);
-  for (const colour of ['favouriteColour', 'boxColour', 'ribbonColour'] as const) {
-    await expect(makerPage(page)[colour], 'one of the controls measured').toBeVisible();
-  }
-  const small = await page.evaluate(() => {
-    const out: string[] = [];
-    // Inputs, buttons and links: label and value are read where the control has them.
-    const controls = document.querySelectorAll<HTMLInputElement>(
-      'button, a[href], input[type="text"], input:not([type]), input[type="checkbox"], input[type="radio"], input[type="range"], input[type="color"]',
-    );
-    for (const el of controls) {
-      // A slider can be pressed anywhere along its track.
-      const target = el.matches('[type="range"]') ? el.closest('.MuiSlider-root') ?? el
-        : el.matches('[type="checkbox"], [type="radio"]') ? el.labels?.[0] ?? el : el;
-      if (!window.__wc.visible(target)) continue;
-      const r = target.getBoundingClientRect();
-      if (r.width < 43.5 || r.height < 43.5) {
-        out.push(`${el.tagName.toLowerCase()} "${(target.textContent || el.value || '').trim().slice(0, 30)}" ${Math.round(r.width)}x${Math.round(r.height)}`);
+  await inEachSection(page, async (name) => {
+    if (name === 'Your gift box') {
+      for (const control of [printer, clearPrinter, page.getByRole('slider')]) await expect(control, 'one of the controls measured').toBeVisible();
+    }
+    if (name === 'Colour') {
+      for (const colour of ['favouriteColour', 'boxColour', 'ribbonColour'] as const) {
+        await expect(makerPage(page)[colour], 'one of the controls measured').toBeVisible();
       }
     }
-    return out;
+    const small = await page.evaluate(() => {
+      const out: string[] = [];
+      // Inputs, buttons and links: label and value are read where the control has them.
+      const controls = document.querySelectorAll<HTMLInputElement>(
+        'button, a[href], input[type="text"], input:not([type]), input[type="checkbox"], input[type="radio"], input[type="range"], input[type="color"]',
+      );
+      for (const el of controls) {
+        // A slider can be pressed anywhere along its track.
+        const target = el.matches('[type="range"]') ? el.closest('.MuiSlider-root') ?? el
+          : el.matches('[type="checkbox"], [type="radio"]') ? el.labels?.[0] ?? el : el;
+        if (!window.__wc.visible(target)) continue;
+        const r = target.getBoundingClientRect();
+        if (r.width < 43.5 || r.height < 43.5) {
+          out.push(`${el.tagName.toLowerCase()} "${(target.textContent || el.value || '').trim().slice(0, 30)}" ${Math.round(r.width)}x${Math.round(r.height)}`);
+        }
+      }
+      return out;
+    });
+    expect(small, name).toEqual([]);
   });
-  expect(small).toEqual([]);
 });
 
-test('Generate maze can be pressed from anywhere on a phone', async ({ page }) => {
+test('Generate maze can be pressed from anywhere in Your maze on a phone, and its bar goes when that closes', async ({ page }) => {
   await open(page, PHONE);
-  await openAllSections(page);
   const button = makerPage(page).generate;
 
   await makerPage(page).seed.fill('123');
@@ -477,129 +535,105 @@ test('Generate maze can be pressed from anywhere on a phone', async ({ page }) =
 
   await page.evaluate(() => window.scrollTo(0, 0));
   await reachable('the top');
-  for (let i = 0; i < 4; i++) {
-    await step(page, i).getByRole('heading', { level: 2 }).evaluate((el) => el.scrollIntoView());
-    await reachable(STEPS[i]);
-  }
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2));
+  await reachable('the middle');
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await reachable('the bottom');
   const box = (await button.boundingBox())!; // in view (checked above)
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await waitForRun(page);
-  await expect(makerPage(page).seedUsed).toHaveText('70');
+  await expect(makerPage(page).status).toHaveText('Done. Using seed 70.');
+  await inEachSection(page, async (name) => {
+    if (name === 'Your maze') await expect(button).toBeVisible();
+    else await expect(button, `no bar over ${name}`).toBeHidden();
+  });
 });
 
-test('a phone can generate, download a part and pick a bow by keyboard', async ({ page }) => {
+test('a phone can generate, pick a bow and download a part by keyboard', async ({ page }) => {
   await open(page, PHONE);
-  await generateSeed(page, 70);
-  await expect(makerPage(page).seedUsed).toHaveText('70');
-
-  await makerPage(page).sectionToggle('Fixed parts').click();
-  expect((await download(page, makerPage(page).part('Box top'))).name).toBe('1_Box_top.stl');
-
-  await makerPage(page).sectionToggle('Bow').click();
   const u = makerPage(page);
-  const a = u.bow(/^Rosette/);
-  await a.focus();
-  await page.keyboard.press('ArrowRight');
-  const b = u.bow(/^Classic/);
-  await expect(b).toBeChecked();
-  await expect(b).toBeFocused();
-  await expect(makerPage(page).bowFiles.locator('a[href$="6_Bow_classic.stl"]')).toBeVisible();
-});
+  await generateSeed(page, 70);
+  await expect(u.seedUsed).toHaveText('70');
 
-const sectionContent: Record<string, (page: Page) => Locator> = {
-  Colours: (page) => makerPage(page).occasions,
-  Base: (page) => makerPage(page).bases,
-  'Fixed parts': (page) => makerPage(page).part('Box top'),
-  Extras: (page) => makerPage(page).extra('Cash cover'),
-  Bow: (page) => makerPage(page).bows,
-  'Gift tag': (page) => makerPage(page).tags,
-  'Print notes': (page) => makerPage(page).assemblyOrder,
-};
-
-test('Box & bow sections are accordions on a phone', async ({ page }) => {
-  await open(page, PHONE);
-  for (const name of SECTIONS) {
-    const t = makerPage(page).sectionToggle(name);
-    const content = sectionContent[name](page);
-    await expect(t).toHaveAttribute('aria-expanded', 'false');
-    await expect(content).toBeHidden();
-    await t.click();
-    await expect(t).toHaveAttribute('aria-expanded', 'true');
-    await expect(content).toBeVisible();
-    await t.click();
-    await expect(t).toHaveAttribute('aria-expanded', 'false');
-    await expect(content).toBeHidden();
-    await t.focus();
+  const press = async (toggle: Locator) => {
+    await toggle.focus();
     await page.keyboard.press('Enter');
-    await expect(t).toHaveAttribute('aria-expanded', 'true');
-    await expect(content).toBeVisible();
-    await page.keyboard.press('Space');
-    await expect(t).toHaveAttribute('aria-expanded', 'false');
-    await expect(content).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  };
+  await press(u.stepToggle('2 Customise'));
+  await press(u.sectionToggle('Bow'));
+  await u.bow(/^Rosette/).focus();
+  await page.keyboard.press('ArrowRight');
+  const classic = u.bow(/^Classic/);
+  await expect(classic).toBeChecked();
+  await expect(classic).toBeFocused();
+
+  await press(u.stepToggle('3 Download'));
+  for (const [part, file] of [['Classic bow', '6_Bow_classic.stl'], ['Box top', '1_Box_top.stl']]) {
+    await u.part(part).focus();
+    const [saved] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+    expect(saved.suggestedFilename()).toBe(file);
   }
-  await expect(makerPage(page).fixedParts).toBeVisible();
-  await expect(makerPage(page).printNotes).toBeVisible();
 });
 
 // Empty space below the last line looks like a part of the page that didn't load.
-test('the page ends just below its last line on a phone, whichever sections are open', async ({ page }) => {
-  await open(page, PHONE);
+test('the page ends just below its last line on a phone, whichever section is open', async ({ page }) => {
+  const phone = { ...PHONE, height: 600 }; // shorter than the page, even with every section closed
+  await open(page, phone);
+  await makeMaze(page, 70); // so that every step can be opened
+  const u = makerPage(page);
   const footer = page.getByRole('contentinfo');
   const pageLength = () => page.evaluate(() => document.documentElement.scrollHeight);
   const pastFoot = () => footer.evaluate((el) =>
     Math.abs(document.documentElement.scrollHeight - (el.getBoundingClientRect().bottom + window.scrollY)));
-  await expect.poll(pastFoot, { message: 'every section closed' }).toBeLessThanOrEqual(1);
+  /** How far the last line is above the end of the screen, or above the Generate bar. */
+  const roomBelow = async () => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const lastLine = (await footer.getByRole('link').boundingBox())!; // the foot is always shown
+    const bar = await u.generate.locator('xpath=ancestor::*[contains(@class, "generate-bar")]').boundingBox(); // none while hidden
+    return (bar?.y ?? phone.height) - (lastLine.y + lastLine.height);
+  };
 
-  const closedLength = await pageLength();
-  for (const name of SECTIONS) {
-    const toggle = makerPage(page).sectionToggle(name);
-    const section = page.getByRole('region', { name, exact: true });
-    const sectionHeight = async () => (await section.boundingBox())!.height; // a closed section still shows its toggle
-    const closedHeight = await sectionHeight();
-    await toggle.click();
-    await expect(sectionContent[name](page)).toBeVisible();
-    if (name === 'Colours') await chooseOwnColours(page); // the most it ever shows
-    await expect.poll(pastFoot, { message: `${name} open` }).toBeLessThanOrEqual(1);
-    const shown = (await sectionHeight()) - closedHeight;
-    expect(shown, `${name} shows something`).toBeGreaterThan(0);
-    expect(Math.abs((await pageLength()) - closedLength - shown), `${name} adds what it shows`).toBeLessThanOrEqual(1);
-    await toggle.click();
-    await expect(sectionContent[name](page)).toBeHidden();
-    await expect.poll(pageLength, { message: `${name} closed again` }).toBe(closedLength);
-  }
-
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  const lastLine = (await footer.getByRole('link').boundingBox())!; // the foot is always shown
-  const bar = (await makerPage(page).generate.boundingBox())!; // so is the phone bar
-  const gap = bar.y - (lastLine.y + lastLine.height);
-  expect(gap, 'the last line is clear of the Generate bar').toBeGreaterThanOrEqual(0);
-  expect(gap, 'the last line is just above the Generate bar').toBeLessThanOrEqual(40);
-});
-
-test('Box & bow sections are always open on desktop', async ({ page }) => {
-  await open(page, DESKTOP);
-  const box = step(page, 2);
-  for (const name of SECTIONS) {
-    await expect(box.getByRole('heading', { level: 3, name, exact: true })).toBeVisible();
-    await expect(sectionContent[name](page)).toBeVisible();
-    await expect(makerPage(page).sectionToggle(name)).toHaveCount(0);
+  for (const step of STEP_NAMES) {
+    await openSection(page, STEPS[step][0]);
+    await u.sectionToggle(STEPS[step][0]).click(); // now all of them are closed
+    await expect.poll(pastFoot, { message: `every section of ${step} closed` }).toBeLessThanOrEqual(1);
+    const closedLength = await pageLength();
+    for (const name of STEPS[step]) {
+      const toggle = u.sectionToggle(name);
+      const sectionHeight = async () => (await u.section(name).boundingBox())!.height; // a closed section still shows its toggle
+      const closedHeight = await sectionHeight();
+      await toggle.click();
+      await expect(sectionContent[name](page)).toBeVisible();
+      if (name === 'Colour') await chooseOwnColours(page); // the most it ever shows
+      await expect.poll(pastFoot, { message: `${name} open` }).toBeLessThanOrEqual(1);
+      const shown = (await sectionHeight()) - closedHeight;
+      expect(shown, `${name} shows something`).toBeGreaterThan(0);
+      if (name !== 'Your maze') { // which also makes room for the bar
+        expect(Math.abs((await pageLength()) - closedLength - shown), `${name} adds what it shows`).toBeLessThanOrEqual(1);
+      }
+      const room = await roomBelow();
+      expect(room, `the last line is not covered with ${name} open`).toBeGreaterThanOrEqual(0);
+      expect(room, `there is no room left over with ${name} open`).toBeLessThanOrEqual(40);
+      await toggle.click();
+      await expect(sectionContent[name](page)).toBeHidden();
+      await expect.poll(pageLength, { message: `${name} closed again` }).toBe(closedLength);
+    }
   }
 });
 
-test('resizing switches between accordions and open sections', async ({ page }) => {
+test('resizing leaves what is open as it is', async ({ page }) => {
   await open(page, DESKTOP);
-  for (const name of SECTIONS) await expect(makerPage(page).sectionToggle(name)).toHaveCount(0);
-  await page.setViewportSize(PHONE);
-  for (const name of SECTIONS) {
-    await expect(makerPage(page).sectionToggle(name)).toHaveAttribute('aria-expanded', 'false');
-    await expect(sectionContent[name](page)).toBeHidden();
-  }
-  await page.setViewportSize(DESKTOP);
-  for (const name of SECTIONS) {
-    await expect(makerPage(page).sectionToggle(name)).toHaveCount(0);
-    await expect(sectionContent[name](page)).toBeVisible();
+  await makeMaze(page, 70);
+  await openSection(page, 'Base');
+  const u = makerPage(page);
+  const chosen = u.base(/^Hidden floor/);
+  await chosen.focus();
+  for (const size of [PHONE, DESKTOP]) {
+    await page.setViewportSize(size);
+    for (const name of STEP_NAMES) await expect(u.stepToggle(name)).toHaveAttribute('aria-expanded', String(name === '2 Customise'));
+    for (const name of STEPS['2 Customise']) await expect(u.sectionToggle(name)).toHaveAttribute('aria-expanded', String(name === 'Base'));
+    await expect(chosen).toBeFocused();
   }
 });
 
@@ -607,7 +641,7 @@ for (const mode of MODE_NAMES) {
   test(`the page follows light and dark (${mode})`, async ({ page }) => {
     await open(page);
     await useMode(page, mode);
-    expect(await bgColour(step(page, 0)), 'step card').toBe(rgb(MODES[mode].surface));
+    expect(await bgColour(makerPage(page).step('1 Maze')), 'step card').toBe(rgb(MODES[mode].surface));
     expect(
       await makerPage(page).h1.evaluate((el) => getComputedStyle(el).color),
       'headline text',
@@ -658,8 +692,9 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
   'part not loaded': async (page) => {
     await page.route('**/6_Bow_rosette.stl', (route) => route.abort());
     await generateSeed(page, 70);
+    await openSection(page, 'Your gift box');
     await makerPage(page).everything.click();
-    await expect(step(page, 3).getByText(/didn't load/)).toBeVisible();
+    await expect(makerPage(page).section('Your gift box').getByText(/didn't load/)).toBeVisible();
   },
   'failed run': async (page) => {
     await breakARun(page);
@@ -677,12 +712,13 @@ for (const mode of MODE_NAMES) {
     });
   }
 
-  test(`all text meets AA contrast (${mode}, phone with every section open)`, async ({ page }) => {
+  test(`all text meets AA contrast (${mode}, phone, every section)`, async ({ page }) => {
     await open(page, PHONE);
     await useMode(page, mode);
-    await openAllSections(page);
-    await chooseOwnColours(page);
-    expect(await lowContrast(page)).toEqual([]);
+    await makeMaze(page, 70);
+    await inEachSection(page, async (name) => {
+      expect(await lowContrast(page), name).toEqual([]);
+    });
   });
 
   for (const [where, viewport] of Object.entries(VIEWPORTS)) {
@@ -690,69 +726,72 @@ for (const mode of MODE_NAMES) {
       await open(page, viewport);
       await makeMaze(page, 70); // more controls show once there is a drawer
       await useMode(page, mode);
-      if (where === 'phone') await openAllSections(page);
-      else await showPresent(page); // it loads once it is on screen
-      await expect(page.getByRole('slider')).toHaveCount(where === 'phone' ? 0 : 1);
-      await chooseOwnColours(page);
-      const expected = await page.evaluate(() => {
-        const names: string[] = [];
-        // Label, value and checked are read where the control has them.
-        const controls = document.querySelectorAll<HTMLInputElement>('a[href], button, input');
-        let n = 0;
-        // A checkbox or radio drawn by its label (input at opacity 0) counts as shown when its label is.
-        const shown = (el: HTMLInputElement) =>
-          window.__wc.visible(el) ||
-          (el.matches('[type="checkbox"], [type="radio"]') && getComputedStyle(el).opacity === '0' &&
-            !!el.labels?.[0] && window.__wc.visible(el.labels[0]));
-        for (const el of controls) {
-          if (!shown(el) && !(el.matches('[type="radio"]') && el.checked)) continue;
-          if (el.matches('[type="radio"]') && !el.checked) continue;
-          el.dataset.tabProbe = String(n++);
-          names.push(`${el.tagName.toLowerCase()} "${(el.textContent || el.labels?.[0]?.textContent || el.value || '').trim().slice(0, 30)}"`);
-        }
-        return names;
-      });
-      expect(expected.length).toBeGreaterThan(3);
-      expect(expected.filter((name) => /^input "(Their favourite|Box|Ribbon and bow) colour"$/.test(name)), 'the three colours').toHaveLength(3);
-      expect(expected, 'the printer').toContain('input "Your printer (optional)"');
-
-      const seen = new Set<string>();
-      const failures: string[] = [];
-      for (let i = 0; i < 200; i++) {
-        await page.keyboard.press('Tab');
-        const info = await page.evaluate(() => {
-          const el = document.activeElement as HTMLInputElement | null; // label and value read where it has them
-          if (!el || el === document.body) return null;
-          const { parse, ratio, bgOf, visible } = window.__wc;
-          // A slider's input is hidden inside its knob, so only the knob can show a ring.
-          const knob = el.closest<HTMLElement>('.MuiSlider-thumb');
-          const candidates = (knob ? [knob] : [el, el.closest('label')]).filter((c): c is HTMLElement => c !== null);
-          // A ring only counts where it can be seen, so an invisible input must ring its label.
-          const ringed = candidates.find((c) => {
-            const s = getComputedStyle(c);
-            return visible(c) && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2;
-          });
-          const name = `${el.tagName.toLowerCase()} "${(el.textContent || el.labels?.[0]?.textContent || el.value || '').trim().slice(0, 30)}"`;
-          if (!ringed) return { probe: el.dataset.tabProbe ?? null, problem: `${name}: no focus ring` };
-          const r = ratio(parse(getComputedStyle(ringed).outlineColor), bgOf(ringed.parentElement!));
-          return { probe: el.dataset.tabProbe ?? null, problem: r < 3 ? `${name}: focus ring ${r.toFixed(2)}:1` : null };
+      await inEachSection(page, async (name) => {
+        if (name === 'Your gift box' && where === 'desktop') await showPresent(page); // it loads once it is on screen
+        await expect(page.getByRole('slider')).toHaveCount(name === 'Your gift box' && where === 'desktop' ? 1 : 0);
+        const expected = await page.evaluate(() => {
+          const names: string[] = [];
+          document.querySelectorAll<HTMLElement>('[data-tab-probe]').forEach((el) => delete el.dataset.tabProbe); // from the section before
+          // Label, value and checked are read where the control has them.
+          const controls = document.querySelectorAll<HTMLInputElement>('a[href], button, input');
+          let n = 0;
+          // A checkbox or radio drawn by its label (input at opacity 0) counts as shown when its label is.
+          const shown = (el: HTMLInputElement) =>
+            window.__wc.visible(el) ||
+            (el.matches('[type="checkbox"], [type="radio"]') && getComputedStyle(el).opacity === '0' &&
+              !!el.labels?.[0] && window.__wc.visible(el.labels[0]));
+          for (const el of controls) {
+            if (!shown(el) && !(el.matches('[type="radio"]') && el.checked && el.checkVisibility())) continue;
+            if (el.matches('[type="radio"]') && !el.checked) continue;
+            el.dataset.tabProbe = String(n++);
+            names.push(`${el.tagName.toLowerCase()} "${(el.textContent || el.labels?.[0]?.textContent || el.value || '').trim().slice(0, 30)}"`);
+          }
+          return names;
         });
-        if (!info) continue;
-        if (info.probe !== null && seen.has(info.probe)) break;
-        if (info.probe !== null) seen.add(info.probe);
-        if (info.problem) failures.push(info.problem);
-      }
-      const missed = expected.filter((_, idx) => !seen.has(String(idx)));
-      expect(missed, 'controls Tab never reached').toEqual([]);
-      expect(failures).toEqual([]);
+        expect(expected.length).toBeGreaterThan(3);
+        expect(expected.filter((control) => /^input "(Their favourite|Box|Ribbon and bow) colour"$/.test(control)), 'the three colours').toHaveLength(name === 'Colour' ? 3 : 0);
+        if (name === 'Your gift box') expect(expected, 'the printer').toContain('input "Your printer (optional)"');
+
+        const seen = new Set<string>();
+        const failures: string[] = [];
+        for (let i = 0; i < 200; i++) {
+          await page.keyboard.press('Tab');
+          const info = await page.evaluate(() => {
+            const el = document.activeElement as HTMLInputElement | null; // label and value read where it has them
+            if (!el || el === document.body) return null;
+            const { parse, ratio, bgOf, visible } = window.__wc;
+            // A slider's input is hidden inside its knob, so only the knob can show a ring.
+            const knob = el.closest<HTMLElement>('.MuiSlider-thumb');
+            const candidates = (knob ? [knob] : [el, el.closest('label')]).filter((c): c is HTMLElement => c !== null);
+            // A ring only counts where it can be seen, so an invisible input must ring its label.
+            const ringed = candidates.find((c) => {
+              const s = getComputedStyle(c);
+              return visible(c) && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2;
+            });
+            const name = `${el.tagName.toLowerCase()} "${(el.textContent || el.labels?.[0]?.textContent || el.value || '').trim().slice(0, 30)}"`;
+            if (!ringed) return { probe: el.dataset.tabProbe ?? null, problem: `${name}: no focus ring` };
+            const r = ratio(parse(getComputedStyle(ringed).outlineColor), bgOf(ringed.parentElement!));
+            return { probe: el.dataset.tabProbe ?? null, problem: r < 3 ? `${name}: focus ring ${r.toFixed(2)}:1` : null };
+          });
+          if (!info) continue;
+          if (info.probe !== null && seen.has(info.probe)) break;
+          if (info.probe !== null) seen.add(info.probe);
+          if (info.problem) failures.push(info.problem);
+        }
+        const missed = expected.filter((_, idx) => !seen.has(String(idx)));
+        expect(missed, `controls Tab never reached in ${name}`).toEqual([]);
+        expect(failures, name).toEqual([]);
+      });
     });
   }
 
-  for (const [choice, picker] of [
-    ['occasion', 'occasions'], ['base', 'bases'], ['bow', 'bows'], ['gift tag', 'tags'],
+  for (const [choice, section, picker] of [
+    ['occasion', 'Colour', 'occasions'], ['base', 'Base', 'bases'], ['bow', 'Bow', 'bows'], ['gift tag', 'Gift tag', 'tags'],
   ] as const) test(`the chosen ${choice} is shown by more than colour (${mode})`, async ({ page }) => {
     await open(page);
     await useMode(page, mode);
+    await makeMaze(page, 70);
+    await openSection(page, section);
     const chosen = makerPage(page)[picker].getByRole('radio', { checked: true });
     await expect(chosen).toHaveCount(1);
     const found = await chosen.evaluate((el: HTMLInputElement) => {
@@ -826,9 +865,9 @@ test("a phone in dark mode stays on the site's own origin", async ({ page, conte
   });
   await open(page, PHONE);
   await useMode(page, 'dark');
-  await openAllSections(page);
   await generateSeed(page, 2);
   await expect(makerPage(page).seedUsed).toHaveText('2');
+  await inEachSection(page, async () => {});
 
   const origin = new URL(baseURL!).origin; // the config always sets baseURL
   expect(requests.length).toBeGreaterThan(0);

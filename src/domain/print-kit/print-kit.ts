@@ -177,7 +177,7 @@ function part(
   return Object.freeze({ file, name, colour, colourNote, what, ears, place: where, off });
 }
 
-/** The drawer as a part to print. Its file is made for each maze, so it isn't one of the fixed parts. */
+/** The drawer as a part to print. Its file is made for each maze, so it isn't one of the box parts. */
 export const DRAWER = Object.freeze({ name: 'Card drawer', colour: 'box', ears: DRAWER_EARS } as const);
 
 /** A part in a line or two: its colour, what it is and how it lies on the bed. */

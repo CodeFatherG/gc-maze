@@ -1,6 +1,5 @@
 // Drawer downloads: offered only after the drawer passes every fit test, withdrawn when another run starts,
-// blocked with the failed test named. The solution sheet travels with the drawer and is blocked with it, and so
-// does the full download, which stays on the page but can't be used.
+// blocked with the failed test named. Every download is in the Download step, which is locked until then.
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import {
   readBinaryStl,
@@ -20,7 +19,7 @@ import { loadEngine } from '../../src/infrastructure/drawer-production/engine.ts
 import { makeDrawer } from '../../src/domain/drawer-production/make-drawer.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { download } from '../support/downloads.ts';
-import { BUTTON, generateSeed, makerPage, pressGenerate, waitForRun, type MakerPage, type MazeKind } from '../support/maker-page.ts';
+import { BUTTON, expectNoDownloads, generateSeed, makerPage, openSection, pressGenerate, waitForRun, type MakerPage, type MazeKind } from '../support/maker-page.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
@@ -32,20 +31,16 @@ const SUMMARY =
   "Route clear · Exit clear · All 56 walls block · No sideways escape · Can't lift or over-push · First pull clear";
 const FAILED = 'Something went wrong while building the maze. Please try again.';
 
-async function expectReleased(u: MakerPage): Promise<void> {
+async function expectReleased(u: MakerPage, page: Page): Promise<void> {
   await expect(u.summary).toBeVisible();
-  await expect(u.everything).toBeEnabled();
-  await expect(u.stl).toBeEnabled();
-  await expect(u.sheet).toBeEnabled();
-  await expect(u.print).toBeEnabled();
+  await openSection(page, 'Your gift box');
+  for (const button of [u.everything, u.stl, u.sheet, u.print]) await expect(button).toBeEnabled();
 }
 
-async function expectNoDownloads(u: MakerPage, page: Page): Promise<void> {
-  await expect(u.everything).toBeVisible();
-  await expect(u.everything).toBeDisabled();
-  await expect(u.stl).toBeHidden();
-  await expect(u.sheet).toBeHidden();
-  await expect(u.print).toBeHidden();
+const NO_DRAWER = 'Locked: your last try gave no drawer';
+/** Nothing made from the last maze can be taken away, on paper either. */
+async function expectWithdrawn(u: MakerPage, page: Page): Promise<void> {
+  await expectNoDownloads(u, NO_DRAWER);
   expect(await printSource(page)).toBeNull();
 }
 
@@ -60,9 +55,9 @@ test('a run shows each phase in order, and the page stays usable while it works'
 
   await expect(u.status).toHaveText(/^Building maze…/);
   await expect(u.generate).toBeDisabled();
-  const base = u.base(/^Open floor/);
-  await base.check();
-  await expect(base, 'the page answers while the maze is made').toBeChecked();
+  await u.seed.fill('70');
+  await expect(u.seed, 'the page answers while the maze is made').toHaveValue('70');
+  await openSection(page, 'Check your maze');
   await expect(u.result).toBeHidden();
 
   await worker.next();
@@ -73,7 +68,7 @@ test('a run shows each phase in order, and the page stays usable while it works'
   await worker.next();
   await expect(u.status).toHaveText('Done. Using seed 11893.');
   await expect(u.seedUsed).toHaveText('11893');
-  await expectReleased(u);
+  await expectReleased(u, page);
 });
 
 test.describe('released drawers', () => {
@@ -90,14 +85,14 @@ test.describe('released drawers', () => {
     await expect(u.stat('wrong-slides')).toHaveText('10');
     await expect(u.label).toHaveText('0010 1110 0111 0101');
     await expect(u.summary).toHaveText(SUMMARY);
-    await expectReleased(u);
+    await expectReleased(u, page);
     await expect(u.alert.filter({ hasText: /\S/ })).toHaveCount(0);
   });
 
   test('the seed 11893 drawer download is the drawer that seed makes outside the browser', async ({ page }) => {
     // Outside the browser, drawers are held to the reference generator's.
     const u = await generateSeed(page, 11893);
-    await expectReleased(u);
+    await expectReleased(u, page);
     const file = await download(page, u.stl);
     expect(file.name).toBe('3_Card_drawer_sparse_seed11893.stl');
     readBinaryStl(file.bytes); // binary STL, size matches its triangle count
@@ -112,7 +107,7 @@ test.describe('released drawers', () => {
 
   test('the zip holds everything for the present and is a standard zip', async ({ page }) => {
     const u = await generateSeed(page, 11893);
-    await expectReleased(u);
+    await expectReleased(u, page);
     const zip = await download(page, u.everything);
     const stl = await download(page, u.stl);
     const sheet = await download(page, u.sheet);
@@ -142,7 +137,7 @@ test.describe('released drawers', () => {
     await u.preset('Hard').click();
     await pressGenerate(page);
     await expect(u.seedUsed).toHaveText('71');
-    await expectReleased(u);
+    await expectReleased(u, page);
     expect((await download(page, u.stl)).name).toBe('3_Card_drawer_sparse_seed71.stl');
     expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_sparse_seed71.zip');
     expect((await download(page, u.sheet)).name).toBe('Solution_sheet_sparse_seed71.png');
@@ -150,7 +145,7 @@ test.describe('released drawers', () => {
 
   test('the seed 70 drawer download is a clean printable mesh with the stamp and four ears in its card pocket, and both finger notches', async ({ page }) => {
     const u = await generateSeed(page, 70);
-    await expectReleased(u);
+    await expectReleased(u, page);
     const file = await download(page, u.stl);
     const stl = readBinaryStl(file.bytes);
     expect(file.bytes.length).toBe(84 + 50 * stl.count);
@@ -184,15 +179,7 @@ test('a drawer that fails a fit test blocks every download and names the test, b
   await expect(u.seedUsed).toHaveText('70');
   await expect(u.stat('moves')).toHaveText('12');
   await expect(u.label).toHaveText('0000 0000 0100 0110');
-  await expect(u.everything).toBeVisible();
-  await expect(u.stl).toBeVisible();
-  await expect(u.everything).toBeDisabled();
-  await expect(u.stl).toBeDisabled();
-  await expect(u.sheet).toBeVisible();
-  await expect(u.print).toBeVisible();
-  await expect(u.sheet).toBeDisabled();
-  await expect(u.print).toBeDisabled();
-  expect(await printSource(page)).toBeNull();
+  await expectWithdrawn(u, page);
   await expect(u.summary).toBeHidden();
   await expect(u.map).toBeVisible();
   await u.showSolution.click();
@@ -206,7 +193,7 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   const release11893 = async () => {
     await generateSeed(page, 11893);
     await expect(u.seedUsed).toHaveText('11893');
-    await expectReleased(u);
+    await expectReleased(u, page);
     // Its sheet is loaded for printing too, so there is one to withdraw.
     const printed = (await printCalls(page)).length;
     await u.print.click();
@@ -218,35 +205,32 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   await release11893();
   await generateSeed(page, '');
   await expect(u.alert).toHaveText('Choose a difficulty or enter a seed.');
-  await expectNoDownloads(u, page);
+  await expectWithdrawn(u, page);
 
   // (b) an invalid seed
   await release11893();
   await generateSeed(page, 'abc');
   await expect(u.alert).toHaveText('Seed must be a whole number from 0 to 65535.');
-  await expectNoDownloads(u, page);
+  await expectWithdrawn(u, page);
 
   // (c) while the next run is in progress, then its own files once released (a Normal pick from 71 takes 72)
   await release11893();
   await fixRandomStart(page, 71);
+  await openSection(page, 'Your maze');
   await u.preset('Normal').click();
-  const during = await page.evaluate((names) => {
-    const byName = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === name);
-    const usable = (b: HTMLButtonElement | undefined) =>
-      !!b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.offsetParent !== null;
-    byName(names.generate)!.click();
+  const during = await page.evaluate((generate) => {
+    [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === generate)!.click();
+    const shown = [...document.querySelectorAll('#step-download button, #step-download a')].filter((el) => el.checkVisibility());
     return {
-      zip: usable(byName(names.everything)),
-      stl: usable(byName(names.stl)),
-      sheet: usable(byName(names.sheet)),
-      print: usable(byName(names.print)),
+      shown: shown.map((el) => el.getAttribute('aria-disabled')),
       printSource: document.querySelector('[data-testid="print-sheet"]')?.getAttribute('src') || null,
     };
-  }, BUTTON);
-  expect(during).toEqual({ zip: false, stl: false, sheet: false, print: false, printSource: null });
+  }, BUTTON.generate);
+  expect(during, 'only the locked heading is left').toEqual({ shown: ['true'], printSource: null });
   await waitForRun(page);
+  await openSection(page, 'Check your maze');
   await expect(u.seedUsed).toHaveText('72');
-  await expectReleased(u);
+  await expectReleased(u, page);
   expect((await download(page, u.stl)).name).toBe('3_Card_drawer_sparse_seed72.stl');
   expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_sparse_seed72.zip');
 
@@ -255,7 +239,7 @@ test('starting another run withdraws the previous downloads', async ({ page }) =
   await failNextRun(page, 'crash');
   await generateSeed(page, 70);
   await expect(u.alert).toHaveText(FAILED);
-  await expectNoDownloads(u, page);
+  await expectWithdrawn(u, page);
 });
 
 test("when the geometry engine can't load, an error shows and Generate works again", async ({ page, context }) => {
@@ -263,13 +247,13 @@ test("when the geometry engine can't load, an error shows and Generate works aga
   await page.goto('/');
   let u = await generateSeed(page, 70);
   await expect(u.alert).toHaveText(FAILED);
-  await expectNoDownloads(u, page);
+  await expectWithdrawn(u, page);
   await expect(u.generate).toBeEnabled();
 
   await context.unroute('**/*.wasm');
   u = await generateSeed(page, 70);
   await expect(u.seedUsed).toHaveText('70');
-  await expectReleased(u);
+  await expectReleased(u, page);
 });
 
 test('every first run after opening the page finishes, and its speed is recorded', async ({ browser }) => {
@@ -332,6 +316,7 @@ async function firstRun(
     return t;
   });
   await waitForRun(page);
+  await openSection(page, 'Check your maze');
   await expect(u.summary).toBeVisible();
   await expect(u.stat('difficulty')).toHaveText(difficulty);
   const { doneAt, longTasks } = await page.evaluate(() => ({ doneAt: window.__doneAt, longTasks: window.__longTasks }));

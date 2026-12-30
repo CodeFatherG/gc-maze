@@ -1,21 +1,31 @@
-// The gift box page in four steps.
-import { useRef, useState } from 'react';
+// The page, in three steps with one open at a time: make a maze, customise its box, and download it all.
+import { useLayoutEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
+import GlobalStyles from '@mui/material/GlobalStyles';
 import TopBar from './components/TopBar.tsx';
-import MazeStep from './components/MazeStep.tsx';
-import CheckStep from './components/CheckStep.tsx';
-import BoxStep from './components/BoxStep.tsx';
-import DownloadStep from './components/DownloadStep.tsx';
+import { Section, Step } from './components/Fold.tsx';
+import YourMaze from './components/YourMaze.tsx';
+import RunMessage, { RunAnnouncer } from './components/RunMessage.tsx';
+import CheckMaze from './components/CheckMaze.tsx';
+import CustomiseStep from './components/CustomiseStep.tsx';
+import GiftBox from './components/GiftBox.tsx';
+import PrintNotes from './components/PrintNotes.tsx';
 import Footer from './components/Footer.tsx';
 import { useGiftBox } from './hooks/useGiftBox.ts';
 import {
   DEFAULT_BASE, DEFAULT_BOW, DEFAULT_TAG, FIRST_CHOICE, baseById, bowById, tagById, type BaseId, type Bow, type ColourChoice, type Extra, type Printer, type Tag,
 } from '../domain/print-kit/index.ts';
-import { DEFAULT_KIND, DEFAULT_LABEL_STYLE, readLink, type LabelStyle, type MazeKind } from '../domain/maker-session/index.ts';
+import {
+  DEFAULT_KIND, DEFAULT_LABEL_STYLE, MAZE_KIND_NAMES, readLink, shortDifficultyName, whyLocked, type LabelStyle, type MazeKind,
+} from '../domain/maker-session/index.ts';
 import { useLinkAddress } from './hooks/useLinkAddress.ts';
 import { useMazeRun } from './hooks/useMazeRun.ts';
+import { useSteps, type Sections, type StepId } from './hooks/useSteps.ts';
 import type { MazeChoice } from '../application/maker-session/index.ts';
-import { PHONE, PHONE_QUERY, PHONE_SIDE } from './components/styles.ts';
+import { BAR_HEIGHT, PHONE, PHONE_SIDE } from './components/styles.ts';
+
+/** While a phone's Generate bar is on show, keyboard focus and in-page links scroll controls clear of it (WCAG 2.4.11). */
+const ROOM_FOR_BAR = { [PHONE]: { html: { scrollPaddingBottom: `calc(${BAR_HEIGHT} + 0.75rem)` } } };
 
 export default function App() {
   const [extras, setExtras] = useState<readonly Extra[]>([]);
@@ -30,29 +40,53 @@ export default function App() {
   const [choice, setChoice] = useState<ColourChoice>(FIRST_CHOICE);
   const [baseId, setBaseId] = useState<BaseId>(DEFAULT_BASE);
   const [printer, setPrinter] = useState<Printer | null>(null);
-  // The parts must fit the drawer made. Until there is one, they are for the kind of maze chosen in step 1.
+  // The parts must fit the drawer made. Until there is one, they are for the kind of maze chosen.
   const base = baseById(baseId, run.result?.mazeKind ?? mazeKind)!; // both kinds have every base
-  const [giftBox, download] = useGiftBox(
-    run.result?.released ?? false, run.result?.seedUsed ?? null, releasedFiles, bow, base, tag, extras, choice.colours, printer,
-  );
-  const checkStep = useRef<HTMLDivElement>(null);
+  const released = run.result?.released ? run.result : null;
+  const downloads = useGiftBox({ seed: released?.seedUsed ?? null, files: releasedFiles, bow, base, tag, extras, colours: choice.colours, printer });
+  const lockedNote = whyLocked(run);
+  const steps = useSteps(lockedNote !== null);
+  const { openStep, openSections } = steps;
+  const barShown = openStep === 'maze' && openSections.maze === 'your-maze';
+
+  const runMessage = useRef<HTMLDivElement>(null);
+  /** How far the page was scrolled once Generate had been pressed. */
+  const pressedAt = useRef<number | null>(null);
   /**
-   * On a phone, Generate can be pressed far from step 2, so bring step 2 on screen at the press. The page has already
-   * been updated by then. The move isn't animated: step 2 can change height during a run and leave an animation off target.
+   * What the run says can be off the screen, so bring it on with the smallest move. The page has already been updated by then. The move
+   * isn't animated, as the message can change height and leave an animation off target.
    */
+  const showMessage = () => runMessage.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   const generate = (choice: MazeChoice) => {
     request(choice, labelStyle);
-    if (window.matchMedia(PHONE_QUERY).matches) checkStep.current?.scrollIntoView();
+    showMessage();
+    pressedAt.current = window.scrollY;
   };
+  // The message at the end can be longer. A Maker who has scrolled since the press is reading something else, so is left there.
+  useLayoutEffect(() => {
+    if (run.running) return;
+    if (pressedAt.current === window.scrollY) showMessage();
+    pressedAt.current = null;
+  }, [run.running]);
   /** The next Generate uses the style, and a maze already shown is engraved in it now. */
   const chooseStyle = (style: LabelStyle) => {
     if (run.running) return; // the drawer being made has its style already
     setLabelStyle(style);
     restyle(style);
   };
+  const stepFold = (step: StepId) => ({ open: openStep === step, locked: steps.isLocked(step), onToggle: () => steps.toggleStep(step) });
+  const sectionFold = <S extends StepId>(step: S, id: Sections[S]) => (
+    { id, open: openSections[step] === id, onToggle: () => steps.toggleSection(step, id) });
+  const giftBoxNote = released && [
+    ...(printer ? [printer.name] : []),
+    `${MAZE_KIND_NAMES[released.mazeKind]}, ${shortDifficultyName(released.difficulty)}, seed ${released.seedUsed}`,
+  ].join(' · ');
+  const mazeMade = run.result && `Seed ${run.result.seedUsed}, ${run.result.mazeKind}`;
   return (
     <>
-      <TopBar />
+      <TopBar onShow={steps.showStep} />
+      <RunAnnouncer run={run} messageHidden={openStep !== 'maze'} />
+      {barShown && <GlobalStyles styles={ROOM_FOR_BAR} />}
       <Box component="main" sx={{ maxWidth: '75rem', mx: 'auto', p: '2.5rem 2rem 2rem',
         [PHONE]: { p: `1.25rem ${PHONE_SIDE}` } }}>
         <Box sx={{ mb: '2rem', [PHONE]: { mb: '1rem' } }}>
@@ -66,17 +100,28 @@ export default function App() {
             new maze of the same kind needs only a new drawer.
           </Box>
         </Box>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'flex-start', [PHONE]: { gap: '1rem' } }}>
-          <MazeStep link={link} mazeKind={mazeKind} onChooseKind={setMazeKind} running={run.running} onRequest={generate} />
-          <CheckStep ref={checkStep} run={run} labelStyle={labelStyle} onStyle={chooseStyle} onSave={save} sheetUrl={sheetUrl}
-            onToggleRoute={toggleRoute} drawer={drawer} drawerColour={choice.colours.box} />
-        </Box>
-        <BoxStep choice={choice} onChooseColours={setChoice} base={base} onChooseBase={setBaseId} bowId={bow.id} onChooseBow={setBow}
-          tag={tag} onChooseTag={setTag} extras={extras} onChooseExtras={setExtras} />
-        <DownloadStep run={run} bow={bow} base={base} tag={tag} extras={extras} colours={choice.colours}
-          printer={printer} onChoosePrinter={setPrinter} drawer={drawer} state={giftBox} onDownload={download} />
+        <Step id="step-maze" number={1} title="Maze" note={mazeMade} {...stepFold('maze')}>
+          <YourMaze {...sectionFold('maze', 'your-maze')} link={link} mazeKind={mazeKind} onChooseKind={setMazeKind} running={run.running}
+            onRequest={generate} />
+          <RunMessage ref={runMessage} run={run} />
+          <Section title="Check your maze" note={mazeMade} {...sectionFold('maze', 'check-maze')}>
+            <CheckMaze run={run} labelStyle={labelStyle} onStyle={chooseStyle} onToggleRoute={toggleRoute} drawer={drawer}
+              drawerColour={choice.colours.box} />
+          </Section>
+        </Step>
+        <CustomiseStep steps={steps} lockedNote={lockedNote} choice={choice} onChooseColours={setChoice} base={base} onChooseBase={setBaseId}
+          bow={bow} onChooseBow={setBow} tag={tag} onChooseTag={setTag} />
+        <Step id="step-download" number={3} title="Download" note={lockedNote ?? 'Ready'} {...stepFold('download')}>
+          <Section title="Your gift box" note={giftBoxNote} {...sectionFold('download', 'gift-box')}>
+            <GiftBox result={released} bow={bow} base={base} tag={tag} extras={extras} onChooseExtras={setExtras} colours={choice.colours}
+              printer={printer} onChoosePrinter={setPrinter} drawer={drawer} sheetUrl={sheetUrl} onSave={save} downloads={downloads} />
+          </Section>
+          <Section title="Print notes" note="Also in the download" {...sectionFold('download', 'print-notes')}>
+            <PrintNotes colours={choice.colours} tag={tag} extras={extras} />
+          </Section>
+        </Step>
       </Box>
-      <Footer />
+      <Footer bar={barShown} />
     </>
   );
 }

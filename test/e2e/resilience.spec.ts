@@ -1,7 +1,7 @@
 // A failing worker never leaves the page stuck: failures are reported, completion is announced to assistive
 // tech, and a worker that fails before any run (while warming up) stays quiet until Generate.
 import { test, expect, type Page } from '@playwright/test';
-import { generateSeed, makerPage } from '../support/maker-page.ts';
+import { generateSeed, makerPage, openSection } from '../support/maker-page.ts';
 import { blockWorkers, failNextRun } from '../support/worker-failures.ts';
 
 const FAILED = 'Something went wrong while building the maze. Please try again.';
@@ -21,6 +21,7 @@ test('a worker that cannot be created does not leave the page stuck', async ({ p
   await expect(u.alert).toHaveText(FAILED);
   await expect(u.generate).toBeEnabled();
   await expect(u.status).not.toContainText('Building maze');
+  await openSection(page, 'Check your maze');
   await expect(u.result).toBeHidden();
 });
 
@@ -31,6 +32,7 @@ test('a worker that crashes during a run shows an error and allows another run',
   await pressWithSeed(page, 70);
   await expect(u.alert).toHaveText(FAILED);
   await expect(u.generate).toBeEnabled();
+  await openSection(page, 'Check your maze');
   await expect(u.result).toBeHidden();
 });
 
@@ -90,7 +92,7 @@ test('a worker that fails while idle shows nothing and the next run works', asyn
   await expect(u.alert).toBeHidden();
   await generateSeed(page, 70);
   await expect(u.seedUsed).toHaveText('70');
-  await expect(u.stl).toBeEnabled();
+  await expect(u.stepToggle('3 Download')).toBeEnabled();
 });
 
 test('when the geometry engine script fails to load, Generate works again once it can load', async ({ page, context }) => {
@@ -105,5 +107,5 @@ test('when the geometry engine script fails to load, Generate works again once i
   await context.unroute('**/vendor/manifold/manifold.js');
   await generateSeed(page, 70);
   await expect(u.seedUsed).toHaveText('70');
-  await expect(u.stl).toBeEnabled();
+  await expect(u.stepToggle('3 Download')).toBeEnabled();
 });

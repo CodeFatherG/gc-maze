@@ -4,25 +4,27 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { named } from '../../src/domain/print-kit/index.ts';
 import { download, savedFiles } from '../support/downloads.ts';
-import { makeMaze, makerPage, pickPrinter, pressGenerate, printersOffered } from '../support/maker-page.ts';
+import { customise, generateSeed, makeMaze, makerPage, openSection, pickPrinter, printersOffered } from '../support/maker-page.ts';
 import { howItLies, readPrintProject } from '../support/print-project.ts';
 import { readZip } from '../support/stl-check.ts';
 
 const MINI = 'Bambu Lab A1 mini';
 const NOT_MADE =
   "Your print project couldn't be made, so nothing was downloaded. Try again, or clear your printer to get the other files.";
+const ALONE_NOT_MADE = "Your print project couldn't be made, so nothing was downloaded. Try again, or use the separate files.";
 const NOT_LISTED = "Your printer isn't in our list. Leave this empty and use the separate files in the download.";
 const MAKER = '**/print-project-worker.js';
 
 const projectPage = (page: Page) => {
-  const step = page.getByRole('region', { name: '4 Download your gift box' });
-  return { ...makerPage(page), step, contents: step.getByRole('list', { name: 'In this download' }).getByRole('listitem') };
+  const u = makerPage(page);
+  return { ...u, box: u.section('Your gift box') };
 };
 
 /** The page, with a maze made. */
 async function openWithMaze(page: Page, seed = 70) {
   await page.goto('/');
   await makeMaze(page, seed);
+  await openSection(page, 'Your gift box');
   return projectPage(page);
 }
 
@@ -47,9 +49,9 @@ async function holdProjects(page: Page): Promise<{ held: () => number; letGo: ()
 test('the printer is optional, and picking one by keyboard or mouse adds the project to the list', async ({ page }) => {
   await page.goto('/');
   const u = projectPage(page);
-  await expect(u.step).toBeVisible();
   await expect(u.printer, 'nothing to pick a printer for yet').toHaveCount(0);
   await makeMaze(page, 70);
+  await openSection(page, 'Your gift box');
   await expect(u.printer).toHaveValue('');
   await expect(u.contents).toHaveCount(6);
 
@@ -64,19 +66,19 @@ test('the printer is optional, and picking one by keyboard or mouse adds the pro
   await expect(u.printer).toHaveValue('Bambu Lab P1S');
   await expect(u.contents).toHaveCount(7);
   await expect(u.contents.first()).toContainText('Print project (3MF) · Bambu Lab P1S, for Bambu Studio');
-  await expect(u.step).not.toContainText('Set your printer up');
+  await expect(u.box).not.toContainText('Set your printer up');
 
   // By mouse. OrcaSlicer only knows the printers its owner has set up.
   await pickPrinter(page, 'Creality Ender-3 V3 SE');
   await expect(u.contents.first()).toContainText('Print project (3MF) · Creality Ender-3 V3 SE, for OrcaSlicer');
-  await expect(u.step).toContainText('Set your printer up in OrcaSlicer before you open it.');
+  await expect(u.box).toContainText('Set your printer up in OrcaSlicer before you open it.');
 
   // It stays while the present changes.
-  await u.base(/^Open floor/).check();
-  await u.bow(/^Holly/).check();
-  await u.occasion('Birthday').check();
-  await page.keyboard.press('Escape');
+  await customise(page, 'Base', u.base(/^Open floor/));
+  await customise(page, 'Bow', u.bow(/^Holly/));
+  await customise(page, 'Colour', u.occasion('Birthday'));
   await makeMaze(page, 71);
+  await openSection(page, 'Your gift box');
   await expect(u.printer).toHaveValue('Creality Ender-3 V3 SE');
   await expect(u.contents).toHaveCount(7);
 
@@ -95,8 +97,8 @@ test('the download for a printer holds a project with the drawer just made', asy
   const u = projectPage(page);
   await u.kind('Dense').click();
   await makeMaze(page, 70);
-  await u.occasion('Lunar New Year').check();
-  await u.bow(/^Rosette/).check();
+  await customise(page, 'Colour', u.occasion('Lunar New Year'));
+  await customise(page, 'Bow', u.bow(/^Rosette/));
   await pickPrinter(page, MINI);
   const drawer = await download(page, u.stl);
   const { names, entries } = readZip((await download(page, u.everything)).path);
@@ -124,7 +126,7 @@ test('the download for a printer holds a project with the drawer just made', asy
 test("a project that can't be made saves nothing and says how to get the other files", async ({ page }) => {
   const u = await openWithMaze(page);
   const saved = savedFiles(page);
-  const failure = u.step.getByText(NOT_MADE);
+  const failure = u.box.getByText(NOT_MADE);
   await page.route(MAKER, (route) => route.abort());
   await pickPrinter(page, MINI);
   await u.everything.click();
@@ -133,8 +135,11 @@ test("a project that can't be made saves nothing and says how to get the other f
   await expect(failure, 'it was about the other printer').toHaveCount(0);
   await u.everything.click();
   await expect(failure).toBeVisible();
+  await u.project.click();
+  await expect(u.box.getByText(ALONE_NOT_MADE), 'asked for alone').toBeVisible();
   await u.clearPrinter.click();
   await expect(failure).toHaveCount(0);
+  await expect(u.box.getByText(ALONE_NOT_MADE)).toHaveCount(0);
   const { names } = readZip((await download(page, u.everything)).path);
   expect(names.filter((name) => name.endsWith('.3mf'))).toEqual([]);
   expect(saved, 'only the download without a project').toEqual(['Gift_Card_Slide_and_Seek_sparse_seed70.zip']);
@@ -147,17 +152,16 @@ test('the page can be used while the project is made, and a new maze drops it', 
   const first = await holdProjects(page);
   await u.everything.click();
   await expect.poll(first.held).toBe(1);
-  await expect(u.step).toContainText('Getting your files together…');
-  await u.bow(/^Classic/).check();
-  await expect(u.contents.nth(4)).toHaveText(/Bow · classic$/);
+  await expect(u.box).toContainText('Getting your files together…');
+  await customise(page, 'Bow', u.bow(/^Classic/));
+  await expect(u.contents.nth(4)).toContainText('Bow · classic');
   const [box] = await Promise.all([page.waitForEvent('download'), first.letGo()]);
   expect(readZip(await box.path()).names, 'the bow picked when it was asked for').toContain('6_Bow_rosette.stl');
 
   const second = await holdProjects(page);
   await u.everything.click();
   await expect.poll(second.held).toBe(1);
-  await u.seed.fill('71');
-  await pressGenerate(page);
+  await generateSeed(page, 71);
   await expect(u.seedUsed).toHaveText('71');
   await second.letGo();
   await download(page, u.everything);

@@ -80,8 +80,6 @@ export function buildTheme(tokens: Tokens = TOKENS): Theme {
       MuiPaper: { defaultProps: { elevation: 0 } },
       // MUI's own input style removes the outline on focus; put the ring back.
       MuiInputBase: { styleOverrides: { input: ({ theme }) => ({ '&:focus-visible': ring(theme) }) } },
-      MuiCollapse: { defaultProps: { timeout: 0 } },
-      MuiAccordion: { defaultProps: { slotProps: { transition: { timeout: 0 } } } },
       MuiCssBaseline: {
         styleOverrides: (theme) => ({
           body: { lineHeight: 1.45 },

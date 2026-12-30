@@ -59,3 +59,6 @@ export const levelName = (level: Level): string => LEVEL_NAMES[level];
 /** "Normal", or "Between Easy and Normal". */
 export const difficultyName = ({ levels: [level, above] }: Difficulty): string =>
   above ? `Between ${levelName(level)} and ${levelName(above)}` : levelName(level);
+
+/** "Normal", or "Easy to Normal": for where there is little room. */
+export const shortDifficultyName = ({ levels }: Difficulty): string => levels.map(levelName).join(' to ');

@@ -12,9 +12,9 @@ export const PHONE_QUERY = '(max-width: 40rem)';
 export const PHONE = `@media ${PHONE_QUERY}`;
 /** A phone short of room for its text: from 320 px wide, only larger text gets here. */
 export const TIGHT_PHONE = '@media (max-width: 18.49rem)';
-/** The space at the sides of a phone's page and cards. It doesn't grow with the text, which needs the room. */
+/** The space at the sides of a phone's page. It doesn't grow with the text, which needs the room. */
 export const PHONE_SIDE = 'min(1rem, 16px)';
-export const PHONE_CARD_SIDE = 'min(1.125rem, 18px)';
+/** The phone's Generate bar, there only while Your maze is open. */
 export const BAR_HEIGHT = '5.5rem';
 
 /** A palette colour by path, e.g. c('pine.text2'), as a CSS variable. */
@@ -24,16 +24,6 @@ export const c =
     // The path type allows only real palette entries, so the walk always ends on a colour string.
     path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], theme.vars.palette) as string;
 
-export const card = {
-  bgcolor: 'background.paper',
-  border: '1px solid',
-  borderColor: c('pine.border'),
-  borderRadius: '16px',
-  p: '1.5rem',
-  overflow: 'visible',
-  [PHONE]: { p: `1.125rem ${PHONE_CARD_SIDE}` },
-};
-
 export const hint = { m: '0.375rem 0 0', fontSize: '0.8125rem', lineHeight: 1.45, color: 'text.secondary' };
 
 /** The name above a field or a choice. */
@@ -42,15 +32,12 @@ export const label = {
   color: 'text.primary', '&.Mui-focused': { color: 'text.primary' },
 };
 
-export const stepHeading = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 'min(0.625rem, 10px)',
-  m: '0 0 1.25rem',
-  fontSize: '1.25rem',
-  fontWeight: 700,
-  lineHeight: 1.45,
-};
+// A colour's code or a file's name is too long for a small phone with large text, so it may break anywhere.
+export const partLink = { overflowWrap: 'anywhere', display: 'inline-flex', alignItems: 'center', minWidth: 44, minHeight: 44, fontWeight: 700, fontSize: '0.9375rem' };
+export const small = { display: 'block', overflowWrap: 'anywhere', fontSize: '0.8125rem', color: 'text.secondary' };
+
+/** A heading inside a section. */
+export const smallHeading = { m: '0 0 0.5rem', fontSize: '1rem', fontWeight: 700, lineHeight: 1.45 };
 
 /** An outlined button. */
 export const outlined = {

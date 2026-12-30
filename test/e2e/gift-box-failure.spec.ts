@@ -2,7 +2,7 @@
 // another one is picked it stays gone.
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { download, savedFiles } from '../support/downloads.ts';
-import { makeMaze, makerPage, showPresent } from '../support/maker-page.ts';
+import { customise, makeMaze, makerPage, openSection, showPresent } from '../support/maker-page.ts';
 
 /** The page, with the message for a gift box that couldn't be downloaded. */
 const failurePage = (page: Page) => ({
@@ -14,6 +14,7 @@ async function openWithMaze(page: Page) {
   await page.goto('/');
   await makeMaze(page, 70);
   const u = failurePage(page);
+  await openSection(page, 'Your gift box');
   await expect(u.everything).toBeEnabled();
   return u;
 }
@@ -25,8 +26,10 @@ test('a file that fails after another bow is picked is still reported', async ({
   await page.route('**/2_Box_base.stl', (route) => void held.push(route));
   await u.everything.click();
   await expect.poll(() => held.length).toBe(1);
+  await openSection(page, 'Bow');
   await u.bow(/^Classic/).check();
   await held[0].abort();
+  await openSection(page, 'Your gift box');
   await expect(u.failure).toBeVisible();
 });
 
@@ -35,10 +38,10 @@ test('a failure cleared by picking another bow does not come back with the first
   await page.route('**/6_Bow_rosette.stl', (route) => route.abort());
   await u.everything.click();
   await expect(u.failure).toBeVisible();
-  await u.bow(/^Classic/).check();
+  await customise(page, 'Bow', u.bow(/^Classic/));
   await expect(u.failure).toHaveCount(0);
-  await u.bow(/^Rosette/).check();
-  await expect(u.bow(/^Rosette/)).toBeChecked();
+  await customise(page, 'Bow', u.bow(/^Rosette/));
+  await expect(u.part('Rosette bow')).toBeVisible();
   await expect(u.failure).toHaveCount(0);
 });
 
@@ -46,16 +49,16 @@ test("a base that won't load stops the download, and picking another base clears
   const u = await openWithMaze(page);
   const saved = savedFiles(page);
   await page.route('**/2_Box_base_cutout_open.stl', (route) => route.abort());
-  await u.base(/^Open floor/).check();
+  await customise(page, 'Base', u.base(/^Open floor/));
   await u.everything.click();
   await expect(u.failure).toBeVisible();
-  await u.base(/^Small window/).check();
+  await customise(page, 'Base', u.base(/^Small window/));
   await expect(u.failure).toHaveCount(0);
-  await u.base(/^Open floor/).check();
-  await expect(u.base(/^Open floor/)).toBeChecked();
+  await customise(page, 'Base', u.base(/^Open floor/));
+  await expect(u.part('Box base')).toHaveAttribute('href', /2_Box_base_cutout_open\.stl$/);
   await expect(u.failure).toHaveCount(0);
 
-  await u.base(/^Small window/).check();
+  await customise(page, 'Base', u.base(/^Small window/));
   await download(page, u.everything);
   expect(saved, 'only the download whose files all loaded').toEqual(['Gift_Card_Slide_and_Seek_sparse_seed70.zip']);
 });

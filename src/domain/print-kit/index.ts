@@ -1,4 +1,4 @@
-// Print Kit's public face (Open Host): the fixed parts, the bases, the bow options, the brim ears, the print colours and occasions,
+// Print Kit's public face (Open Host): the box parts, the bases, the bow options, the brim ears, the print colours and occasions,
 // the printers, settings and plates to print with, the print notes and the licence.
 export * from './brim-ears.ts';
 export * from './colours.ts';

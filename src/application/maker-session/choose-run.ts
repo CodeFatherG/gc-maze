@@ -1,7 +1,7 @@
-// Maker Session: what the Maker asked for in step 1, turned into a run or into a refusal shown at once without one.
+// Maker Session: what the Maker asked for, turned into a run or into a refusal shown at once without one.
 import { parseSeed, type Level, type MazeKind, type MazeRequest, type RunAction } from '../../domain/maker-session/index.ts';
 
-/** What the Maker asked for in step 1: a typed seed or a pick by level, of one kind of maze, or nothing at all. */
+/** What the Maker asked for: a typed seed or a pick by level, of one kind of maze, or nothing at all. */
 export type MazeChoice =
   | { by: 'seed'; seedText: string; mazeKind: MazeKind }
   | { by: 'level'; level: Level; mazeKind: MazeKind }
