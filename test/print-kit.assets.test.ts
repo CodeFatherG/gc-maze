@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { baseById, basesFor, bowById, BOWS, boxParts, TAGS } from '../src/domain/print-kit/index.ts';
 import { extents, LOWER_MIN, manifold, shapeDifference, stlToManifold } from './support/stl-check.ts';
+import { logoOutline } from './support/logo.ts';
 import { sha256, SUPPLIED } from './support/supplied-parts.ts';
 
 const PARTS = new URL('../site/fixed_parts/', import.meta.url);
@@ -29,6 +30,22 @@ test('each dense base is its sparse twin with a smaller, square pin and nothing 
     [-0.925, 6.075, 2.4].forEach((mm, axis) => assert.ok(Math.abs(min[axis] - mm) < 1e-3, `${name}: pin starts at ${min}`));
     [1.85, 1.85, 1.2].forEach((mm, axis) => assert.ok(Math.abs(size[axis] - mm) < 1e-3, `${name}: pin is ${size} mm`));
     assert.ok(Math.abs(ours.intersect(nearPin).volume() - 1.85 * 1.85 * 1.2) < 1e-3, `${name}: the pin is a plain block`);
+  }
+});
+
+test('every base has the logo underneath, the right way round from below', async () => {
+  const M = await manifold();
+  // Seen from above it is mirrored, so it reads right from below. Its top points at the corner of the base.
+  const logo = (await logoOutline(14)).mirror([1, 0]).rotate(45).extrude(0.4).translate([-38.25, 89.5, 0]);
+  const corner = M.Manifold.cube([16, 16, 0.6]).translate([-46.25, 81.5, 0]);
+  const bases = [...basesFor('sparse'), ...basesFor('dense')];
+  assert.equal(bases.length, 6);
+  for (const { name, part: { file } } of bases) {
+    const base = await stlToManifold(fs.readFileSync(new URL(file, PARTS)), LOWER_MIN);
+    const engraved = corner.subtract(base);
+    assert.equal(engraved.decompose().length, 11, `${name}: stripes`);
+    const difference = shapeDifference(engraved, logo);
+    assert.ok(difference < 0.05, `${name} (${file}) differs from the logo by ${difference} mm³`);
   }
 });
 

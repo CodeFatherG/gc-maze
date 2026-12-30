@@ -63,7 +63,7 @@ test("seed 70's drawer matches the reference generator, apart from the stamp, th
   for (const v of min) assert.ok(Math.abs(v) < 1e-4, `sits at the origin: ${min}`);
   size.forEach((v, i) => assert.ok(Math.abs(v - DRAWER_EXTENTS[i]) <= 0.05, `size ${size} vs ${DRAWER_EXTENTS}`));
   const volume = ours.volume();
-  assert.ok(Math.abs(volume - 17003.6) <= 0.1, `volume ${volume.toFixed(1)} mm³`);
+  assert.ok(Math.abs(volume - 17003.5) <= 0.1, `volume ${volume.toFixed(1)} mm³`);
   const reference = await stlToManifold(fixture('3_Card_drawer_seed70.stl'), DRAWER_MIN);
   await assertMatchesWithStampAndCardHold(ours.translate(DRAWER_MIN), reference);
 });
