@@ -1,7 +1,7 @@
 // Compare what two parts of a page look like, so a test can check a picture the page draws without knowing how it draws it.
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/** The share of pixels (0 to 1) that clearly differ between two PNGs; 1 when their sizes differ. */
+/** The share of pixels (0 to 1) that clearly differ between two PNGs; 1 when their sizes differ by more than a row. */
 async function shareDiffering(page: Page, a: Buffer, b: Buffer): Promise<number> {
   return page.evaluate(async (pngs) => {
     const [one, two] = await Promise.all(pngs.map(async (base64) => {
@@ -11,8 +11,10 @@ async function shareDiffering(page: Page, a: Buffer, b: Buffer): Promise<number>
       ctx.drawImage(bitmap, 0, 0);
       return ctx.getImageData(0, 0, bitmap.width, bitmap.height);
     }));
-    if (one.width !== two.width || one.height !== two.height) return 1;
-    const { width, height } = one;
+    // A picture that starts partway down a screen pixel is a row taller in a screenshot.
+    if (one.width !== two.width || Math.abs(one.height - two.height) > 1) return 1;
+    const { width } = one;
+    const height = Math.min(one.height, two.height);
     /** With the second picture moved down by this many pixels. */
     const differingWhenMoved = (down: number): number => {
       let differing = 0;
