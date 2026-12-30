@@ -170,6 +170,7 @@ playwright-report/
 site/build/
 site/maze-worker.js
 site/print-project-worker.js
+site/gift-tag-worker.js
 
 # Cloudflare deploy tool
 .wrangler/

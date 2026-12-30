@@ -66,8 +66,8 @@ test('a box has five parts, with only the chosen base, each with how it lies on 
 test('there is no gift tag until the Maker picks one of two, which then takes the place of the disc', () => {
   assert.deepEqual(TAGS.map((t) => [t.id, t.name, t.detail]), [
     ['none', 'No tag', 'A plain disc goes under the bow instead.'],
-    ['under-bow', 'Tag under the bow', 'Blank and white, to write a name on with a pen.'],
-    ['hanging', 'Hanging tag', 'Blank and white. It hangs down the right side of the box from a strap in the ribbon colour.'],
+    ['under-bow', 'Tag under the bow', 'White, with a name engraved or left blank to write on.'],
+    ['hanging', 'Hanging tag', 'White, with a name engraved or left blank to write on. It hangs down the right side of the box from a strap in the ribbon colour.'],
   ]);
   assert.equal(tagById(DEFAULT_TAG), NO_TAG);
   assert.equal(tagById('under-bow'), UNDER_BOW);

@@ -39,8 +39,9 @@ The words the site, the code and these docs use. *Not to be confused with* names
 | Re-engrave | Remake the drawer of the maze shown in another label style. The seed and maze stay the same | Maker Session | Binary dots → Hex | Generate (asks for a maze) |
 | Run | One press of Generate, or one re-engraving, through to release or failure | Maker Session | | |
 | Disc | The thin ring that goes over the twist pin, between the ribbon and the bow. It fills the 1.2 mm the pin leaves there, so the bow sits firmly. A gift tag or a tag strap takes its place | Print Kit | | Base option |
-| Gift tag | A blank white tag to write a name on with a pen. The Maker picks none, one that comes out from under the bow and lies on the lid, or a hanging tag | Print Kit | | Seed label |
+| Gift tag | A white tag, blank to write a name on with a pen, or with an engraved name. The Maker picks none, one that comes out from under the bow and lies on the lid, or a hanging tag | Print Kit | | Seed label |
 | Hanging tag | A gift tag that hangs down the right side of the box from the hook on its strap, resting at a slant of 20° | Print Kit | | Gift tag under the bow |
+| Engraved name | The name the Maker types for the gift tag, cut into its face on one or two lines | Print Kit | "Mum & Dad" | Seed label (engraved in the drawer) |
 | Tag strap | The strip in the ribbon colour that a hanging tag hangs from. It goes over the twist pin in place of the disc and lies along the ribbon to the lid's right edge, where it ends in a hook | Print Kit | | Ribbon |
 | Fixed part | Box top, base, ribbon, twist pin, and disc or gift tag with its strap if it has one, the same for every maze of a kind. Only the base differs between kinds | Print Kit | | Drawer |
 | Base option | One of three bases for the maze's kind: hidden floor, small window or open floor. Each shows more of the maze from below; the maze and drawer stay the same. All have the PapaG logo engraved underneath. Print only one | Print Kit | Small window | Difficulty (a different maze) |

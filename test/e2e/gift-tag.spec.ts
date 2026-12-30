@@ -48,7 +48,7 @@ test('the Maker adds a tag and takes it away again, by mouse or keyboard, and th
 
   await openSection(page, 'Gift tag');
   await u.tag(UNDER_BOW).check();
-  await expect(u.announcement).toHaveText('Tag under the bow chosen. Blank and white, to write a name on with a pen.');
+  await expect(u.announcement).toHaveText('Tag under the bow chosen. White, with a name engraved or left blank to write on.');
   await openSection(page, 'Your gift box');
   await expect(u.part('Disc')).toHaveCount(0);
   await expect(u.parts('Box parts').getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Gift tag', exact: true }) })).toContainText('White. Blank, to write a name on with a pen.');
@@ -74,7 +74,7 @@ test('the Maker picks the hanging tag, by mouse or keyboard, and gets it and its
   await openSection(page, 'Gift tag');
   await u.tag(HANGING).check();
   await expect(u.tag(HANGING)).toBeChecked();
-  await expect(u.announcement).toHaveText('Hanging tag chosen. Blank and white. It hangs down the right side of the box from a strap in the ribbon colour.');
+  await expect(u.announcement).toHaveText('Hanging tag chosen. White, with a name engraved or left blank to write on. It hangs down the right side of the box from a strap in the ribbon colour.');
   await openSection(page, 'Your gift box');
   await expect(u.boxParts).toHaveText(['Box top', 'Box base', 'Ribbon', 'Twist pin', 'Tag strap', 'Hanging tag']);
   for (const [name, file, says] of [['Tag strap', STRAP_FILE, 'Red. Goes over the twist pin'], ['Hanging tag', HANGING_FILE, 'White. Blank, to write a name on with a pen.']]) {

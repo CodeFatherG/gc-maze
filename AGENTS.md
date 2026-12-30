@@ -17,8 +17,10 @@ There is no server: everything runs in the visitor's browser, and nothing leaves
 5. **Solution Guide** makes the sheet, for a released drawer only: one for a gift card and one for cash.
 6. **The page** gets back plain data and the files' bytes. It shows the maze, and offers the files until the next run starts.
 
+If the Maker types a name for the gift tag, a worker of its own engraves it with the geometry kernel.
+
 The full download is made later, on the page: the drawer, the sheet, the box parts from `site/fixed_parts/`, the print notes
-and the licence go into one zip. If the Maker picked a printer, a second worker adds a print project. If anything is missing,
+and the licence go into one zip. If the Maker picked a printer, another worker adds a print project. If anything is missing,
 nothing is saved.
 
 The five contexts (Maze Design, Drawer Production, Solution Guide, Print Kit, Maker Session) and who may use whom are in the
@@ -33,7 +35,7 @@ Code lives in `src/<layer>/<context>/`, and the page in `src/presentation/`. Eac
 | Mazes, levels, difficulty | `src/domain/maze-design/` | [How a seed becomes a maze](docs/maze-algorithm.md), and *Mazes* below |
 | The drawer's shape (grooves, card pocket, ears, finger notches), seed label, stamp or fit tests | `src/domain/drawer-production/` | [Drawer Production](docs/domain/contexts/drawer-production.md) and the [CAD rules](docs/cad-rules.md) |
 | The solution sheet, or the steps to open and close | `src/domain/solution-guide/`; painted in `src/infrastructure/solution-guide/` | [Solution Guide](docs/domain/contexts/solution-guide.md) |
-| Box parts, bows, gift tags, print notes and settings, print colours, printers, plates | `src/domain/print-kit/`; part files in `site/fixed_parts/` | [Print Kit](docs/domain/contexts/print-kit.md); [CAD rules](docs/cad-rules.md) for a part's shape |
+| Box parts, bows, gift tags and the names on them, print notes and settings, print colours, printers, plates | `src/domain/print-kit/`; part files in `site/fixed_parts/` | [Print Kit](docs/domain/contexts/print-kit.md); [CAD rules](docs/cad-rules.md) for a part's shape |
 | Requests, messages, the link, what the downloads hold | `src/domain/maker-session/`, `src/application/maker-session/` | [Maker Session](docs/domain/contexts/maker-session.md) |
 | Workers, zip, 3MF, saving files | `src/infrastructure/maker-session/` | [Maker Session](docs/domain/contexts/maker-session.md) |
 | What the page looks like | `src/presentation/` (React and MUI; its colours are in `src/presentation/theme/tokens.ts`) | [Working on the code](docs/development.md) |
@@ -48,7 +50,7 @@ through Maker Session and the Print Kit. `npm run check:layers` enforces this, a
 - All of the site's own code is strict TypeScript (`src/`, `test/`, `tools/`). Don't add `.js`, `.jsx` or `.mjs`
   files; `npm run lint` fails if you do.
 - `site/` is the published folder: static files only. `npm run build` writes `site/build/app.js`,
-  `site/build/drawer-scene.js`, `site/maze-worker.js` and `site/print-project-worker.js` (all git-ignored).
+  `site/build/drawer-scene.js`, `site/maze-worker.js`, `site/print-project-worker.js` and `site/gift-tag-worker.js` (all git-ignored).
 - three.js is big, so only `src/presentation/drawer-scene.ts` uses it, and the page loads that file only once
   there is a drawer to show.
 - Leave `site/vendor/` (third-party) and `test/fixtures/` (recorded data) as they are. Two fixtures change with an approved
@@ -74,7 +76,7 @@ designing a part passes every check in them, the slice and virtual print include
 | Command | What it runs |
 |---|---|
 | `npm run serve` | build, then the site at http://127.0.0.1:4173/ |
-| `npm run typecheck` | `tsc` in strict mode, three checks: all of `src/` without Node (page), the two workers and what they import without Node or page-only features (worker), and `test/`, `tools/` and the Playwright config with Node |
+| `npm run typecheck` | `tsc` in strict mode, three checks: all of `src/` without Node (page), the three workers and what they import without Node or page-only features (worker), and `test/`, `tools/` and the Playwright config with Node |
 | `npm run lint` | Oxlint (`.oxlintrc.json`, with our own rules in `tools/lint-rules.ts`): no retries in browser tests, worker messages only through the typed functions, React hook rules. Then `tools/check-file-types.ts`: no JavaScript in the site's own code |
 | `npm run check:layers` | the layer check (`tools/check-layers.ts`): every import keeps to its DDD layer and domain context |
 | `npm run test:unit` | Node tests (`test/**/*.test.ts`). For one file: `node --test test/unit/link.test.ts` |

@@ -16,21 +16,41 @@ const SAVE: Record<MadeFile, string> = {
 
 const plainList = { listStyle: 'none', m: 0, p: 0 };
 
-function Part({ name, file, colour, note }: PartItem) {
+/** Off, but still there to reach, with the reason in the element with this id; or as usual without one. */
+export const held = (why: string | null) => (why ? { 'aria-disabled': true, 'aria-describedby': why } as const : {});
+const heldLook = { '&[aria-disabled="true"]': { opacity: 0.6, cursor: 'default' } };
+
+/** What the page needs to know to save the gift tag with its name. */
+export interface TagFile {
+  readonly onSave: () => void;
+  readonly says: ReactNode;
+}
+
+function Part({ part: { name, file, colour, note, engraved }, tagFile, heldBy }: { part: PartItem; tagFile: TagFile; heldBy: string | null }) {
   return (
     <Box component="li" sx={{ display: 'flex', alignItems: 'center', gap: '0.75rem', py: '0.25rem' }}>
       <Swatch colour={colour} />
       <Box component="span" sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-        <Link href={PARTS_DIR + file} download={file} sx={partLink}>{name}</Link>
+        {engraved ? (
+          <Link component="button" type="button" aria-label={`Download ${name.toLowerCase()}`} {...held(heldBy)} onClick={tagFile.onSave}
+            sx={{ ...partLink, ...heldLook, textAlign: 'left' }}>
+            {name}
+          </Link>
+        ) : <Link href={PARTS_DIR + file} download={file} sx={partLink}>{name}</Link>}
         <Box component="span" sx={small}>{note}</Box>
+        {engraved && tagFile.says}
       </Box>
     </Box>
   );
 }
 
-/** `onPrint` prints the solution sheet, or is null while there is none. `projectSays` tells how the project asked for alone is going. */
-export default function FileList({ items, onSave, onPrint, projectSays }: {
-  items: readonly GiftBoxItem[]; onSave: (which: MadeFile) => void; onPrint: (() => void) | null; projectSays: ReactNode;
+/**
+ * `onPrint` prints the solution sheet, or is null while there is none. `projectSays` tells how the project asked for alone is going. `heldBy`
+ * is the id of what says why the files with the gift tag can't be saved now, or null when they can.
+ */
+export default function FileList({ items, onSave, onPrint, projectSays, tagFile, heldBy }: {
+  items: readonly GiftBoxItem[]; onSave: (which: MadeFile) => void; onPrint: (() => void) | null; projectSays: ReactNode; tagFile: TagFile;
+  heldBy: string | null;
 }) {
   return (
     <Box component="ul" aria-label="In this download" sx={{ ...plainList, fontSize: '0.9375rem' }}>
@@ -39,8 +59,8 @@ export default function FileList({ items, onSave, onPrint, projectSays }: {
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: '0.75rem' }}>
             <Box component="span" sx={{ flex: '1 1 12rem', minWidth: 0, overflowWrap: 'anywhere' }}>
               {saves ? (
-                <Link component="button" type="button" aria-label={SAVE[saves]} onClick={() => onSave(saves)}
-                  sx={{ ...partLink, textAlign: 'left', verticalAlign: 'baseline' }}>
+                <Link component="button" type="button" aria-label={SAVE[saves]} {...held(saves === 'project' ? heldBy : null)} onClick={() => onSave(saves)}
+                  sx={{ ...partLink, ...heldLook, textAlign: 'left', verticalAlign: 'baseline' }}>
                   {name}
                 </Link>
               ) : (
@@ -59,7 +79,7 @@ export default function FileList({ items, onSave, onPrint, projectSays }: {
           {name === 'Box parts' && (
             <Box component="p" sx={{ ...hint, mt: 0 }}>Print these once. A new maze of the same kind needs only a new drawer. {NO_MIXING}</Box>
           )}
-          {parts && <Box component="ul" aria-label={name} sx={plainList}>{parts.map((part) => <Part key={part.file} {...part} />)}</Box>}
+          {parts && <Box component="ul" aria-label={name} sx={plainList}>{parts.map((part) => <Part key={part.file} part={part} tagFile={tagFile} heldBy={heldBy} />)}</Box>}
         </Box>
       ))}
     </Box>

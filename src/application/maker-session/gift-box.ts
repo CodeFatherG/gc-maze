@@ -59,8 +59,19 @@ interface MadeEntry {
 
 const textFile = (name: string, value: string): MadeEntry => ({ name, bytes: new TextEncoder().encode(value) });
 
-const fetchParts = ({ bow, base, tag, extras, fetchFile, signal }: GiftBoxRequest): Promise<ZipEntry[]> =>
-  Promise.all(partFiles(bow, base, tag, extras).map(async (name) => ({ name, bytes: await fetchFile(PARTS_DIR + name, signal) })));
+/** The bytes of a tag with a name. It is made before the files are put together, so the site is never asked for it. */
+function engravedTag({ parts }: Tag): MadeEntry | null {
+  const named = parts.find(({ made }) => made !== 'served');
+  if (!named) return null;
+  if (!(named.made instanceof Uint8Array)) throw new Error('the gift tag has not been engraved');
+  return { name: named.file, bytes: named.made };
+}
+
+function fetchParts({ bow, base, tag, extras, fetchFile, signal }: GiftBoxRequest): Promise<ZipEntry[]> {
+  const engraved = engravedTag(tag);
+  return Promise.all(partFiles(bow, base, tag, extras).map(async (name) => (
+    name === engraved?.name ? engraved : { name, bytes: await fetchFile(PARTS_DIR + name, signal) })));
+}
 
 const projectName = ({ seed, base }: GiftBoxRequest, printer: Printer): string => projectFileName(seed, base.boxKind, printer);
 
@@ -82,14 +93,19 @@ function notesFile(request: GiftBoxRequest): MadeEntry {
 const licenceFile = (): MadeEntry => textFile(LICENCE_FILE, licenceText());
 
 /**
- * One file on its own, the same as in the zip. A project needs a printer in the request; it rejects as the zip does. The notes and
- * the licence need no other file.
+ * One file on its own, the same as in the zip. A project needs a printer in the request; it rejects as the zip does. 'tag' is the gift
+ * tag with its name, which must be engraved by now. The notes and the licence need no other file.
  */
-export async function assembleFile(which: 'project' | 'notes' | 'licence', request: GiftBoxRequest): Promise<MadeEntry> {
+export async function assembleFile(which: 'project' | 'tag' | 'notes' | 'licence', request: GiftBoxRequest): Promise<MadeEntry> {
   switch (which) {
     case 'project':
       if (!request.project) throw new Error('a print project needs a printer');
       return projectFile(request, request.project, await fetchParts(request));
+    case 'tag': {
+      const engraved = engravedTag(request.tag);
+      if (!engraved) throw new Error('a blank gift tag is one of the site\'s own files');
+      return engraved;
+    }
     case 'notes': return notesFile(request);
     case 'licence': return licenceFile();
   }

@@ -2,6 +2,7 @@
 // drawer changes between mazes of a kind; these never do (BR-14, BR-23, BR-27, BR-39, BR-40).
 import { BOX_EARS, DRAWER_EARS, type EarCentre } from './brim-ears.ts';
 import { named, type PresentColours, type PrintColour } from './colours.ts';
+import type { EngravableTag } from './tag-name.ts';
 
 /**
  * What a part is printed in: one of the present's two colours, or always this one, for a bow that only looks right in its own and
@@ -41,9 +42,11 @@ export interface WayOff {
   readonly turned: 0 | 90;
 }
 
-/** A box part, the same for every maze of a kind. */
+/** A box part, the same for every maze of a kind. Only a gift tag with a name isn't one of the site's own files. */
 export interface FixedPart {
   readonly file: string;
+  /** Where its file comes from: the site serves it, it is a tag still to be engraved, or these are its bytes. */
+  readonly made: 'served' | 'not yet' | Uint8Array<ArrayBuffer>;
   readonly name: string;
   readonly colour: PartColour;
   /** Said straight after the colour, such as when another would do too. */
@@ -85,7 +88,7 @@ export interface BowFile {
   readonly off: WayOff;
 }
 
-export type TagId = 'none' | 'under-bow' | 'hanging';
+export type TagId = 'none' | EngravableTag;
 
 /**
  * What goes between the ribbon and the bow: a gift tag, the strap one hangs from, or without a tag a plain disc, as something must
@@ -96,6 +99,8 @@ export interface Tag {
   readonly name: string;
   readonly detail: string;
   readonly picture: string;
+  /** Whether the Maker asked for a name on it. */
+  readonly engraved: boolean;
   /** In the order they go on. */
   readonly parts: readonly FixedPart[];
 }
@@ -174,7 +179,7 @@ const UNDER_BOW_TOP = RIBBON_TOP + 1.2;
 function part(
   file: string, name: string, colour: PartColour, what: string, where: Place, off: WayOff | null, colourNote = '', ears: readonly EarCentre[] = [],
 ): FixedPart {
-  return Object.freeze({ file, name, colour, colourNote, what, ears, place: where, off });
+  return Object.freeze({ file, made: 'served', name, colour, colourNote, what, ears, place: where, off });
 }
 
 /** The drawer as a part to print. Its file is made for each maze, so it isn't one of the box parts. */
@@ -223,13 +228,15 @@ const TWIST_PIN = part('5_Twist_pin_print_lying_flat.stl', 'Twist pin', 'box',
   'Locks into the top and holds the ribbon and bow. ' +
     'Prints lying on a flat side; it is small, so a spare is handy.', place(-90, -3.6, PIN_Y - 2, 43.4), up(4 / 6, 5 / 6, 28, 90),
   ', or any colour, as the bow hides it');
+/** What a tag's words say while it has no name, and once it has one. */
+const [BLANK, NAMED] = ['Blank, to write a name on with a pen.', 'With the name engraved.'];
 /** The disc and the tags come off in the same way. */
 const UNDER_BOW_OFF = up(2 / 6, 3 / 6, 60);
 const DISC = part('5_Disc_print_flat.stl', 'Disc', 'ribbon',
   'Goes over the twist pin, between the ribbon and the bow, so the bow sits firmly. Prints flat.',
   place(0, -8, PIN_Y - 8, RIBBON_TOP), UNDER_BOW_OFF);
 const GIFT_TAG = part('5_Gift_tag_print_face_down.stl', 'Gift tag', 'white',
-  'Blank, to write a name on with a pen. Goes over the twist pin, between the ribbon and the bow, in place of the disc. Prints face down.',
+  `${BLANK} ` + 'Goes over the twist pin, between the ribbon and the bow, in place of the disc. Prints face down.',
   place(180, -8, PIN_Y + 8, UNDER_BOW_TOP), UNDER_BOW_OFF);
 
 const TAG_STRAP = part('5_Tag_strap_print_lugs_up.stl', 'Tag strap', 'ribbon',
@@ -238,21 +245,31 @@ const TAG_STRAP = part('5_Tag_strap_print_lugs_up.stl', 'Tag strap', 'ribbon',
 /** The side of the hanging tag that the name goes on. Its back is just clear of the lid. */
 const HANGING_X = 51.4;
 const HANGING_TAG = part('5_Hanging_tag_print_face_down.stl', 'Hanging tag', 'white',
-  'Blank, to write a name on with a pen. Hangs from the hook on the strap. Prints face down.',
+  `${BLANK} Hangs from the hook on the strap. Prints face down.`,
   Object.freeze({ ...place(-90, HANGING_X, PIN_Y, UNDER_BOW_TOP), turned: 90 }), UNDER_BOW_OFF);
 
 const tag = (id: TagId, name: string, detail: string, ...parts: FixedPart[]): Tag =>
-  Object.freeze({ id, name, detail, picture: `${PARTS_DIR}thumbs/tag-${id}.png`, parts: Object.freeze(parts) });
+  Object.freeze({ id, name, detail, picture: `${PARTS_DIR}thumbs/tag-${id}.png`, engraved: false, parts: Object.freeze(parts) });
 
 export const TAGS: readonly Tag[] = Object.freeze([
   tag('none', 'No tag', 'A plain disc goes under the bow instead.', DISC),
-  tag('under-bow', 'Tag under the bow', 'Blank and white, to write a name on with a pen.', GIFT_TAG),
-  tag('hanging', 'Hanging tag', 'Blank and white. It hangs down the right side of the box from a strap in the ribbon colour.', TAG_STRAP, HANGING_TAG),
+  tag('under-bow', 'Tag under the bow', 'White, with a name engraved or left blank to write on.', GIFT_TAG),
+  tag('hanging', 'Hanging tag', 'White, with a name engraved or left blank to write on. It hangs down the right side of the box from a strap in the ribbon colour.', TAG_STRAP, HANGING_TAG),
 ]);
 
 /** 'none', 'under-bow' or 'hanging' → the choice of tag, or undefined. */
 export function tagById(id: string): Tag | undefined {
   return TAGS.find((t) => t.id === id);
+}
+
+/** This gift tag with a name on it: made, with the bytes of its file, or still to be. Its file has a name of its own, which never says whose it is. */
+export function withName(blank: Tag, made: 'not yet' | Uint8Array<ArrayBuffer>): Tag {
+  if (blank.id === 'none') throw new Error('there is no tag to put a name on');
+  const [last] = blank.parts.slice(-1); // the tag comes after its strap
+  const named = Object.freeze({
+    ...last, made, file: last.file.replace('_print_', '_engraved_print_'), what: last.what.replace(BLANK, NAMED),
+  });
+  return Object.freeze({ ...blank, engraved: true, parts: Object.freeze([...blank.parts.slice(0, -1), named]) });
 }
 
 /**

@@ -1,8 +1,9 @@
-// Maker Session's public face: what the Maker is told, the shared link, what a run shows and what the full download holds.
+// Maker Session's public face: what the Maker is told, the shared link, what a run shows, the name on the gift tag and what the full download holds.
 export * from './session.ts';
 export * from './link.ts';
 export * from './run-state.ts';
 export * from './gift-box.ts';
+export * from './gift-tag-name.ts';
 export * from './present.ts';
 export * from './print-project.ts';
 export * from './views.ts';

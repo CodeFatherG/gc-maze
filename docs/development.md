@@ -11,8 +11,9 @@ static files.
 | `site/` | What gets published. `npm run build` adds the bundles, which git ignores |
 | `site/fixed_parts/` | The box, ribbon, twist pin, disc, gift tag (one with a strap), cash cover and bow files, and their pictures in `thumbs/` |
 | `site/vendor/manifold/` | The geometry kernel, manifold-3d 4.0.0 (Apache-2.0) |
+| `site/vendor/dosis/` | The licence of Dosis (OFL), the font of names on gift tags. The letters are in `src/domain/print-kit/tag-letters.ts` |
 | `test/` | Node tests (`*.test.ts`), browser tests (`e2e/*.spec.ts`), shared helpers (`support/`) and [recorded data](../test/fixtures/README.md) (`fixtures/`) |
-| `tools/` | The build, the code checks, the scripts that draw the part pictures and the [virtual print check](#checking-how-a-part-prints) |
+| `tools/` | The build, the code checks, the scripts that draw the part pictures and make the letters for gift tags, and the [virtual print check](#checking-how-a-part-prints) |
 | `.github/` | CI, and the Staging and Release workflows |
 | `docs/` | These pages |
 
@@ -22,7 +23,7 @@ static files.
 | --- | --- |
 | `domain/` | The rules, with no page and no files |
 | `application/` | Puts the rules to work: runs a request, releases a drawer, builds the download |
-| `infrastructure/` | Deals with the outside: the geometry kernel, the canvas, the two workers, zip, 3MF and files |
+| `infrastructure/` | Deals with the outside: the geometry kernel, the canvas, the three workers, zip, 3MF and files |
 | `presentation/` | The page |
 
 Inside the first three layers, each folder is a context, one part of the product. The [context map](domain/context-map.md)
@@ -39,14 +40,14 @@ shows how they connect. A context's page lists its files:
 - A context uses another only where the context map allows it, and only through that context's `index.ts`.
 - The domain uses no other layer. Infrastructure serves only its own context.
 - The page reaches the rest only through Maker Session and the Print Kit.
-- Only the page uses React, MUI and three.js. Only Drawer Production uses the geometry kernel.
+- Only the page uses React, MUI and three.js. Only Drawer Production and the Print Kit use the geometry kernel.
 
 A few more things to know:
 
-- **Mazes and drawers are made in a web worker, and print projects in another** (`src/infrastructure/maker-session/worker/`), so the
-  page never freezes.
+- **Mazes and drawers are made in a web worker, print projects in another and names on gift tags in a third**
+  (`src/infrastructure/maker-session/worker/`), so the page never freezes.
 - **three.js is big**, so only `drawer-scene.ts` uses it, and the page loads that file only once there is a drawer to show.
-- **Importing a module must do nothing**, except for the three entry points (`presentation/main.tsx` and the two workers).
+- **Importing a module must do nothing**, except for the four entry points (`presentation/main.tsx` and the three workers).
   `package.json` marks the code free of side effects so that the bundler can drop what the page doesn't use.
 - **The page's colours** are defined in one place, `src/presentation/theme/tokens.ts`. The colours to print in are in
   `src/domain/print-kit/colours.ts`.

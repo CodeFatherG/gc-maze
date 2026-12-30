@@ -19,11 +19,15 @@ The rules are under [Box parts](../business-rules.md#box-parts).
   the older pin, 14 mm long, have no such room, so they take none of them. The bows fit both.
 - Each choice of tag (`Tag`) holds the parts it adds: "No tag" holds the disc, and the hanging tag holds its strap and the tag. So
   whatever lists the box parts follows the choice.
+- A gift tag with a name (`withName`) takes the place of the blank one, with a file name of its own and the bytes of its file. Until the
+  name is engraved it has none, and whatever needs them throws, so the site is never asked for a file it doesn't have.
+- The letters on a gift tag are Dosis SemiBold, kept as outlines in `tag-letters.ts`, which `tools/make_tag_letters.py` makes. The sizes and
+  gaps in `tag-name.ts` come from slicing them: see [the CAD rules](../../cad-rules.md#a-name-on-a-gift-tag) before changing any.
 - Extras (`EXTRAS`) are parts the present works without. The cash cover is the only one. It lies in the drawer, so it comes off with
   the drawer in the 3D view, and picking it changes the last step of the print notes to loading a banknote.
 - The page and the text file in the download show the same print notes.
 - A part doesn't have a fixed colour. It says which of the present's two colours it takes, except holly and the snowflake,
-  which only look right in their own, and the gift tags, which are white so that a pen shows up on them.
+  which only look right in their own, and the gift tags, which are white so that a pen shows up on them. An engraved one is white too.
 - The pictures of the bases, bows and tags hold no colours either, only how light each spot is. The page colours them. Holly and the
   snowflake are drawn in their own colours.
 - The print settings are kept once, in `print-settings.ts`. The print notes are written from them, and the print project asks for
@@ -41,11 +45,15 @@ The rules are under [Box parts](../business-rules.md#box-parts).
 
 ## In the code
 
-`src/domain/print-kit/` uses no other context. The part files are in `site/fixed_parts/`.
+`src/domain/print-kit/` uses no other context. The part files are in `site/fixed_parts/`. Engraving needs the geometry kernel, which
+`src/infrastructure/print-kit/` loads, so `src/application/print-kit/` does it, and only the gift tag worker runs that.
 
 | File | What it does |
 | --- | --- |
 | `print-kit.ts` | The box parts, the bases, the bows, the gift tags and the extras, and how the drawer prints |
+| `tag-name.ts` | Where each letter of a name goes on a gift tag, or why the name is refused |
+| `tag-letters.ts` | The letters, generated |
+| `engrave-tag.ts` | Cuts the name into the tag, and draws its face |
 | `colours.ts` | The named colours, a colour the Maker picked, and which colour goes with a favourite |
 | `occasions.ts` | The occasions, and what the Maker has chosen |
 | `print-notes.ts` | The print notes, and the text file made from them |

@@ -20,6 +20,7 @@ import {
 } from '../domain/maker-session/index.ts';
 import { useLinkAddress } from './hooks/useLinkAddress.ts';
 import { useMazeRun } from './hooks/useMazeRun.ts';
+import { useTagName } from './hooks/useTagName.ts';
 import { useSteps, type Sections, type StepId } from './hooks/useSteps.ts';
 import type { MazeChoice } from '../application/maker-session/index.ts';
 import { BAR_HEIGHT, PHONE, PHONE_SIDE } from './components/styles.ts';
@@ -37,13 +38,14 @@ export default function App() {
   const [mazeKind, setMazeKind] = useState<MazeKind>(link.kind === 'maze' ? link.mazeKind : DEFAULT_KIND);
   const [bow, setBow] = useState<Bow>(() => bowById(DEFAULT_BOW)!); // the default is in the catalogue
   const [tag, setTag] = useState<Tag>(() => tagById(DEFAULT_TAG)!); // and so is this one
+  const tagName = useTagName(tag);
   const [choice, setChoice] = useState<ColourChoice>(FIRST_CHOICE);
   const [baseId, setBaseId] = useState<BaseId>(DEFAULT_BASE);
   const [printer, setPrinter] = useState<Printer | null>(null);
   // The parts must fit the drawer made. Until there is one, they are for the kind of maze chosen.
   const base = baseById(baseId, run.result?.mazeKind ?? mazeKind)!; // both kinds have every base
   const released = run.result?.released ? run.result : null;
-  const downloads = useGiftBox({ seed: released?.seedUsed ?? null, files: releasedFiles, bow, base, tag, extras, colours: choice.colours, printer });
+  const downloads = useGiftBox({ seed: released?.seedUsed ?? null, files: releasedFiles, bow, base, tagName, extras, colours: choice.colours, printer });
   const lockedNote = whyLocked(run);
   const steps = useSteps(lockedNote !== null);
   const { openStep, openSections } = steps;
@@ -109,14 +111,14 @@ export default function App() {
           </Section>
         </Step>
         <CustomiseStep steps={steps} lockedNote={lockedNote} choice={choice} onChooseColours={setChoice} base={base} onChooseBase={setBaseId}
-          bow={bow} onChooseBow={setBow} tag={tag} onChooseTag={setTag} />
+          bow={bow} onChooseBow={setBow} tag={tag} tagName={tagName} onChooseTag={setTag} />
         <Step id="step-download" number={3} title="Download" note={lockedNote ?? 'Ready'} {...stepFold('download')}>
           <Section title="Your gift box" note={giftBoxNote} {...sectionFold('download', 'gift-box')}>
-            <GiftBox result={released} bow={bow} base={base} tag={tag} extras={extras} onChooseExtras={setExtras} colours={choice.colours}
+            <GiftBox result={released} bow={bow} base={base} tagName={tagName} extras={extras} onChooseExtras={setExtras} colours={choice.colours}
               printer={printer} onChoosePrinter={setPrinter} drawer={drawer} sheetUrl={sheetUrl} onSave={save} downloads={downloads} />
           </Section>
           <Section title="Print notes" note="Also in the download" {...sectionFold('download', 'print-notes')}>
-            <PrintNotes colours={choice.colours} tag={tag} extras={extras} />
+            <PrintNotes colours={choice.colours} tag={tagName.tag} extras={extras} />
           </Section>
         </Step>
       </Box>

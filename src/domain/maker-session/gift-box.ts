@@ -25,13 +25,15 @@ export interface GiftBoxChoice {
 /** The files made for this present, each of which can be saved on its own. */
 export type MadeFile = 'project' | 'drawer' | 'sheet' | 'notes' | 'licence';
 
-/** A part to print, which is one of the site's own files. */
+/** A part to print: one of the site's own files, or a gift tag with a name, which is made for the Maker. */
 export interface PartItem {
   readonly name: string;
   readonly file: string;
   readonly colour: PrintColour;
   /** Its colour, and what else there is to say about it. */
   readonly note: string;
+  /** Set on the gift tag with a name, and on nothing else. */
+  readonly engraved?: true;
 }
 
 /** One line of the list: what it is, which one, and the file it saves or the parts it stands for. */
@@ -45,7 +47,7 @@ export interface GiftBoxItem {
 /** Everything in the download, in the Maker's words. With a printer, the project for it comes first. */
 export function giftBoxContents({ seed, labelStyle, bow, base, tag, extras, printer, colours }: GiftBoxChoice): GiftBoxItem[] {
   const item = (part: FixedPart): PartItem => (
-    { name: part.name, file: part.file, colour: colourOf(part.colour, colours), note: partNote(part, colours) });
+    { name: part.name, file: part.file, colour: colourOf(part.colour, colours), note: partNote(part, colours), ...(part.made !== 'served' && { engraved: true }) });
   const bowParts = bow.files.map(({ file, what, colour: of }): PartItem => {
     const colour = colourOf(of, colours);
     return { name: what, file, colour, note: `${capital(colour.name)}.` };
