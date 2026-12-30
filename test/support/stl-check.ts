@@ -182,7 +182,7 @@ export async function stampIn(drawer: Manifold): Promise<Manifold> {
 }
 
 /** What the stamp takes from a drawer (mm³). */
-export const STAMP_VOLUME = 56.0;
+export const STAMP_VOLUME = 56.1;
 
 // ---- what holds the card, drawer in the box frame (see DRAWER_MIN): measured on the drawer that fitted well in print
 /** How far each ear runs along both walls of its pocket corner. */
