@@ -51,4 +51,5 @@ The rules are under [Box parts](../business-rules.md#box-parts).
 | `brim-ears.ts` | Where the brim ears go |
 | `printers.ts`, `printer-list.ts` | The printers, and how the Maker finds theirs |
 | `plates.ts` | Lays parts out on plates |
+| `plate-names.ts` | Names a plate after the parts on it |
 | `licence.ts` | The licence, the credit and the licence file |

@@ -14,6 +14,8 @@ export const colourOf = (part: PartColour, colours: PresentColours): PrintColour
   (part === 'box' || part === 'ribbon' ? colours[part] : named(part));
 
 export const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
+/** The words as they go in the middle of a sentence. */
+export const inSentence = (words: string): string => words.charAt(0).toLowerCase() + words.slice(1);
 
 /**
  * Where a part goes in the finished box. Its file lies as it prints, so tip it about its own x axis (degrees), turn it about
@@ -171,9 +173,6 @@ export const DRAWER = Object.freeze({ name: 'Card drawer', colour: 'box', ears: 
 export const partNote = ({ colour, colourNote, what }: FixedPart, colours: PresentColours): string =>
   `${capital(colourOf(colour, colours).name)}${colourNote}. ${what}`;
 
-/** `shows` in the middle of a sentence. */
-const then = (shows: string): string => shows.charAt(0).toLowerCase() + shows.slice(1);
-
 function base(boxKind: BoxKind, id: BaseId, name: string, shows: string, file: string): Base {
   const [picture, fileName] = boxKind === 'dense' ? [`base-${id}-dense`, `${file}_dense`] : [`base-${id}`, file];
   return Object.freeze({
@@ -183,7 +182,7 @@ function base(boxKind: BoxKind, id: BaseId, name: string, shows: string, file: s
     shows,
     picture: `${PARTS_DIR}thumbs/${picture}.png`,
     part: part(`${fileName}.stl`, 'Box base', 'box',
-      `For ${boxKind} drawers only. The drawer slides into it. ${name}: ${then(shows)} Prints upright, pegs up.`,
+      `For ${boxKind} drawers only. The drawer slides into it. ${name}: ${inSentence(shows)} Prints upright, pegs up.`,
       place(0, -48.5, 0, 0), null, '', BOX_EARS),
   });
 }

@@ -4,6 +4,7 @@ export * from './brim-ears.ts';
 export * from './colours.ts';
 export * from './licence.ts';
 export * from './occasions.ts';
+export * from './plate-names.ts';
 export * from './plates.ts';
 export * from './print-kit.ts';
 export * from './print-notes.ts';

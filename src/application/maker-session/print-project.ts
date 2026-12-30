@@ -1,6 +1,6 @@
 // Maker Session: makes a print project from the present's own files. It takes too long for the page's main thread, so only the project
 // worker runs it (worker/print-project-worker.ts).
-import { capital, colourOf, EAR_RADIUS, layOut, LICENCE, licenceLine, outlineOf, PRINT_SETTINGS } from '../../domain/print-kit/index.ts';
+import { colourOf, EAR_RADIUS, layOut, LICENCE, licenceLine, outlineOf, plateName, PRINT_SETTINGS } from '../../domain/print-kit/index.ts';
 import type { PrintProjectRequest } from '../../domain/maker-session/index.ts';
 import { readStl } from '../../infrastructure/maker-session/read-stl.ts';
 import { writeThreeMf } from '../../infrastructure/maker-session/three-mf.ts';
@@ -36,7 +36,7 @@ export function makePrintProject({ seed, printer, colours, parts }: PrintProject
     changes: CHANGES,
     filaments,
     plates: plates.map(({ colour, parts: on }) => ({
-      name: capital(on[0].part.print.name),
+      name: plateName(on.map(({ part }) => part.name), parts.map(({ name }) => name), on[0].part.print),
       filament: filaments.indexOf(colour),
       parts: on.map(({ part, turned, at }) => ({
         name: part.name, triangles: part.triangles, ears: part.ears.map(([x, y]) => [x, y, EAR_RADIUS] as const), turned, at,
