@@ -7,6 +7,7 @@ import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d';
 import { makeDrawer } from '../src/domain/drawer-production/make-drawer.ts';
 import { presentName, presentParts, type PresentPart } from '../src/domain/maker-session/index.ts';
 import { basesFor, BOWS, EXTRAS, movedOff, TAGS, type Base, type Bow, type Tag, type WayOff } from '../src/domain/print-kit/index.ts';
+import { centreOfMass, fromTheRight, inTheBox } from './support/placed-parts.ts';
 import { referenceMaze } from './support/reference-maze.ts';
 import { manifold, stlToManifold } from './support/stl-check.ts';
 
@@ -49,8 +50,7 @@ async function assemble(bow: Bow, base: Base, tag: Tag, extras: typeof EXTRAS = 
   const placed = new Map<string, Manifold>();
   for (const part of presentParts(bow, base, tag, extras)) {
     const bytes = part.file === null ? drawer : fs.readFileSync(new URL(`../site/fixed_parts/${part.file}`, import.meta.url));
-    const { tipped, turned, at: [x, y, z] } = part.place;
-    placed.set(nameOf(part), (await stlToManifold(bytes)).rotate([tipped, 0, 0]).rotate([0, 0, turned]).translate([x, y, z]));
+    placed.set(nameOf(part), inTheBox(await stlToManifold(bytes), part.place));
   }
   return placed;
 }
@@ -171,25 +171,6 @@ async function hangingParts() {
   const parts = await assemble(ROSETTE, HIDDEN, HANGING);
   const [strap, tag, pin, ribbon, top, inBox] = ['strap', 'hanging tag', 'pin', 'ribbon', 'top', 'drawer'].map((name) => parts.get(name)!); // every such present has them
   return { strap, tag, pin, ribbon, lid: top.boundingBox(), inBox };
-}
-
-/** `part` as seen from the right of the box: to the right is further back, and up is up. */
-const fromTheRight = (part: Manifold) => part.rotate([0, 0, -90]).rotate([-90, 0, 0]).project();
-
-/** The point a part balances on, whatever way up it is. */
-function centreOfMass(part: Manifold): number[] {
-  const { vertProperties, triVerts, numProp } = part.getMesh();
-  const corner = (i: number) => vertProperties.subarray(triVerts[i] * numProp, triVerts[i] * numProp + 3);
-  let volume = 0;
-  const sum = [0, 0, 0];
-  for (let i = 0; i < triVerts.length; i += 3) {
-    const [a, b, c] = [corner(i), corner(i + 1), corner(i + 2)];
-    // Six times the volume of the piece between this triangle and the origin, which balances on the mean of its four corners.
-    const six = a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
-    volume += six;
-    for (const axis of [0, 1, 2]) sum[axis] += six * (a[axis] + b[axis] + c[axis]) / 4;
-  }
-  return sum.map((of) => of / volume);
 }
 
 /** How far out along the hook to look: past the tag, only the crosspiece that keeps the tag on is left. */
