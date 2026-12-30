@@ -35,6 +35,7 @@ Fits are proven on the owner's Bambu Lab A1 mini, with a 0.4 mm nozzle and PLA.
 | Gift tag under the bow | Face down, the wide end of its slot on the bed |
 | Tag strap | Flat, lugs up, the wide end of its slot on the bed |
 | Hanging tag | Face down |
+| Cash cover | Flat, logo up |
 | Bows | Hub down |
 
 Keep test prints cheap and quick: print a small piece with only the feature in question, not a whole part.
@@ -47,13 +48,17 @@ Keep test prints cheap and quick: print a small piece with only the feature in q
 - **The stamp stays subtle.** Don't enlarge the PapaG logo unless asked, and never use the wordmark.
 - **Sparse and dense don't mix.** A drawer fits only a base of its own kind (BR-14).
 - **Shared parts stay byte-identical** unless the change is about them: the box top, ribbon, twist pin, disc, gift tags,
-  tag strap and bows suit both kinds.
+  tag strap, cash cover and bows suit both kinds.
 - **1.2 mm under the bow.** The twist pin leaves exactly this much between the ribbon and a bow, and the disc, the gift
   tag or the tag strap fills it. Anything else that goes there must be 1.2 mm thick too, or the bow rocks or doesn't click on.
 - **The gift tag under the bow stays inside the lid**, even pushed and turned as far as its slot allows. A lug under it, in the corner
   between two arms of the ribbon, keeps it from turning more than about 3°.
 - **The hanging tag balances at its slant.** Its weight is right below the hook, so it rests at 20° by itself. Moving or
   resizing anything on it moves its weight: measure it again. The tag goes on and comes off the hook only when turned well past 45°.
+- **The cash cover is a card.** It is 53.98 × 85.6 × 0.8 mm, so the drawer's four ears hold it as they hold a gift card. The pocket
+  is 1.2 mm deep under the ears, which leaves 0.4 mm for the folded banknote. If the pocket or the ears change, check the cover again.
+  It hides the drawer's stamp, so it has the same one in the middle of its top, which leaves 0.4 mm under it. Don't cut deeper: the
+  cover bends there when it clicks in.
 - **The tag strap can't swing.** A lug on each side of the ribbon keeps it from turning more than 3°.
 
 ## Fixed box sizes
@@ -112,8 +117,8 @@ These are estimates: nothing has been pull-tested†.
 Every base also has the stamp underneath: 14 mm across, 0.4 mm deep and mirrored, centred on (−38.25, 89.5) and turned 45°
 towards the corner.
 
-**The logo's drawing** is [papag-logo.svg](papag-logo.svg). Every drawer and base must match it, so a new logo means a new
-SVG, new numbers in `src/domain/drawer-production/stamp.ts` and six new base files, all in the same change.
+**The logo's drawing** is [papag-logo.svg](papag-logo.svg). Every drawer, base and cash cover must match it, so a new logo means a
+new SVG, new numbers in `src/domain/drawer-production/stamp.ts`, six new base files and a new cash cover, all in the same change.
 
 ## Mazes and the reference generator
 
@@ -126,7 +131,7 @@ maze rules, not geometry.
 ## Checking a change
 
 **Designing a part** means making a new one, or changing the shape or size of the drawer, the box top, a base, the ribbon,
-the twist pin, the disc, a gift tag, the tag strap or a bow. It is done only when every check below that covers the part has passed, the
+the twist pin, the disc, a gift tag, the tag strap, the cash cover or a bow. It is done only when every check below that covers the part has passed, the
 slice and virtual print included. Say which checks ran, and their results. If one can't run, say so, and don't call the part
 done.
 
@@ -141,7 +146,7 @@ required.
 | Prints without supports | Where a sparse drawer has faces looking down: `test/drawer.ears.test.ts` | Any part: the virtual print below measures bridges, ledges and slopes | All |
 | Fits and moves: the route and exit are clear, every wall blocks, and there is no other way out, up or past closed | The fit tests, and `test/downloaded-box.test.ts` with the real box top and hidden-floor bases | The false paths, at 0, ¼, ½, ¾ and 1 of each step. The other bases, if they change | Drawer, box top, bases |
 | The first pull shows the seed label | `test/downloaded-box.test.ts` and `test/drawer.reference.test.ts`, without the lid's 1 mm rim | The label with the rim | Drawer, box top |
-| The ears hold the card | Sparse drawers: `test/drawer.ears.test.ts` | Dense drawers | Drawer |
+| The ears hold the card, and the cash cover over a note | The card in sparse drawers and the cover in both kinds: `test/drawer.ears.test.ts` | The card in dense drawers | Drawer, cash cover |
 | The parts rest in place and come apart | Sparse boxes, as drawn: `test/assembled-present.test.ts` | A dense base that changes. For a joint that changes, its clearance once printed, on the slice or a small test print | Box parts |
 | Slice and virtual print | Nothing | Every limit below that applies | All |
 | Each check can fail | The fit tests: `test/drawer.fit-tests.test.ts` | Every new check, one-off scripts too: show that it fails on a broken part | All |

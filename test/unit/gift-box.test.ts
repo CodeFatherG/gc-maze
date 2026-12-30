@@ -1,8 +1,8 @@
-// What the full download holds: the print project if a printer is picked, the drawer and sheet for the seed used, the box parts with the chosen base, a gift tag if there is one, the chosen bow, the print notes and the licence.
+// What the full download holds: the print project if a printer is picked, the drawer and sheet for the seed used, the box parts with the chosen base, a gift tag if there is one, the chosen bow, any extras, the print notes and the licence.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { giftBoxContents, partFiles } from '../../src/domain/maker-session/gift-box.ts';
-import { baseById, bowById, findPrinters, TAGS, type Base, type BoxKind, type Bow } from '../../src/domain/print-kit/index.ts';
+import { baseById, bowById, EXTRAS, findPrinters, TAGS, type Base, type BoxKind, type Bow } from '../../src/domain/print-kit/index.ts';
 
 const bow = (id: string): Bow => {
   const found = bowById(id);
@@ -63,6 +63,19 @@ test('a gift tag takes the place of the disc in the files and in the list, and n
       assert.ok(list[2].detail.endsWith(`, twist pin, ${inWords}`), list[2].detail);
       assert.deepEqual(list, giftBoxContents(70, 'binary', bow(id), on, NO_TAG)
         .map(({ name, detail }) => ({ name, detail: detail.replace(/, disc$/, `, ${inWords}`) })));
+    }
+  }
+});
+
+test('an extra is added after the bow in the files and in the list, and nothing else changes', () => {
+  const [mini] = findPrinters('A1 mini');
+  for (const [id, on] of [['rosette', base('hidden')], ['holly', base('open', 'dense')]] as const) {
+    assert.deepEqual(partFiles(bow(id), on, NO_TAG, EXTRAS), [...partFiles(bow(id), on, NO_TAG), '3_Cash_cover_print_flat.stl']);
+    for (const printer of [null, mini]) {
+      const without = giftBoxContents(70, 'binary', bow(id), on, NO_TAG, printer);
+      const at = without.findIndex(({ name }) => name === 'Bow') + 1;
+      assert.deepEqual(giftBoxContents(70, 'binary', bow(id), on, NO_TAG, printer, EXTRAS),
+        [...without.slice(0, at), { name: 'Extras', detail: 'cash cover' }, ...without.slice(at)]);
     }
   }
 });

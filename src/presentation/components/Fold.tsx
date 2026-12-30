@@ -7,7 +7,7 @@ import Accordion from '@mui/material/Accordion';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { PHONE_CARD_SIDE, PHONE_QUERY, card, type SxObject } from './styles.ts';
+import { PHONE, PHONE_CARD_SIDE, PHONE_QUERY, card, type SxObject } from './styles.ts';
 import { ring } from '../theme/theme.ts';
 
 const FOCUSABLE = 'a[href], button, input';
@@ -42,6 +42,7 @@ function PhoneFold({
   id, title, sx, children, sectionRef,
 }: Omit<FoldProps, 'bodySx'> & { sectionRef: RefObject<HTMLDivElement | null> }) {
   const [open, setOpen] = useState(false);
+  // The card's own phone padding is left out: it would win over the lower one here.
   return (
     <Accordion
       ref={sectionRef}
@@ -56,7 +57,7 @@ function PhoneFold({
         // The section is the region; MUI's own details region would duplicate its name.
         region: { role: undefined, id: `${id}-body` },
       }}
-      sx={{ ...card, ...sx, p: `0.5rem ${PHONE_CARD_SIDE}`, '&::before': { display: 'none' }, '&.MuiAccordion-rounded': { borderRadius: '16px' },
+      sx={{ ...card, [PHONE]: {}, ...sx, p: `0.5rem ${PHONE_CARD_SIDE}`, '&::before': { display: 'none' }, '&.MuiAccordion-rounded': { borderRadius: '16px' },
         '&.Mui-expanded': { pb: '1.125rem' },
         // A closed section must cut off all it holds: without this, its radio buttons and hidden text lengthen the page.
         '& .MuiCollapse-root': { position: 'relative' } }}

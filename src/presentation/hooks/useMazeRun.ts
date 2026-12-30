@@ -1,18 +1,21 @@
 // One run at a time, for a maze request or to engrave the maze shown in another style, handed to the maze worker
 // (src/infrastructure/maker-session/worker/maze-worker.ts, served as maze-worker.js): the maze, then the drawer and its
-// fit tests, then the sheet. The files can be saved only when every fit test passed, and only for the latest run.
-import { useEffect, useReducer, useRef, useState } from 'react';
+// fit tests, then the solution sheets, for a gift card and for cash. The files can be saved only when every fit test passed, and
+// only for the latest run.
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
-  initialRun, runReducer, type FileKind, type LabelStyle, type MazeRequest, type RunAction, type RunOutcome, type RunState,
+  initialRun, runReducer, type FileKind, type LabelStyle, type MazeRequest, type OfferedFile, type RunAction, type RunOutcome,
+  type RunState,
 } from '../../domain/maker-session/index.ts';
+import { CASH_COVER, type Extra } from '../../domain/print-kit/index.ts';
 import { chooseRun, type MazeChoice } from '../../application/maker-session/index.ts';
 import { listen, postRun, saveFile, type ZipEntry } from '../../infrastructure/maker-session/index.ts';
 
-/** A file the Maker can save from the latest released drawer. */
-interface SavedFile {
-  name: string;
-  bytes: ArrayBuffer;
+/** Something for each solution sheet: the one for a gift card, and the one for cash. */
+interface ForGifts<T> {
+  card: T;
+  cash: T;
 }
 
 const TYPES: Record<FileKind, string> = { stl: 'model/stl', png: 'image/png' };
@@ -22,10 +25,10 @@ const randomStart = (): number => crypto.getRandomValues(new Uint16Array(1))[0];
 
 /**
  * [state, request(choice, labelStyle), restyle(labelStyle) (engrave the maze shown in that style), save(kind),
- *  sheetUrl (the latest released solution sheet, or null), toggleRoute() (show or hide the route on the map),
- *  releasedFiles() (the latest released drawer and sheet, or none), drawer (the latest released drawer's file, or null)]
+ *  sheetUrl (the latest released solution sheet for these extras, or null), toggleRoute() (show or hide the route on the map),
+ *  releasedFiles() (the latest released drawer and that sheet, or none), drawer (the latest released drawer's file, or null)]
  */
-export function useMazeRun(): [
+export function useMazeRun(extras: readonly Extra[]): [
   state: RunState,
   request: (choice: MazeChoice, labelStyle: LabelStyle) => void,
   restyle: (labelStyle: LabelStyle) => void,
@@ -36,19 +39,22 @@ export function useMazeRun(): [
   drawer: ArrayBuffer | null,
 ] {
   const [state, dispatch] = useReducer(runReducer, initialRun);
-  const [sheetUrl, setSheetUrl] = useState<string | null>(null);
+  const gift = extras.includes(CASH_COVER) ? 'cash' : 'card';
+  const [sheetUrls, setSheetUrls] = useState<ForGifts<string> | null>(null);
   const [drawer, setDrawer] = useState<ArrayBuffer | null>(null);
-  const sheet = useRef<string | null>(null); // the URL behind sheetUrl, so it can be released when replaced
+  const urls = useRef<ForGifts<string> | null>(null); // the URLs in sheetUrls, so they can be released when replaced
 
-  /** Show the given sheet (PNG bytes), or none; the previous one's URL is released. */
-  const showSheet = (bytes: ArrayBuffer | null) => {
-    if (sheet.current) URL.revokeObjectURL(sheet.current);
-    sheet.current = bytes ? URL.createObjectURL(new Blob([bytes], { type: TYPES.png })) : null;
-    setSheetUrl(sheet.current);
+  const releaseUrls = () => Object.values(urls.current ?? {}).forEach((url) => URL.revokeObjectURL(url));
+  /** Show these sheets, or none; the previous ones' URLs are released. */
+  const showSheets = (sheets: ForGifts<OfferedFile> | null) => {
+    releaseUrls();
+    const urlOf = ({ bytes }: OfferedFile) => URL.createObjectURL(new Blob([bytes], { type: TYPES.png }));
+    urls.current = sheets && { card: urlOf(sheets.card), cash: urlOf(sheets.cash) };
+    setSheetUrls(urls.current);
   };
   const worker = useRef<Worker | null>(null);
   const running = useRef(false);
-  const files = useRef<Partial<Record<FileKind, SavedFile>>>({}); // kind → { name, bytes } for the latest released drawer only
+  const files = useRef<{ drawer: OfferedFile; sheets: ForGifts<OfferedFile> | null } | null>(null); // for the latest released drawer only
 
   const finish = (outcome: RunOutcome) => {
     running.current = false;
@@ -60,9 +66,8 @@ export function useMazeRun(): [
     const made = outcome.kind === 'accepted' ? outcome.drawer : undefined;
     const sheet = outcome.kind === 'accepted' ? outcome.sheet : undefined;
     if (made?.released) {
-      const offered = sheet ? [made.file, sheet.file] : [made.file];
-      files.current = Object.fromEntries(offered.map((f) => [f.kind, { name: f.name, bytes: f.bytes }]));
-      showSheet(files.current.png?.bytes ?? null);
+      files.current = { drawer: made.file, sheets: sheet ? { card: sheet.file, cash: sheet.cashFile } : null };
+      showSheets(files.current.sheets);
       setDrawer(made.file.bytes);
     }
     dispatch({ type: 'finish', outcome });
@@ -93,11 +98,11 @@ export function useMazeRun(): [
    * before the Maker's press returns.
    */
   const withdraw = (action: RunAction) => {
-    files.current = {};
+    files.current = null;
     // A sheet left marked for printing must not print in place of the page any more.
     delete document.documentElement.dataset.printSheet;
     flushSync(() => {
-      showSheet(null);
+      showSheets(null);
       setDrawer(null);
       dispatch(action);
     });
@@ -131,9 +136,9 @@ export function useMazeRun(): [
     start({ by: 'seed', seed: result.seedUsed, mazeKind: result.mazeKind }, labelStyle, { type: 'restyle' });
   };
 
-  /** Save one of the latest run's files. */
+  /** Save the latest run's drawer, or its sheet for these extras. */
   const save = (kind: FileKind) => {
-    const file = files.current[kind];
+    const file = kind === 'stl' ? files.current?.drawer : files.current?.sheets?.[gift];
     if (!file) return;
     saveFile(file.name, file.bytes, TYPES[kind]);
   };
@@ -148,14 +153,19 @@ export function useMazeRun(): [
     }
     return () => {
       worker.current?.terminate();
-      if (sheet.current) URL.revokeObjectURL(sheet.current);
+      releaseUrls();
     };
   }, []);
+
+  // Another extra has another sheet, so the one marked for printing must not print in place of the page any more.
+  useLayoutEffect(() => {
+    delete document.documentElement.dataset.printSheet;
+  }, [extras]);
 
   const toggleRoute = () => dispatch({ type: 'toggle-route' });
 
   const releasedFiles = () =>
-    [files.current.stl, files.current.png].filter((f) => f !== undefined).map(({ name, bytes }) => ({ name, bytes: new Uint8Array(bytes) }));
+    [files.current?.drawer, files.current?.sheets?.[gift]].filter((f) => f !== undefined).map(({ name, bytes }) => ({ name, bytes: new Uint8Array(bytes) }));
 
-  return [state, request, restyle, save, sheetUrl, toggleRoute, releasedFiles, drawer];
+  return [state, request, restyle, save, sheetUrls?.[gift] ?? null, toggleRoute, releasedFiles, drawer];
 }

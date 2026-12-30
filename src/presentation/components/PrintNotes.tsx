@@ -1,6 +1,6 @@
 // Printer setup, colours and assembly order, from the same notes the full download carries.
 import Box from '@mui/material/Box';
-import { printNotes, type PresentColours, type Tag } from '../../domain/print-kit/index.ts';
+import { printNotes, type Extra, type PresentColours, type Tag } from '../../domain/print-kit/index.ts';
 import { PHONE, c } from './styles.ts';
 
 const list = { m: 0, pl: '1.2rem', fontSize: '0.875rem', lineHeight: 1.6, overflowWrap: 'anywhere', color: c('pine.text2') };
@@ -11,8 +11,8 @@ export const notesGrid = {
   [PHONE]: { gridTemplateColumns: '1fr', gap: '1.25rem' },
 };
 
-export default function PrintNotes({ colours: chosen, tag }: { colours: PresentColours; tag: Tag }) {
-  const { setup, colours, assembly } = printNotes(chosen, tag);
+export default function PrintNotes({ colours: chosen, tag, extras }: { colours: PresentColours; tag: Tag; extras: readonly Extra[] }) {
+  const { setup, colours, assembly } = printNotes(chosen, tag, extras);
   return (
     <>
       <div>

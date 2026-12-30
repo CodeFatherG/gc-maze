@@ -35,7 +35,7 @@ const STATS: ReadonlyArray<readonly [name: string, id: string]> = [
 
 /**
  * Print only the solution sheet: the page is marked so the print styles show the sheet alone, until the
- * browser says printing is over (or the next run starts). Printing the page any other way prints the page.
+ * browser says printing is over (or the next run starts, or the extras change). Printing the page any other way prints the page.
  */
 function printSheet() {
   const html = document.documentElement;
@@ -72,11 +72,13 @@ export default function CheckStep({
 }) {
   const { status, alert, result, started } = run;
   // Browsers keep every image a page has loaded, so the sheet is loaded only when the Maker prints it. It then stays
-  // until the next run: some phones read the page after they say printing is over.
+  // until the next run or another extra: some phones read the page after they say printing is over.
   const [sheetAsked, setSheetAsked] = useState<string | null>(null);
+  // Another run or another extra has another sheet. The old one is forgotten, or going back to it would load it again and print it.
+  if (sheetAsked !== null && sheetAsked !== sheetUrl) setSheetAsked(null);
   const printImage = useRef<HTMLImageElement>(null);
   const print = () => {
-    if (sheetAsked === sheetUrl && printImage.current?.complete) printSheet();
+    if (sheetAsked !== null && printImage.current?.complete) printSheet();
     else setSheetAsked(sheetUrl); // prints once loaded
   };
 
@@ -194,7 +196,7 @@ export default function CheckStep({
       </Box>
       {createPortal(
         <img className="print-sheet" data-testid="print-sheet" ref={printImage} onLoad={printSheet} onError={() => setSheetAsked(null)}
-          src={(sheetAsked === sheetUrl && sheetUrl) || undefined}
+          src={sheetAsked ?? undefined}
           alt={result ? `Solution sheet for seed ${seedInWords(result.seedUsed, result.mazeKind)}` : 'Solution sheet'} />,
         document.body,
       )}

@@ -9,7 +9,7 @@ import { failNextRun } from '../support/worker-failures.ts';
 const VIEWPORTS = { desktop: DESKTOP, phone: PHONE };
 
 const STEPS = ['1 Your maze', '2 Check your maze', '3 Box & bow', '4 Download your gift box'];
-const SECTIONS = ['Colours', 'Base', 'Fixed parts', 'Bow', 'Gift tag', 'Print notes'];
+const SECTIONS = ['Colours', 'Base', 'Fixed parts', 'Extras', 'Bow', 'Gift tag', 'Print notes'];
 
 // Pine & Ribbon tokens from the agreed wireframes (Theme artboard).
 type Mode = 'light' | 'dark';
@@ -181,14 +181,16 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
   expect(await page.getByRole('button').allInnerTexts()).toEqual(
     ['Sparse', 'Dense', 'Easy', 'Normal', 'Hard', 'Generate maze', 'Binary dots', 'Hex', 'Decimal', 'Download everything (.zip)'],
   );
-  await expect(page.getByRole('link')).toHaveCount(11);
+  await expect(page.getByRole('link')).toHaveCount(12);
   await expect(makerPage(page).stepLinks).toHaveCount(4);
   await expect(page.getByRole('contentinfo').getByRole('link')).toHaveCount(1);
   await expect(makerPage(page).fixedParts.getByRole('link')).toHaveCount(5);
+  await expect(makerPage(page).extras.getByRole('link')).toHaveCount(1);
   await expect(makerPage(page).bowFiles.getByRole('link')).toHaveCount(1);
   await expect(page.getByRole('textbox'), 'the seed and the two colours, which Playwright counts too').toHaveCount(3);
   await expect(makerPage(page).seed).toHaveCount(1);
-  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByRole('checkbox')).toHaveCount(1);
+  await expect(makerPage(page).extra('Cash cover')).toHaveCount(1);
   await expect(makerPage(page).bases.getByRole('radio')).toHaveCount(3);
   await expect(makerPage(page).bows.getByRole('radio')).toHaveCount(10);
   await expect(makerPage(page).tags.getByRole('radio')).toHaveCount(3);
@@ -201,7 +203,7 @@ test('the only controls are the ones that work (desktop)', async ({ page }) => {
 test('the only controls are the ones that work (phone)', async ({ page }) => {
   await open(page, PHONE);
   expect((await page.getByRole('button').allInnerTexts()).map((t) => t.trim()).sort()).toEqual(
-    ['Base', 'Binary dots', 'Bow', 'Colours', 'Decimal', 'Dense', 'Download everything (.zip)', 'Easy', 'Fixed parts', 'Generate maze', 'Gift tag', 'Hard', 'Hex', 'Normal', 'Print notes', 'Sparse'],
+    ['Base', 'Binary dots', 'Bow', 'Colours', 'Decimal', 'Dense', 'Download everything (.zip)', 'Easy', 'Extras', 'Fixed parts', 'Generate maze', 'Gift tag', 'Hard', 'Hex', 'Normal', 'Print notes', 'Sparse'],
   );
   await expect(page.getByRole('link')).toHaveCount(5);
   await expect(makerPage(page).stepLinks).toHaveCount(4);
@@ -209,6 +211,20 @@ test('the only controls are the ones that work (phone)', async ({ page }) => {
   await expect(page.getByRole('textbox')).toHaveCount(1);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(page.getByRole('radio')).toHaveCount(0);
+});
+
+test('the extras are right under the fixed parts', async ({ page }) => {
+  for (const viewport of Object.values(VIEWPORTS)) {
+    await open(page, viewport);
+    const { fixedParts, extras, bows, sectionToggle } = makerPage(page);
+    if (viewport === PHONE) await sectionToggle('Bow').click();
+    const [parts, list, bow] = await Promise.all([fixedParts, extras, bows].map(async (part) => (await part.boundingBox())!)); // all three are on the page
+    expect(list.y, 'below them').toBeGreaterThanOrEqual(parts.y + parts.height);
+    expect(list.y - parts.y - parts.height, 'with nothing between').toBeLessThan(40);
+    expect([list.x, list.width], 'in the same column').toEqual([parts.x, parts.width]);
+    if (viewport === PHONE) expect(bow.y, 'the bows come after').toBeGreaterThan(list.y);
+    else expect(bow.x, 'the bows are beside them').toBeGreaterThan(list.x + list.width);
+  }
 });
 
 test('step 2 says to press Generate maze before a run', async ({ page }) => {
@@ -496,6 +512,7 @@ const sectionContent: Record<string, (page: Page) => Locator> = {
   Colours: (page) => makerPage(page).occasions,
   Base: (page) => makerPage(page).bases,
   'Fixed parts': (page) => makerPage(page).part('Box top'),
+  Extras: (page) => makerPage(page).extra('Cash cover'),
   Bow: (page) => makerPage(page).bows,
   'Gift tag': (page) => makerPage(page).tags,
   'Print notes': (page) => makerPage(page).assemblyOrder,

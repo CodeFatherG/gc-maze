@@ -1,5 +1,5 @@
 // Solution Guide: what the Maker needs to load, close and open the box, derived from the accepted route.
-// Matches the reference generator's solution_sheet() word for word.
+// Matches the reference generator's solution_sheet() word for word, apart from the lines for loading cash.
 import { DEFAULT_KIND, GRIDS, type Cell, type MazeKind } from '../maze-design/index.ts';
 
 type Move = 'Pull out' | 'Push in' | 'Slide right' | 'Slide left';
@@ -53,15 +53,35 @@ export function stepLists(route: readonly Cell[]): StepLists {
   };
 }
 
-/** The lines telling the Maker how to put the card in, and how far to slide the drawer sideways before inserting it. */
-export function loadingNote(exitCol: number, mazeKind: MazeKind = DEFAULT_KIND): string[] {
-  const [middle] = GRIDS[mazeKind].start;
-  const n = Math.abs(exitCol - middle);
-  return [
+/** What the drawer holds: a gift card, or a folded banknote under the cash cover. */
+export type Gift = 'card' | 'cash';
+
+/** How to put the gift in the drawer, up to the start of the sentence on how far to slide it. */
+const LOADING: Readonly<Record<Gift, readonly string[]>> = {
+  card: [
     "To load it: slide the card's front end",
     'under the two front corner ears, then',
     'press its back end down until it clicks',
     'under the back ears. Slide the drawer',
+  ],
+  cash: [
+    'To load it: fold the note in thirds, or in',
+    'quarters if it is still wider than the',
+    'cover. Press it flat and lay it in the',
+    'pocket with the cover on top, logo up.',
+    "Slide the cover's front end under the two",
+    'front corner ears, then press its back',
+    'end down until it clicks under the back',
+    'ears. Slide the drawer',
+  ],
+};
+
+/** The lines telling the Maker how to put the gift in, and how far to slide the drawer sideways before inserting it. */
+export function loadingNote(exitCol: number, mazeKind: MazeKind = DEFAULT_KIND, gift: Gift = 'card'): string[] {
+  const [middle] = GRIDS[mazeKind].start;
+  const n = Math.abs(exitCol - middle);
+  return [
+    ...LOADING[gift],
     `${steps(n)} ${exitCol > middle ? 'right' : 'left'} of centre, push its back`,
     'end into the box, then follow "To close".',
   ];

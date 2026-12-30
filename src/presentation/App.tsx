@@ -9,7 +9,7 @@ import DownloadStep from './components/DownloadStep.tsx';
 import Footer from './components/Footer.tsx';
 import { useGiftBox } from './hooks/useGiftBox.ts';
 import {
-  DEFAULT_BASE, DEFAULT_BOW, DEFAULT_TAG, FIRST_CHOICE, baseById, bowById, tagById, type BaseId, type Bow, type ColourChoice, type Printer, type Tag,
+  DEFAULT_BASE, DEFAULT_BOW, DEFAULT_TAG, FIRST_CHOICE, baseById, bowById, tagById, type BaseId, type Bow, type ColourChoice, type Extra, type Printer, type Tag,
 } from '../domain/print-kit/index.ts';
 import { DEFAULT_KIND, DEFAULT_LABEL_STYLE, readLink, type LabelStyle, type MazeKind } from '../domain/maker-session/index.ts';
 import { useLinkAddress } from './hooks/useLinkAddress.ts';
@@ -18,7 +18,8 @@ import type { MazeChoice } from '../application/maker-session/index.ts';
 import { PHONE, PHONE_QUERY, PHONE_SIDE } from './components/styles.ts';
 
 export default function App() {
-  const [run, request, restyle, save, sheetUrl, toggleRoute, releasedFiles, drawer] = useMazeRun();
+  const [extras, setExtras] = useState<readonly Extra[]>([]);
+  const [run, request, restyle, save, sheetUrl, toggleRoute, releasedFiles, drawer] = useMazeRun(extras);
   const [link] = useState(() => readLink(location.search)); // read once, before a maze made here changes the address
   useLinkAddress(run.result, link);
   const [labelStyle, setLabelStyle] = useState<LabelStyle>(link.kind === 'maze' ? link.labelStyle : DEFAULT_LABEL_STYLE);
@@ -32,7 +33,7 @@ export default function App() {
   // The parts must fit the drawer made. Until there is one, they are for the kind of maze chosen in step 1.
   const base = baseById(baseId, run.result?.mazeKind ?? mazeKind)!; // both kinds have every base
   const [giftBox, download] = useGiftBox(
-    run.result?.released ?? false, run.result?.seedUsed ?? null, releasedFiles, bow, base, tag, choice.colours, printer,
+    run.result?.released ?? false, run.result?.seedUsed ?? null, releasedFiles, bow, base, tag, extras, choice.colours, printer,
   );
   const checkStep = useRef<HTMLDivElement>(null);
   /**
@@ -71,8 +72,8 @@ export default function App() {
             onToggleRoute={toggleRoute} drawer={drawer} drawerColour={choice.colours.box} />
         </Box>
         <BoxStep choice={choice} onChooseColours={setChoice} base={base} onChooseBase={setBaseId} bowId={bow.id} onChooseBow={setBow}
-          tag={tag} onChooseTag={setTag} />
-        <DownloadStep run={run} bow={bow} base={base} tag={tag} colours={choice.colours}
+          tag={tag} onChooseTag={setTag} extras={extras} onChooseExtras={setExtras} />
+        <DownloadStep run={run} bow={bow} base={base} tag={tag} extras={extras} colours={choice.colours}
           printer={printer} onChoosePrinter={setPrinter} drawer={drawer} state={giftBox} onDownload={download} />
       </Box>
       <Footer />

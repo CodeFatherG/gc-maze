@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { assembleGiftBox, ProjectNotMade } from '../../src/application/maker-session/index.ts';
-import { baseById, bowById, findPrinters, PARTS_DIR, TAGS, type ColourName } from '../../src/domain/print-kit/index.ts';
+import { baseById, bowById, EXTRAS, findPrinters, PARTS_DIR, TAGS, type ColourName } from '../../src/domain/print-kit/index.ts';
 import { partFiles } from '../../src/domain/maker-session/index.ts';
 import { pair } from '../support/print-colours.ts';
 import { readZip } from '../support/stl-check.ts';
@@ -86,6 +86,41 @@ for (const [tagged, parts] of [
   assert.deepEqual(printed.map(({ name }) => name), [
     'Card drawer', 'Box top', 'Box base', 'Ribbon', 'Twist pin', ...parts.map(({ name }) => name), 'Rosette bow',
   ]);
+});
+
+test('a present with a cash cover holds it once, and the print notes and the print project have it too', async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'gift-box-'));
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  const [printer] = findPrinters('A1 mini');
+  const boxWith = async (extras: typeof EXTRAS) => {
+    let printed: ReadonlyArray<{ name: string; colour: string; stl: Uint8Array }> = [];
+    const make = async ({ parts }: { parts: typeof printed }) => {
+      printed = parts;
+      return new Uint8Array([3]);
+    };
+    const { bytes } = await assembleGiftBox({
+      seed: 70, bow, base, tag, extras, colours, own, fetchFile: async (url) => new TextEncoder().encode(url), signal: new AbortController().signal, project: { printer, make },
+    });
+    const file = path.join(folder, 'box.zip');
+    fs.writeFileSync(file, bytes);
+    return { ...readZip(file), printed };
+  };
+  const [without, box] = [await boxWith([]), await boxWith(EXTRAS)];
+  const COVER = '3_Cash_cover_print_flat.stl';
+  assert.deepEqual([...box.names].sort(), [...without.names, COVER].sort());
+  assert.deepEqual(without.names.filter((name) => Buffer.compare(without.entries[name], box.entries[name]) !== 0), ['Print_notes.txt']);
+  assert.ok(box.entries['Print_notes.txt'].toString().replace(/\s+/g, ' ').includes(`- Cash cover: ${COVER}, print 1. Green.`));
+  const added = box.printed.filter(({ name }) => !without.printed.some((part) => part.name === name));
+  assert.deepEqual(added.map(({ name, colour, stl }) => [name, colour, new TextDecoder().decode(stl)]), [['Cash cover', 'box', PARTS_DIR + COVER]]);
+  assert.equal(box.printed.length, without.printed.length + 1);
+});
+
+test('a cash cover that does not load means no zip at all', async () => {
+  const fetchFile = async (url: string) => {
+    if (url.includes('Cash_cover')) throw new Error('not loaded');
+    return new Uint8Array([2]);
+  };
+  await assert.rejects(assembleGiftBox({ seed: 70, bow, base, tag, extras: EXTRAS, colours, own, fetchFile, signal: new AbortController().signal }), /not loaded/);
 });
 
 test('a part that does not load means no zip at all', async () => {

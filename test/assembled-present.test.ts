@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import type { Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d';
 import { makeDrawer } from '../src/domain/drawer-production/make-drawer.ts';
-import { presentParts, type PresentPart } from '../src/domain/maker-session/index.ts';
-import { basesFor, BOWS, movedOff, TAGS, type Base, type Bow, type Tag, type WayOff } from '../src/domain/print-kit/index.ts';
+import { presentName, presentParts, type PresentPart } from '../src/domain/maker-session/index.ts';
+import { basesFor, BOWS, EXTRAS, movedOff, TAGS, type Base, type Bow, type Tag, type WayOff } from '../src/domain/print-kit/index.ts';
 import { referenceMaze } from './support/reference-maze.ts';
 import { manifold, stlToManifold } from './support/stl-check.ts';
 
@@ -33,6 +33,7 @@ const nameOf = ({ file }: PresentPart): string => {
   if (/_Gift_tag_/.test(file)) return 'tag';
   if (/_Tag_strap_/.test(file)) return 'strap';
   if (/_Hanging_tag_/.test(file)) return 'hanging tag';
+  if (/_Cash_cover_/.test(file)) return 'cover';
   return /_berry_cap/.test(file) ? 'cap' : 'bow';
 };
 const [NO_TAG, UNDER_BOW, HANGING] = TAGS;
@@ -44,9 +45,9 @@ const restsOn = (tag: Tag): Record<string, string> => ({
   drawer: 'base', top: 'base', ribbon: 'top', pin: 'top', [underBow(tag)]: 'ribbon', bow: underBow(tag), cap: 'bow',
 });
 
-async function assemble(bow: Bow, base: Base, tag: Tag): Promise<Map<string, Manifold>> {
+async function assemble(bow: Bow, base: Base, tag: Tag, extras: typeof EXTRAS = []): Promise<Map<string, Manifold>> {
   const placed = new Map<string, Manifold>();
-  for (const part of presentParts(bow, base, tag)) {
+  for (const part of presentParts(bow, base, tag, extras)) {
     const bytes = part.file === null ? drawer : fs.readFileSync(new URL(`../site/fixed_parts/${part.file}`, import.meta.url));
     const { tipped, turned, at: [x, y, z] } = part.place;
     placed.set(nameOf(part), (await stlToManifold(bytes)).rotate([tipped, 0, 0]).rotate([0, 0, turned]).translate([x, y, z]));
@@ -322,6 +323,34 @@ for (const [bow, base, tag] of presents) {
     }
   });
 }
+
+test('the cash cover lies in the drawer under its ears, clear of the lid, and comes out with the drawer', async () => {
+  const [without, listed] = [[], EXTRAS].map((extras) => presentParts(ROSETTE, HIDDEN, NO_TAG, extras));
+  const coverPart = listed.find((part) => nameOf(part) === 'cover');
+  assert.ok(coverPart);
+  assert.deepEqual(listed.filter((part) => part !== coverPart), without, 'every other part stays as it is');
+  assert.equal(coverPart.colour, 'box');
+  assert.equal(presentName(70, ROSETTE, HIDDEN, NO_TAG, EXTRAS), `${presentName(70, ROSETTE, HIDDEN, NO_TAG)}, cash cover`);
+
+  const parts = await assemble(ROSETTE, HIDDEN, NO_TAG, EXTRAS);
+  const cover = parts.get('cover')!; // it is in the list above
+  const inBox = parts.get('drawer')!; // every present has a drawer
+  const others = [...parts].filter(([name]) => name !== 'cover');
+  for (const [name, part] of others) assert.ok(cover.intersect(part).volume() < 1e-3, `it goes into the ${name}`);
+  assert.ok(cover.translate([0, 0, 0.8]).intersect(parts.get('top')!).volume() < 1e-3, 'pushed up by 0.8 mm, it is still clear of the lid');
+  assert.ok(cover.translate([0, 0, 0.3]).intersect(inBox).decompose().length === 4, 'and all four ears hold it down');
+
+  for (let look = 0; look <= LOOKS; look++) {
+    const apart = look / LOOKS;
+    const drawerOff = listed.find((part) => part.file === null)!.off;
+    assert.deepEqual(movedOff(coverPart.off, apart), movedOff(drawerOff, apart), `${apart} apart, it is still in the drawer`);
+    const moved = moveOff(cover, coverPart.off, apart);
+    for (const [name, part] of others) {
+      const { off } = listed.find((of) => nameOf(of) === name)!; // the same parts as in the list
+      assert.ok(moved.intersect(moveOff(part, off, apart)).volume() < 1e-3, `it goes through the ${name}, ${apart} apart`);
+    }
+  }
+});
 
 test('the twist pin turns a quarter turn anticlockwise, seen from above, and only then comes up', async () => {
   const parts = await assemble(ROSETTE, HIDDEN, NO_TAG);

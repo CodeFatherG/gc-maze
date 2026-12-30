@@ -2,7 +2,7 @@
 // Maker can print and build the box later without the page. Both read the same text, so they always match.
 import { LICENCE, LICENCE_FILE } from './licence.ts';
 import type { PresentColours } from './colours.ts';
-import { boxParts, capital, colourOf, partNote, type Base, type Bow, type Tag, type TagId } from './print-kit.ts';
+import { boxParts, capital, CASH_COVER, colourOf, partNote, type Base, type Bow, type Extra, type FixedPart, type Tag, type TagId } from './print-kit.ts';
 import { PRINT_SETTINGS } from './print-settings.ts';
 import type { Printer } from './printers.ts';
 
@@ -23,7 +23,7 @@ interface TagWords {
   readonly ribbonColoured: string;
   readonly white: string;
   readonly later: readonly string[];
-  /** The steps after the ribbon and before the bow, and between the bow and the card. */
+  /** The steps after the ribbon and before the bow, and between the bow and the gift. */
   readonly beforeBow: string;
   readonly afterBow: readonly string[];
 }
@@ -71,7 +71,29 @@ const WORDS: Readonly<Record<TagId, TagWords>> = {
   },
 };
 
-const setup = ({ lying }: TagWords): string[] => [
+/** What the notes say differently for each kind of gift. */
+interface GiftWords {
+  readonly boxColoured: string;
+  readonly lying: readonly string[];
+  /** The start of the last step: putting the gift in the drawer. */
+  readonly loading: string;
+}
+
+const CARD: GiftWords = {
+  boxColoured: 'box top, box base and drawer',
+  lying: [],
+  loading: "Slide the card's front end (nearest the pull tab) under the drawer's two front ears, then press its back end down until it clicks.",
+};
+const CASH: GiftWords = {
+  boxColoured: 'box top, box base, drawer and cash cover',
+  lying: ['The cash cover prints flat, logo up.'],
+  loading: 'Fold the banknote in thirds, or in quarters if it is still wider than the cover, and press it flat. ' +
+    "Lay it in the drawer's card pocket with the cover on top, logo up, and the top of the logo away from the pull tab. " +
+    "Slide the cover's front end (nearest the pull tab) under the drawer's two front ears, " +
+    'then press its back end down until it clicks.',
+};
+
+const setup = ({ lying }: TagWords, gift: GiftWords): string[] => [
   'Any printer with a bed of at least 120 × 120 mm, such as the A1 mini, a 0.4 mm nozzle and PLA.',
   `Your slicer's own 0.20 mm preset for your printer, with ${infill}% ${infillPattern} infill ` +
     `and ${wallGenerator} walls, with avoid crossing walls turned ${avoidCrossingWalls ? 'on' : 'off'}.`,
@@ -80,20 +102,21 @@ const setup = ({ lying }: TagWords): string[] => [
   'Brim ears are thin discs that help the corners stay flat. The separate files have none, so add your own if a corner lifts: ' +
     'in Bambu Studio or OrcaSlicer, use the Brim Ears tool on the outer corners of those three parts, 10 mm across and clear of grooves and holes.',
   'Print every part at 100% size, in the orientation it loads in. The drawer prints with its maze grooves down' + lying,
+  ...gift.lying,
   'The three bases differ only in the window in the floor. Print one; each fits the same box.',
   "Sparse and dense drawers and bases can't be mixed: print the base that came with the drawer.",
   'For a new maze in the same box, make one of the same kind (sparse or dense) from another seed and print only its drawer.',
 ];
 
-const colourNotes = ({ box, ribbon }: PresentColours, { ribbonColoured, white, later }: TagWords): string[] => [
-  `Colours: ${box.name} for the box top, box base and drawer; ${ribbon.name} for the ribbon${ribbonColoured} and bow ` +
+const colourNotes = ({ box, ribbon }: PresentColours, { ribbonColoured, white, later }: TagWords, { boxColoured }: GiftWords): string[] => [
+  `Colours: ${box.name} for the ${boxColoured}; ${ribbon.name} for the ribbon${ribbonColoured} and bow ` +
     '(white for the snowflake; holly is green leaves and a red berry cap). The twist pin can be any colour.' + white,
   'A drawer in a contrasting colour makes the grooves easier to read from below.',
   'Every bow pushes onto the same pin, so any bow fits. To swap it, pull it straight up and push on another.',
   ...later,
 ];
 
-const assembly = ({ beforeBow, afterBow }: TagWords): string[] => [
+const assembly = ({ beforeBow, afterBow }: TagWords, { loading }: GiftWords): string[] => [
   'Snap any brim ears off the outer corners, then press the top straight down onto the base until all four joints click.',
   'Drop the twist pin into the hole in the top, flat sides facing left and right, ' +
     'and turn it 90° clockwise until it stops.',
@@ -102,15 +125,14 @@ const assembly = ({ beforeBow, afterBow }: TagWords): string[] => [
   'Push the bow straight down onto the pin, loops pointing left and right, until it clicks. ' +
     'For holly, then press the berry cap onto the leaves.',
   ...afterBow,
-  "Slide the card's front end (nearest the pull tab) under the drawer's two front ears, " +
-    'then press its back end down until it clicks. ' +
-    'Load the drawer as the solution sheet says, then follow "To close" on the sheet.',
+  loading + ' Load the drawer as the solution sheet says, then follow "To close" on the sheet.',
 ];
 
-/** The print notes for a present of these colours, with this tag or none. */
-export function printNotes(chosen: PresentColours, tag: Tag): PrintNotes {
+/** The print notes for a present of these colours, with this tag or none and these extras. */
+export function printNotes(chosen: PresentColours, tag: Tag, extras: readonly Extra[] = []): PrintNotes {
   const words = WORDS[tag.id];
-  return { setup: setup(words), colours: colourNotes(chosen, words), assembly: assembly(words) };
+  const gift = extras.includes(CASH_COVER) ? CASH : CARD;
+  return { setup: setup(words, gift), colours: colourNotes(chosen, words, gift), assembly: assembly(words, gift) };
 }
 
 // Short lines and CRLF read the same in every text editor, Windows Notepad included, and on a phone.
@@ -137,6 +159,9 @@ function wrap(text: string, lead: string, indent: string): string[] {
 
 const item = (text: string): string[] => wrap(text, '- ', '  ');
 
+const partLines = (part: FixedPart, colours: PresentColours): string[] =>
+  item(`${part.name}: ${part.file}, print 1. ${partNote(part, colours)}`);
+
 /** The bow's files. A bow in more than one file gets a line of its own with the files under it. */
 function bowLines(bow: Bow, colours: PresentColours): string[] {
   const parts = bow.files.map(({ what, file, colour }) => `${what}: ${file}, print 1. ${capital(colourOf(colour, colours).name)}.`);
@@ -155,13 +180,13 @@ const projectLines = (file: string, { name, slicer }: Printer): string[] => [
 ];
 
 /**
- * The print notes for a gift box with this base, bow and tag in these colours, as UTF-8-ready text with CRLF line endings; with a print
+ * The print notes for a gift box with this base, bow, tag and extras in these colours, as UTF-8-ready text with CRLF line endings; with a print
  * project, how to use it.
  */
 export function printNotesText(
-  bow: Bow, base: Base, tag: Tag, chosen: PresentColours, project?: { file: string; printer: Printer },
+  bow: Bow, base: Base, tag: Tag, chosen: PresentColours, project?: { file: string; printer: Printer }, extras: readonly Extra[] = [],
 ): string {
-  const { setup, colours, assembly } = printNotes(chosen, tag);
+  const { setup, colours, assembly } = printNotes(chosen, tag, extras);
   const lines = [
     'GIFT CARD SLIDE & SEEK: PRINT NOTES',
     '',
@@ -174,8 +199,9 @@ export function printNotesText(
     '',
     'PARTS TO PRINT',
     ...item(`Card drawer: print 1. ${capital(chosen.box.name)}. It holds a ${base.boxKind} maze.`),
-    ...boxParts(base, tag).flatMap((part) => item(`${part.name}: ${part.file}, print 1. ${partNote(part, chosen)}`)),
+    ...boxParts(base, tag).flatMap((part) => partLines(part, chosen)),
     ...bowLines(bow, chosen),
+    ...extras.flatMap(({ part }) => partLines(part, chosen)),
     '',
     'ASSEMBLY ORDER',
     ...assembly.flatMap((step, i) => wrap(step, `${i + 1}. `, '   ')),

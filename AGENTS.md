@@ -14,7 +14,7 @@ There is no server: everything runs in the visitor's browser, and nothing leaves
 3. **Maze Design** makes the maze. The same seed and kind, sparse or dense, always make the same one.
 4. **Drawer Production** cuts the drawer with the geometry kernel (manifold-3d, WebAssembly) and runs the fit tests on it in a
    model of the box. If one fails, nothing can be downloaded.
-5. **Solution Guide** makes the sheet, for a released drawer only.
+5. **Solution Guide** makes the sheet, for a released drawer only: one for a gift card and one for cash.
 6. **The page** gets back plain data and the files' bytes. It shows the maze, and offers the files until the next run starts.
 
 The full download is made later, on the page: the drawer, the sheet, the box parts from `site/fixed_parts/`, the print notes

@@ -49,6 +49,15 @@ test('every base has the logo underneath, the right way round from below', async
   }
 });
 
+test('the cash cover is flat apart from the logo in the middle of its top, as big and as deep as the drawer has it', async () => {
+  const cover = await stlToManifold(fs.readFileSync(new URL('3_Cash_cover_print_flat.stl', PARTS)));
+  // It lies as in the drawer, its back end at the top of the file, so a turned or mirrored logo doesn't match.
+  const logo = (await logoOutline(19)).extrude(0.4).translate([53.98 / 2, 85.6 / 2, 0.4]);
+  const cut = cover.hull().subtract(cover);
+  const difference = shapeDifference(cut, logo);
+  assert.ok(difference < 0.05, `what is cut from it differs from the logo by ${difference} mm³`);
+});
+
 /** A PNG's chunks, in order. */
 function pngChunks(png: Buffer): Array<{ type: string; data: Buffer }> {
   const chunks: Array<{ type: string; data: Buffer }> = [];

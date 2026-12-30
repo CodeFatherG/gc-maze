@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BOWS, DEFAULT_BASE, DEFAULT_BOW, DEFAULT_TAG, PARTS_DIR, TAGS, baseById, basesFor, bowById, bowColour, boxParts, colourOf, named, ownColour, tagById,
+  BOWS, DEFAULT_BASE, DEFAULT_BOW, DEFAULT_TAG, EXTRAS, PARTS_DIR, TAGS, baseById, basesFor, bowById, bowColour, boxParts, colourOf, named, ownColour, tagById,
 } from '../../src/domain/print-kit/index.ts';
 import { pair } from '../support/print-colours.ts';
 import { SUPPLIED } from '../support/supplied-parts.ts';
@@ -95,8 +95,19 @@ test('a gift tag is white, whatever colours the present has, and hangs from a st
   }
 });
 
-test('every supplied part that is not a bow is offered with one of the bases, with or without a tag', () => {
-  const offered = new Set(ALL_BASES.flatMap((base) => TAGS.flatMap((tag) => boxParts(base, tag).map((p) => p.file))));
+test('the cash cover is an extra in the box colour that says what it is for and how it prints', () => {
+  assert.deepEqual(EXTRAS.map(({ id, part }) => [id, part.name, part.file]), [['cash-cover', 'Cash cover', '3_Cash_cover_print_flat.stl']]);
+  const [{ part }] = EXTRAS;
+  assert.match(part.what, /holds one folded banknote in the drawer/i);
+  assert.match(part.what, /prints flat, logo up/i);
+  assert.deepEqual(part.ears, [], 'it is too thin and flat to need brim ears');
+  for (const colours of PAIRS) assert.equal(colourOf(part.colour, colours), colours.box);
+});
+
+test('every supplied part that is not a bow is offered with one of the bases, with or without a tag, or as an extra', () => {
+  const offered = new Set([
+    ...ALL_BASES.flatMap((base) => TAGS.flatMap((tag) => boxParts(base, tag).map((p) => p.file))), ...EXTRAS.map(({ part }) => part.file),
+  ]);
   assert.deepEqual([...offered].sort(), Object.keys(SUPPLIED).filter((f) => !f.startsWith('6_Bow_')).sort());
 });
 

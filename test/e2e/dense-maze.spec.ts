@@ -217,43 +217,60 @@ test('Expert makes an Expert dense maze', async ({ page }) => {
   await expect(u.stl).toBeEnabled();
 });
 
-// The most moves of any maze need two columns of steps. The most moves that still fit in one make the tallest sheet.
-for (const [name, seed, moves, height] of [['longest', 25523, 51, 2200], ['tallest', 9297, 48, 2300]] as const) {
-  test(`the ${name} dense sheet keeps every line apart and prints on one page`, async ({ page }) => {
+// The most moves of any maze need two columns of steps. The most moves that still fit in one make the tallest sheet for a card. The
+// sheet for cash has more to say and a drawing, so its notes end lower. The most moves of any sparse maze fill its lists the furthest.
+for (const [name, kind, seed, moves, heights] of [
+  ['longest dense', 'Dense', 25523, 51, { card: 2200, cash: 2420 }],
+  ['tallest dense', 'Dense', 9297, 48, { card: 2300, cash: 2420 }],
+  ['longest sparse', 'Sparse', 33338, 39, { card: 2200, cash: 2200 }],
+] as const) {
+  test(`the ${name} sheet keeps every line apart and prints on one page, for a card and for cash`, async ({ page }) => {
     await watchPrints(page);
     await page.goto('/');
     const u = densePage(page);
-    await u.kind('Dense').click();
+    await u.kind(kind).click();
     await makeMaze(page, seed);
     await expect(u.stat('moves')).toHaveText(String(moves));
-    const sheet = sheetLayout(layOutMaze(seed, 'dense'), { text: labelText(seed), dots: true }, SHEET_LICENCE);
-    expect(sheet.height).toBe(height);
+    const mazeKind = kind === 'Dense' ? 'dense' : 'sparse';
+    const printed: Array<{ marker: boolean; natural: number[] }> = [];
+    for (const gift of ['card', 'cash'] as const) {
+      const sheet = sheetLayout(layOutMaze(seed, mazeKind), { text: labelText(seed), dots: true }, SHEET_LICENCE, gift);
+      expect(sheet.height, gift).toBe(heights[gift]);
 
-    // Measured in the browser, in the font the sheet is painted in.
-    const problems = await page.evaluate(({ width, height, ops }) => {
-      const ctx = document.createElement('canvas').getContext('2d')!; // a page canvas always has one
-      const boxes = ops.flatMap((op) => {
-        if (op.op !== 'text' || !op.text.trim()) return [];
-        ctx.font = `${op.bold ? 'bold ' : ''}${op.size}px "DejaVu Sans", sans-serif`;
-        return [{ text: op.text, x0: op.x, x1: op.x + ctx.measureText(op.text).width, y0: op.y, y1: op.y + op.size * 1.17 }];
-      });
-      const outside = boxes.filter((b) => b.x1 > width || b.y1 > height).map((b) => `outside: ${b.text}`);
-      const overlapping = boxes.flatMap((a, i) => boxes.slice(i + 1)
-        .filter((b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1).map((b) => `overlap: ${a.text} / ${b.text}`));
-      return [...outside, ...overlapping];
-    }, sheet);
-    expect(problems).toEqual([]);
+      // Measured in the browser, in the font the sheet is painted in.
+      const problems = await page.evaluate(({ width, height, ops }) => {
+        const ctx = document.createElement('canvas').getContext('2d')!; // a page canvas always has one
+        const boxes = ops.flatMap((op) => {
+          if (op.op !== 'text' || !op.text.trim()) return [];
+          ctx.font = `${op.bold ? 'bold ' : ''}${op.size}px "DejaVu Sans", sans-serif`;
+          return [{ text: op.text, x0: op.x, x1: op.x + ctx.measureText(op.text).width, y0: op.y, y1: op.y + op.size * 1.17 }];
+        });
+        const lines = ops.flatMap((op) => {
+          if (op.op !== 'line') return [];
+          const [xs, ys] = [op.points.map(([x]) => x), op.points.map(([, y]) => y)];
+          return [{ text: 'a line', x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }];
+        });
+        const outside = [...boxes, ...lines].filter((b) => b.x1 > width || b.y1 > height).map((b) => `outside: ${b.text}`);
+        const overlapping = boxes.flatMap((a, i) => [...boxes.slice(i + 1), ...lines]
+          .filter((b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1).map((b) => `overlap: ${a.text} / ${b.text}`));
+        return [...outside, ...overlapping];
+      }, sheet);
+      expect(problems, gift).toEqual([]);
 
-    await u.print.click();
-    await expect.poll(() => printCalls(page)).toMatchObject([{ marker: true, natural: [1800, height] }]);
-    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+      if (gift === 'cash') await u.extra('Cash cover').check();
+      await u.print.click();
+      printed.push({ marker: true, natural: [1800, heights[gift]] });
+      await expect.poll(() => printCalls(page)).toMatchObject(printed);
+      await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
 
-    // One page: print with the sheet marker the Print button sets.
-    await page.evaluate(() => document.documentElement.setAttribute('data-print-sheet', ''));
-    for (const format of ['A4', 'Letter']) {
-      const pdf = (await page.pdf({ format })).toString('latin1');
-      expect(pdf.match(/\/Type\s*\/Page(?!s)/g) ?? [], `${format} pages`).toHaveLength(1);
-      expect(pdf, `${format} holds the sheet image`).toMatch(/\/Subtype\s*\/Image/);
+      // One page: print with the sheet marker the Print button sets.
+      await page.evaluate(() => document.documentElement.setAttribute('data-print-sheet', ''));
+      for (const format of ['A4', 'Letter']) {
+        const pdf = (await page.pdf({ format })).toString('latin1');
+        expect(pdf.match(/\/Type\s*\/Page(?!s)/g) ?? [], `${gift}, ${format} pages`).toHaveLength(1);
+        expect(pdf, `${gift}, ${format} holds the sheet image`).toMatch(/\/Subtype\s*\/Image/);
+      }
+      await page.evaluate(() => document.documentElement.removeAttribute('data-print-sheet'));
     }
   });
 }

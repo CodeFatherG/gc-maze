@@ -29,10 +29,10 @@ The words the site, the code and these docs use. *Not to be confused with* names
 | Finger notch | A half-round opening in each long wall of the card pocket, to grip the card and lift it out | Drawer Production | | |
 | Fit test | A check that the drawer works in the box (all ten are in [BR-12](business-rules.md#drawers)) | Drawer Production | Walls block (56, dense 126) | Acceptance suite |
 | Released drawer | A drawer that passed every fit test and may be downloaded | Drawer Production | | Accepted maze |
-| Solution sheet | The Maker's printable instructions: map, route, how to load the card and drawer, To open, To close | Solution Guide | | Map preview |
+| Solution sheet | The Maker's printable instructions: map, route, how to load the card or the cash and the drawer, To open, To close | Solution Guide | | Map preview |
 | Map preview | The on-page map. The route is hidden until revealed | Solution Guide | | |
 | 3D view | The drawer's own file, shown on the page to turn around before it is printed. Only for a released drawer. It starts on the underside, so the maze is a mirror image of the map preview | Maker Session | | Map preview |
-| Present view | The finished present in 3D, beside the full download: the released drawer, closed in its box, with the base, bow and tag picked, each part in its print colour. A slider takes it apart one part at a time, the last one on first; a hanging tag comes off on its strap. Only for a released drawer | Maker Session | | 3D view (the drawer alone) |
+| Present view | The finished present in 3D, beside the full download: the released drawer, closed in its box, with the base, bow, tag and extras picked, each part in its print colour. A slider takes it apart one part at a time, the last one on first; a hanging tag comes off on its strap. Only for a released drawer | Maker Session | | 3D view (the drawer alone) |
 | Step | One position of drawer travel, 6 mm or 4 mm in a dense maze, as counted on the solution sheet | Solution Guide | "Pull out 3 steps" | Move |
 | Maze request | A typed seed, or a level; and a label style | Maker Session | | |
 | Shared link | The page address after a maze is made. It holds the seed used, the label style and, for a dense maze, its kind, and opening it restores them without generating. The Maker can copy or share it while the maze is shown | Maker Session | `?seed=70&label=hex` | |
@@ -44,6 +44,8 @@ The words the site, the code and these docs use. *Not to be confused with* names
 | Tag strap | The strip in the ribbon colour that a hanging tag hangs from. It goes over the twist pin in place of the disc and lies along the ribbon to the lid's right edge, where it ends in a hook | Print Kit | | Ribbon |
 | Fixed part | Box top, base, ribbon, twist pin, and disc or gift tag with its strap if it has one, the same for every maze of a kind. Only the base differs between kinds | Print Kit | | Drawer |
 | Base option | One of three bases for the maze's kind: hidden floor, small window or open floor. Each shows more of the maze from below; the maze and drawer stay the same. All have the PapaG logo engraved underneath. Print only one | Print Kit | Small window | Difficulty (a different maze) |
+| Extra | An optional part the Maker adds to the present, each picked on its own. The cash cover is the only one | Print Kit | Cash cover | Fixed part (always needed) |
+| Cash cover | A stiff, thin sheet the size of a gift card. The drawer's ears hold it over one folded banknote, in place of a card | Print Kit | | Box top |
 | Bow option | One of ten bows, known by name. Print only one | Print Kit | Holly (two files) | |
 | Print colour | One of the present's two colours: the box colour, or the ribbon colour, which the disc, the tag strap and the bow share. The gift tag takes neither: it is always white | Print Kit | Lilac box, yellow ribbon and bow | The page's own colours |
 | Occasion | What the present is for. It sets both print colours, and the Maker can then change either | Print Kit | Wedding, white and silver | |

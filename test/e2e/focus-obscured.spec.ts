@@ -8,7 +8,7 @@ test('tabbing down a phone page never hides the focused control under the Genera
   await page.setViewportSize(PHONE);
   await page.goto('/');
   const { printer } = await makeMaze(page, 70); // more controls show once there is a drawer
-  for (const name of ['Colours', 'Base', 'Fixed parts', 'Bow', 'Gift tag', 'Print notes']) {
+  for (const name of ['Colours', 'Base', 'Fixed parts', 'Extras', 'Bow', 'Gift tag', 'Print notes']) {
     await makerPage(page).sectionToggle(name).click();
   }
   await chooseOwnColours(page);

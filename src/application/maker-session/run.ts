@@ -1,14 +1,15 @@
 // Maker Session: one run, from a maze request to the outcome the page shows. Maze Design gives the maze, Drawer
 // Production the drawer and Solution Guide the sheet, in that order. The sheet is made only for a released drawer, so
-// nothing that might fail in the hand can be printed. The maze worker runs this off the page's main thread.
+// nothing that might fail in the hand can be printed. It is made for a gift card and for cash, so the Maker can change the gift
+// without a new run. The maze worker runs this off the page's main thread.
 // Not exported from this context's index: the page must never load the geometry kernel or the code that makes mazes.
 import { GRIDS, requestMaze, type MazeAccepted, type MazeOutcome } from '../../domain/maze-design/index.ts';
 import { DEFAULT_LABEL_STYLE, labelHasDots } from '../../domain/drawer-production/index.ts';
 import { licenceLine } from '../../domain/print-kit/index.ts';
-import { mapWalls } from '../../domain/solution-guide/index.ts';
+import { mapWalls, type Gift } from '../../domain/solution-guide/index.ts';
 import { releaseDrawer, warmUpDrawers } from '../drawer-production/index.ts';
 import { makeSolutionSheet, type SheetPainter } from '../solution-guide/index.ts';
-import type { MazeAcceptedView, RunOutcome, RunPhase, RunRequest } from '../../domain/maker-session/index.ts';
+import type { MazeAcceptedView, OfferedFile, RunOutcome, RunPhase, RunRequest } from '../../domain/maker-session/index.ts';
 
 export interface RunOptions {
   /** Hears the drawer's phases as they start. */
@@ -34,11 +35,15 @@ export async function runMaze(request: RunRequest, { onPhase, paint }: RunOption
     const drawer = await releaseDrawer(outcome.maze, { labelStyle, onPhase, fault });
     const view: MazeAcceptedView = { ...acceptedView(outcome), label: drawer.label, labelStyle };
     if (!drawer.released) return { ...view, drawer: { released: false, failedTest: drawer.failedTest } };
-    const sheet = await makeSolutionSheet(outcome.maze, { text: drawer.label, dots: labelHasDots(labelStyle) }, licenceLine(), paint);
+    const label = { text: drawer.label, dots: labelHasDots(labelStyle) };
+    const sheetFor = async (gift: Gift): Promise<OfferedFile> => {
+      const { fileName, png } = await makeSolutionSheet(outcome.maze, label, licenceLine(), paint, gift);
+      return { kind: 'png', name: fileName, bytes: exactBytes(png) };
+    };
     return {
       ...view,
       drawer: { released: true, wallsBlocked: drawer.wallsBlocked, file: { kind: 'stl', name: drawer.fileName, bytes: exactBytes(drawer.stl) } },
-      sheet: { file: { kind: 'png', name: sheet.fileName, bytes: exactBytes(sheet.png) } },
+      sheet: { file: await sheetFor('card'), cashFile: await sheetFor('cash') },
     };
   } catch {
     return { kind: 'error' };
