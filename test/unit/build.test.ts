@@ -7,20 +7,22 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as esbuild from 'esbuild';
-import { drawerSceneOptions, pageOptions, projectWorkerOptions, workerOptions } from '../../tools/build.ts';
+import { drawerSceneOptions, giftTagWorkerOptions, pageOptions, projectWorkerOptions, workerOptions } from '../../tools/build.ts';
 
-test("the built worker loads the site's own copy of the geometry kernel", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'worker-build-'));
-  try {
-    const outfile = path.join(dir, 'maze-worker.js');
-    await esbuild.build({ ...workerOptions, outfile, minify: false, logLevel: 'silent' });
-    const code = fs.readFileSync(outfile, 'utf8');
-    assert.match(code, /import\(\s*["']\.\/vendor\/manifold\/manifold\.js["']\s*\)/, 'imports the kernel beside the worker');
-    assert.doesNotMatch(code, /manifold-3d/, 'never asks for the npm package by name');
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
+for (const [name, options] of [['maze', workerOptions], ['gift tag', giftTagWorkerOptions]] as const) {
+  test(`the built ${name} worker loads the site's own copy of the geometry kernel`, async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'worker-build-'));
+    try {
+      const outfile = path.join(dir, 'worker.js');
+      await esbuild.build({ ...options, outfile, minify: false, logLevel: 'silent' });
+      const code = fs.readFileSync(outfile, 'utf8');
+      assert.match(code, /import\(\s*["']\.\/vendor\/manifold\/manifold\.js["']\s*\)/, 'imports the kernel beside the worker');
+      assert.doesNotMatch(code, /manifold-3d/, 'never asks for the npm package by name');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+}
 
 /** The source files whose code ends up in a built script. */
 async function inputsOf(options: esbuild.BuildOptions): Promise<string[]> {
@@ -46,6 +48,15 @@ test('only the project worker carries the code that lays out plates and writes t
     assert.ok(!page.includes(file), `the page does not have ${file}`);
   }
   assert.ok(!worker.includes('src/domain/print-kit/printer-list.ts'), 'the page sends the printer, so the worker needs no list');
+});
+
+test('only the gift tag worker carries the letters and the code that engraves them', async () => {
+  // The letters are big, and most Makers never put a name on a tag.
+  const [worker, page] = [await inputsOf(giftTagWorkerOptions), await inputsOf(pageOptions)];
+  for (const file of ['src/domain/print-kit/tag-letters.ts', 'src/domain/print-kit/engrave-tag.ts']) {
+    assert.ok(worker.includes(file), `the worker has ${file}`);
+    for (const other of [page, await inputsOf(workerOptions), await inputsOf(projectWorkerOptions)]) assert.ok(!other.includes(file), `no other script has ${file}`);
+  }
 });
 
 test('the script every Maker loads has no 3D code', async () => {

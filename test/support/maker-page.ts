@@ -119,6 +119,10 @@ export function makerPage(within: Page | Locator) {
     yourBow: within.getByTestId('your-bow'),
     tags,
     tag: (name: RegExp) => tags.getByRole('radio', { name }),
+    /** Shows once a tag is picked. */
+    tagName: textbox('Name on the tag (optional)'),
+    /** The face of the tag, once this name is engraved on it. */
+    engraved: (name: string) => within.getByRole('img', { name: `Your tag with “${name}” on it`, exact: true }),
 
     // Your gift box.
     /** Everything in the full download, one item for each kind of file. */
@@ -127,6 +131,8 @@ export function makerPage(within: Page | Locator) {
     /** The parts listed under an item, such as 'Box parts'. */
     parts: (item: 'Box parts' | 'Bow' | 'Extras') => files.getByRole('list', { name: item, exact: true }),
     part: (name: string) => files.getByRole('link', { name, exact: true }),
+    /** The tag with a name is made for the Maker, so a button saves it. A blank one is a part like any other. */
+    engravedTagFile: files.getByRole('button', { name: /^Download (gift|hanging) tag$/ }),
     stl: button('Download card drawer'),
     sheet: button('Download solution sheet'),
     print: button('Print solution sheet'),
@@ -191,6 +197,14 @@ export async function customise(page: Page, section: (typeof STEPS)['2 Customise
   await openSection(page, section);
   await choice.check();
   await openSection(page, 'Your gift box');
+}
+
+/** Pick this gift tag and type a name for it, or change the name there is. */
+export async function nameTag(page: Page, tag: RegExp, name: string): Promise<void> {
+  const u = makerPage(page);
+  await openSection(page, 'Gift tag');
+  await u.tag(tag).check();
+  await u.tagName.fill(name);
 }
 
 /** Press Generate and wait until the run is over, whether or not it made a maze. Then go to Check your maze. */
