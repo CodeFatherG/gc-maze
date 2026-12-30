@@ -5,7 +5,7 @@ import GlobalStyles from '@mui/material/GlobalStyles';
 import TopBar from './components/TopBar.tsx';
 import { Section, Step } from './components/Fold.tsx';
 import YourMaze from './components/YourMaze.tsx';
-import RunMessage from './components/RunMessage.tsx';
+import RunMessage, { RunAnnouncer } from './components/RunMessage.tsx';
 import CheckMaze from './components/CheckMaze.tsx';
 import CustomiseStep from './components/CustomiseStep.tsx';
 import GiftBox from './components/GiftBox.tsx';
@@ -16,7 +16,7 @@ import {
   DEFAULT_BASE, DEFAULT_BOW, DEFAULT_TAG, FIRST_CHOICE, baseById, bowById, tagById, type BaseId, type Bow, type ColourChoice, type Extra, type Printer, type Tag,
 } from '../domain/print-kit/index.ts';
 import {
-  DEFAULT_KIND, DEFAULT_LABEL_STYLE, difficultyName, MAZE_KIND_NAMES, readLink, whyLocked, type LabelStyle, type MazeKind,
+  DEFAULT_KIND, DEFAULT_LABEL_STYLE, MAZE_KIND_NAMES, readLink, shortDifficultyName, whyLocked, type LabelStyle, type MazeKind,
 } from '../domain/maker-session/index.ts';
 import { useLinkAddress } from './hooks/useLinkAddress.ts';
 import { useMazeRun } from './hooks/useMazeRun.ts';
@@ -79,12 +79,13 @@ export default function App() {
     { id, open: openSections[step] === id, onToggle: () => steps.toggleSection(step, id) });
   const giftBoxNote = released && [
     ...(printer ? [printer.name] : []),
-    `${MAZE_KIND_NAMES[released.mazeKind]}, ${difficultyName(released.difficulty)}, seed ${released.seedUsed}`,
+    `${MAZE_KIND_NAMES[released.mazeKind]}, ${shortDifficultyName(released.difficulty)}, seed ${released.seedUsed}`,
   ].join(' · ');
   const mazeMade = run.result && `Seed ${run.result.seedUsed}, ${run.result.mazeKind}`;
   return (
     <>
       <TopBar onShow={steps.showStep} />
+      <RunAnnouncer run={run} messageHidden={openStep !== 'maze'} />
       {barShown && <GlobalStyles styles={ROOM_FOR_BAR} />}
       <Box component="main" sx={{ maxWidth: '75rem', mx: 'auto', p: '2.5rem 2rem 2rem',
         [PHONE]: { p: `1.25rem ${PHONE_SIDE}` } }}>
