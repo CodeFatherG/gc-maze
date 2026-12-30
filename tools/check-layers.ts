@@ -43,7 +43,7 @@ const RULES = {
   map: 'a context uses another only where the context map has an arrow',
   face: "another context's code is reached only through its public face, its index.ts",
   ui: 'only the page (presentation) uses React, Material UI and three.js',
-  kernel: 'only Drawer Production (domain and infrastructure) uses the geometry kernel, manifold-3d',
+  kernel: 'only Drawer Production and the Print Kit (domain and infrastructure) use the geometry kernel, manifold-3d',
   unreadable: 'a dynamic import names its module as one plain string, so the check can read it',
 } as const;
 
@@ -217,7 +217,7 @@ const KERNEL = /^manifold-3d(\/|$)/;
 function packageRule(from: Place, specifier: string): string | null {
   if (UI.test(specifier)) return from.layer === 'presentation' ? null : RULES.ui;
   if (KERNEL.test(specifier)) {
-    const ok = from.context === 'drawer-production' && (from.layer === 'domain' || from.layer === 'infrastructure');
+    const ok = (from.context === 'drawer-production' || from.context === 'print-kit') && (from.layer === 'domain' || from.layer === 'infrastructure');
     return ok ? null : RULES.kernel;
   }
   return null;

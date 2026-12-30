@@ -23,7 +23,7 @@ export async function engravedTag(id: EngravableTag, text: string): Promise<Buff
 }
 
 /** How far the hanging tag's slant is turned back, so that its name is level. */
-const SLANT = 20;
+const SLANT = -20;
 
 /**
  * Where the border leaves room to write, in mm as the reader sees it: from the twist pin for the tag under the bow, and from the

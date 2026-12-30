@@ -12,3 +12,6 @@ networkx
 scipy
 rtree
 mapbox-earcut
+
+# the letters for names on gift tags (tools/make_tag_letters.py)
+fonttools
