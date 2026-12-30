@@ -33,7 +33,7 @@ test('the Maker adds the cash cover and takes it away again, by mouse or keyboar
   const u = coverPage(page);
   await expect(u.cover, 'none until the Maker picks it').not.toBeChecked();
   await expect(u.extras).toContainText('Green. Holds one folded banknote in the drawer');
-  const file = await download(page, u.extras.getByRole('link', { name: 'Download cash cover (.stl)', exact: true }));
+  const file = await download(page, u.extras.getByRole('link', { name: 'Cash cover', exact: true }));
   expect(file.name).toBe(COVER_FILE);
   expect(sha256(file.bytes)).toBe(SUPPLIED[COVER_FILE]);
   await expect(u.cover, 'saving the file alone picks nothing').not.toBeChecked();
