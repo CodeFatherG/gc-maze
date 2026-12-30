@@ -42,6 +42,22 @@ test('seed 11893 is accepted with its stats', async ({ page }) => {
   await expectNoAlert(u);
 });
 
+test('a seed typed as a drawer shows it, in binary or hex, makes the same maze as in decimal', async ({ page }) => {
+  for (const typed of ['0010 1110 0111 0101', '2E75h', '0x2E75']) {
+    await test.step(typed, async () => {
+      await page.goto('/');
+      const u = makerPage(page);
+      await u.seed.fill(typed);
+      await expect(u.seedDifficulty).toHaveText('Difficulty: Easy');
+      await pressGenerate(page);
+      await expect(u.seedUsed).toHaveText('11893');
+      await expectStats(u, 'Easy', 14, 0, 10);
+      await expect(page).toHaveURL('/?seed=11893&label=binary');
+      await expectNoAlert(u);
+    });
+  }
+});
+
 test('seed 70, between two levels, is accepted', async ({ page }) => {
   const u = await generateSeed(page, 70);
   await expect(u.result).toBeVisible();
@@ -107,8 +123,8 @@ test('a pick that starts on a seed of its level uses it', async ({ page }) => {
   await expectNoAlert(u);
 });
 
-for (const input of ['-1', '65536', '12.5', 'abc']) {
-  test(`out-of-range or non-whole seed "${input}" is refused`, async ({ page }) => {
+for (const input of ['-1', '65536', '12.5', 'abc', '2E75']) {
+  test(`seed that can't be read "${input}" is refused`, async ({ page }) => {
     const u = await generateSeed(page, input);
     await expect(u.alert).toHaveText(INVALID);
     await expect(u.result).toBeHidden();

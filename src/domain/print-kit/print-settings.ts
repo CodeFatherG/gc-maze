@@ -6,6 +6,7 @@ export const PRINT_SETTINGS = Object.freeze({
   infillPattern: 'gyroid',
   wallGenerator: 'Arachne',
   avoidCrossingWalls: true,
+  /** For the parts without brim ears. */
   brim: false,
   skirt: false,
 });

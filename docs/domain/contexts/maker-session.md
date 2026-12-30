@@ -8,8 +8,8 @@ The rules are under [Links and downloads](../business-rules.md#links-and-downloa
 ## How it behaves
 
 **Asking for a maze.** The Maker picks a kind, sparse at first, then a level or a seed. Choosing one clears the other. With
-neither, Generate asks for one. Only one run goes on at a time. On a phone, pressing Generate brings step 2 on screen, so
-the Maker sees the progress and then the result.
+neither, Generate asks for one. The seed can be typed as any drawer shows it: in binary, hex or decimal. Only one run goes on
+at a time. On a phone, pressing Generate brings step 2 on screen, so the Maker sees the progress and then the result.
 
 **Changing the label style.** Choosing another style while a maze is shown makes that maze's drawer again. The maze stays on
 screen, and the downloads are withdrawn until the new drawer passes. If something breaks, the maze stays, to try again.
@@ -21,10 +21,10 @@ mazes still open.
 **The drawer in 3D (step 2).** It shows by itself, except on a phone. There the Maker opens it, and it stays open for later
 drawers until closed. It shows the underside, where the maze is, so it is a mirror image of the map.
 
-**The whole present in 3D (step 4).** The drawer in its box, with the chosen base and bow. It loads when step 4 comes on
-screen, or on a phone when the Maker opens it. A slider takes it apart in this order: drawer, bow, disc, ribbon, twist
-pin, box top. The drawer comes straight out, through the pin, where a real one has to follow its maze. Choosing another base
-or bow keeps the angle and how far apart it is. Reset, or a new drawer, puts it back together.
+**The whole present in 3D (step 4).** The drawer in its box, with the chosen base, bow and gift tag. It loads when step 4
+comes on screen, or on a phone when the Maker opens it. A slider takes it apart in this order: drawer, bow, disc or gift
+tag (a hanging tag with its strap), ribbon, twist pin, box top. The drawer comes straight out, through the pin, where a real one has to follow its maze.
+Choosing another base, bow or tag keeps the angle and how far apart it is. Reset, or a new drawer, puts it back together.
 
 **The print project (step 4).** Picking a printer adds one file to the full download, which opens in the Maker's slicer with the
 plates and settings ready. Once the box and bow files have loaded, a worker of its own starts, lays out the parts the zip holds,
@@ -37,7 +37,7 @@ files. OrcaSlicer knows only the printers its owner has set up, so the page says
 
 | Folder or file | What it does |
 | --- | --- |
-| `src/domain/maker-session/session.ts` | Reads the typed seed, and holds the page's messages |
+| `src/domain/maker-session/session.ts` | Reads the typed seed in any of its three formats, and holds the page's messages |
 | `…/link.ts` | Writes and reads the shared link |
 | `…/run-state.ts` | What the page shows during and after a run |
 | `…/gift-box.ts` | What the full download holds |

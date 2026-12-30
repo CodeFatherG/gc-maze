@@ -1,6 +1,6 @@
 // Maker Session: the print project, one file that opens in the Maker's slicer with the plates and settings ready (BR-34 to BR-37).
 import type { MazeKind } from '../maze-design/index.ts';
-import type { PartColour, PresentColours, Printer } from '../print-kit/index.ts';
+import type { EarCentre, PartColour, PresentColours, Printer } from '../print-kit/index.ts';
 
 /** What to make a project from. */
 export interface PrintProjectRequest {
@@ -8,7 +8,9 @@ export interface PrintProjectRequest {
   readonly printer: Printer;
   readonly colours: PresentColours;
   /** Every part to print, once each, with its file. */
-  readonly parts: ReadonlyArray<{ readonly name: string; readonly colour: PartColour; readonly stl: Uint8Array }>;
+  readonly parts: ReadonlyArray<{
+    readonly name: string; readonly colour: PartColour; readonly ears: readonly EarCentre[]; readonly stl: Uint8Array;
+  }>;
 }
 
 /** Named for the maze and the printer (BR-18). */

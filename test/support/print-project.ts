@@ -7,6 +7,9 @@ import path from 'node:path';
 import type { CrossSection } from 'manifold-3d';
 import { manifold, readBinaryStl, readZip, stlToManifold } from './stl-check.ts';
 
+/** A painted brim ear: its middle and radius, in mm. */
+export type Ear = readonly [x: number, y: number, z: number, radius: number];
+
 /** A part on a plate. */
 export interface ProjectPart {
   name: string;
@@ -16,6 +19,8 @@ export interface ProjectPart {
   settings: Record<string, string>;
   /** 9 coordinates per triangle, as it lies on the printer's bed. */
   triangles: Float64Array;
+  /** Its brim ears, as they lie on the printer's bed. */
+  ears: Ear[];
   /** Every edge joins exactly two triangles, through corners they share. */
   closed: boolean;
 }
@@ -31,6 +36,7 @@ export interface PrintProjectFile {
 const MODEL = '3D/3dmodel.model';
 const PLATES = 'Metadata/model_settings.config';
 const SETTINGS = 'Metadata/project_settings.config';
+const EARS = 'Metadata/brim_ear_points.txt';
 
 const text = (xml: string) =>
   xml.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
@@ -45,10 +51,33 @@ function elements(xml: string, name: string): Array<{ is: Record<string, string>
 const metadata = (xml: string, nested: string): Record<string, string> =>
   Object.fromEntries(elements(xml.replace(new RegExp(`<${nested}\\b[\\s\\S]*</${nested}>`), ''), 'metadata').map(({ is }) => [is.key, is.value]));
 
+/** The middle of the box round these points. */
+const middleOf = (points: ReadonlyArray<readonly number[]>): number[] =>
+  [0, 1, 2].map((i) => {
+    const [low, high] = points.reduce(([l, h], point) => [Math.min(l, point[i]), Math.max(h, point[i])], [Infinity, -Infinity]);
+    return (low + high) / 2;
+  });
+
 type Move = readonly number[];
 const moveOf = (transform: string | undefined): Move => (transform ?? '1 0 0 0 1 0 0 0 1 0 0 0').split(' ').map(Number);
 const moved = (m: Move, [x, y, z]: readonly number[]): number[] =>
   [0, 1, 2].map((i) => x * m[i] + y * m[3 + i] + z * m[6 + i] + m[9 + i]);
+
+/**
+ * The ears of each part, by its place in the file from 1, measured from the part's middle. Slicers drop ears they can't read without a
+ * word, so anything they wouldn't take is an error here. OrcaSlicer reads only version 0.
+ */
+function earsIn(file: string, parts: number): Map<number, Ear[]> {
+  const [version, ...lines] = file.trimEnd().split('\n');
+  if (version !== 'brim_points_format_version=0') throw new Error(`brim ears start with ${version}`);
+  return new Map(lines.map((line) => {
+    const [, place, numbers] = /^object_id=(\d+)\|([-\d. ]+)$/.exec(line) ?? [];
+    const values = (numbers ?? '').split(' ').map(Number);
+    if (!numbers || values.length % 4 || values.some(Number.isNaN)) throw new Error(`brim ears can't be read: ${line}`);
+    if (Number(place) < 1 || Number(place) > parts) throw new Error(`brim ears for part ${place} of ${parts}`);
+    return [Number(place), Array.from({ length: values.length / 4 }, (_, i) => values.slice(i * 4, i * 4 + 4) as unknown as Ear)];
+  }));
+}
 
 /** Read a project for a printer with a bed of this size (mm). Throws when it isn't sound. */
 export function readPrintProject(bytes: Uint8Array, [width, depth]: readonly [number, number]): PrintProjectFile {
@@ -63,7 +92,7 @@ export function readPrintProject(bytes: Uint8Array, [width, depth]: readonly [nu
       'import sys, zipfile, xml.etree.ElementTree as E',
       'z = zipfile.ZipFile(sys.argv[1])',
       'for n in z.namelist():',
-      '  if not n.endswith("project_settings.config"): E.fromstring(z.read(n))',
+      '  if not n.endswith(("project_settings.config", ".txt")): E.fromstring(z.read(n))',
     ].join('\n'), file]);
   } finally {
     fs.rmSync(folder, { recursive: true });
@@ -76,6 +105,9 @@ export function readPrintProject(bytes: Uint8Array, [width, depth]: readonly [nu
   const items = new Map(elements(model, 'item').map(({ is }) => [is.objectid, moveOf(is.transform)]));
   const about = Object.fromEntries(elements(model.split('<resources')[0], 'metadata').map(({ is, inside }) => [is.name, text(inside)]));
   const parts = new Map(elements(plates, 'object').map(({ is, inside }) => [is.id, metadata(inside, 'part')]));
+
+  const places = [...items.keys()];
+  const ears = zip.entries[EARS] ? earsIn(zip.entries[EARS].toString('utf8'), places.length) : new Map<number, Ear[]>();
 
   const plateList = elements(plates, 'plate');
   const columns = Math.ceil(Math.sqrt(plateList.length));
@@ -101,10 +133,13 @@ export function readPrintProject(bytes: Uint8Array, [width, depth]: readonly [nu
           const [component] = elements(whole, 'component');
           const mesh = component ? objects.get(component.is.objectid)! : whole;
           const inner = moveOf(component?.is.transform);
-          const corners = elements(mesh, 'vertex').map(({ is }) => {
-            const [x, y, z] = moved(item, moved(inner, [Number(is.x), Number(is.y), Number(is.z)]));
+          const onBed = (point: readonly number[]) => {
+            const [x, y, z] = moved(item, point);
             return [x - right, y + down, z];
-          });
+          };
+          const filed = elements(mesh, 'vertex').map(({ is }) => moved(inner, [Number(is.x), Number(is.y), Number(is.z)]));
+          const corners = filed.map(onBed);
+          const middle = middleOf(filed);
           const triangles = elements(mesh, 'triangle').map(({ is }) => [Number(is.v1), Number(is.v2), Number(is.v3)]);
           const edges = new Map<string, number>();
           for (const [a, b, c] of triangles) for (const edge of [[a, b], [b, c], [c, a]]) edges.set(edge.join(), (edges.get(edge.join()) ?? 0) + 1);
@@ -113,6 +148,10 @@ export function readPrintProject(bytes: Uint8Array, [width, depth]: readonly [nu
             name: partName,
             filament: Number(extruder) - 1,
             settings,
+            ears: (ears.get(places.indexOf(id) + 1) ?? []).map(([ex, ey, ez, radius]) => {
+              const [x, y, z] = onBed([ex + middle[0], ey + middle[1], ez + middle[2]]);
+              return [x, y, z, radius];
+            }),
             triangles: Float64Array.from(triangles.flatMap((t) => t.flatMap((v) => corners[v]))),
             closed: [...edges].every(([edge, times]) => times === 1 && edges.has(edge.split(',').reverse().join())),
           };
@@ -147,6 +186,16 @@ export function howItLies({ triangles }: ProjectPart, stl: Uint8Array): Lying | 
   return null;
 }
 
+/** Where a part's ears are in its own file, from the part's middle: the same places however it lies on the bed. */
+export function earsAsFiled({ ears }: ProjectPart, stl: Uint8Array, { turned, at }: Lying): Array<[x: number, y: number]> {
+  const { positions } = readBinaryStl(stl);
+  const [mx, my] = middleOf(Array.from({ length: positions.length / 3 }, (_, i) => [...positions.subarray(i * 3, i * 3 + 3)]));
+  return ears.map(([earX, earY]) => {
+    const [x, y] = [earX - at[0], earY - at[1]];
+    return turned ? [y - mx, -x - my] : [x - mx, y - my];
+  });
+}
+
 export interface Bed {
   readonly corner: readonly [x: number, y: number];
   readonly size: readonly [width: number, depth: number];
@@ -158,32 +207,39 @@ const GAP = 4;
 const EDGE = 2;
 /** Room for rounding in the files and in the shapes grown here. */
 const SLACK = 0.02;
+/** mm. */
+export const EAR_RADIUS = 5;
+/** The middles of a part's brim ears, from the middle of the part in its file. */
+type EarPlaces = ReadonlyArray<readonly [x: number, y: number]>;
 const grown = new WeakMap<Uint8Array, Map<string, CrossSection>>();
 
-/** A part seen from above, with its hollows filled in or not, grown by half the gap to its neighbours. Kept, as working it out is slow. */
-async function grownFootprint(stl: Uint8Array, turned: boolean, filledIn: boolean): Promise<CrossSection> {
+/** A part and its ears seen from above, with the hollows filled in or not, grown by half the gap to its neighbours. Kept, as working it out is slow. */
+async function grownFootprint(stl: Uint8Array, ears: EarPlaces, turned: boolean, filledIn: boolean): Promise<CrossSection> {
   const known = grown.get(stl) ?? new Map<string, CrossSection>();
-  const key = `${turned} ${filledIn}`;
+  const key = `${turned} ${filledIn} ${ears.join(' ')}`;
   grown.set(stl, known);
   if (!known.has(key)) {
     const solid = await stlToManifold(stl);
-    const seen = solid.project();
+    const M = await manifold();
+    const { min, max } = solid.boundingBox();
+    const discs = ears.map(([x, y]) => M.CrossSection.circle(EAR_RADIUS, 64).translate([(min[0] + max[0]) / 2 + x, (min[1] + max[1]) / 2 + y]));
+    const seen = M.CrossSection.union([solid.project(), ...discs]);
     known.set(key, (filledIn ? seen.hull() : seen).offset(GAP / 2 - SLACK, 'Round').rotate(turned ? 90 : 0));
   }
   return known.get(key)!;
 }
 
 /**
- * What is wrong with a plate: parts less than 4 mm apart, or less than 2 mm from the bed's edge or from where it can't print.
+ * What is wrong with a plate: parts, brim ears included, less than 4 mm apart, or less than 2 mm from the bed's edge or from where it can't print.
  * `hollowsFilledIn` measures each part as OrcaSlicer does, by the shape a band pulled tight round it would make.
  */
 export async function plateFaults(
-  bed: Bed, parts: ReadonlyArray<Lying & { name: string; stl: Uint8Array }>, hollowsFilledIn = false,
+  bed: Bed, parts: ReadonlyArray<Lying & { name: string; stl: Uint8Array; ears: EarPlaces }>, hollowsFilledIn = false,
 ): Promise<string[]> {
   const M = await manifold();
   const faults: string[] = [];
   const [left, front] = bed.corner;
-  const shapes = await Promise.all(parts.map(async ({ stl, turned, at }) => (await grownFootprint(stl, turned, hollowsFilledIn)).translate([...at])));
+  const shapes = await Promise.all(parts.map(async ({ stl, ears, turned, at }) => (await grownFootprint(stl, ears, turned, hollowsFilledIn)).translate([...at])));
   shapes.forEach((shape, i) => {
     const { min, max } = shape.bounds();
     const over = Math.max(left - min[0], front - min[1], max[0] - left - bed.size[0], max[1] - front - bed.size[1]);

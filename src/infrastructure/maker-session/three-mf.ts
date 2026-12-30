@@ -17,7 +17,14 @@ export interface SlicerProject {
     name: string;
     /** Which of the filaments, from 0. */
     filament: number;
-    parts: ReadonlyArray<{ name: string; triangles: Float32Array; turned: boolean; at: readonly [x: number, y: number] }>;
+    parts: ReadonlyArray<{
+      name: string;
+      triangles: Float32Array;
+      /** Brim ears, from the middle of the part as its file lies. */
+      ears: ReadonlyArray<readonly [x: number, y: number, radius: number]>;
+      turned: boolean;
+      at: readonly [x: number, y: number];
+    }>;
   }>;
 }
 
@@ -27,6 +34,12 @@ export interface SlicerProject {
  */
 const BAMBU_VERSION = '02.00.00.00';
 const ORCA_VERSION = '2.3.2';
+/** Ears placed by hand are "Painted" in both slicers, but each saves its own word for it. OrcaSlicer's brim_ears picks its own places. */
+const paintedEars = (forOrca: boolean) => ({ brim_type: forOrca ? 'painted' : 'brim_ears', brim_width: 0 });
+/** OrcaSlicer ignores the ears in a file of any later version. */
+const EARS_VERSION = 'brim_points_format_version=0';
+/** mm below the underside. A slicer leaves out an ear that is above the bed, even by a rounding error. */
+const EAR_SUNK = 0.0001;
 /** From one plate to the next, in mm. Slicers set plates out in rows, a fifth of a bed apart, and count the bed in whole mm. */
 const plateStep = (bed: number): number => Math.trunc(bed) * 1.2;
 
@@ -38,8 +51,11 @@ const mm = (value: number): string => String(+value.toFixed(5));
 const metadata = (values: Readonly<Record<string, string | number>>): string =>
   Object.entries(values).map(([key, value]) => `<metadata key="${key}" value="${escaped(String(value))}"/>`).join('');
 
-/** A part as a mesh whose triangles share corners, with its middle at height 0 as the slicers keep it; and that middle's height. */
-function mesh(triangles: Float32Array): { xml: string; middle: number } {
+/**
+ * A part as a mesh whose triangles share corners, with its middle at height 0 as the slicers keep it; that middle's height; and the
+ * height of its underside from there.
+ */
+function mesh(triangles: Float32Array): { xml: string; middle: number; underside: number } {
   let [low, high] = [Infinity, -Infinity];
   for (let i = 2; i < triangles.length; i += 3) [low, high] = [Math.min(low, triangles[i]), Math.max(high, triangles[i])];
   const middle = (low + high) / 2;
@@ -60,7 +76,7 @@ function mesh(triangles: Float32Array): { xml: string; middle: number } {
   for (let i = 0; i < triangles.length; i += 9) {
     faces.push(`<triangle v1="${corner(i)}" v2="${corner(i + 3)}" v3="${corner(i + 6)}"/>`);
   }
-  return { xml: `<mesh><vertices>${vertices.join('')}</vertices><triangles>${faces.join('')}</triangles></mesh>`, middle };
+  return { xml: `<mesh><vertices>${vertices.join('')}</vertices><triangles>${faces.join('')}</triangles></mesh>`, middle, underside: low - middle };
 }
 
 function settings({ presets, changes, filaments, forOrca }: SlicerProject): string {
@@ -91,17 +107,23 @@ export function writeThreeMf(project: SlicerProject): Uint8Array<ArrayBuffer> {
   const objects: string[] = [];
   const items: string[] = [];
   const partSettings: string[] = [];
+  const earLines: string[] = [];
   let lastId = 0;
   const plateSettings = plates.map((plate, n) => {
     const [right, back] = [(n % columns) * plateStep(bed[0]), -Math.floor(n / columns) * plateStep(bed[1])];
-    const instances = plate.parts.map(({ name, triangles, turned, at }) => {
+    const instances = plate.parts.map(({ name, triangles, ears, turned, at }) => {
       const [meshId, id] = [++lastId, ++lastId];
-      const { xml, middle } = mesh(triangles);
+      const { xml, middle, underside } = mesh(triangles);
       objects.push(`<object id="${meshId}" type="model">${xml}</object>`,
         `<object id="${id}" type="model"><components><component objectid="${meshId}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/></components></object>`);
       items.push(`<item objectid="${id}" transform="${turned ? '0 1 0 -1 0 0' : '1 0 0 0 1 0'} 0 0 1 ${mm(right + at[0])} ${mm(back + at[1])} ${mm(middle)}" printable="1"/>`);
-      partSettings.push(`<object id="${id}">${metadata({ name, extruder: plate.filament + 1 })}` +
+      partSettings.push(`<object id="${id}">${metadata({ name, extruder: plate.filament + 1, ...(ears.length ? paintedEars(forOrca) : {}) })}` +
         `<part id="${meshId}" subtype="normal_part">${metadata({ name, matrix: '1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1' })}</part></object>`);
+      // Ears go by the part's place in the file, from 1, not by its id.
+      if (ears.length) {
+        const points = ears.map(([x, y, radius]) => [x, y, underside - EAR_SUNK, radius].map(mm).join(' '));
+        earLines.push(`object_id=${items.length}|${points.join(' ')}`);
+      }
       return `<model_instance>${metadata({ object_id: id, instance_id: 0, identify_id: 100 + id })}</model_instance>`;
     });
     return `<plate>${metadata({ plater_id: n + 1, plater_name: plate.name, locked: 'false', filament_map_mode: 'Auto For Flush' })}${instances.join('')}</plate>`;
@@ -128,5 +150,6 @@ export function writeThreeMf(project: SlicerProject): Uint8Array<ArrayBuffer> {
       `<resources>${objects.join('\n')}</resources>\n<build>${items.join('\n')}</build></model>`),
     file('Metadata/project_settings.config', settings(project)),
     file('Metadata/model_settings.config', `${XML}<config>${partSettings.join('\n')}\n${plateSettings.join('\n')}</config>`),
+    ...(earLines.length ? [file('Metadata/brim_ear_points.txt', `${[EARS_VERSION, ...earLines].join('\n')}\n`)] : []),
   ]);
 }

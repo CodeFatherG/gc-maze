@@ -1,7 +1,7 @@
 # Print Kit
 
 Holds everything that doesn't change from one maze to the next: the box top, the bases, the ribbon, the twist pin, the
-disc, the ten bows, the print and assembly notes, and the licence. It also holds the colours to print them in, the occasions
+disc, the gift tags, the ten bows, the print and assembly notes, and the licence. It also holds the colours to print them in, the occasions
 that suggest them, and the printers they can be laid out for.
 
 The rules are under [Box parts](../business-rules.md#box-parts).
@@ -15,19 +15,23 @@ The rules are under [Box parts](../business-rules.md#box-parts).
 - Each part knows where it goes in the finished box (`Place`) and how it comes off (`WayOff`), for the 3D view of the
   present. Both were measured from the part files, and `test/assembled-present.test.ts` checks that no part floats or goes
   through another.
-- The twist pin leaves 1.2 mm between the ribbon and the bow, and the disc fills it. Boxes printed with the older pin, 14 mm long,
-  have no such room, so they take no disc. The bows fit both.
+- The twist pin leaves 1.2 mm between the ribbon and the bow, and the disc, the gift tag or the tag strap fills it. Boxes printed with
+  the older pin, 14 mm long, have no such room, so they take none of them. The bows fit both.
+- Each choice of tag (`Tag`) holds the parts it adds: "No tag" holds the disc, and the hanging tag holds its strap and the tag. So
+  whatever lists the box parts follows the choice.
 - The page and the text file in the download show the same print notes.
 - A part doesn't have a fixed colour. It says which of the present's two colours it takes, except holly and the snowflake,
-  which only look right in their own.
-- The pictures of the bases and bows hold no colours either, only how light each spot is. The page colours them. Holly and the
+  which only look right in their own, and the gift tags, which are white so that a pen shows up on them.
+- The pictures of the bases, bows and tags hold no colours either, only how light each spot is. The page colours them. Holly and the
   snowflake are drawn in their own colours.
 - The print settings are kept once, in `print-settings.ts`. The print notes are written from them, and the print project asks for
   them.
+- Brim ears hold the outer corners of the box top, the box base and the drawer down on the bed. Their places are listed in
+  `brim-ears.ts`, from the middle of each part. If the outside of one of those parts changes, place its ears again.
 - The printers come from the profiles that Bambu Studio 2.9.2 and OrcaSlicer 2.5.4 are published with. A slicer looks a preset up by
   its exact name, so if a later version renames one, change it in `printer-list.ts`. Printers with two or changeable nozzles aren't
   listed yet ([#118](https://github.com/CodeFatherG/gc-maze/issues/118)).
-- Parts are laid out by their outline seen from above, on a 2 mm grid. The biggest goes first, each in the first place it fits.
+- Parts are laid out by their outline seen from above, brim ears included, on a 2 mm grid. The biggest goes first, each in the first place it fits.
   That isn't always the tightest layout there is.
 - `fillHollows` lets a part lie in another's hollow, which can save a plate. It is on for Bambu Studio and off for OrcaSlicer, which
   warns about such parts though they don't touch ([its issue 18156](https://github.com/OrcaSlicer/OrcaSlicer/issues/18156)). If
@@ -39,11 +43,12 @@ The rules are under [Box parts](../business-rules.md#box-parts).
 
 | File | What it does |
 | --- | --- |
-| `print-kit.ts` | The box parts, the bases and the bows |
+| `print-kit.ts` | The box parts, the bases, the bows and the gift tags, and how the drawer prints |
 | `colours.ts` | The named colours, a colour the Maker picked, and which colour goes with a favourite |
 | `occasions.ts` | The occasions, and what the Maker has chosen |
 | `print-notes.ts` | The print notes, and the text file made from them |
 | `print-settings.ts` | How every part prints |
+| `brim-ears.ts` | Where the brim ears go |
 | `printers.ts`, `printer-list.ts` | The printers, and how the Maker finds theirs |
 | `plates.ts` | Lays parts out on plates |
 | `licence.ts` | The licence, the credit and the licence file |

@@ -75,6 +75,15 @@ test('a typed seed shows its difficulty at once, for the kind of maze chosen', a
   }
 });
 
+test('the seed box names the three ways to type a seed, and a phone offers the keys for all of them', async ({ page }) => {
+  const { seed } = makerPage(page);
+  const hint = await describedBy(page, seed);
+  for (const way of ['0 to 65535', 'sixteen ones and zeros', 'hex marked with an h', '11893', '0010 1110 0111 0101', '2E75h']) {
+    expect(hint).toContain(way);
+  }
+  await expect(seed, 'a number pad has no letters').toHaveAttribute('inputmode', 'text');
+});
+
 test('typing a seed clears the level, and choosing a level clears the seed', async ({ page }) => {
   await page.setViewportSize(PHONE);
   const u = makerPage(page);

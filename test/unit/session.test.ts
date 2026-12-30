@@ -15,6 +15,7 @@ import {
   type MazeAcceptedView,
   type OfferedFile,
 } from '../../src/domain/maker-session/index.ts';
+import { LABEL_STYLES, labelText } from '../../src/domain/drawer-production/index.ts';
 
 /** A released drawer's file; these messages never read its bytes. */
 const drawerFile: OfferedFile = { kind: 'stl', name: '3_Card_drawer_sparse_seed70.stl', bytes: new ArrayBuffer(0) };
@@ -31,14 +32,51 @@ const accepted = (fields: Pick<MazeAcceptedView, 'seedUsed'> & Partial<MazeAccep
   ...fields,
 });
 
-test('parseSeed accepts plain whole numbers 0..65535', () => {
-  for (const [text, n] of [['70', 70], [' 70 ', 70], ['007', 7], ['0', 0], ['65535', 65535], ['\t11893\n', 11893], ['00000000070', 70], ['0'.repeat(40) + '65535', 65535], ['000', 0]] as const) {
+test('parseSeed accepts a whole number from 0 to 65535 in decimal', () => {
+  for (const [text, n] of [['70', 70], [' 70 ', 70], ['007', 7], ['0', 0], ['65535', 65535], ['\t11893\n', 11893], ['00000000070', 70], ['0'.repeat(40) + '65535', 65535], ['000', 0], ['1010', 1010], ['0000000000000070', 70]] as const) {
     assert.equal(parseSeed(text), n, JSON.stringify(text));
   }
 });
 
+test('parseSeed reads sixteen ones and zeros as binary, however they are spaced', () => {
+  for (const [text, n] of [
+    ['0010 1110 0111 0101', 11893], ['0010111001110101', 11893], ['  00101110  01110101\n', 11893], ['0010\u00a01110 0111 0101', 11893],
+    ['0000 0000 0000 0000', 0], ['1111 1111 1111 1111', 65535],
+    // Also a decimal number, but a drawer's binary label always has sixteen digits.
+    ['0000000000001010', 10],
+  ] as const) {
+    assert.equal(parseSeed(text), n, JSON.stringify(text));
+  }
+});
+
+test('parseSeed reads a number marked with h or 0x as hex', () => {
+  for (const [text, n] of [
+    ['2E75h', 11893], ['h2E75', 11893], ['0x2E75', 11893], ['2e75H', 11893], ['H2e75', 11893], ['0X2e75', 11893], [' 2E75h ', 11893],
+    ['0h', 0], ['0x10', 16], ['10h', 16], ['FFFFh', 65535], [`${'0'.repeat(40)}FFFFh`, 65535],
+    ['0000000000000010h', 16],
+  ] as const) {
+    assert.equal(parseSeed(text), n, JSON.stringify(text));
+  }
+});
+
+test('a seed reads back from its label in every style', () => {
+  for (const style of LABEL_STYLES) {
+    for (let seed = 0; seed <= 65535; seed++) {
+      const text = labelText(seed, style);
+      if (parseSeed(text) !== seed) assert.fail(`${text} (${style}) is seed ${seed}, but reads as ${parseSeed(text)}`);
+    }
+  }
+});
+
 test('parseSeed refuses anything else', () => {
-  for (const text of ['65536', '-1', '-0', '+5', '1e3', '12.5', '12.', 'abc', '', '  ', '0x10', '1 2', '٣', '99999999999999999999', '0'.repeat(30) + '65536', '1' + '0'.repeat(30), undefined, null]) {
+  for (const text of [
+    '65536', '-1', '-0', '+5', '1e3', '12.5', '12.', 'abc', '', '  ', '1 2', '٣', '99999999999999999999', '0'.repeat(30) + '65536', '1' + '0'.repeat(30),
+    // Hex with nothing to mark it, no digits, two marks, a space inside, or too big.
+    '2E75', 'FFFF', 'h', '0x', '0xh', 'hh', 'h2E75h', '0x2E75h', 'h0x2E75', '2E 75h', '2E75 h', '-1h', '2G75h', '10000h', '0x10000',
+    // Not sixteen ones and zeros.
+    '0010 1110', '0010 1110 0111 010', '0010 1110 0111 0101 0', '0010 1110 0111 0102', '1'.repeat(17), '0b0010111001110101',
+    undefined, null,
+  ]) {
     // @ts-expect-error the guard must also turn away a missing value, which the types already refuse
     assert.equal(parseSeed(text), null, JSON.stringify(text));
   }

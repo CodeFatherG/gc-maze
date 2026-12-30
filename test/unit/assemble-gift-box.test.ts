@@ -6,13 +6,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { assembleGiftBox, ProjectNotMade } from '../../src/application/maker-session/index.ts';
-import { baseById, bowById, findPrinters, PARTS_DIR, type ColourName } from '../../src/domain/print-kit/index.ts';
+import { baseById, bowById, findPrinters, PARTS_DIR, TAGS, type ColourName } from '../../src/domain/print-kit/index.ts';
 import { partFiles } from '../../src/domain/maker-session/index.ts';
 import { pair } from '../support/print-colours.ts';
 import { readZip } from '../support/stl-check.ts';
 
 const bow = bowById('rosette')!;
 const base = baseById('window')!;
+const [tag, UNDER_BOW, HANGING] = TAGS; // no tag, unless a test says so
 const colours = pair('green', 'red');
 const own = [{ name: '3_Card_drawer_sparse_seed70.stl', bytes: new Uint8Array([1]) }];
 
@@ -34,10 +35,10 @@ test("the zip is named for its kind of maze and the seed, and holds the run's fi
     asked.push(url);
     return new Uint8Array([2]);
   };
-  const box = await assembleGiftBox({ seed: 70, bow, base, colours, own, fetchFile, signal: new AbortController().signal });
+  const box = await assembleGiftBox({ seed: 70, bow, base, tag, colours, own, fetchFile, signal: new AbortController().signal });
   assert.equal(box.name, 'Gift_Card_Slide_and_Seek_sparse_seed70.zip');
-  assert.deepEqual(asked, partFiles(bow, base).map((name) => PARTS_DIR + name), "every part comes from the site's own folder");
-  assert.deepEqual(zipNames(box.bytes), ['3_Card_drawer_sparse_seed70.stl', ...partFiles(bow, base), 'Print_notes.txt', 'LICENSE.txt']);
+  assert.deepEqual(asked, partFiles(bow, base, tag).map((name) => PARTS_DIR + name), "every part comes from the site's own folder");
+  assert.deepEqual(zipNames(box.bytes), ['3_Card_drawer_sparse_seed70.stl', ...partFiles(bow, base, tag), 'Print_notes.txt', 'LICENSE.txt']);
   assert.deepEqual(asked.filter((url) => url.includes('Box_base')), [`${PARTS_DIR}2_Box_base_cutout_peek.stl`], 'only the chosen base');
 });
 
@@ -48,9 +49,43 @@ test('a dense present is named dense and holds the dense base', async () => {
     return new Uint8Array([2]);
   };
   const dense = baseById('window', 'dense')!;
-  const box = await assembleGiftBox({ seed: 70, bow, base: dense, colours, own: [], fetchFile, signal: new AbortController().signal });
+  const box = await assembleGiftBox({ seed: 70, bow, base: dense, tag, colours, own: [], fetchFile, signal: new AbortController().signal });
   assert.equal(box.name, 'Gift_Card_Slide_and_Seek_dense_seed70.zip');
   assert.deepEqual(asked.filter((url) => url.includes('Box_base')), [`${PARTS_DIR}2_Box_base_cutout_peek_dense.stl`]);
+});
+
+for (const [tagged, parts] of [
+  [UNDER_BOW, [{ name: 'Gift tag', file: '5_Gift_tag_print_face_down.stl', colour: 'white', said: 'White' }]],
+  [HANGING, [
+    { name: 'Tag strap', file: '5_Tag_strap_print_lugs_up.stl', colour: 'ribbon', said: 'Red' },
+    { name: 'Hanging tag', file: '5_Hanging_tag_print_face_down.stl', colour: 'white', said: 'White' },
+  ]],
+] as const) test(`a present with a ${parts.map(({ name }) => name.toLowerCase()).join(' and ')} holds them in place of the disc, and the print notes and the print project have them too`, async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'gift-box-'));
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  const [printer] = findPrinters('A1 mini');
+  let printed: ReadonlyArray<{ name: string; colour: string }> = [];
+  const make = async ({ parts: all }: { parts: ReadonlyArray<{ name: string; colour: string }> }) => {
+    printed = all;
+    return new Uint8Array([3]);
+  };
+  const fetchFile = async () => new Uint8Array([2]);
+  const { bytes } = await assembleGiftBox({
+    seed: 70, bow, base, tag: tagged, colours, own, fetchFile, signal: new AbortController().signal, project: { printer, make },
+  });
+  const file = path.join(folder, 'box.zip');
+  fs.writeFileSync(file, bytes);
+  const { names, entries } = readZip(file);
+  assert.ok(!names.includes('5_Disc_print_flat.stl'));
+  const notes = entries['Print_notes.txt'].toString().replace(/\s+/g, ' ');
+  for (const part of parts) {
+    assert.equal(names.filter((name) => name === part.file).length, 1, part.file);
+    assert.ok(notes.includes(`- ${part.name}: ${part.file}, print 1. ${part.said}.`), part.name);
+    assert.equal(printed.find(({ name }) => name === part.name)?.colour, part.colour);
+  }
+  assert.deepEqual(printed.map(({ name }) => name), [
+    'Card drawer', 'Box top', 'Box base', 'Ribbon', 'Twist pin', ...parts.map(({ name }) => name), 'Rosette bow',
+  ]);
 });
 
 test('a part that does not load means no zip at all', async () => {
@@ -58,7 +93,7 @@ test('a part that does not load means no zip at all', async () => {
     if (url.endsWith('2_Box_base_cutout_peek.stl')) throw new Error('not loaded');
     return new Uint8Array([2]);
   };
-  await assert.rejects(assembleGiftBox({ seed: 70, bow, base, colours, own, fetchFile, signal: new AbortController().signal }));
+  await assert.rejects(assembleGiftBox({ seed: 70, bow, base, tag, colours, own, fetchFile, signal: new AbortController().signal }));
 });
 
 test('the colours change only the print notes', async (t) => {
@@ -67,7 +102,7 @@ test('the colours change only the print notes', async (t) => {
   const fetchFile = async (url: string) => new TextEncoder().encode(url);
   const boxIn = async (box: ColourName, ribbon: ColourName) => {
     const { name, bytes } = await assembleGiftBox({
-      seed: 70, bow, base, colours: pair(box, ribbon), own, fetchFile, signal: new AbortController().signal,
+      seed: 70, bow, base, tag, colours: pair(box, ribbon), own, fetchFile, signal: new AbortController().signal,
     });
     const file = path.join(folder, `${box}.zip`);
     fs.writeFileSync(file, bytes);
@@ -85,15 +120,15 @@ test('a printer adds its project to the zip, made from the same parts, and only 
   t.after(() => fs.rmSync(folder, { recursive: true }));
   const [printer] = findPrinters('Ender-3 V3 SE');
   const fetchFile = async (url: string) => new TextEncoder().encode(url);
-  const asked: Array<{ seed: number; printer: unknown; names: string[]; stl: string[] }> = [];
-  const make = async ({ seed, printer: on, parts }: { seed: number; printer: unknown; parts: ReadonlyArray<{ name: string; stl: Uint8Array }> }) => {
-    asked.push({ seed, printer: on, names: parts.map(({ name }) => name), stl: parts.map(({ stl }) => new TextDecoder().decode(stl)) });
+  const asked: Array<{ seed: number; printer: unknown; names: string[]; stl: string[]; ears: unknown[] }> = [];
+  const make = async ({ seed, printer: on, parts }: { seed: number; printer: unknown; parts: ReadonlyArray<{ name: string; stl: Uint8Array; ears: unknown }> }) => {
+    asked.push({ seed, printer: on, names: parts.map(({ name }) => name), stl: parts.map(({ stl }) => new TextDecoder().decode(stl)), ears: parts.map(({ ears }) => ears) });
     return new TextEncoder().encode('the project');
   };
   const sheet = { name: 'Solution_sheet_sparse_seed70.png', bytes: new Uint8Array([3]) };
   const boxWith = async (project?: { printer: typeof printer; make: typeof make }) => {
     const { name, bytes } = await assembleGiftBox({
-      seed: 70, bow, base, colours, own: [sheet, ...own], fetchFile, signal: new AbortController().signal, project,
+      seed: 70, bow, base, tag, colours, own: [sheet, ...own], fetchFile, signal: new AbortController().signal, project,
     });
     const file = path.join(folder, 'box.zip');
     fs.writeFileSync(file, bytes);
@@ -111,7 +146,10 @@ test('a printer adds its project to the zip, made from the same parts, and only 
   assert.equal(asked.length, 1);
   assert.deepEqual([asked[0].seed, asked[0].printer], [70, printer]);
   assert.deepEqual(asked[0].names, ['Card drawer', 'Box top', 'Box base', 'Ribbon', 'Twist pin', 'Disc', 'Rosette bow']);
-  assert.deepEqual(asked[0].stl, ['\u0001', ...partFiles(bow, base).map((name) => PARTS_DIR + name)], 'the drawer just made, then the parts');
+  assert.deepEqual(asked[0].stl, ['\u0001', ...partFiles(bow, base, tag).map((name) => PARTS_DIR + name)], 'the drawer just made, then the parts');
+  const boxCorners = [[-48.5, -50], [48.5, -50], [48.5, 50], [-48.5, 50]];
+  const drawerCorners = [[-30.5, 49.7], [30.5, 49.7], [-48.5, -45.6], [48.5, -45.6], [-9, -49.7], [9, -49.7]];
+  assert.deepEqual(asked[0].ears, [drawerCorners, boxCorners, boxCorners, [], [], [], []], 'brim ears for the drawer, top and base only');
 });
 
 test("a project that can't be made means no zip at all, and is told apart from a part that did not load", async () => {
@@ -119,7 +157,7 @@ test("a project that can't be made means no zip at all, and is told apart from a
   const make = async (): Promise<Uint8Array> => {
     throw new Error('no room');
   };
-  const request = { seed: 70, bow, base, colours, own, signal: new AbortController().signal, project: { printer, make } };
+  const request = { seed: 70, bow, base, tag, colours, own, signal: new AbortController().signal, project: { printer, make } };
   await assert.rejects(assembleGiftBox({ ...request, fetchFile: async () => new Uint8Array([2]) }), ProjectNotMade);
   const offline = async () => {
     throw new Error('not loaded');
