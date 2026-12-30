@@ -5,6 +5,7 @@ import { labelText } from '../../src/domain/drawer-production/label.ts';
 import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { sheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 import { download, downloadBox } from '../support/downloads.ts';
+import { drag, middleOf } from '../support/gestures.ts';
 import { SHEET_LICENCE } from '../support/licence.ts';
 import { makeMaze, makerPage, showPresent } from '../support/maker-page.ts';
 import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
@@ -62,6 +63,7 @@ test('the Maker adds the cash cover and takes it away again, by mouse or keyboar
   const again = await downloadBox(page);
   expect(again.names).toEqual(without.names);
   for (const name of [NOTES_FILE, SHEET_FILE]) expect(again.entries[name].equals(without.entries[name]), name).toBe(true);
+  await u.cover.focus(); // the download took it
   await page.keyboard.press('Space');
   await expect(u.cover).toBeChecked();
   expect(await runs(page), 'mazes made').toHaveLength(1);
@@ -151,12 +153,16 @@ test('the 3D view shows the cash cover in the drawer once it is pulled out, and 
   await page.keyboard.press('PageUp');
   await expect(u.presentSlider).toHaveAttribute('aria-valuetext', 'Drawer');
   const out = await expectChanged(u.presentPicture, closed, 'the drawer is out');
+  // The cover is the drawer's own colour, so move the drawer to the middle and look closer.
+  await drag(page, await middleOf(u.presentPicture), 'right', { x: -120, y: -140 });
+  for (let i = 0; i < 3; i++) await u.turnPresent('Zoom in on present').click();
+  const drawer = await expectChanged(u.presentPicture, out, 'a closer look at it');
 
   await u.cover.check();
   await expect(u.presentPicture).toHaveAccessibleName(`${present}, cash cover`);
-  await expectChanged(u.presentPicture, out, 'the cover is in the drawer');
-  await u.presentSlider.focus();
-  await page.keyboard.press('Home');
+  await expectChanged(u.presentPicture, drawer, 'the cover is in the drawer');
+  await u.resetPresentView.click();
+  await expect(u.presentSlider).toHaveAttribute('aria-valuetext', 'Put together');
   await expectSame(u.presentPicture, closed, 'and hidden once the box is closed');
   await u.cover.uncheck();
   await expect(u.presentPicture).toHaveAccessibleName(present);

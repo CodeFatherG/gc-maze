@@ -13,11 +13,11 @@ export async function middleOf(picture: Locator): Promise<Point> {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** Drag down and to the right from this point. */
-export async function drag(page: Page, { x, y }: Point, button: 'left' | 'right'): Promise<void> {
+/** Drag from this point: down and to the right, unless told how far. */
+export async function drag(page: Page, { x, y }: Point, button: 'left' | 'right', by: Point = { x: 60, y: 30 }): Promise<void> {
   await page.mouse.move(x, y);
   await page.mouse.down({ button });
-  await page.mouse.move(x + 60, y + 30, { steps: 5 });
+  await page.mouse.move(x + by.x, y + by.y, { steps: 5 });
   await page.mouse.up({ button });
 }
 
