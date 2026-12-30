@@ -1,6 +1,6 @@
 // The Maker gets a maze from a typed seed, used as it is, or by difficulty, which picks a random seed of that level.
 import { test, expect, type Page } from '@playwright/test';
-import { generateSeed, makerPage, pressGenerate, waitForRun, type MakerPage, type Preset } from '../support/maker-page.ts';
+import { generateSeed, makerPage, openSection, pressGenerate, waitForRun, type MakerPage, type Preset } from '../support/maker-page.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 
 const INVALID = 'Seed must be a whole number from 0 to 65535.';
@@ -11,6 +11,7 @@ const SUMMARY = "Route clear · Exit clear · All 56 walls block · No sideways 
 async function pick(page: Page, preset: Preset, start: number): Promise<MakerPage> {
   const u = makerPage(page);
   await fixRandomStart(page, start);
+  await openSection(page, 'Your maze');
   await u.preset(preset).click();
   await pressGenerate(page);
   return u;
@@ -89,8 +90,7 @@ test('Normal is chosen when the page opens, and there is no number of moves to s
   await expect(u.seed).toHaveValue('');
   await expect(page.locator('input[type="text"]'), 'only the seed').toHaveCount(1);
   await expect(page.getByRole('button', { name: /close to|at least/i })).toHaveCount(0);
-  await expect(page.getByRole('checkbox'), 'only the cash cover').toHaveCount(1);
-  await expect(u.extra('Cash cover')).toHaveCount(1);
+  await expect(page.getByRole('checkbox'), 'the extras come with the downloads').toHaveCount(0);
 });
 
 test('picking Hard uses a random seed that is Hard', async ({ page }) => {
@@ -159,6 +159,7 @@ test('Generate is disabled with progress text while a run is in progress', async
   }
 
   await waitForRun(page);
+  await openSection(page, 'Check your maze');
   await expect(u.result).toHaveCount(1);
   await expect(u.result).toBeVisible();
   await expect(u.seedUsed).toHaveText('2');

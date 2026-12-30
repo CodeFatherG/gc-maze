@@ -1,108 +1,103 @@
-// On a phone, Generate maze can be pressed from anywhere on the page, so the page brings step 2 on screen at the
-// press: the Maker always sees what happened.
+// Generate maze says how the run goes just below the section it is in. That may be off the screen, so the page brings it on
+// at the press, and again when the run ends. A Maker who has scrolled since the press is left where they are.
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { holdWorker } from '../support/held-worker.ts';
 import { makerPage, waitForRun, type MakerPage } from '../support/maker-page.ts';
-import { PHONE } from '../support/screens.ts';
-import { blockWorkers } from '../support/worker-failures.ts';
+import { DESKTOP, PHONE, SMALL_PHONE } from '../support/screens.ts';
+import { blockWorkers, failNextRun } from '../support/worker-failures.ts';
 
-/** The page, with the heading of the step that shows the result. */
-const resultPage = (page: Page) => ({
-  ...makerPage(page),
-  heading: page.getByRole('heading', { level: 2, name: 'Check your maze' }),
-});
+const SCREENS = { 'small phone': SMALL_PHONE, phone: PHONE, tablet: { width: 800, height: 1000 }, desktop: DESKTOP };
 
-const PLACES = ['top', 'bottom'] as const;
-const scrollToThe = (page: Page, place: (typeof PLACES)[number]) =>
-  page.evaluate((to) => window.scrollTo(0, to === 'top' ? 0 : document.documentElement.scrollHeight), place);
-
-/** Fully on screen, and not behind the Generate bar. */
-async function expectInView(u: MakerPage, what: Locator): Promise<void> {
+/** Fully on screen, and not behind the phone's Generate bar. */
+async function expectInView(what: Locator): Promise<void> {
   await expect(what).toBeInViewport({ ratio: 1 });
-  const box = (await what.boundingBox())!; // in view (checked above)
-  const bar = (await u.generate.boundingBox())!; // the phone bar is always shown
-  expect(box.y + box.height, 'clear of the Generate bar').toBeLessThanOrEqual(bar.y);
+  const covered = await what.evaluate((el) => {
+    const bar = document.querySelector('.generate-bar')!; // Your maze is open in these tests
+    return getComputedStyle(bar).position === 'fixed' && el.getBoundingClientRect().bottom > bar.getBoundingClientRect().top;
+  });
+  expect(covered, 'behind the Generate bar').toBe(false);
 }
 
-/** Press Generate where the bar is, without the test itself scrolling the page. */
+/** Press Generate where it is with the page scrolled as little as can be, without the test scrolling after that. */
 async function press(page: Page, u: MakerPage): Promise<void> {
-  const box = (await u.generate.boundingBox())!; // the phone bar is always shown
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await u.generate.scrollIntoViewIfNeeded();
+  const box = (await u.generate.boundingBox())!; // Your maze is open
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-for (const place of PLACES) {
-  test(`on a phone, the result is on screen after Generate maze (from the ${place})`, async ({ page }) => {
-    await page.setViewportSize(PHONE);
-    await page.goto('/');
-    const u = resultPage(page);
-    await u.seed.fill('70');
-    await scrollToThe(page, place);
-    await press(page, u);
-    await waitForRun(page);
-    await expect(u.seedUsed).toHaveText('70');
-    await expectInView(u, u.heading);
-    await expectInView(u, u.seedUsed);
+/** Nothing opened or closed by itself. */
+async function expectSameSections(u: MakerPage): Promise<void> {
+  await expect(u.sectionToggle('Your maze')).toHaveAttribute('aria-expanded', 'true');
+  await expect(u.sectionToggle('Check your maze')).toHaveAttribute('aria-expanded', 'false');
+}
 
-    // A second run starts with the first result still on the page, and that result goes at the press.
-    await u.seed.fill('71');
-    await scrollToThe(page, place);
+for (const [where, viewport] of Object.entries(SCREENS)) {
+  test(`progress and Done are on screen after Generate maze (${where})`, async ({ page }) => {
+    const worker = await holdWorker(page);
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    const u = makerPage(page);
+    await u.seed.fill('70');
     await press(page, u);
-    await waitForRun(page);
-    await expect(u.seedUsed).toHaveText('71');
-    await expectInView(u, u.heading);
-    await expectInView(u, u.seedUsed);
+    await expect(u.status).toHaveText('Building maze…');
+    await expectInView(u.status);
+    for (const says of ['Modelling drawer…', 'Testing fit…', 'Done. Using seed 70.']) {
+      await worker.next();
+      await expect(u.status).toHaveText(says);
+    }
+    await expectInView(u.status);
+    await expectSameSections(u);
   });
 }
 
-const MESSAGES: Record<string, { ask: (u: MakerPage) => Promise<void>; says: RegExp; workersBlocked?: boolean }> = {
-  'invalid seed': { ask: (u) => u.seed.fill('abc'), says: /whole number from 0 to 65535/ },
-  'nothing chosen': {
-    ask: async (u) => {
-      await u.seed.fill('70'); // clears the difficulty
-      await u.seed.fill('');
-    },
-    says: /Choose a difficulty or enter a seed/,
-  },
-  'failed run': { ask: (u) => u.seed.fill('70'), says: /\S/, workersBlocked: true },
+const MESSAGES: Record<string, { seed: string; says: RegExp; prepare?: (page: Page) => Promise<void>; workersBlocked?: boolean }> = {
+  'invalid seed': { seed: 'abc', says: /whole number from 0 to 65535/ },
+  'nothing chosen': { seed: '', says: /Choose a difficulty or enter a seed/ },
+  'no workers': { seed: '70', says: /Something went wrong/, workersBlocked: true },
+  'a crash during the run': { seed: '70', says: /Something went wrong/, prepare: (page) => failNextRun(page, 'crash') },
+  'a failed fit test': { seed: '70', says: /failed the fit test 'Walls block'/, prepare: (page) => failNextRun(page, 'fit test') },
 };
 
-for (const [name, { ask, says, workersBlocked }] of Object.entries(MESSAGES)) {
-  test(`on a phone, the message is on screen after Generate maze (${name})`, async ({ page }) => {
-    if (workersBlocked) {
-      await blockWorkers(page);
-    }
-    await page.setViewportSize(PHONE);
-    await page.goto('/');
-    const u = resultPage(page);
-    await ask(u);
-    for (const place of PLACES) {
-      await scrollToThe(page, place);
+for (const [where, viewport] of Object.entries(SCREENS)) {
+  for (const [name, { seed, says, prepare, workersBlocked }] of Object.entries(MESSAGES)) {
+    test(`the message is on screen after Generate maze (${name}, ${where})`, async ({ page }) => {
+      if (workersBlocked) await blockWorkers(page);
+      await page.setViewportSize(viewport);
+      await page.goto('/');
+      const u = makerPage(page);
+      await u.seed.fill('70'); // clears the difficulty
+      await u.seed.fill(seed);
+      await prepare?.(page);
       await press(page, u);
+      await waitForRun(page);
       await expect(u.alert).toHaveText(says);
-      await expectInView(u, u.heading);
-      await expectInView(u, u.alert);
-    }
-  });
+      await expectInView(u.alert);
+      await expectSameSections(u);
+    });
+  }
 }
 
-test('on a phone, step 2 shows at once and the page then stays where the Maker scrolls', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('on a phone, progress shows at once and the page then stays where the Maker scrolls', async ({ page }) => {
+  const worker = await holdWorker(page);
   await page.setViewportSize(PHONE);
   await page.goto('/');
-  const u = resultPage(page);
+  const u = makerPage(page);
   await u.seed.fill('70');
-  await scrollToThe(page, 'bottom');
-  // Pressed, measured and scrolled away in one go, so the run can't end in between and an animation would show.
-  const heading = await u.heading.elementHandle();
-  const top = await u.generate.evaluate((button, h) => {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  // Pressed, measured and scrolled away in one go, so an animation would show.
+  const { bottom, bar } = await u.generate.evaluate((button) => {
     (button as HTMLButtonElement).click();
-    const y = h!.getBoundingClientRect().top;
+    const seen = {
+      bottom: document.querySelector('[role="status"]')!.getBoundingClientRect().bottom,
+      bar: document.querySelector('.generate-bar')!.getBoundingClientRect().top,
+    };
     window.scrollTo(0, 0);
-    return y;
-  }, heading);
-  expect(top, 'step 2 not above the screen at the press').toBeGreaterThanOrEqual(0);
-  expect(top, 'step 2 near the top of the screen at the press').toBeLessThan(PHONE.height / 4);
+    return seen;
+  });
+  expect(bottom, 'above the bar at the press').toBeLessThanOrEqual(bar);
 
-  await waitForRun(page);
-  await expect(u.seedUsed).toHaveText('70');
+  for (let i = 0; i < 3; i++) await worker.next(); // modelling, testing, done
+  await expect(u.status).toHaveText('Done. Using seed 70.');
   expect(await page.evaluate(() => window.scrollY), 'the page stays where the Maker went').toBe(0);
 });

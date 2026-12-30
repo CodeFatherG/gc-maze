@@ -397,7 +397,7 @@ test('re-engraving takes the present away until the new drawer passes, and it co
 
   await openSection(page, 'Check your maze');
   await u.style('Hex').click();
-  await expect(u.presentPicture).toHaveCount(0);
+  await expect(u.stepToggle('3 Download'), 'the present is out of reach').toBeDisabled();
   await finishRun();
   await expect(u.label).toHaveText('0046h');
   await showPresent(page);

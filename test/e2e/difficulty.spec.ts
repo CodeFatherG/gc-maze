@@ -2,7 +2,7 @@
 // that maze is before it is made: the level and the seed clear each other.
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { generateSeed, makerPage, pressGenerate, type MakerPage } from '../support/maker-page.ts';
+import { generateSeed, makerPage, openSection, pressGenerate, type MakerPage } from '../support/maker-page.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { PHONE } from '../support/screens.ts';
 import { stlToManifold, readMaze, routeStats, isOpenIn, readBinaryStl, meshReport, DRAWER_MIN } from '../support/stl-check.ts';
@@ -44,12 +44,13 @@ test('each level makes a maze of that level, and the result says so', async ({ p
   const u = makerPage(page);
   await fixRandomStart(page, 0);
   for (const [name, seed, moves] of [['Easy', '0', '13'], ['Normal', '1', '24'], ['Hard', '3', '18']] as const) {
+    await openSection(page, 'Your maze');
     await u.preset(name).click();
     await pressGenerate(page);
     await expect(u.seedUsed).toHaveText(seed);
     await expect(u.stat('difficulty')).toHaveText(name);
     await expect(u.stat('moves')).toHaveText(moves);
-    await expect(u.stl).toBeEnabled();
+    await expect(u.stepToggle('3 Download')).toBeEnabled();
   }
 });
 
@@ -115,6 +116,7 @@ test('with neither a difficulty nor a seed, Generate asks for one and nothing ru
   expect(await pressed(u)).toEqual([]);
   await u.generate.click();
   await expect(u.alert).toHaveText('Choose a difficulty or enter a seed.');
+  await openSection(page, 'Check your maze');
   await expect(u.result).toBeHidden();
   await expect(u.generate).toBeEnabled();
 });
@@ -122,12 +124,14 @@ test('with neither a difficulty nor a seed, Generate asks for one and nothing ru
 test('a refused request clears the last maze and its downloads', async ({ page }) => {
   const u = makerPage(page);
   await generateSeed(page, 70);
-  await expect(u.stl).toBeEnabled();
+  await expect(u.stepToggle('3 Download')).toBeEnabled();
+  await openSection(page, 'Your maze');
   await u.seed.fill('70000');
   await u.generate.click();
   await expect(u.alert).toHaveText('Seed must be a whole number from 0 to 65535.');
+  await openSection(page, 'Check your maze');
   await expect(u.result).toBeHidden();
-  await expect(u.stl).toBeHidden();
+  await expect(u.stepToggle('3 Download')).toBeDisabled();
   await expect(u.status).toHaveText('');
 });
 

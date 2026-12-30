@@ -5,7 +5,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { download } from '../support/downloads.ts';
 import { drag, middleOf, scrollY, touchScreen } from '../support/gestures.ts';
 import { holdWorker } from '../support/held-worker.ts';
-import { DRAWER_TURNS, generateSeed, makeMaze, makerPage, openDrawerView, pressGenerate } from '../support/maker-page.ts';
+import { DRAWER_TURNS, generateSeed, makeMaze, makerPage, openDrawerView, openSection, pressGenerate } from '../support/maker-page.ts';
 import { colourShares, expectChanged, expectSame } from '../support/picture.ts';
 import { askedFor } from '../support/requests.ts';
 import { DESKTOP, PHONE } from '../support/screens.ts';
@@ -190,6 +190,7 @@ test('re-engraving takes the old drawer out of the 3D view until the new one pas
   await u.seed.fill('70');
   await u.generate.click();
   await finishRun();
+  await openSection(page, 'Check your maze');
   await expect(u.drawerPicture).toBeVisible();
 
   await u.style('Hex').click();
@@ -213,6 +214,7 @@ test('the 3D code is asked for only once there is a drawer to show', async ({ pa
   await worker.next(); // testing
   const before = [...scripts];
   await worker.next(); // done
+  await openSection(page, 'Check your maze');
   await expect(u.drawerPicture).toBeVisible();
   expect(scripts.filter((url) => !before.includes(url)), 'scripts not asked for until the drawer passed').not.toEqual([]);
 });
@@ -240,7 +242,7 @@ test("a 3D view that doesn't load says so and can be tried again", async ({ page
   await page.route('**/build/**', (route) => route.abort());
   await makeMaze(page, 70);
   await expect(page.getByText(NOT_LOADED)).toBeVisible();
-  await expect(u.stl).toBeEnabled();
+  await expect(u.stepToggle('3 Download')).toBeEnabled();
 
   const again = u.retryDrawerView;
   await again.focus();
@@ -297,12 +299,16 @@ test('the drawer takes the box colour at the angle the Maker turned it to', asyn
   await u.turnDrawer('Turn left').click();
   const turned = await expectChanged(u.drawerPicture, start, 'turned');
 
+  await openSection(page, 'Colour');
   await u.boxColour.fill('#2f5fc4');
+  await openSection(page, 'Check your maze');
   await expectChanged(u.drawerPicture, turned, 'another colour');
   const shares = await colourShares(u.drawerPicture);
   expect(shares.blue, 'a blue drawer').toBeGreaterThan(0.05);
   expect(shares.green, 'nothing green').toBeLessThan(0.001);
+  await openSection(page, 'Colour');
   await u.boxColour.fill('#1f6a46');
+  await openSection(page, 'Check your maze');
   await expectSame(u.drawerPicture, turned, 'green again, at the same angle');
 });
 

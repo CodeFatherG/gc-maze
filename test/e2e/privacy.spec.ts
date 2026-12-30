@@ -1,7 +1,7 @@
 // The site makes no requests to any other site, so nothing about the Maker leaves the device.
 import { test, expect } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { generateSeed, makerPage, pickPrinter, pressGenerate, showPresent } from '../support/maker-page.ts';
+import { generateSeed, makerPage, openSection, pickPrinter, pressGenerate, showPresent } from '../support/maker-page.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { readZip } from '../support/stl-check.ts';
 
@@ -25,6 +25,7 @@ test('the page only requests its own origin', async ({ page, context, baseURL })
   await expect(u.seedUsed).toHaveText('2');
   // A pick by difficulty too (a Normal pick from 71 takes 72).
   await fixRandomStart(page, 71);
+  await openSection(page, 'Your maze');
   await u.preset('Normal').click();
   await pressGenerate(page);
   await expect(u.seedUsed).toHaveText('72');

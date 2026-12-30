@@ -6,7 +6,7 @@ import { layOutMaze } from '../../src/domain/maze-design/maze.ts';
 import { sheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 import { download } from '../support/downloads.ts';
 import { SHEET_LICENCE } from '../support/licence.ts';
-import { makeMaze, makerPage, pressGenerate, showPresent, waitForRun, type MakerPage, type MazeKind } from '../support/maker-page.ts';
+import { customise, makeMaze, makerPage, openSection, pressGenerate, showPresent, waitForRun, type MakerPage, type MazeKind } from '../support/maker-page.ts';
 import { printCalls, watchPrints } from '../support/print-calls.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { DESKTOP, PHONE } from '../support/screens.ts';
@@ -18,16 +18,19 @@ const MIXING = /sparse and dense drawers and bases can't be mixed/i;
 /** The page, with what only these tests use. */
 const densePage = (page: Page) => ({
   ...makerPage(page),
-  boxStep: page.getByRole('region', { name: /^3 Box & bow/ }),
-  downloadStep: page.getByRole('region', { name: '4 Download your gift box' }),
+  baseSection: page.getByRole('region', { name: 'Base', exact: true }),
+  downloadStep: page.getByRole('region', { name: '3 Download', exact: true }),
 });
 
 async function expectKind(u: MakerPage, chosen: MazeKind): Promise<void> {
   for (const name of ['Sparse', 'Dense'] as const) await expect(u.kind(name)).toHaveAttribute('aria-pressed', String(name === chosen));
 }
 
-/** The box base the page offers on its own in step 3. */
-const baseOffered = async (u: MakerPage) => (await u.part('Box base').getAttribute('href'))?.split('/').pop();
+/** The box base in the list of files. */
+async function baseOffered(page: Page): Promise<string | undefined> {
+  await openSection(page, 'Your gift box');
+  return (await makerPage(page).part('Box base').getAttribute('href'))?.split('/').pop();
+}
 
 test('a dense maze is dense in everything the Maker sees and saves', async ({ page }) => {
   await page.setViewportSize(DESKTOP);
@@ -70,11 +73,12 @@ test('a dense maze is dense in everything the Maker sees and saves', async ({ pa
   expect((await decodeSeedLabel(drawer)).seed).toBe(seed);
 
   // The whole present.
+  await openSection(page, 'Check your maze');
   await expect(u.drawerPicture).toHaveAccessibleName(`3D view of the drawer for seed ${seed} (dense)`);
   await showPresent(page);
   await expect(u.presentPicture).toHaveAccessibleName(`3D view of your present for seed ${seed} (dense): rosette bow, hidden floor base`);
   await expect(u.downloadStep).toContainText(`dense maze, seed ${seed}`);
-  await u.base(/^Small window/).check();
+  await customise(page, 'Base', u.base(/^Small window/));
   const sheet = await download(page, u.sheet);
   expect(sheet.name).toBe(`Solution_sheet_dense_seed${seed}.png`);
   const zip = await download(page, u.everything);
@@ -87,31 +91,42 @@ test('a dense maze is dense in everything the Maker sees and saves', async ({ pa
   expect(entries['Print_notes.txt'].toString('utf8').replace(/\s+/g, ' ')).toMatch(MIXING);
 });
 
-test('the box parts follow the kind chosen, with a warning not to mix them, before any maze is made', async ({ page }) => {
+test('the box parts follow the kind of maze made, with a warning not to mix them', async ({ page }) => {
   await page.goto('/');
   const u = densePage(page);
   await expect(u.mazeKinds).toContainText('Dense has twice the positions and adds an Expert level. Its drawer and base only work with each other.');
-  expect(await baseOffered(u)).toBe('2_Box_base.stl');
-  await expect(u.boxStep).toContainText(MIXING);
+  await makeMaze(page, 70);
+  expect(await baseOffered(page)).toBe('2_Box_base.stl');
+  await expect(u.files).toContainText(MIXING);
+  await openSection(page, 'Base');
+  await expect(u.baseSection).toContainText(/these are the sparse bases/i);
+  await expect(u.baseSection).toContainText(MIXING);
   const sparsePicture = await u.bases.locator('img').first().getAttribute('src');
 
+  await openSection(page, 'Your maze');
   await u.kind('Dense').click();
-  await expect(u.boxStep).toContainText(MIXING);
+  await makeMaze(page, 70);
+  await openSection(page, 'Base');
+  await expect(u.baseSection).toContainText(/these are the dense bases/i);
+  await expect(u.baseSection).toContainText(MIXING);
   expect(await u.bases.locator('img').first().getAttribute('src')).not.toBe(sparsePicture);
   for (const [base, file] of [
     [/^Hidden floor/, '2_Box_base_dense.stl'],
     [/^Small window/, '2_Box_base_cutout_peek_dense.stl'],
     [/^Open floor/, '2_Box_base_cutout_open_dense.stl'],
   ] as const) {
-    await u.base(base).check();
+    await customise(page, 'Base', u.base(base));
     const got = await download(page, u.part('Box base'));
     expect(got.name).toBe(file);
     expect(sha256(got.bytes)).toBe(SUPPLIED[file]);
   }
 
+  await openSection(page, 'Your maze');
   await u.kind('Sparse').click();
+  await makeMaze(page, 70);
+  await openSection(page, 'Base');
   await expect(u.base(/^Open floor/), 'the base picked stays picked').toBeChecked();
-  expect(await baseOffered(u)).toBe('2_Box_base_cutout_open.stl');
+  expect(await baseOffered(page)).toBe('2_Box_base_cutout_open.stl');
 });
 
 test('a dense link brings the dense maze back, and a new label style keeps it dense', async ({ page }) => {
@@ -124,7 +139,9 @@ test('a dense link brings the dense maze back, and a new label style keeps it de
   const map = await u.map.innerHTML();
   await expect(page).toHaveURL('/?seed=70&label=hex&maze=dense');
 
+  await openSection(page, 'Your maze');
   await u.kind('Sparse').click(); // only the next Generate uses it
+  await openSection(page, 'Check your maze');
   await u.style('Decimal').click();
   await waitForRun(page);
   await expect(u.label).toHaveText('70');
@@ -139,10 +156,11 @@ test('choosing the other kind leaves the maze made and its download alone until 
   const u = densePage(page);
   await u.kind('Dense').click();
   await makeMaze(page, 70);
+  await openSection(page, 'Your maze');
   await u.kind('Sparse').click();
   await expect(u.seed, 'a typed seed stays').toHaveValue('70');
   await expect(u.kindMade).toHaveText('Dense maze');
-  expect(await baseOffered(u), 'the parts still match the maze made').toBe('2_Box_base_dense.stl');
+  expect(await baseOffered(page), 'the parts still match the maze made').toBe('2_Box_base_dense.stl');
   const dense = await download(page, u.everything);
   expect(dense.name).toBe('Gift_Card_Slide_and_Seek_dense_seed70.zip');
   expect(readZip(dense.path).names).toContain('2_Box_base_dense.stl');
@@ -214,7 +232,7 @@ test('Expert makes an Expert dense maze', async ({ page }) => {
   await expect(u.stat('moves')).toHaveText('16');
   await expect(u.stat('pushes')).toHaveText('1');
   await expect(u.stat('wrong-slides')).toHaveText('50');
-  await expect(u.stl).toBeEnabled();
+  await expect(u.stepToggle('3 Download')).toBeEnabled();
 });
 
 // The most moves of any maze need two columns of steps. The most moves that still fit in one make the tallest sheet for a card. The
@@ -257,6 +275,7 @@ for (const [name, kind, seed, moves, heights] of [
       }, sheet);
       expect(problems, gift).toEqual([]);
 
+      await openSection(page, 'Your gift box');
       if (gift === 'cash') await u.extra('Cash cover').check();
       await u.print.click();
       printed.push({ marker: true, natural: [1800, heights[gift]] });

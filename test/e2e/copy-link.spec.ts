@@ -1,7 +1,7 @@
 // The Maker sends the maze shown to someone in one action, because a phone's browser often shortens or hides the page
 // address. The page must never say a link was copied when it wasn't, and must never hand over another maze's link.
 import { test, expect, type Page } from '@playwright/test';
-import { BUTTON, makeMaze, makerPage, pressGenerate, waitForRun } from '../support/maker-page.ts';
+import { BUTTON, generateSeed, makeMaze, makerPage, openSection, pressGenerate, waitForRun } from '../support/maker-page.ts';
 import { fixRandomStart } from '../support/random-start.ts';
 import { PHONE, SMALL_PHONE } from '../support/screens.ts';
 import { failNextRun } from '../support/worker-failures.ts';
@@ -53,6 +53,7 @@ test("on a computer, Copy link copies the maze's full link and says so", async (
   await page.goto('/');
   await fillClipboard(page);
   const u = linkPage(page);
+  await openSection(page, 'Check your maze');
   await u.style('Hex').click();
   await makeMaze(page, 70);
   await expect(u.copied).toBeHidden();
@@ -69,8 +70,10 @@ test('the button copies the link of the maze shown, not of the inputs', async ({
   await fillClipboard(page);
   const u = linkPage(page);
   await makeMaze(page, 70);
+  await openSection(page, 'Your maze');
   await u.seed.fill('11893');
-  await u.stepLinks.nth(1).click(); // leaves #step-check in the address
+  await u.stepLinks.nth(0).click(); // leaves #step-maze in the address
+  await openSection(page, 'Check your maze');
   await u.copyLink.click();
   await expect(u.copied).toBeVisible();
   expect(await clipboard(page)).toBe(`${baseURL}/?seed=70&label=binary`);
@@ -83,6 +86,7 @@ test('the button copies the link of the maze shown, not of the inputs', async ({
   expect(await clipboard(page)).toBe(`${baseURL}/?seed=70&label=hex`);
 
   await fixRandomStart(page, 71); // from 71, Normal takes seed 72
+  await openSection(page, 'Your maze');
   await u.preset('Normal').click();
   await pressGenerate(page);
   await expect(u.seedUsed).toHaveText('72');
@@ -96,6 +100,7 @@ test('the button is there only while a maze is shown', async ({ page }) => {
   await page.goto('/?seed=70&label=binary');
   const u = linkPage(page);
   await expect(u.seed).toHaveValue('70');
+  await openSection(page, 'Check your maze');
   await expect(u.copyLink, 'a link was opened, but no maze made').toBeHidden();
   await pressGenerate(page);
   await expect(u.copyLink).toBeVisible();
@@ -113,8 +118,7 @@ test('the button is there only while a maze is shown', async ({ page }) => {
   await waitForRun(page);
   await expect(u.copyLink).toBeVisible();
 
-  await u.seed.fill('abc');
-  await pressGenerate(page);
+  await generateSeed(page, 'abc');
   await expect(u.alert).toContainText('whole number');
   await expect(u.copyLink, 'the request was refused').toBeHidden();
 

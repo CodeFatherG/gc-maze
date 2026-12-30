@@ -1,36 +1,43 @@
 // The Maker says what the occasion is and gets two colours that suit it, one for the box and one for the ribbon and bow, then
 // changes either one if they like. Everything the page shows or says about the print colours follows.
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { makerPage } from '../support/maker-page.ts';
+import { makeMaze, makerPage, openSection } from '../support/maker-page.ts';
 import { colourShares } from '../support/picture.ts';
 
 const coloursPage = (page: Page) => ({
   ...makerPage(page),
-  announcement: makerPage(page).colours.locator('[aria-live="polite"]'),
+  /** Also while its section is closed: every section follows the colours at once. */
+  parts: (item: 'Box parts' | 'Bow') => page.getByRole('list', { name: item, exact: true, includeHidden: true }).getByRole('listitem', { includeHidden: true }),
+  printNotes: page.getByRole('region', { name: 'Print notes', exact: true, includeHidden: true }),
+  announcement: makerPage(page).section('Colour').locator('[aria-live="polite"]'),
   basePicture: (name: RegExp) => makerPage(page).bases.locator('label', { has: page.getByRole('radio', { name }) }).locator('img'),
   bowPicture: (name: RegExp) => makerPage(page).bows.locator('label', { has: page.getByRole('radio', { name }) }).locator('img'),
 });
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  await makeMaze(page, 70);
+  await openSection(page, 'Colour');
 });
 
 /** What the page says about the print colours, without the colours to choose from and without holly, which keeps its own. */
 async function said(page: Page): Promise<string> {
   const u = coloursPage(page);
-  const texts = await Promise.all([u.fixedParts, u.bowFiles, u.printNotes, u.announcement].map((part) => part.innerText()));
-  return texts.join('\n').replace('holly is green leaves and a red berry cap', '');
+  const texts = await Promise.all(
+    [u.parts('Box parts'), u.parts('Bow'), u.yourBow, u.printNotes.locator('li'), u.announcement].map((part) => part.allTextContents()));
+  return texts.flat().join('\n').replace('holly is green leaves and a red berry cap', '');
 }
 
 async function expectColours(page: Page, box: string, ribbon: string) {
   const u = coloursPage(page);
   const capital = (words: string) => words[0].toUpperCase() + words.slice(1);
-  const note = (part: string) => u.fixedParts.getByRole('listitem').filter({ has: page.getByRole('link', { name: part, exact: true }) });
+  const note = (part: string, item: 'Box parts' | 'Bow' = 'Box parts') =>
+    u.parts(item).filter({ has: page.getByRole('link', { name: part, exact: true, includeHidden: true }) });
   for (const part of ['Box top', 'Box base']) await expect(note(part)).toContainText(`${capital(box)}. `);
   await expect(note('Twist pin')).toContainText(`${capital(box)}, or any colour, as the bow hides it.`);
   for (const part of ['Ribbon', 'Disc']) await expect(note(part)).toContainText(`${capital(ribbon)}. `);
-  await expect(u.bowFiles).toContainText(`Your bow: Rosette. Colour: ${ribbon}.`);
-  await expect(u.bowFiles.getByRole('link')).toHaveText([`Rosette bow, ${ribbon}`]);
+  await expect(u.yourBow).toHaveText(`Your bow: Rosette. Colour: ${ribbon}.`);
+  await expect(note('Rosette bow', 'Bow')).toContainText(`${capital(ribbon)}.`);
   await expect(u.printNotes).toContainText(`Colours: ${box} for the box top, box base and drawer; ${ribbon} for the ribbon, disc and bow`);
 }
 
@@ -77,7 +84,7 @@ test('a birthday asks for a favourite colour and matches the ribbon and bow to i
 
 test('the favourite colour is asked for in a popup, which takes no room in the page and comes back when wanted', async ({ page }) => {
   const u = coloursPage(page);
-  const height = async () => (await u.colours.boundingBox())!.height;
+  const height = async () => (await u.section('Colour').boundingBox())!.height;
   await u.occasion('Easter').check();
   const without = await height();
 
@@ -128,11 +135,13 @@ test('the base and bow pictures take the colours, and holly and the snowflake ke
   };
   await u.occasion('Birthday').check(); // blue and gold
 
+  await openSection(page, 'Base');
   const base = await seen(u.basePicture(/^Small window/));
   expect(base.blue, 'a blue floor').toBeGreaterThan(0.3);
   expect(base.yellow, 'the sample drawer stays yellow').toBeGreaterThan(0.02);
   expect(base.green + base.red).toBeLessThan(0.005);
 
+  await openSection(page, 'Bow');
   const rosette = await seen(u.bowPicture(/^Rosette/));
   expect(rosette.yellow, 'a gold bow').toBeGreaterThan(0.05);
   expect(rosette.green + rosette.red + rosette.blue).toBeLessThan(0.005);
@@ -151,11 +160,17 @@ for (const mode of ['light', 'dark'] as const) {
   test(`the page's own colours stay as they are, whatever the box's (${mode})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: mode });
     const u = coloursPage(page);
+    const chosenBorder = async () => {
+      await openSection(page, 'Bow');
+      const border = await u.bow(/^Rosette/).evaluate((el) => getComputedStyle(el.closest('label')!).borderTopColor); // each radio is in its card
+      await openSection(page, 'Colour');
+      return border;
+    };
     const own = async () => ({
+      chosen: await chosenBorder(),
       page: await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
       text: await u.h1.evaluate((el) => getComputedStyle(el).color),
       button: await u.generate.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]),
-      chosen: await u.bow(/^Rosette/).evaluate((el) => getComputedStyle(el.closest('label')!).borderTopColor), // each radio is in its card
     });
     const before = await own();
     await u.boxColour.fill('#2a2a2d');

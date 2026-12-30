@@ -177,6 +177,15 @@ export async function openSection(page: Page, name: SectionName): Promise<void> 
   }
 }
 
+/** Nothing can be picked or downloaded, and both steps say this about why. */
+export async function expectNoDownloads(u: MakerPage, why: string): Promise<void> {
+  for (const name of ['2 Customise', '3 Download'] as const) {
+    await expect(u.stepToggle(name)).toBeDisabled();
+    await expect(u.stepToggle(name)).toHaveAccessibleDescription(why);
+  }
+  for (const button of [u.everything, u.stl, u.sheet, u.print]) await expect(button).toBeHidden();
+}
+
 /** Pick something in a section of Customise, and go back to the gift box. */
 export async function customise(page: Page, section: (typeof STEPS)['2 Customise'][number], choice: Locator): Promise<void> {
   await openSection(page, section);

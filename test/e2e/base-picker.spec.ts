@@ -1,7 +1,7 @@
 // The Maker picks how much of the maze shows through the base, so the same maze can be easier for a child or a
 // first-time solver.
 import { test, expect, type Page } from '@playwright/test';
-import { makerPage } from '../support/maker-page.ts';
+import { makeMaze, makerPage, openSection } from '../support/maker-page.ts';
 import { picturePixels, type Pixels } from '../support/pixels.ts';
 
 const BASES = [
@@ -14,6 +14,8 @@ const baseRadio = (page: Page, name: string) => makerPage(page).base(new RegExp(
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  await makeMaze(page, 70);
+  await openSection(page, 'Base');
 });
 
 /** The share (0 to 1) of a 25 x 25 pixel corner, with its top left at x, y, that is clearly darker than the plain floor. */
