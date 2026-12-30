@@ -8,12 +8,12 @@ test('the printer picked and the maze show in the closed heading of Your gift bo
   const heading = page.getByRole('button', { name: 'Your gift box', exact: true });
   await makeMaze(page, 70);
   await openSection(page, 'Print notes');
-  await expect(heading, 'no printer picked').toHaveAccessibleDescription('Sparse, Between Easy and Normal, seed 70');
+  await expect(heading, 'no printer picked').toHaveAccessibleDescription('Sparse, Easy to Normal, seed 70');
 
   await pickPrinter(page, 'Bambu Lab A1 mini');
   await expect(heading, 'open').toHaveAccessibleDescription('');
   await openSection(page, 'Print notes');
-  await expect(heading).toHaveAccessibleDescription('Bambu Lab A1 mini · Sparse, Between Easy and Normal, seed 70');
+  await expect(heading).toHaveAccessibleDescription('Bambu Lab A1 mini · Sparse, Easy to Normal, seed 70');
 
   await openSection(page, 'Your maze');
   await u.kind('Dense').click();

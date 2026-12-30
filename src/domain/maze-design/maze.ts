@@ -7,7 +7,7 @@ import { LEVELS, SEED_COUNT, difficultyOf, isLevel, type Difficulty, type Level 
 import { makeMeasure, suits } from './measure.ts';
 
 export { DEFAULT_KIND, GRIDS, MAX_SEED, MAZE_KINDS, type Cell, type Grid, type MazeKind } from './grid.ts';
-export { LEVELS, difficultyName, difficultyOf, levelName, type Difficulty, type Level } from './levels.ts';
+export { LEVELS, difficultyName, difficultyOf, levelName, shortDifficultyName, type Difficulty, type Level } from './levels.ts';
 
 export interface MazeStats {
   /** Slides in one direction, however far each goes. */

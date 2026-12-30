@@ -13,7 +13,8 @@ and closes everything: a new maze opens nothing by itself. Which step is open la
 
 **Asking for a maze.** The Maker picks a kind, sparse at first, then a level or a seed. Choosing one clears the other. With
 neither, Generate asks for one. The seed can be typed as any drawer shows it: in binary, hex or decimal. Only one run goes on
-at a time. How the run went is said just below Your maze, and pressing Generate brings that on screen. On a phone,
+at a time. How the run went is said just below Your maze, and pressing Generate brings that on screen. If Maze is closed by then,
+a screen reader is still told. On a phone,
 Generate stays at the bottom of the screen while Your maze is open.
 
 **Changing the label style.** Choosing another style while a maze is shown makes that maze's drawer again. The maze stays on

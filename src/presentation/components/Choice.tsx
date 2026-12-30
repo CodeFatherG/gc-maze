@@ -1,7 +1,7 @@
 // One button of a set to choose from, such as Easy, Normal and Hard.
 import type { ReactNode } from 'react';
 import ToggleButton from '@mui/material/ToggleButton';
-import { c } from './styles.ts';
+import { PHONE, c } from './styles.ts';
 import { ring } from '../theme/theme.ts';
 
 /**
@@ -25,6 +25,7 @@ export default function Choice({ value, chosen, busy = false, onChoose, children
         '&:hover': { bgcolor: c('pine.sunken') },
         '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'primary.main', color: 'primary.contrastText', borderColor: 'primary.main' },
         '&.Mui-focusVisible': ring(theme),
+        [PHONE]: { px: '0.25rem' }, // some phones' fonts are wide, and four of these share a row
       })}
     >
       {children}
