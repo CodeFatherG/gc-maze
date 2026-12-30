@@ -51,6 +51,6 @@ The words the site, the code and these docs use. *Not to be confused with* names
 | Slicer | The program that turns parts into instructions for a printer: Bambu Studio or OrcaSlicer | External | | Printer |
 | Print project | One 3MF file that opens in the slicer with every part of the present laid out and the settings made. Only for the printer picked | Maker Session | `Print_project_sparse_seed70_Prusa_MK4S.3mf` | The full download (the zip it comes in) |
 | Brim ear | A thin disc round an outer corner, printed with the first layer to hold the corner flat and snapped off afterwards. The box top, box base and drawer have them | Print Kit | 10 mm across | Ear (holds the card) |
-| Plate | What prints in one go: parts of one colour, laid out on the bed | Print Kit | Green: drawer and box base | Bed (the printer's own surface) |
+| Plate | What prints in one go: parts of one colour, laid out on the bed. It is named after its parts, then its colour | Print Kit | "Box top and twist pin (green)" | Bed (the printer's own surface) |
 | Reference generator | The Python program that decides how the drawer, box and solution sheet should be. It no longer decides the mazes | External | | |
 | Acceptance suite | External tests that check downloaded drawers from their geometry | External | | Fit test |
