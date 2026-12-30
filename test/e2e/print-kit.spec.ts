@@ -1,11 +1,11 @@
-// The Maker downloads the fixed parts, picks a base and a bow and reads the print notes.
+// The Maker picks a base and a bow, downloads the box parts and the bow on their own, and reads the print notes.
 import { test, expect, type Page } from '@playwright/test';
 import { download } from '../support/downloads.ts';
-import { makerPage } from '../support/maker-page.ts';
+import { makeMaze, makerPage, openSection } from '../support/maker-page.ts';
 import { picturePixels } from '../support/pixels.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
 
-const FIXED_PARTS = [
+const BOX_PARTS = [
   { link: 'Box top', file: '1_Box_top.stl' },
   { link: 'Box base', file: '2_Box_base.stl' },
   { link: 'Ribbon', file: '4_Ribbon_print_upside_down.stl' },
@@ -22,86 +22,79 @@ const BASES = [
 const BOWS = [
   {
     name: /^Rosette/, files: ['6_Bow_rosette.stl'], colour: /colour: red/i,
-    label: 'Rosette', links: ['Rosette bow, red'],
+    label: 'Rosette', parts: [['Rosette bow', 'Red.']],
   },
   {
     name: /^Classic/, files: ['6_Bow_classic.stl'], colour: /colour: red/i,
-    label: 'Classic', links: ['Classic bow, red'],
+    label: 'Classic', parts: [['Classic bow', 'Red.']],
   },
   {
     name: /^Pom-pom/, files: ['6_Bow_pompom.stl'], colour: /colour: red/i,
-    label: 'Pom-pom', links: ['Pom-pom bow, red'],
+    label: 'Pom-pom', parts: [['Pom-pom bow', 'Red.']],
   },
   {
     name: /^Flat/, files: ['6_Bow_flat.stl'], colour: /colour: red/i,
-    label: 'Flat', links: ['Flat bow, red'],
+    label: 'Flat', parts: [['Flat bow', 'Red.']],
   },
   {
     name: /^Curling ribbon/, files: ['6_Bow_curling_ribbon.stl'], colour: /colour: red/i,
-    label: 'Curling ribbon', links: ['Curling ribbon bow, red'],
+    label: 'Curling ribbon', parts: [['Curling ribbon bow', 'Red.']],
   },
   {
     name: /^Star/, files: ['6_Bow_star.stl'], colour: /colour: red/i,
-    label: 'Star', links: ['Star bow, red'],
+    label: 'Star', parts: [['Star bow', 'Red.']],
   },
   {
     name: /^Big floppy/, files: ['6_Bow_big_floppy.stl'], colour: /colour: red/i,
-    label: 'Big floppy', links: ['Big floppy bow, red'],
+    label: 'Big floppy', parts: [['Big floppy bow', 'Red.']],
   },
   {
     name: /^Twisted loops/, files: ['6_Bow_twisted_loops.stl'], colour: /colour: red/i,
-    label: 'Twisted loops', links: ['Twisted loops bow, red'],
+    label: 'Twisted loops', parts: [['Twisted loops bow', 'Red.']],
   },
   {
     name: /^Snowflake.*best in white/i, files: ['6_Bow_snowflake.stl'], colour: /colour: white/i,
-    label: 'Snowflake (best in white)', links: ['Snowflake bow, white'],
+    label: 'Snowflake (best in white)', parts: [['Snowflake bow', 'White.']],
   },
   {
     name: /^Holly/,
     files: ['6_Bow_holly_leaves.stl', '6_Bow_holly_berry_cap.stl'],
     colour: /green leaves and a red berry cap/i,
-    label: 'Holly', links: ['Holly leaves, green', 'Holly berry cap, red'],
+    label: 'Holly', parts: [['Holly leaves', 'Green.'], ['Holly berry cap', 'Red.']],
   },
 ];
 
 const label = (name: RegExp) => name.source.replace(/^\^/, '').replace(/\.\*.*$/, '');
-const bowLinks = (page: Page) => page.locator('a[href*="6_Bow_"]');
-
-/** The file names every bow link on the page points at. */
+/** The names of the bow files offered in Your gift box. */
 async function offeredBowFiles(page: Page) {
-  const hrefs = await bowLinks(page).evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  await openSection(page, 'Your gift box');
+  const hrefs = await makerPage(page).files.locator('a[href*="6_Bow_"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
   return hrefs.map((h) => String(h).split('/').pop()).sort();
 }
 
 async function chooseBow(page: Page, name: RegExp) {
+  await openSection(page, 'Bow');
   await makerPage(page).bow(name).check();
   await expect(makerPage(page).bow(name)).toBeChecked();
 }
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  await makeMaze(page, 70);
 });
 
-test('the five fixed parts are offered without generating a maze', async ({ page }) => {
-  const u = makerPage(page);
-  await expect(u.fixedParts).toBeVisible();
-  for (const { link } of FIXED_PARTS) {
-    const a = u.part(link);
-    await expect(a).toBeVisible();
-    await expect(a).toHaveAttribute('download');
-    const item = u.fixedParts.getByRole('listitem').filter({ has: page.getByRole('link', { name: link, exact: true }) });
+for (const { link, file } of BOX_PARTS) {
+  test(`each box part says what it is and downloads unchanged: ${file}`, async ({ page }) => {
+    const u = makerPage(page);
+    await openSection(page, 'Your gift box');
+    await expect(u.parts('Box parts').getByRole('link')).toHaveCount(BOX_PARTS.length);
+    const item = u.parts('Box parts').getByRole('listitem').filter({ has: page.getByRole('link', { name: link, exact: true }) });
     await expect(item).toHaveCount(1);
     // The item says what the part is, beyond the link's own name.
     const text = (await item.innerText()).replace(link, '').trim();
     expect(text.length, `${link} has a line on what it is`).toBeGreaterThan(10);
-  }
-  await expect(u.fixedParts.getByRole('link')).toHaveCount(FIXED_PARTS.length);
-  await expect(u.result).toBeHidden();
-});
-
-for (const { link, file } of FIXED_PARTS) {
-  test(`each fixed part downloads unchanged: ${file}`, async ({ page }) => {
-    const got = await download(page, makerPage(page).part(link));
+    await expect(u.part(link)).toHaveAttribute('download');
+    const got = await download(page, u.part(link));
     expect(got.name).toBe(file);
     expect(sha256(got.bytes)).toBe(SUPPLIED[file]);
   });
@@ -110,12 +103,14 @@ for (const { link, file } of FIXED_PARTS) {
 for (const { name, file } of BASES) {
   test(`choosing ${label(name)} offers only that base, unchanged, and leaves the other parts alone`, async ({ page }) => {
     // Start from a different base so the change is observable for the hidden floor too.
+    await openSection(page, 'Base');
     await makerPage(page).base(name.source.startsWith('^Open') ? /^Small window/ : /^Open floor/).check();
     await makerPage(page).base(name).check();
-    const links = makerPage(page).fixedParts.getByRole('link');
+    await openSection(page, 'Your gift box');
+    const links = makerPage(page).parts('Box parts').getByRole('link');
     const offered = await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')?.split('/').pop()));
-    expect(offered).toEqual(FIXED_PARTS.map((part) => (part.link === 'Box base' ? file : part.file)));
-    const item = makerPage(page).fixedParts.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Box base', exact: true }) });
+    expect(offered).toEqual(BOX_PARTS.map((part) => (part.link === 'Box base' ? file : part.file)));
+    const item = makerPage(page).parts('Box parts').getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Box base', exact: true }) });
     await expect(item, 'the list says which base it is').toContainText(label(name));
     const got = await download(page, item.getByRole('link'));
     expect(got.name).toBe(file);
@@ -124,6 +119,7 @@ for (const { name, file } of BASES) {
 }
 
 test('the bow picker shows ten bows, each with a thumbnail', async ({ page }) => {
+  await openSection(page, 'Bow');
   const radios = makerPage(page).bows.getByRole('radio');
   await expect(radios).toHaveCount(10);
   for (const [i, { name }] of BOWS.entries()) {
@@ -138,33 +134,38 @@ test('the bow picker shows ten bows, each with a thumbnail', async ({ page }) =>
 });
 
 test('Rosette is chosen when the page opens', async ({ page }) => {
+  await openSection(page, 'Bow');
   await expect(makerPage(page).bow(/^Rosette/)).toBeChecked();
-  await expect(bowLinks(page)).toHaveCount(1);
   expect(await offeredBowFiles(page)).toEqual(['6_Bow_rosette.stl']);
 });
 
-for (const { name, files, colour, label: bowLabel, links } of BOWS) {
+for (const { name, files, colour, label: bowLabel, parts } of BOWS) {
   test(`choosing ${label(name)} offers only its files and says its name and colour`, async ({ page }) => {
     // Start from a different bow so the change is observable for Rosette too.
     await chooseBow(page, name.source.startsWith('^Rosette') ? /^Classic/ : /^Rosette/);
     await chooseBow(page, name);
-    await expect(bowLinks(page)).toHaveCount(files.length);
-    expect(await offeredBowFiles(page)).toEqual([...files].sort());
-    for (const file of files) {
-      await expect(makerPage(page).bowFiles.locator(`a[href$="${file}"]`)).toHaveAttribute('download');
-    }
-    await expect(makerPage(page).bowFiles).toContainText(`Your bow: ${bowLabel}.`);
-    await expect(makerPage(page).bowFiles).toContainText(colour);
-    await expect(makerPage(page).bowFiles.getByRole('link')).toHaveText(links);
-    const announcement = page.getByRole('region', { name: 'Bow', exact: true }).locator('[aria-live="polite"]');
+    const u = makerPage(page);
+    await expect(u.yourBow).toContainText(`Your bow: ${bowLabel}.`);
+    await expect(u.yourBow).toContainText(colour);
+    const announcement = u.section('Bow').locator('[aria-live="polite"]');
     await expect(announcement).toHaveText(new RegExp(`^${bowLabel.replace(/[()]/g, '\\$&')} chosen\\. Colour: `));
+    await expect(u.section('Bow').getByRole('link'), 'the files are in Your gift box').toHaveCount(0);
+
+    expect(await offeredBowFiles(page)).toEqual([...files].sort());
+    await expect(u.parts('Bow').getByRole('link')).toHaveText(parts.map(([part]) => part));
+    for (const [i, [part, its]] of parts.entries()) {
+      await expect(u.part(part)).toHaveAttribute('download');
+      await expect(u.parts('Bow').getByRole('listitem').nth(i)).toContainText(its);
+    }
   });
 }
 
 test('holly offers green leaves and a red berry cap', async ({ page }) => {
   await chooseBow(page, /^Holly/);
-  const leaves = makerPage(page).bowFiles.locator('a[href$="6_Bow_holly_leaves.stl"]');
-  const cap = makerPage(page).bowFiles.locator('a[href$="6_Bow_holly_berry_cap.stl"]');
+  await openSection(page, 'Your gift box');
+  const items = makerPage(page).parts('Bow').getByRole('listitem');
+  const leaves = items.filter({ has: page.locator('a[href$="6_Bow_holly_leaves.stl"]') });
+  const cap = items.filter({ has: page.locator('a[href$="6_Bow_holly_berry_cap.stl"]') });
   await expect(leaves).toBeVisible();
   await expect(cap).toBeVisible();
   await expect(leaves).toContainText(/green/i);
@@ -177,7 +178,7 @@ for (const { name, files } of BOWS) {
   for (const file of files) {
     test(`each bow file downloads unchanged: ${file}`, async ({ page }) => {
       await chooseBow(page, name);
-      const got = await download(page, makerPage(page).bowFiles.locator(`a[href$="${file}"]`));
+      const got = await download(page, makerPage(page).files.locator(`a[href$="${file}"]`));
       expect(got.name).toBe(file);
       expect(sha256(got.bytes)).toBe(SUPPLIED[file]);
     });
@@ -187,11 +188,14 @@ for (const { name, files } of BOWS) {
 test('no bow asks for a brim', async ({ page }) => {
   for (const { name } of BOWS) {
     await chooseBow(page, name);
-    await expect(makerPage(page).bowFiles).not.toContainText(/brim|delicate/i);
+    await expect(makerPage(page).section('Bow')).not.toContainText(/brim|delicate/i);
+    await openSection(page, 'Your gift box');
+    await expect(makerPage(page).parts('Bow')).not.toContainText(/brim|delicate/i);
   }
 });
 
 test("holly's picture shows the berries on the middle of the leaves", async ({ page }) => {
+  await openSection(page, 'Bow');
   const img = makerPage(page).bows.locator('label', { has: page.getByRole('radio', { name: /^Holly/ }) }).locator('img');
   const picture = await picturePixels(img);
   expect([picture.width, picture.height]).toEqual([240, 184]);
@@ -212,6 +216,7 @@ test("holly's picture shows the berries on the middle of the leaves", async ({ p
 });
 
 test('the print notes cover printer, settings, colours and assembly order', async ({ page }) => {
+  await openSection(page, 'Print notes');
   const { printNotes: notes, assemblyOrder } = makerPage(page);
   for (const phrase of [
     /bed of at least 120 × 120 mm, such as the A1 mini/i,
@@ -251,6 +256,7 @@ test('the print notes cover printer, settings, colours and assembly order', asyn
 });
 
 test('the bow picker works from the keyboard', async ({ page }) => {
+  await openSection(page, 'Bow');
   const a = makerPage(page).bow(/^Rosette/);
   await a.focus();
   await expect(a).toBeFocused();
@@ -275,11 +281,13 @@ test("picking bases and bows and downloading parts stays on the site's own origi
     );
   });
   await page.goto('/');
+  await makeMaze(page, 70);
 
+  await openSection(page, 'Base');
   for (const { name } of BASES) await makerPage(page).base(name).check();
   for (const { name } of BOWS) await chooseBow(page, name);
   await download(page, makerPage(page).part('Box top'));
-  await download(page, makerPage(page).bowFiles.locator('a[href$="6_Bow_holly_berry_cap.stl"]'));
+  await download(page, makerPage(page).part('Holly berry cap'));
 
   const origin = new URL(baseURL!).origin; // the config always sets baseURL
   expect(requests.length).toBeGreaterThan(0);

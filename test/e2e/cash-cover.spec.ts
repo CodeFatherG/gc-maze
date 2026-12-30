@@ -7,7 +7,7 @@ import { sheetLayout } from '../../src/domain/solution-guide/sheet.ts';
 import { download, downloadBox } from '../support/downloads.ts';
 import { drag, middleOf } from '../support/gestures.ts';
 import { SHEET_LICENCE } from '../support/licence.ts';
-import { makeMaze, makerPage, showPresent } from '../support/maker-page.ts';
+import { makeMaze, makerPage, openSection, showPresent } from '../support/maker-page.ts';
 import { BUNDLE_URL, serveBundle } from '../support/page-bundle.ts';
 import { expectChanged, expectSame } from '../support/picture.ts';
 import { printCalls, printSource, watchPrints } from '../support/print-calls.ts';
@@ -21,8 +21,7 @@ const NOTES_FILE = 'Print_notes.txt';
 
 const coverPage = (page: Page) => {
   const u = makerPage(page);
-  const contents = page.getByRole('list', { name: 'In this download' }).getByRole('listitem');
-  return { ...u, cover: u.extra('Cash cover'), extrasInDownload: contents.filter({ hasText: 'Extras' }) };
+  return { ...u, cover: u.extra('Cash cover') };
 };
 
 test.use({ viewport: DESKTOP });
@@ -31,6 +30,8 @@ test('the Maker adds the cash cover and takes it away again, by mouse or keyboar
   await watchRuns(page);
   await page.goto('/');
   const u = coverPage(page);
+  await makeMaze(page, 70);
+  await openSection(page, 'Your gift box');
   await expect(u.cover, 'none until the Maker picks it').not.toBeChecked();
   await expect(u.extras).toContainText('Green. Holds one folded banknote in the drawer');
   const file = await download(page, u.extras.getByRole('link', { name: 'Cash cover', exact: true }));
@@ -38,16 +39,19 @@ test('the Maker adds the cash cover and takes it away again, by mouse or keyboar
   expect(sha256(file.bytes)).toBe(SUPPLIED[COVER_FILE]);
   await expect(u.cover, 'saving the file alone picks nothing').not.toBeChecked();
 
-  await makeMaze(page, 70);
-  const lastStep = u.assemblyOrder.getByRole('listitem').last();
-  await expect(lastStep).toContainText("Slide the card's front end");
-  await expect(u.extrasInDownload).toHaveCount(0);
+  const expectLastStep = async (says: string) => {
+    await openSection(page, 'Print notes');
+    await expect(u.assemblyOrder.getByRole('listitem').last()).toContainText(says);
+    await openSection(page, 'Your gift box');
+  };
+  await expectLastStep("Slide the card's front end");
+  await expect(u.parts('Extras')).toHaveCount(0);
   const without = await downloadBox(page);
   expect(without.names).not.toContain(COVER_FILE);
 
   await u.cover.check();
-  await expect(lastStep).toContainText('Fold the banknote in thirds');
-  await expect(u.extrasInDownload).toHaveText(/Extras · cash cover$/);
+  await expectLastStep('Fold the banknote in thirds');
+  await expect(u.parts('Extras').getByRole('link')).toHaveText(['Cash cover']);
   const box = await downloadBox(page);
   expect([...box.names].sort()).toEqual([...without.names, COVER_FILE].sort());
   expect(sha256(box.entries[COVER_FILE])).toBe(SUPPLIED[COVER_FILE]);
@@ -58,8 +62,8 @@ test('the Maker adds the cash cover and takes it away again, by mouse or keyboar
   await u.cover.focus();
   await page.keyboard.press('Space');
   await expect(u.cover).not.toBeChecked();
-  await expect(lastStep).toContainText("Slide the card's front end");
-  await expect(u.extrasInDownload).toHaveCount(0);
+  await expectLastStep("Slide the card's front end");
+  await expect(u.parts('Extras')).toHaveCount(0);
   const again = await downloadBox(page);
   expect(again.names).toEqual(without.names);
   for (const name of [NOTES_FILE, SHEET_FILE]) expect(again.entries[name].equals(without.entries[name]), name).toBe(true);
@@ -100,6 +104,7 @@ test('the sheet to save and print follows the cash cover, and nothing prints unt
   const [card, cash] = [await expected('card'), await expected('cash')];
   expect(card.equals(cash), 'the two sheets differ').toBe(false);
 
+  await openSection(page, 'Your gift box');
   await u.print.click();
   await expect.poll(async () => (await printCalls(page)).length).toBe(1);
   expect(await printSource(page), 'the sheet for a card is on paper').not.toBeNull();
@@ -128,6 +133,7 @@ test("a cash cover that won't load stops the download, and a Maker who takes it 
   await page.goto('/');
   const u = coverPage(page);
   await makeMaze(page, 70);
+  await openSection(page, 'Your gift box');
   await page.route(`**/${COVER_FILE}`, (route) => route.abort());
   await u.cover.check();
   let saved = 0;

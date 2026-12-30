@@ -5,7 +5,7 @@ import { test, expect, type Page, type Route } from '@playwright/test';
 import { download } from '../support/downloads.ts';
 import { drag, middleOf, scrollY, touchScreen } from '../support/gestures.ts';
 import { holdWorker } from '../support/held-worker.ts';
-import { makeMaze, makerPage, openPresentView, PRESENT_TURNS, showPresent } from '../support/maker-page.ts';
+import { customise, makeMaze, makerPage, openPresentView, openSection, PRESENT_TURNS, pressGenerate, showPresent } from '../support/maker-page.ts';
 import { colourShares, expectChanged, expectSame, reachesEdge } from '../support/picture.ts';
 import { askedFor } from '../support/requests.ts';
 import { DESKTOP, PHONE } from '../support/screens.ts';
@@ -16,7 +16,7 @@ const NOT_LOADED = "Your present couldn't be shown in 3D. Check your connection 
 
 const present = (seed: number, bow = 'rosette', base = 'hidden floor') => `3D view of your present for seed ${seed}: ${bow} bow, ${base} base`;
 
-/** Open the page, make this seed's maze and go to step 4, where its present shows. */
+/** Open the page, make this seed's maze and go to Your gift box, where its present shows. */
 async function viewPresent(page: Page, seed: number) {
   await page.goto('/');
   const u = await makeMaze(page, seed);
@@ -26,13 +26,12 @@ async function viewPresent(page: Page, seed: number) {
 
 test.use({ viewport: DESKTOP });
 
-test('the present shows in 3D once step 4 comes on screen, and its files load only then', async ({ page, context }) => {
+test('the present shows in 3D once Your gift box is opened, and its files load only then', async ({ page, context }) => {
   const files = askedFor(context, '.stl');
   await page.goto('/');
   const u = await makeMaze(page, 70);
   await expect(u.drawerPicture, 'the 3D code is there already').toBeVisible();
-  await expect(u.everything).not.toBeInViewport();
-  expect(files, 'box and bow files asked for before step 4').toEqual([]);
+  expect(files, 'box and bow files asked for before then').toEqual([]);
 
   await showPresent(page);
   await expect(u.presentPicture).toHaveAccessibleName(present(70));
@@ -52,6 +51,7 @@ test.describe('on a phone', () => {
     const files = askedFor(context, '.stl');
     await page.goto('/');
     const u = await makeMaze(page, 70);
+    await openSection(page, 'Your gift box');
     await u.openPresentView.scrollIntoViewIfNeeded();
     await expect(u.openPresentView).toBeInViewport();
     await expect(u.presentPicture).toHaveCount(0);
@@ -70,6 +70,7 @@ test.describe('on a phone', () => {
 
     await openPresentView(page);
     await makeMaze(page, 11893);
+    await openSection(page, 'Your gift box');
     await expect(u.presentPicture).toHaveAccessibleName(present(11893));
   });
 });
@@ -81,22 +82,22 @@ test('another bow or base shows in the present at the angle and as far apart as 
   await u.turnPresent('Turn present left').click();
   const turned = await expectChanged(u.presentPicture, start, 'turned');
 
-  await u.bow(/^Pom-pom/).check();
+  await customise(page, 'Bow', u.bow(/^Pom-pom/));
   await expect(u.presentPicture).toHaveAccessibleName(present(70, 'pom-pom'));
   await expectChanged(u.presentPicture, turned, 'another bow, another picture');
-  await u.bow(/^Rosette/).check();
+  await customise(page, 'Bow', u.bow(/^Rosette/));
   await expect(u.presentPicture).toHaveAccessibleName(present(70));
   await expectSame(u.presentPicture, turned, 'the first bow again, at the same angle');
 
   // The bases differ only from below.
   for (let i = 0; i < 8; i++) await u.turnPresent('Tilt present up').click();
   const below = await expectChanged(u.presentPicture, turned, 'seen from below');
-  await u.base(/^Open floor/).check();
+  await customise(page, 'Base', u.base(/^Open floor/));
   await expect(u.presentPicture).toHaveAccessibleName(present(70, 'rosette', 'open floor'));
   await expectChanged(u.presentPicture, below, 'the open floor shows the maze');
 
   await u.resetPresentView.click();
-  await u.base(/^Hidden floor/).check();
+  await customise(page, 'Base', u.base(/^Hidden floor/));
   await expect(u.presentPicture).toHaveAccessibleName(present(70));
   await u.turnPresent('Turn present left').click();
   await u.turnPresent('Turn present left').click();
@@ -106,14 +107,14 @@ test('another bow or base shows in the present at the angle and as far apart as 
   await expect(u.presentSlider).toHaveValue('80');
   for (let i = 0; i < 3; i++) await u.turnPresent('Zoom out from present').click(); // or the bow is above the picture
   const apart = await expectChanged(u.presentPicture, turned, 'the drawer, the bow, the disc and the ribbon are off');
-  await u.bow(/^Big floppy/).check();
+  await customise(page, 'Bow', u.bow(/^Big floppy/));
   await expect(u.presentPicture).toHaveAccessibleName(present(70, 'big floppy'));
   await expectChanged(u.presentPicture, apart, 'another bow');
   await expect(u.presentSlider).toHaveValue('80');
-  await u.bow(/^Rosette/).check();
+  await customise(page, 'Bow', u.bow(/^Rosette/));
   await expect(u.presentPicture).toHaveAccessibleName(present(70));
   await expectSame(u.presentPicture, apart, 'the first bow again, as far apart');
-  await u.base(/^Open floor/).check();
+  await customise(page, 'Base', u.base(/^Open floor/));
   await expect(u.presentPicture).toHaveAccessibleName(present(70, 'rosette', 'open floor'));
   await expect(u.presentSlider).toHaveValue('80');
   await expectChanged(u.presentPicture, turned, 'another base leaves the parts apart');
@@ -123,10 +124,10 @@ test('the present shows the bow picked last, whichever loads first', async ({ pa
   const u = await viewPresent(page, 70);
   const held: Route[] = [];
   await page.route('**/6_Bow_pompom.stl', (route) => void held.push(route));
-  await u.bow(/^Pom-pom/).check();
+  await customise(page, 'Bow', u.bow(/^Pom-pom/));
   await expect.poll(() => held.length).toBe(1);
   await expect(u.presentPicture, 'the present on show is still the last one').toHaveAccessibleName(present(70));
-  await u.bow(/^Star/).check();
+  await customise(page, 'Bow', u.bow(/^Star/));
   await expect(u.presentPicture).toHaveAccessibleName(present(70, 'star'));
   const star = await u.presentPicture.screenshot();
 
@@ -148,7 +149,7 @@ test('the present shows in its print colours, in light and dark', async ({ page,
   expect(rosette.red, 'a red ribbon and bow').toBeGreaterThan(0.02);
   expect(rosette.white, 'nothing white').toBeLessThan(0.001);
 
-  await u.bow(/^Snowflake/).check();
+  await customise(page, 'Bow', u.bow(/^Snowflake/));
   await expect(u.presentPicture).toHaveAccessibleName(present(70, 'snowflake'));
   const snowflake = await colourShares(u.presentPicture);
   expect(snowflake.white, 'a white snowflake').toBeGreaterThan(0.005);
@@ -161,7 +162,7 @@ test('the present shows in its print colours, in light and dark', async ({ page,
   const other = await context.newPage();
   await other.emulateMedia({ colorScheme: 'light' });
   const opened = await viewPresent(other, 70);
-  await opened.bow(/^Snowflake/).check();
+  await customise(other, 'Bow', opened.bow(/^Snowflake/));
   await expect(opened.presentPicture).toHaveAccessibleName(present(70, 'snowflake'));
   await expectSame(u.presentPicture, await opened.presentPicture.screenshot(), 'the same as when opened in light');
 });
@@ -177,22 +178,22 @@ test('the present takes new colours at the same angle and as far apart, and load
   const apart = await expectChanged(u.presentPicture, start, 'turned and taken apart');
   const loaded = files.length;
 
-  await u.occasion('Birthday').check(); // blue and gold
+  await customise(page, 'Colour', u.occasion('Birthday')); // blue and gold
   await expectChanged(u.presentPicture, apart, 'other colours');
   const birthday = await colourShares(u.presentPicture);
   expect(birthday.blue, 'a blue box').toBeGreaterThan(0.03);
   expect(birthday.yellow, 'a gold ribbon and bow').toBeGreaterThan(0.005);
   expect(birthday.green + birthday.red, 'nothing green or red').toBeLessThan(0.001);
   await expect(u.presentSlider).toHaveValue('60');
-  await u.occasion('Christmas').check();
+  await customise(page, 'Colour', u.occasion('Christmas'));
   await expectSame(u.presentPicture, apart, 'the first colours again, at the same angle and as far apart');
   expect(files, 'nothing loaded for a colour').toHaveLength(loaded);
 });
 
 test('holly keeps its green leaves and red berries on a present of other colours', async ({ page }) => {
   const u = await viewPresent(page, 70);
-  await u.occasion('Birthday').check(); // blue and gold
-  await u.bow(/^Holly/).check();
+  await customise(page, 'Colour', u.occasion('Birthday')); // blue and gold
+  await customise(page, 'Bow', u.bow(/^Holly/));
   await expect(u.presentPicture).toHaveAccessibleName(present(70, 'holly'));
   const seen = await colourShares(u.presentPicture);
   expect(seen.green, 'green leaves').toBeGreaterThan(0.002);
@@ -292,7 +293,7 @@ test('the Maker takes the present apart with a mouse, turns it, and Reset puts i
 
 test('zoomed out, every part of the present is in the picture when it is all apart', async ({ page }) => {
   const u = await viewPresent(page, 70);
-  await u.bow(/^Big floppy/).check(); // the tallest
+  await customise(page, 'Bow', u.bow(/^Big floppy/)); // the tallest
   await expect(u.presentPicture).toHaveAccessibleName(present(70, 'big floppy'));
   await u.presentSlider.focus();
   await page.keyboard.press('End');
@@ -359,7 +360,7 @@ test('the present shows only with a drawer that passed its fit tests', async ({ 
   await page.goto('/');
   const u = makerPage(page);
   const expectNone = async (why: string) => {
-    await u.everything.scrollIntoViewIfNeeded();
+    await expect(u.stepToggle('3 Download'), why).toBeDisabled();
     await expect(u.presentPicture, why).toHaveCount(0);
     await expect(u.presentView, why).toHaveCount(0);
     await expect(u.openPresentView, why).toHaveCount(0);
@@ -374,7 +375,7 @@ test('the present shows only with a drawer that passed its fit tests', async ({ 
   await makeMaze(page, 70);
   await showPresent(page);
   await failNextRun(page, 'crash');
-  await u.generate.click();
+  await pressGenerate(page);
   await expect(u.alert).toHaveText(/Something went wrong/);
   await expectNone('the run failed');
 });
@@ -394,6 +395,7 @@ test('re-engraving takes the present away until the new drawer passes, and it co
   await page.keyboard.press('End');
   await expect(u.presentSlider).toHaveValue('120');
 
+  await openSection(page, 'Check your maze');
   await u.style('Hex').click();
   await expect(u.presentPicture).toHaveCount(0);
   await finishRun();
@@ -408,7 +410,8 @@ test('a browser without 3D says so and the full download still works', async ({ 
   });
   await page.goto('/');
   const u = await makeMaze(page, 70);
-  await u.everything.scrollIntoViewIfNeeded();
+  await openSection(page, 'Your gift box');
+  await u.printer.scrollIntoViewIfNeeded(); // level with the 3D view
   await expect(page.getByText(NOT_SUPPORTED)).toBeVisible();
   await expect(u.presentPicture).toHaveCount(0);
   expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_sparse_seed70.zip');
@@ -419,7 +422,8 @@ test("a present whose 3D code doesn't load says so, can be tried again, and neve
   const u = makerPage(page);
   await page.route('**/build/**', (route) => route.abort());
   await makeMaze(page, 70);
-  await u.everything.scrollIntoViewIfNeeded();
+  await openSection(page, 'Your gift box');
+  await u.printer.scrollIntoViewIfNeeded(); // level with the 3D view
   await expect(page.getByText(NOT_LOADED)).toBeVisible();
   expect((await download(page, u.everything)).name).toBe('Gift_Card_Slide_and_Seek_sparse_seed70.zip');
 
@@ -442,11 +446,11 @@ test("a bow that doesn't load never leaves another bow on show", async ({ page }
 
   const file = '**/6_Bow_classic.stl';
   await page.route(file, (route) => route.abort());
-  await u.bow(/^Classic/).check();
+  await customise(page, 'Bow', u.bow(/^Classic/));
   await expect(page.getByText(NOT_LOADED)).toBeVisible();
   await expect(u.presentPicture).toHaveCount(0);
 
-  await u.bow(/^Rosette/).check();
+  await customise(page, 'Bow', u.bow(/^Rosette/));
   await expect(page.getByText(NOT_LOADED)).toHaveCount(0);
   await expect(u.presentPicture).toHaveAccessibleName(present(70));
   await expectSame(u.presentPicture, turned, 'the bow that did load, at the same angle');
@@ -454,7 +458,7 @@ test("a bow that doesn't load never leaves another bow on show", async ({ page }
   // This time the file is there, but it isn't a part.
   await page.unroute(file);
   await page.route(file, (route) => route.fulfill({ status: 200, contentType: 'model/stl', body: 'not a part' }));
-  await u.bow(/^Classic/).check();
+  await customise(page, 'Bow', u.bow(/^Classic/));
   await expect(page.getByText(NOT_LOADED)).toBeVisible();
   await expect(u.presentPicture).toHaveCount(0);
   await page.unroute(file);
@@ -462,21 +466,21 @@ test("a bow that doesn't load never leaves another bow on show", async ({ page }
   await expect(u.presentPicture, 'the file is fetched again').toHaveAccessibleName(present(70, 'classic'));
 });
 
-test('the present sits right of the list and the download button, and below them on a phone', async ({ page }) => {
+test('the present sits right of the list, and between it and the download button on a phone', async ({ page }) => {
   const u = await viewPresent(page, 70);
   const boxes = async () => {
-    const list = page.getByRole('list', { name: 'In this download' });
-    const [picture, contents, button] = await Promise.all([u.presentPicture, list, u.everything].map(async (what) => (await what.boundingBox())!)); // all shown
+    const [picture, contents, button] = await Promise.all([u.presentPicture, u.files, u.everything].map(async (what) => (await what.boundingBox())!)); // all shown
     return { picture, contents, button };
   };
   const desktop = await boxes();
   expect(desktop.picture.x, 'right of the list').toBeGreaterThan(desktop.contents.x + desktop.contents.width);
-  expect(desktop.picture.x, 'right of the button').toBeGreaterThan(desktop.button.x + desktop.button.width);
   expect(desktop.contents.y, 'the list is level with the picture').toBeLessThan(desktop.picture.y + desktop.picture.height);
+  expect(desktop.button.y, 'the button is below the list').toBeGreaterThan(desktop.contents.y + desktop.contents.height);
+  expect(desktop.button.y, 'and below the picture').toBeGreaterThan(desktop.picture.y + desktop.picture.height);
 
   await page.setViewportSize(PHONE); // a view on show stays open
   await expect(u.closePresentView).toBeVisible();
   const phone = await boxes();
-  expect(phone.button.y).toBeGreaterThan(phone.contents.y);
-  expect(phone.picture.y, 'below the button').toBeGreaterThan(phone.button.y + phone.button.height);
+  expect(phone.picture.y, 'below the list').toBeGreaterThan(phone.contents.y + phone.contents.height);
+  expect(phone.button.y, 'above the button').toBeGreaterThan(phone.picture.y + phone.picture.height);
 });

@@ -1,11 +1,12 @@
 // The Maker saves files by pressing a button or a link, and tests read what was saved.
 import fs from 'node:fs';
 import type { Locator, Page, Route } from '@playwright/test';
-import { makerPage } from './maker-page.ts';
+import { makerPage, openSection } from './maker-page.ts';
 import { readZip } from './stl-check.ts';
 
-/** Press a button or link that saves a file, and give the file. */
+/** Press a button or link that saves a file, all of which are in Your gift box, and give the file. */
 export async function download(page: Page, button: Locator): Promise<{ name: string; bytes: Buffer; path: string }> {
+  await openSection(page, 'Your gift box');
   const [saved] = await Promise.all([page.waitForEvent('download'), button.click()]);
   const path = await saved.path();
   return { name: saved.suggestedFilename(), bytes: fs.readFileSync(path), path };

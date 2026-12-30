@@ -1,39 +1,36 @@
-// The Maker downloads the whole gift box in one place at the end: step 4 lists what the download holds, follows the
-// chosen base and bow, says why when there is nothing to download, and never saves a gift box with a part missing. The download
+// The Maker downloads the whole gift box in one place at the end: Your gift box lists what the download holds, follows the
+// chosen base and bow, saves any one file of it alone, stays locked while there is nothing to download, and never saves a gift box with a part missing. The download
 // carries the print notes, so the Maker can print and build the box later without the page, and the licence, so anyone
 // the files reach knows who to credit and what they may do with them.
+import fs from 'node:fs';
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { download, downloadBox, holdAPart, savedFiles } from '../support/downloads.ts';
 import { CREDIT, LICENCE_URL } from '../support/licence.ts';
-import { makeMaze, makerPage, pickPrinter, pressGenerate, showPresent, waitForRun } from '../support/maker-page.ts';
+import { customise, generateSeed, makeMaze, makerPage, openSection, pickPrinter, showPresent, waitForRun } from '../support/maker-page.ts';
 import { readZip } from '../support/stl-check.ts';
 import { sha256, SUPPLIED } from '../support/supplied-parts.ts';
 import { MEASUREMENTS, recordTimings } from '../support/timing.ts';
 import { failNextRun } from '../support/worker-failures.ts';
 import { runs, watchRuns } from '../support/worker-runs.ts';
 
-const NO_MAZE_YET = 'Make a maze in step 1 first. Once its drawer passes every fit test, you can download everything here.';
-const IN_PROGRESS = 'Your maze is being made. You can download everything once its drawer passes every fit test.';
-const NO_DRAWER = "Your last try didn't give a drawer to download. Step 2 says why.";
+const NO_MAZE_YET = 'Locked: make a maze first';
+const IN_PROGRESS = 'Locked: your maze is being made';
+const NO_DRAWER = 'Locked: your last try gave no drawer';
+const LOCKED = ['2 Customise', '3 Download'] as const;
 const LOADING = 'Getting your files together…';
 const NOT_LOADED =
   "Some of the box or bow files didn't load, so nothing was downloaded. Check your connection and try again.";
 
-/** The page, with what step 4 says. The full download is looked for in step 4 only. */
+/** The page, with the section that holds the full download. */
 const giftBoxPage = (page: Page) => {
-  const step = page.getByRole('region', { name: '4 Download your gift box' });
-  return {
-    ...makerPage(page),
-    step,
-    contents: step.getByRole('listitem'),
-    everything: makerPage(step).everything,
-    check: page.getByRole('region', { name: '2 Check your maze' }),
-  };
+  const u = makerPage(page);
+  return { ...u, box: u.section('Your gift box') };
 };
 
 /** Make this seed's maze and wait until its gift box can be downloaded. */
 async function make(page: Page, seed: number): Promise<void> {
   await makeMaze(page, seed);
+  await openSection(page, 'Your gift box');
   await expect(giftBoxPage(page).everything).toBeEnabled();
 }
 
@@ -52,29 +49,60 @@ function notesIn({ names, entries }: ReturnType<typeof readZip>): string {
 test('the list says what the download holds and follows the base and the bow', async ({ page }) => {
   await page.goto('/');
   const u = giftBoxPage(page);
+  await openSection(page, 'Check your maze');
   await u.style('Hex').click();
   await make(page, 11893);
   await expect(u.contents).toHaveCount(6);
-  await expect(u.contents.nth(0)).toContainText('Card drawer');
-  await expect(u.contents.nth(0)).toContainText('seed 11893, hex');
-  await expect(u.contents.nth(1)).toContainText('Solution sheet');
+  await expect(u.contents.nth(0)).toContainText('Card drawer · sparse maze, seed 11893, hex');
+  await expect(u.contents.nth(1)).toContainText('Solution sheet · sparse maze, seed 11893');
   await expect(u.contents.nth(2)).toContainText('Box parts');
-  for (const part of ['box top', 'box base (hidden floor)', 'ribbon', 'twist pin', 'disc']) {
-    await expect(u.contents.nth(2)).toContainText(part);
+  await expect(u.parts('Box parts').getByRole('link')).toHaveText(['Box top', 'Box base', 'Ribbon', 'Twist pin', 'Disc']);
+  const base = u.parts('Box parts').getByRole('listitem').nth(1);
+  await expect(base).toContainText('Hidden floor');
+  await expect(u.contents.nth(3)).toContainText('Bow · rosette');
+  await expect(u.parts('Bow').getByRole('link')).toHaveText(['Rosette bow']);
+  await expect(u.contents.nth(4)).toContainText(`Print notes · ${NOTES}`);
+  await expect(u.contents.nth(5)).toContainText('Licence · LICENSE.txt');
+  await expect(u.box).toContainText('Press a file to download only that file.');
+  await expect(u.box).toContainText('Gift_Card_Slide_and_Seek_sparse_seed11893.zip');
+
+  await customise(page, 'Bow', u.bow(/^Holly/));
+  await expect(u.contents.nth(3)).toContainText('Bow · holly');
+  await expect(u.parts('Bow').getByRole('link')).toHaveText(['Holly leaves', 'Holly berry cap']);
+  await expect(u.files).not.toContainText(/rosette/i);
+
+  await customise(page, 'Base', u.base(/^Small window/));
+  await expect(base).toContainText('Small window');
+  await expect(u.files).not.toContainText(/hidden floor/i);
+});
+
+test('every file in the list downloads alone, the same as in the full download', async ({ page }) => {
+  await page.goto('/');
+  const u = giftBoxPage(page);
+  await make(page, 70);
+  await customise(page, 'Bow', u.bow(/^Holly/));
+  await customise(page, 'Gift tag', u.tag(/^Hanging tag/));
+  await u.extra('Cash cover').check();
+  await pickPrinter(page, 'Bambu Lab A1 mini');
+  const { names, entries } = await downloadBox(page);
+
+  const saved: string[] = [];
+  const files = [u.project, u.stl, u.sheet, u.notesFile, u.licenceFile, ...await u.files.getByRole('link').all()];
+  for (const file of files) {
+    const { name, bytes, path } = await download(page, file);
+    saved.push(name);
+    if (!name.endsWith('.3mf')) {
+      expect(bytes.equals(entries[name]), name).toBe(true);
+      continue;
+    }
+    // A project also holds the time it was made, so compare what is in it.
+    const inBox = test.info().outputPath('in-the-box.3mf');
+    fs.writeFileSync(inBox, entries[name]);
+    const [alone, boxed] = [readZip(path), readZip(inBox)];
+    expect(alone.names).toEqual(boxed.names);
+    for (const part of alone.names) expect(alone.entries[part].equals(boxed.entries[part]), `${part} in the project`).toBe(true);
   }
-  await expect(u.contents.nth(3)).toHaveText(/Bow · rosette$/);
-  await expect(u.contents.nth(4)).toContainText('Print notes');
-  await expect(u.contents.nth(4)).toContainText(NOTES);
-  await expect(u.contents.nth(5)).toHaveText(/Licence · LICENSE\.txt$/);
-  await expect(u.step).toContainText('Gift_Card_Slide_and_Seek_sparse_seed11893.zip');
-
-  await u.bow(/^Holly/).check();
-  await expect(u.contents.nth(3)).toHaveText(/Bow · holly$/);
-  await expect(u.step).not.toContainText('rosette');
-
-  await u.base(/^Small window/).check();
-  await expect(u.contents.nth(2)).toContainText('box base (small window)');
-  await expect(u.step).not.toContainText('hidden floor');
+  expect(saved.sort()).toEqual([...names].sort());
 });
 
 test('picking another bow changes the next download, without making the maze again', async ({ page }) => {
@@ -86,7 +114,7 @@ test('picking another bow changes the next download, without making the maze aga
     [/^Holly/, ['6_Bow_holly_berry_cap.stl', '6_Bow_holly_leaves.stl']],
     [/^Classic/, ['6_Bow_classic.stl']],
   ] as const) {
-    await u.bow(bow).check();
+    await customise(page, 'Bow', u.bow(bow));
     const { names, entries } = await downloadBox(page);
     expect(names).toHaveLength(9 + files.length); // drawer, sheet, five box parts, the bow, the print notes and the licence
     expect(names).toContain(NOTES);
@@ -106,7 +134,7 @@ test('picking another base changes the next download, without making the maze ag
     [/^Small window/, '2_Box_base_cutout_peek.stl'],
     [/^Hidden floor/, '2_Box_base.stl'],
   ] as const) {
-    await u.base(base).check();
+    await customise(page, 'Base', u.base(base));
     const contents = await downloadBox(page);
     expect(contents.names).toHaveLength(10); // drawer, sheet, five box parts, the bow, the print notes and the licence
     expect(basesIn(contents.names)).toEqual([file]);
@@ -116,7 +144,7 @@ test('picking another base changes the next download, without making the maze ag
   expect(await runs(page), 'mazes made').toHaveLength(1);
 });
 
-test('step 4 says why there is nothing to download yet', async ({ page, context }) => {
+test('Customise and Download say why they are locked, and open once the drawer passes', async ({ page, context }) => {
   // The geometry engine is held back at first, so the first run stays in progress until it is let go.
   let letGo = () => {};
   const held = new Promise<void>((resolve) => { letGo = resolve; });
@@ -126,47 +154,73 @@ test('step 4 says why there is nothing to download yet', async ({ page, context 
   });
   await page.goto('/');
   const u = giftBoxPage(page);
-  const expectOff = async (reason: string) => {
-    await expect(u.step.getByText(reason)).toBeVisible();
-    await expect(u.everything).toBeDisabled();
-    await expect(u.contents).toHaveCount(0);
+  const expectLocked = async (reason: string) => {
+    for (const name of LOCKED) {
+      await expect(u.step(name).getByText(reason, { exact: true })).toBeVisible();
+      await expect(u.stepToggle(name)).toBeDisabled();
+      await u.stepToggle(name).click({ force: true });
+      await expect(u.stepToggle(name)).toHaveAttribute('aria-expanded', 'false');
+    }
+    await expect(u.everything).toBeHidden();
   };
-  await expectOff(NO_MAZE_YET);
+  await expect(u.sectionToggle('Your maze')).toHaveAttribute('aria-expanded', 'true');
+  await expect(u.sectionToggle('Check your maze'), 'closed, but not locked').toHaveAttribute('aria-expanded', 'false');
+  await expectLocked(NO_MAZE_YET);
+  await openSection(page, 'Check your maze');
+  await openSection(page, 'Your maze');
 
   await u.seed.fill('70');
   await u.generate.click();
-  await expectOff(IN_PROGRESS);
+  await expectLocked(IN_PROGRESS);
   letGo();
   await waitForRun(page);
-  await expect(u.everything).toBeEnabled();
-  await expect(u.contents).toHaveCount(6);
-  for (const reason of [NO_MAZE_YET, IN_PROGRESS, NO_DRAWER]) await expect(u.step.getByText(reason)).toHaveCount(0);
+  for (const reason of [NO_MAZE_YET, IN_PROGRESS, NO_DRAWER]) await expect(page.getByText(reason)).toHaveCount(0);
+  for (const name of LOCKED) {
+    await expect(u.stepToggle(name)).toBeEnabled();
+    await expect(u.stepToggle(name), 'nothing opens by itself').toHaveAttribute('aria-expanded', 'false');
+  }
 
   await u.seed.fill('abc');
   await u.generate.click();
-  await expectOff(NO_DRAWER);
+  await expectLocked(NO_DRAWER);
 
   await failNextRun(page, 'fit test');
-  await u.seed.fill('70');
-  await pressGenerate(page);
+  await generateSeed(page, 70);
   await expect(u.alert).toContainText("failed the fit test 'Walls block'");
-  await expectOff(NO_DRAWER);
-  await expect(u.check, 'step 2 promises no full download').not.toContainText('full download');
+  await expectLocked(NO_DRAWER);
 });
 
-test('the keyboard reaches the download while it is off, with the reason, and pressing it does nothing', async ({ page }) => {
+test('another maze locks the steps again, and keeps what was picked', async ({ page }) => {
   await page.goto('/');
   const u = giftBoxPage(page);
-  const saved = savedFiles(page);
-  await u.bow(/^Rosette/).focus();
-  for (let i = 0; i < 10 && !(await u.everything.evaluate((el) => el === document.activeElement)); i++) {
-    await page.keyboard.press('Tab');
-  }
-  await expect(u.everything).toBeFocused();
-  await expect(u.everything).toHaveAccessibleDescription(NO_MAZE_YET);
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('Space');
+  await make(page, 70);
+  await customise(page, 'Bow', u.bow(/^Star/));
+  await customise(page, 'Base', u.base(/^Open floor/));
+  await u.extra('Cash cover').check();
+  await generateSeed(page, 'abc');
+  for (const name of LOCKED) await expect(u.stepToggle(name)).toBeDisabled();
+  await make(page, 72);
+  await expect(u.extra('Cash cover')).toBeChecked();
+  await openSection(page, 'Bow');
+  await expect(u.bow(/^Star/)).toBeChecked();
+  await openSection(page, 'Base');
+  await expect(u.base(/^Open floor/)).toBeChecked();
+});
 
+test('the keyboard reaches a locked step, with the reason, and pressing it does nothing', async ({ page }) => {
+  await page.goto('/');
+  const u = giftBoxPage(page);
+  await u.sectionToggle('Check your maze').focus();
+  for (const name of LOCKED) {
+    await page.keyboard.press('Tab');
+    await expect(u.stepToggle(name)).toBeFocused();
+    await expect(u.stepToggle(name)).toHaveAccessibleDescription(NO_MAZE_YET);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Space');
+    await expect(u.stepToggle(name)).toHaveAttribute('aria-expanded', 'false');
+  }
+
+  const saved = savedFiles(page);
   await make(page, 70);
   await u.everything.focus();
   await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
@@ -187,12 +241,12 @@ test("a box or bow file that won't load stops the download until it can load", a
   for (const [what, [file, answer]] of Object.entries(failures)) {
     await page.route(file, answer);
     await u.everything.click();
-    await expect(u.step.getByText(NOT_LOADED), what).toBeVisible();
+    await expect(u.box.getByText(NOT_LOADED), what).toBeVisible();
     await page.unroute(file);
     const { ok, names } = await downloadBox(page);
     expect(ok, what).toBe(true);
     expect(names, what).toHaveLength(10);
-    await expect(u.step.getByText(NOT_LOADED), what).toHaveCount(0);
+    await expect(u.box.getByText(NOT_LOADED), what).toHaveCount(0);
   }
   expect(saved, 'one whole gift box for each time it could load').toEqual(
     Array(3).fill('Gift_Card_Slide_and_Seek_sparse_seed70.zip'),
@@ -200,9 +254,9 @@ test("a box or bow file that won't load stops the download until it can load", a
 
   await page.route('**/6_Bow_rosette.stl', (route) => route.abort());
   await u.everything.click();
-  await expect(u.step.getByText(NOT_LOADED)).toBeVisible();
-  await u.bow(/^Classic/).check();
-  await expect(u.step.getByText(NOT_LOADED), 'another bow may load').toHaveCount(0);
+  await expect(u.box.getByText(NOT_LOADED)).toBeVisible();
+  await customise(page, 'Bow', u.bow(/^Classic/));
+  await expect(u.box.getByText(NOT_LOADED), 'another bow may load').toHaveCount(0);
 });
 
 test('starting another run drops a download still being put together', async ({ page }) => {
@@ -214,10 +268,10 @@ test('starting another run drops a download still being put together', async ({ 
   const part = await holdAPart(page);
   await u.everything.click();
   await expect.poll(part.asked).toBe(1);
-  await expect(u.step.getByText(LOADING)).toBeVisible();
+  await expect(u.box.getByText(LOADING)).toBeVisible();
 
   await make(page, 72);
-  await expect(u.step.getByText(LOADING)).toHaveCount(0);
+  await expect(u.box.getByText(LOADING)).toHaveCount(0);
   await part.letGo();
   // Another file saved after the parts are let go: seed 70's gift box would have come before it.
   await download(page, u.part('Box top'));
@@ -234,11 +288,11 @@ test('the zip keeps the base, bow and colours chosen when the button was pressed
   const saving = page.waitForEvent('download');
   await u.everything.click();
   await expect.poll(part.asked).toBe(1);
-  await u.bow(/^Classic/).check();
-  await u.base(/^Open floor/).check();
-  await u.occasion('Birthday').check();
-  await expect(u.contents.nth(3)).toHaveText(/Bow · classic$/);
-  await expect(u.contents.nth(2)).toContainText('open floor');
+  await customise(page, 'Bow', u.bow(/^Classic/));
+  await customise(page, 'Base', u.base(/^Open floor/));
+  await customise(page, 'Colour', u.occasion('Birthday'));
+  await expect(u.contents.nth(3)).toContainText('Bow · classic');
+  await expect(u.contents.nth(2)).toContainText('Open floor');
   await part.letGo();
   const contents = readZip(await (await saving).path());
   expect(bowsIn(contents.names)).toEqual(['6_Bow_rosette.stl']);
@@ -295,6 +349,7 @@ test('the print notes in the download say what the page says', async ({ page }) 
   await make(page, 70);
   const text = notesIn(await downloadBox(page));
   const notes = flat(text);
+  await openSection(page, 'Print notes');
   const items = await u.printNotes.getByRole('listitem').allTextContents();
   expect(items.length, 'the page has print notes to compare with').toBeGreaterThan(0);
   for (const item of items) expect(notes).toContain(flat(item));
@@ -327,7 +382,7 @@ test('the print notes list every part with how many to print', async ({ page }) 
     ['Disc', '5_Disc_print_flat.stl'],
   ] as const) {
     // The part's note as the page shows it, under its link.
-    const item = u.fixedParts.getByRole('listitem').filter({ has: page.getByRole('link', { name, exact: true }) });
+    const item = u.parts('Box parts').getByRole('listitem').filter({ has: page.getByRole('link', { name, exact: true }) });
     const note = flat((await item.textContent()) ?? '').slice(name.length).trim();
     expect(note, `${name} has a note on the page`).not.toBe('');
     expect(notes).toContain(`${name}: ${file}, print 1. ${note}`);
@@ -350,7 +405,7 @@ test("the print notes give the chosen bow's colour and, for holly, both parts", 
     ]],
     [/^Rosette/, ['Rosette bow: 6_Bow_rosette.stl, print 1. Red.']],
   ] as const) {
-    await u.bow(bow).check();
+    await customise(page, 'Bow', u.bow(bow));
     const notes = flat(notesIn(await downloadBox(page)));
     for (const line of lines) expect(notes, String(bow)).toContain(line);
   }

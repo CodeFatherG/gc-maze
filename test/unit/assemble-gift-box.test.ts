@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { assembleGiftBox, ProjectNotMade } from '../../src/application/maker-session/index.ts';
+import { assembleFile, assembleGiftBox, ProjectNotMade } from '../../src/application/maker-session/index.ts';
 import { baseById, bowById, EXTRAS, findPrinters, PARTS_DIR, TAGS, type ColourName } from '../../src/domain/print-kit/index.ts';
 import { partFiles } from '../../src/domain/maker-session/index.ts';
 import { pair } from '../support/print-colours.ts';
@@ -198,4 +198,45 @@ test("a project that can't be made means no zip at all, and is told apart from a
     throw new Error('not loaded');
   };
   await assert.rejects(assembleGiftBox({ ...request, fetchFile: offline }), (error) => !(error instanceof ProjectNotMade));
+});
+
+test('the project, the notes and the licence can each be made alone, the same as in the zip', async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'gift-box-'));
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  const [printer] = findPrinters('A1 mini');
+  const asked: unknown[] = [];
+  const make = async (request: unknown) => {
+    asked.push(request);
+    return new Uint8Array([3]);
+  };
+  const request = {
+    seed: 70, bow, base, tag: HANGING, extras: EXTRAS, colours, own, fetchFile: async (url: string) => new TextEncoder().encode(url),
+    signal: new AbortController().signal, project: { printer, make },
+  };
+  const file = path.join(folder, 'box.zip');
+  fs.writeFileSync(file, (await assembleGiftBox(request)).bytes);
+  const { entries } = readZip(file);
+  for (const [which, name] of [
+    ['project', 'Print_project_sparse_seed70_Bambu_Lab_A1_mini.3mf'], ['notes', 'Print_notes.txt'], ['licence', 'LICENSE.txt'],
+  ] as const) {
+    const alone = await assembleFile(which, request);
+    assert.equal(alone.name, name);
+    assert.ok(entries[name].equals(Buffer.from(alone.bytes)), name);
+  }
+  assert.equal(asked.length, 2, 'the project for the zip, and the one alone');
+  assert.deepEqual(asked[1], asked[0], 'made from the same parts');
+});
+
+test("a project asked for alone that can't be made is told apart from a part that did not load, and the notes and the licence need no part", async () => {
+  const [printer] = findPrinters('A1 mini');
+  const make = async (): Promise<Uint8Array> => {
+    throw new Error('no room');
+  };
+  const offline = async () => {
+    throw new Error('not loaded');
+  };
+  const request = { seed: 70, bow, base, tag, colours, own, signal: new AbortController().signal, project: { printer, make }, fetchFile: offline };
+  await assert.rejects(assembleFile('project', { ...request, fetchFile: async () => new Uint8Array([2]) }), ProjectNotMade);
+  await assert.rejects(assembleFile('project', request), (error) => !(error instanceof ProjectNotMade));
+  for (const which of ['notes', 'licence'] as const) assert.ok((await assembleFile(which, request)).bytes.length > 0, which);
 });
