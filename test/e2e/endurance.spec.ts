@@ -2,7 +2,7 @@
 // device's memory with the sheets of mazes they passed over: browsers keep every image a page has loaded.
 // It takes long, so only Staging and Release run it (playwright.config.ts).
 import { test, expect, type Page } from '@playwright/test';
-import { makerPage } from '../support/maker-page.ts';
+import { makerPage, openSection } from '../support/maker-page.ts';
 import { recordTimings } from '../support/timing.ts';
 
 const MAZES = 50;
@@ -31,6 +31,7 @@ test('50 mazes in one visit are all made and load no sheets', async ({ page }) =
 /** Make this seed's maze and give the time from Generate to Done, in ms, by the page's own clock. */
 async function timeRun(page: Page, seed: number): Promise<number> {
   const u = makerPage(page);
+  await openSection(page, 'Your maze'); // each maze made closes it
   await u.seed.fill(String(seed));
   return u.generate.evaluate((button: HTMLButtonElement, done) => new Promise<number>((resolve) => {
     const status = document.querySelector('[role="status"]')!; // the page always has its status line
