@@ -177,9 +177,10 @@ test('Customise and Download say why they are locked, and open once the drawer p
   for (const reason of [NO_MAZE_YET, IN_PROGRESS, NO_DRAWER]) await expect(page.getByText(reason)).toHaveCount(0);
   for (const name of LOCKED) {
     await expect(u.stepToggle(name)).toBeEnabled();
-    await expect(u.stepToggle(name), 'nothing opens by itself').toHaveAttribute('aria-expanded', 'false');
+    await expect(u.stepToggle(name), 'unlocked, but not opened').toHaveAttribute('aria-expanded', 'false');
   }
 
+  await openSection(page, 'Your maze');
   await u.seed.fill('abc');
   await u.generate.click();
   await expectLocked(NO_DRAWER);

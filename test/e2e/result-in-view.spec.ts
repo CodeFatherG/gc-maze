@@ -12,7 +12,8 @@ const SCREENS = { 'small phone': SMALL_PHONE, phone: PHONE, tablet: { width: 800
 async function expectInView(what: Locator): Promise<void> {
   await expect(what).toBeInViewport({ ratio: 1 });
   const covered = await what.evaluate((el) => {
-    const bar = document.querySelector('.generate-bar')!; // Your maze is open in these tests
+    const bar = document.querySelector('.generate-bar')!;
+    if (!bar.getClientRects().length) return false; // it goes when Your maze closes
     return getComputedStyle(bar).position === 'fixed' && el.getBoundingClientRect().bottom > bar.getBoundingClientRect().top;
   });
   expect(covered, 'behind the Generate bar').toBe(false);
@@ -26,14 +27,14 @@ async function press(page: Page, u: MakerPage): Promise<void> {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-/** Nothing opened or closed by itself. */
-async function expectSameSections(u: MakerPage): Promise<void> {
-  await expect(u.sectionToggle('Your maze')).toHaveAttribute('aria-expanded', 'true');
-  await expect(u.sectionToggle('Check your maze')).toHaveAttribute('aria-expanded', 'false');
+async function expectOpen(u: MakerPage, open: 'Your maze' | 'Check your maze'): Promise<void> {
+  for (const name of ['Your maze', 'Check your maze'] as const) {
+    await expect(u.sectionToggle(name)).toHaveAttribute('aria-expanded', String(name === open));
+  }
 }
 
 for (const [where, viewport] of Object.entries(SCREENS)) {
-  test(`progress and Done are on screen after Generate maze (${where})`, async ({ page }) => {
+  test(`progress shows after Generate maze, then Check your maze opens with Done above it (${where})`, async ({ page }) => {
     const worker = await holdWorker(page);
     await page.setViewportSize(viewport);
     await page.goto('/');
@@ -42,12 +43,16 @@ for (const [where, viewport] of Object.entries(SCREENS)) {
     await press(page, u);
     await expect(u.status).toHaveText('Building maze…');
     await expectInView(u.status);
+    await expectOpen(u, 'Your maze');
     for (const says of ['Modelling drawer…', 'Testing fit…', 'Done. Using seed 70.']) {
       await worker.next();
       await expect(u.status).toHaveText(says);
     }
+    await expectOpen(u, 'Check your maze');
     await expectInView(u.status);
-    await expectSameSections(u);
+    await expectInView(u.sectionToggle('Check your maze'));
+    // Generate, which was pressed, is hidden now, so a keyboard goes on from the heading of what opened.
+    await expect(u.sectionToggle('Check your maze')).toBeFocused();
   });
 }
 
@@ -73,7 +78,7 @@ for (const [where, viewport] of Object.entries(SCREENS)) {
       await waitForRun(page);
       await expect(u.alert).toHaveText(says);
       await expectInView(u.alert);
-      await expectSameSections(u);
+      await expectOpen(u, 'Your maze'); // to change the choice, or try again
     });
   }
 }
@@ -100,4 +105,44 @@ test('on a phone, progress shows at once and the page then stays where the Maker
   for (let i = 0; i < 3; i++) await worker.next(); // modelling, testing, done
   await expect(u.status).toHaveText('Done. Using seed 70.');
   expect(await page.evaluate(() => window.scrollY), 'the page stays where the Maker went').toBe(0);
+});
+
+test('a Maker choosing the next maze while one is made can go on choosing', async ({ page }) => {
+  const worker = await holdWorker(page);
+  await page.goto('/');
+  const u = makerPage(page);
+  await u.seed.fill('70');
+  await u.generate.click();
+  await u.seed.fill('7');
+  while (await u.generate.isDisabled()) await worker.next(); // it is off for as long as the run goes on
+  await expect(u.status).toHaveText('Done. Using seed 70.');
+  await expectOpen(u, 'Your maze');
+  await expect(u.seed).toBeFocused();
+  await u.seed.press('End');
+  await page.keyboard.type('1');
+  await expect(u.seed).toHaveValue('71');
+});
+
+test('Check your maze opens even if Your maze was closed while the maze was made', async ({ page }) => {
+  const worker = await holdWorker(page);
+  await page.goto('/');
+  const u = makerPage(page);
+  await u.seed.fill('70');
+  await u.generate.click();
+  await u.sectionToggle('Your maze').click();
+  while (await u.generate.isDisabled()) await worker.next();
+  await expectOpen(u, 'Check your maze');
+});
+
+test('a Maker who has gone to another part of the page keeps their place in it when the maze is made', async ({ page }) => {
+  const worker = await holdWorker(page);
+  await page.goto('/');
+  const u = makerPage(page);
+  await u.seed.fill('70');
+  await u.generate.click();
+  const licence = page.getByRole('link', { name: /^Licence/ });
+  await licence.focus();
+  while (await u.generate.isDisabled()) await worker.next(); // it is off for as long as the run goes on
+  await expectOpen(u, 'Check your maze');
+  await expect(licence).toBeFocused();
 });
