@@ -9,7 +9,8 @@ The rules are under [Links and downloads](../business-rules.md#links-and-downloa
 
 **The steps of the page.** There are three, and one is open at a time: Maze (Your maze, Check your maze), Customise (Colour, Base,
 Gift tag, Bow) and Download (Your gift box, Print notes). Customise and Download stay locked until a drawer passes. The Maker opens
-and closes everything: a new maze opens nothing by itself. Which step is open lasts for the visit and isn't in the link.
+and closes them, but a maze made with Generate opens Check your maze by itself. Your maze stays open after a problem, to
+change the choice or try again, and while the Maker is already choosing the next maze. Which step is open lasts for the visit and isn't in the link.
 
 **Asking for a maze.** The Maker picks a kind, sparse at first, then a level or a seed. Choosing one clears the other. With
 neither, Generate asks for one. The seed can be typed as any drawer shows it: in binary, hex or decimal. Only one run goes on

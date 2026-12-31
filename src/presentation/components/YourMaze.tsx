@@ -27,10 +27,12 @@ const field = {
 };
 
 export default function YourMaze({
-  open, onToggle, link, mazeKind, onChooseKind, running, onRequest,
+  open, onToggle, link, mazeKind, onChooseKind, onEdit, running, onRequest,
 }: {
   open: boolean; onToggle: () => void;
   link: OpenedLink; mazeKind: MazeKind; onChooseKind: (mazeKind: MazeKind) => void; running: boolean;
+  /** The Maker changed what the next Generate makes. */
+  onEdit: () => void;
   onRequest: (choice: MazeChoice) => void;
 }) {
   const linked = link.kind === 'maze' ? link : null;
@@ -54,6 +56,7 @@ export default function YourMaze({
     setTimeout(() => setAnnounced(text), 100);
   };
   const chooseLevel = (next: Level) => {
+    onEdit();
     setLevel(next);
     setExpertGone(false);
     if (seed.trim()) announce('Seed cleared.');
@@ -62,12 +65,14 @@ export default function YourMaze({
   /** The level stays, unless the other kind doesn't have it: then it is the hardest one there, and the Maker is told. */
   const chooseKind = (next: MazeKind) => {
     if (next === mazeKind) return;
+    onEdit();
     onChooseKind(next);
     const gone = level !== null && !LEVELS[next].includes(level);
     if (gone) setLevel('hard');
     setExpertGone(gone);
   };
   const typeSeed = (value: string) => {
+    onEdit();
     setSeed(value);
     setExpertGone(false);
     if (value.trim() && level) {

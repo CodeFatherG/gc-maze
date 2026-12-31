@@ -22,6 +22,8 @@ export interface Steps {
   /** Open this step, unless it is locked. One that is open stays open. */
   readonly showStep: (step: StepId) => void;
   readonly toggleSection: <S extends StepId>(step: S, section: Sections[S]) => void;
+  /** Open this section of its step. The step itself stays as it is. */
+  readonly showSection: <S extends StepId>(step: S, section: Sections[S]) => void;
 }
 
 /** `locked`: only the first step can be opened. */
@@ -37,5 +39,6 @@ export function useSteps(locked: boolean): Steps {
     toggleStep: (step) => { if (!isLocked(step)) setChosen(openStep === step ? null : step); },
     showStep: (step) => { if (!isLocked(step)) setChosen(step); },
     toggleSection: (step, section) => setOpenSections((open) => ({ ...open, [step]: open[step] === section ? null : section })),
+    showSection: (step, section) => setOpenSections((open) => ({ ...open, [step]: section })),
   };
 }

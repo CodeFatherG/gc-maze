@@ -54,6 +54,8 @@ export default function App() {
   const runMessage = useRef<HTMLDivElement>(null);
   /** How far the page was scrolled once Generate had been pressed. */
   const pressedAt = useRef<number | null>(null);
+  /** Whether the Maker has started on the next maze since then. */
+  const editedSince = useRef(false);
   /**
    * What the run says can be off the screen, so bring it on with the smallest move. The page has already been updated by then. The move
    * isn't animated, as the message can change height and leave an animation off target.
@@ -63,17 +65,40 @@ export default function App() {
     request(choice, labelStyle);
     showMessage();
     pressedAt.current = window.scrollY;
+    editedSince.current = false;
   };
-  // The message at the end can be longer. A Maker who has scrolled since the press is reading something else, so is left there.
+  const wasRunning = useRef(false);
+  /** Set when a maze made opens Check your maze: what to do once it is open. */
+  const onceOpen = useRef<(() => void) | null>(null);
+  // A maze made opens Check your maze. Your maze stays open after a problem, to change the choice or try again, and while the Maker is
+  // choosing the next maze.
+  // A Maker who has scrolled since the press is reading something else, so the page isn't scrolled for them.
   useLayoutEffect(() => {
-    if (run.running) return;
-    if (pressedAt.current === window.scrollY) showMessage();
+    const ended = wasRunning.current && !run.running;
+    wasRunning.current = run.running;
+    if (!ended || pressedAt.current === null) return; // null: only the label style was changed
+    const follow = pressedAt.current === window.scrollY;
     pressedAt.current = null;
-  }, [run.running]);
+    if (released && openSections.maze !== 'check-maze' && !editedSince.current) {
+      // Generate loses focus as it is off during a run, and closing Your maze hides the rest: a keyboard would lose its place.
+      const { activeElement, body } = document;
+      const focusLost = activeElement === body || document.getElementById('your-maze')!.contains(activeElement);
+      onceOpen.current = () => {
+        if (focusLost) document.querySelector<HTMLElement>('#check-maze button')!.focus({ preventScroll: true });
+        if (follow) showMessage();
+      };
+      steps.showSection('maze', 'check-maze');
+    } else if (follow) showMessage(); // it can be longer than at the press
+  });
+  useLayoutEffect(() => {
+    onceOpen.current?.();
+    onceOpen.current = null;
+  }, [openSections.maze]);
   /** The next Generate uses the style, and a maze already shown is engraved in it now. */
   const chooseStyle = (style: LabelStyle) => {
     if (run.running) return; // the drawer being made has its style already
     setLabelStyle(style);
+    pressedAt.current = null;
     restyle(style);
   };
   const stepFold = (step: StepId) => ({ open: openStep === step, locked: steps.isLocked(step), onToggle: () => steps.toggleStep(step) });
@@ -103,7 +128,7 @@ export default function App() {
           </Box>
         </Box>
         <Step id="step-maze" number={1} title="Maze" note={mazeMade} {...stepFold('maze')}>
-          <YourMaze {...sectionFold('maze', 'your-maze')} link={link} mazeKind={mazeKind} onChooseKind={setMazeKind} running={run.running}
+          <YourMaze {...sectionFold('maze', 'your-maze')} link={link} mazeKind={mazeKind} onChooseKind={setMazeKind} onEdit={() => { editedSince.current = true; }} running={run.running}
             onRequest={generate} />
           <RunMessage ref={runMessage} run={run} />
           <Section title="Check your maze" note={mazeMade} {...sectionFold('maze', 'check-maze')}>
